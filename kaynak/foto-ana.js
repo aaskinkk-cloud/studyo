@@ -80,6 +80,33 @@
     'body.fk-acik #home .grp-et::after{content:"⌄";font-size:16px;line-height:1;transition:transform .15s}body.fk-acik #home .grp-et.fk-kapali::after{transform:rotate(-90deg)}' +
     'body.fk-acik #home .grp-et.fk-kapali+.actions{display:none!important}' +
     'body.fk-acik #ayarKutu{order:90}body.fk-acik #home .ko-surum{order:99}' +
+    /* --- 2.40 Karanlık Oda düzeni (yerel video ana ekranının "Karanlık Oda teması"yla aynı; renkler Tema.kt kor) --- */
+    ':root.fkk,:root.fkk[data-theme]{--fk-zemin:#0F1213;--fk-kart:#171B1D;--fk-kart2:#21262A;--fk-cizgi:#2D3337;--fk-yazi:#E8E6E0;--fk-soluk:#8A939A;' +
+      '--bg:#0f1213;--surface:#171b1d;--surface-2:#21262a;--line:#2d3337;--text:#e8e6e0;--muted:#8a939a;--stage:#090b0c;color-scheme:dark}' +
+    'html.fkk:has(body.fk-acik #home:not([hidden])){background:var(--fk-zemin)}' +
+    'body.fkk-acik #home .home-wrap{padding-top:14px}' +
+    '.fkk-bas{order:-3;display:flex;align-items:center;gap:12px;color:var(--fk-yazi);min-width:0}' +
+    '.fkk-lamba{flex:none;width:22px;height:22px;margin:0 6px;border-radius:50%;background:var(--fk-vurgu,#F2C94C);box-shadow:0 0 0 7px color-mix(in srgb,var(--fk-vurgu,#F2C94C) 18%,transparent),0 0 22px color-mix(in srgb,var(--fk-vurgu,#F2C94C) 55%,transparent)}' +
+    '.fkk-bas>div{min-width:0}.fkk-bas h1{margin:0;font:800 30px/1.1 var(--f-disp,var(--f-ui));letter-spacing:-.5px}' +
+    '.fkk-bas p{margin:4px 0 0;font-size:12.5px;color:var(--fk-soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    'body.fkk-acik #ayarKutu{order:-2!important;border:1px solid var(--fk-cizgi);border-radius:18px;background:var(--fk-kart);padding:0 14px}' +
+    'body.fkk-acik #ayarKutu>summary{padding:16px 2px;font-weight:700}' +
+    'body.fkk-acik .fk-blok.fkk{order:-1}' +
+    '.fkk .fkk-yeni{width:100%;border:0;border-radius:26px;padding:20px 22px;text-align:left;cursor:pointer;font:inherit;background:var(--fk-vurgu,#F2C94C);color:var(--fk-vurgu-m,#1B1204);box-shadow:0 10px 26px color-mix(in srgb,var(--fk-vurgu,#F2C94C) 28%,transparent)}' +
+    '.fkk .fkk-ik{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;margin-bottom:18px}' +
+    '.fkk .fkk-yeni .fkk-ik{background:rgba(0,0,0,.1)}.fkk .fkk-yeni b{display:block;font-size:24px;font-weight:700}.fkk .fkk-yeni span{display:block;margin-top:4px;font-size:15px;line-height:1.35;opacity:.85}' +
+    '.fkk .fkk-ikili{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}' +
+    '.fkk .fkk-k{min-width:0;border:1px solid var(--fk-cizgi);border-radius:26px;background:var(--fk-kart);color:var(--fk-yazi);padding:20px;text-align:left;cursor:pointer;font:inherit}' +
+    '.fkk .fkk-k .fkk-ik{background:color-mix(in srgb,var(--fk-vurgu,#F2C94C) 16%,transparent);color:var(--fk-vurgu,#F2C94C)}' +
+    '.fkk .fkk-k b{display:block;font-size:20px;font-weight:700}.fkk .fkk-k span{display:block;margin-top:4px;font-size:14px;line-height:1.35;color:var(--fk-soluk)}' +
+    '.fkk svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.fkk .fkk-k svg{color:inherit}' +
+    '.fkk .fk-sb{margin-top:18px;border-bottom:0}' +
+    '.fkk .fk-hap{flex:0 1 auto;background:var(--fk-kart2);border-radius:999px;padding:4px;gap:4px}' +
+    '.fkk .fk-sb .fk-hap button{border:0!important;background:none!important;color:var(--fk-soluk)!important;font-weight:500}' +
+    '.fkk .fk-sb .fk-hap button.on{background:var(--fk-kart)!important;color:var(--fk-yazi)!important;font-weight:600}' +
+    '.fkk .fk-sb .fk-secb{margin-left:auto}' +
+    '.fkk .fk-r{border:1px solid var(--fk-cizgi);border-radius:18px}.fkk .fk-r img,.fkk .fk-r .fk-bosr{width:128px;height:72px;border-radius:11px}' +
     /* --- 2.28 video düzeni (renkler yerel Stüdyo AS ile aynı) --- */
     ':root{--fv-zemin:#F3F5F7;--fv-kart:#fff;--fv-kart2:#EEF1F4;--fv-cizgi:#DFE4E8;--fv-yazi:#141A1F;--fv-soluk:#5F6C75;--fv-vurgu:#E8681C;--fv-vurgu2:#F39A4C;--fv-alt:#fff;--fv-mavi:#5AA9FF}' +
     '[data-theme="dark"]{--fv-zemin:#121A21;--fv-kart:#1F2B35;--fv-kart2:#283844;--fv-cizgi:#2F3F4B;--fv-yazi:#EEF2F5;--fv-soluk:#93A3AE;--fv-vurgu:#FF8A3D;--fv-vurgu2:#FFB26B;--fv-alt:#0E151B}' +
@@ -301,7 +328,7 @@
         if (FK.sec) { if (FK.sec.has(r.id)) FK.sec.delete(r.id); else FK.sec.add(r.id); satirlar(kutu); return; }
         try { openRecord(r); } catch(_){} };
       if (!FK.sec) {
-        d.querySelector('.fk-yildiz').onclick = async function(){ r.fav = !r.fav; try { await DB.put(r); } catch(_){} satirlar(kutu); };
+        d.querySelector('.fk-yildiz').onclick = async function(){ r.fav = !r.fav; try { await DB.put(r); } catch(_){} satirlar(kutu); favSay(); };
         d.querySelector('.fk-uc3').onclick = function(){ try { recMenu(r); } catch(_){} };
       }
       kutu.appendChild(d);
@@ -346,10 +373,29 @@
         l = l.filter(function(x){ return x !== ad; }); if (k) l.push(ad); try { localStorage.setItem(GK, JSON.stringify(l)); } catch(_){} });
     });
   }
-  function yerelKur(wrap){
+  function favSay(kutu){ kayitlar().then(function(r){ var n = r.filter(function(x){ return x.fav; }).length;
+    var e = document.querySelector('.fkk-fav span'); if (e) e.textContent = n ? n + ' favori fotoğraf' : 'Yıldızlı fotoğraflar'; }); }
+  function yerelKur(wrap, ko){
     var var_ = wrap.querySelector('.fk-blok');
-    if (var_) { satirlar(var_.querySelector('.fk-liste')); return; }
-    var blok = document.createElement('div'); blok.className = 'fk-blok';
+    if (var_ && var_.classList.contains('fkk') !== !!ko) { var_.remove(); var b0 = wrap.querySelector('.fkk-bas'); if (b0) b0.remove(); var_ = null; }
+    if (var_) { satirlar(var_.querySelector('.fk-liste')); if (ko) favSay(); return; }
+    var blok = document.createElement('div'); blok.className = 'fk-blok' + (ko ? ' fkk' : '');
+    if (ko) {   /* 2.40: yerel video ana ekranının "Karanlık Oda teması" düzeni */
+      var m = document.querySelector('meta[name=surum]');
+      var bas = document.createElement('div'); bas.className = 'fkk-bas';
+      bas.innerHTML = '<span class="fkk-lamba" aria-hidden="true"></span><div><h1>Karanlık Oda</h1><p>Fotoğraf düzenleyici · her şey cihazında · sürüm ' + (m ? m.content : '') + '</p></div>';
+      blok.innerHTML =
+        '<button type="button" class="fkk-yeni fk-yeni"><div class="fkk-ik">' + svg(Y.arti, 30) + '</div><b>Yeni fotoğraf</b><span>Fotoğraflarını seç; birden fazla seçersen toplu düzenleme açılır</span></button>' +
+        '<div class="fkk-ikili"><button type="button" class="fkk-k fk-vid"><div class="fkk-ik">' + svg(Y.vid, 28) + '</div><b>Video</b><span>Stüdyo · taslaklarım</span></button>' +
+        '<button type="button" class="fkk-k fkk-fav"><div class="fkk-ik"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></div><b>Favoriler</b><span>Yıldızlı fotoğraflar</span></button></div>' +
+        '<div class="fk-sb"><div class="fk-hap" role="tablist"><button type="button" class="on" data-f="0">Son çalışmalarım</button><button type="button" data-f="1">Favoriler</button></div><button type="button" class="fk-secb" hidden>Seç</button></div>' +
+        '<div class="fk-liste"></div>';
+      var top0 = wrap.querySelector('.studyo-ev');
+      if (top0 && top0.parentNode === wrap) top0.after(bas); else wrap.prepend(bas);
+      bas.after(blok);
+      blok.querySelector('.fkk-fav').onclick = function(){ var b = blok.querySelector('.fk-hap button[data-f="1"]'); if (b) { b.click(); blok.querySelector('.fk-sb').scrollIntoView({behavior: 'smooth', block: 'start'}); } };
+      kurOrtak(blok); favSay(); return;
+    }
     blok.innerHTML =
       '<div class="fk-ust"><div><h1>Karanlık Oda</h1><p>Fotoğraf düzenleyici · web uygulaması</p></div><button type="button" class="fk-uc" aria-label="Menü" aria-haspopup="menu">⋯</button></div>' +
       '<div class="fk-kartlar"><button type="button" class="fk-k fk-yeni"><em>＋</em><b>Yeni fotoğraf</b></button>' +
@@ -358,6 +404,11 @@
       '<div class="fk-liste"></div>';
     var ust = blok.querySelector('.fk-ust');
     ust.querySelector('.fk-uc').onclick = function(){ menuAc(ust); };
+    var top = wrap.querySelector('.studyo-ev');
+    if (top && top.parentNode === wrap) top.after(blok); else wrap.prepend(blok);
+    kurOrtak(blok);
+  }
+  function kurOrtak(blok){
     blok.querySelector('.fk-yeni').onclick = function(){ var p = document.querySelector('#pickGallery'); if (p) p.click(); };
     blok.querySelector('.fk-vid').onclick = videoya;
     var liste_ = blok.querySelector('.fk-liste');
@@ -366,8 +417,6 @@
       FK.fav = b.dataset.f === '1'; FK.tum = false; FK.sec = null; kitaplik(false);
       blok.querySelectorAll('.fk-hap button').forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
       satirlar(liste_); }; });
-    var top = wrap.querySelector('.studyo-ev');
-    if (top && top.parentNode === wrap) top.after(blok); else wrap.prepend(blok);
     satirlar(liste_);
   }
 
@@ -462,14 +511,17 @@
     var fv = wrap.querySelector('.fv-blok'), fa = wrap.querySelector('.fa-blok'), fk = wrap.querySelector('.fk-blok');
     if (g !== 'video' && fv) { fv.remove(); fv = null; }
     if (g !== '226' && fa) { fa.remove(); fa = null; }
-    if (g !== 'yerel' && fk) { fk.remove(); menuKapat(); }
-    document.body.classList.toggle('fk-acik', g === 'yerel');
+    var yk = g === 'yerel' || g === 'ko';
+    if (!yk && fk) { fk.remove(); menuKapat(); var kb = wrap.querySelector('.fkk-bas'); if (kb) kb.remove(); }
+    document.body.classList.toggle('fk-acik', yk);
+    document.body.classList.toggle('fkk-acik', g === 'ko');
+    document.documentElement.classList.toggle('fkk', g === 'ko');
     document.body.classList.toggle('fv-acik', g === 'video');
     document.body.classList.toggle('fa-acik', g === '226');
     document.body.classList.toggle('fa-dog', YEREL && g !== 'eski');
-    if (g === 'eski' || g === 'yerel') { if (g === 'eski') document.body.classList.remove('fa-kit'); if (tb && ht && tb.parentNode !== ht) ht.appendChild(tb); }
+    if (g === 'eski' || yk) { if (g === 'eski') document.body.classList.remove('fa-kit'); if (tb && ht && tb.parentNode !== ht) ht.appendChild(tb); }
     if (g === 'eski') {}
-    else if (g === 'yerel') { yerelKur(wrap); grpKur(); }
+    else if (yk) { yerelKur(wrap, g === 'ko'); grpKur(); }
     else if (g === 'video') videoKur(wrap);
     else kartKur(wrap);
     navKur(ev);
@@ -481,7 +533,7 @@
     var k = document.querySelector('#ayarKutu'); if (!k || k.querySelector('.fa-ayar')) return;
     var sm = k.querySelector('summary'); if (sm) sm.after(renkAlani()); else k.prepend(renkAlani());   // 2.37: Ayarlar'ın en başında tema rengi
     var l = document.createElement('label'); l.className = 'fa-ayar'; l.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:14px;flex-wrap:wrap';
-    l.innerHTML = 'Ana ekran görünümü <select style="font:inherit;padding:6px 8px;border-radius:10px"><option value="yerel">Stüdyo düzeni (yerel video ana ekranı gibi)</option><option value="video">Mavi-turuncu düzen (2.28)</option><option value="226">2.26 kart düzeni</option><option value="eski">Önceki ana ekran</option></select>';
+    l.innerHTML = 'Ana ekran görünümü <select style="font:inherit;padding:6px 8px;border-radius:10px"><option value="yerel">Stüdyo düzeni (yerel video ana ekranı gibi)</option><option value="ko">Karanlık Oda düzeni (videonun Karanlık Oda teması gibi)</option><option value="video">Mavi-turuncu düzen (2.28)</option><option value="226">2.26 kart düzeni</option><option value="eski">Önceki ana ekran</option></select>';
     var s = l.querySelector('select'); s.value = gor();
     s.onchange = function(){ try { localStorage.setItem(GOR, s.value); localStorage.removeItem(ESKI); } catch(e){} kur(); };
     k.appendChild(l);

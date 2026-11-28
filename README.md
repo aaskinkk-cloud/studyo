@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.39 · 28.11.2026 (Karanlık Oda 6.90, Kareden Videoya 9.15) · yerel Android uygulaması 4.61 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.40 · 28.11.2026 (Karanlık Oda 6.91, Kareden Videoya 9.15) · yerel Android uygulaması 4.61 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+
+## 2.40 (28.11.2026): fotoğraf ana ekranına "Karanlık Oda düzeni" (videonun Karanlık Oda teması gibi)
+- ⚙ Ayarlar › Ana ekran görünümü › **Karanlık Oda düzeni**: yerel video ana ekranının "Karanlık Oda teması"yla aynı yerleşim ve renkler (grafit #0F1213 / #171B1D / #21262A, yazı #E8E6E0): lamba + büyük "Karanlık Oda" başlığı ve sürüm · açılır **Ayarlar** kutusu (başlığın hemen altında) · tam genişlikte **＋ Yeni fotoğraf** kartı · altında **Video** (taslaklara) ve **Favoriler** (sayısıyla) kartları · tek kutuda **Son çalışmalarım | Favoriler** + **Seç** · büyük küçük resimli taslak kartları (☆, ⋮, 3 satır + Tamamını göster, uzun bas = seçim). Vurgu tema rengiyle (varsayılan sarı).
+- Bu düzende düzenleyici ve alt bölümler de grafit renklerde. Videoya/fotoğrafa geçişler aynı (değişmedi). Diğer görünümler (Stüdyo düzeni varsayılan, mavi-turuncu, 2.26, önceki) aynen.
+- Test: Karanlık Oda düzeni seçildi → sıra başlık · Ayarlar · kartlar · Fotoğraf bölümü; Favoriler kartı 1 favori gösterdi ve listeyi süzdü; Stüdyo düzenine dönüş temiz; yatay taşma yok; hata yok. Telefonda denenmedi.
 
 ## 2.39 (28.11.2026): Yeni fotoğraf kartı, Son çalışmalarım ve Seç tema rengiyle birlikte
 - Video ana ekranı gibi: **＋ Yeni fotoğraf** kartı, seçili **Son çalışmalarım** hapı ve **Seç** düğmesi seçilen tema rengini alır (varsayılan sarı).

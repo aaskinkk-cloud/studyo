@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.64 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.65 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.65 (29.11.2026): aynı nesne tekrar tekrar kesilmez · dışa aktarma ölçümü
+- **KÖK NEDEN (kayıttan):** "Ekrandaki fotoğraftan" her dokunuşta yeni katman ekliyordu; yeni katman eskisinin tam üstüne oturduğu için kesme olmamış görünüyor, tekrar dokunulunca aynı kişi 3-6 kez katman oluyordu. Dışa aktarmada her kopya her karede ayrıca çiziliyor (114 sn'lik 4K video 1295 sn sürdü).
+- **Çözüm:** aynı fotoğrafta aynı yerde (konum ve genişlik %2 içinde) kesilmiş nesne varsa yeni katman eklenmez; var olan seçilir, "Bu nesne zaten kesildi · seçildi" yazar.
+- **Açılışta temizlik:** eski projelerdeki kopyalardan en üstteki (son kesilen) kalır, diğerleri kaldırılır; kayda "Kopya nesne katmanı temizlendi: N" yazılır. Dosyalar silinmez.
+- **Ölçüm:** dışa aktarma kaydına her %10'da geçen süre ve bindirmelerin toplam süresi; TAMAM'dan sonra her bindirme türünün adedi ve süresi (çizim + GPU'ya yükleme), en pahalıdan ucuza. Kod: `BindirmeOlc.kt` (`OlcBindirme` — bütün bindirmeler bundan türer), `Disa.kt`, `EditorDurum.kt`.
+- Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.64 (29.11.2026): kod küçültme (R8)
 - `isMinifyEnabled = true`: kullanılmayan kod APK'dan atılır. Adlar değiştirilmez (`-dontobfuscate`), kaynaklar küçültülmez.

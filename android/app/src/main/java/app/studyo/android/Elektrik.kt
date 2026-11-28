@@ -166,7 +166,7 @@ object Elektrik {
 }
 
 /** 4.37: ışıklı, yerinde duran (fotoğrafa bağlı olmayan) kesilen nesne — her karede görüntü + elektrik ışığı. */
-class ElektrikBindirme(private val y: Yerlesim, private val k: FloatArray, private val n: Nesne, private val klipBasMs: Long, private val W: Int, private val H: Int) : BitmapOverlay() {
+class ElektrikBindirme(private val y: Yerlesim, private val k: FloatArray, private val n: Nesne, private val klipBasMs: Long, private val W: Int, private val H: Int) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private var buf: Bitmap? = null; private var sonUs = Long.MIN_VALUE; private var ms = 0L
     private fun hazirla(us: Long) {
@@ -220,7 +220,7 @@ object NesneAnim {
 }
 
 /** 4.39: yerinde duran kesilen nesne (ışıksız) — giriş/çıkış/bekleme hareketiyle. */
-class NesneBindirme(private val y: Yerlesim, private val n: Nesne, private val klipBasMs: Long, private val W: Int, private val H: Int) : BitmapOverlay() {
+class NesneBindirme(private val y: Yerlesim, private val n: Nesne, private val klipBasMs: Long, private val W: Int, private val H: Int) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     override fun getBitmap(presentationTimeUs: Long): Bitmap = y.bmp
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =

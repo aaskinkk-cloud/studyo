@@ -104,7 +104,7 @@ object GirisEfekt {
 }
 
 /** 4.42: kare kare çizilen tam ekran bindirme (büyük nokta · özet); her kare zaman çizelgesi anına göre çizilir. */
-class GirisEfektBindirme(private val p: Proje, private val klipBasMs: Long, W: Int, H: Int) : BitmapOverlay() {
+class GirisEfektBindirme(private val p: Proje, private val klipBasMs: Long, W: Int, H: Int) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private val bmp = Bitmap.createBitmap(W.coerceAtLeast(2), H.coerceAtLeast(2), Bitmap.Config.ARGB_8888)
     private val bos = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)

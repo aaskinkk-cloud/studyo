@@ -59,7 +59,7 @@ object NesneBag {
 /** 4.12: fotoğrafa yapışık nesne dışa aktarmada/akıcı önizlemede — klibe aittir (geçişte klip ile birlikte gider), her karede
  *  klibin o anki hareketine (yüz turu, yakınlaşma) göre yer ve ölçek alır. Ölçek %0,5 adımlarla önbelleklenir. */
 class BagliNesneBindirme(private val n: Nesne, private val k: Klip, private val taban: Bitmap, private val W: Int, private val H: Int,
-                         private val cizelgeBas: Long, private val ofsMs: Long, private val tamMs: Long, private val i: Int) : BitmapOverlay() {
+                         private val cizelgeBas: Long, private val ofsMs: Long, private val tamMs: Long, private val i: Int) : OlcBindirme() {
     private val saat = Saat(cizelgeBas)
     private var anahtar = -1; private var bmp: Bitmap = taban
     private var sonUs = Long.MIN_VALUE; private var an: Yuz.An? = null; private var yerel = 0L
@@ -248,7 +248,7 @@ object Katman {
 }
 
 /** Takip eden yazı bindirmesi (klibin kendi efektlerinde). */
-class TakipBindirme(private val k: Klip, private val t: Takip, private val g: Katman.TakipGorsel, private val W: Int, private val H: Int, private val klipBasMs: Long, private val ofsMs: Long = 0L, private val an: (Long) -> Yuz.An) : BitmapOverlay() {
+class TakipBindirme(private val k: Klip, private val t: Takip, private val g: Katman.TakipGorsel, private val W: Int, private val H: Int, private val klipBasMs: Long, private val ofsMs: Long = 0L, private val an: (Long) -> Yuz.An) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private fun yer(us: Long): Yerlesim? {
         val yerel = saat.yerelMs(us) + ofsMs      // ofsMs: bu parçanın klip içindeki başlangıcı (geçiş öncesi/sonrası parça)
@@ -280,7 +280,7 @@ class GecisBirlestirici(private val turlar: List<String>, private val pencereler
 }
 
 /** Videodan kesilmiş hareketli nesne: o anki kareyi (PNG) yükler; son kareden sonra son karede durur. */
-class NesneKareBindirme(private val n: Nesne, private val klipBasMs: Long, private val W: Int, private val H: Int) : BitmapOverlay() {
+class NesneKareBindirme(private val n: Nesne, private val klipBasMs: Long, private val W: Int, private val H: Int) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private val bos: Bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
     private var sonIdx = -1

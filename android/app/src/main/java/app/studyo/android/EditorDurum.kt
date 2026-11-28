@@ -30,7 +30,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         // 3.43: önceki sürümde bozuk (NaN) kaydedilmiş katman değerleri açılışta onarılır
         fun Float.ok(v: Float) = if (isNaN() || isInfinite()) v else this
         p.copy(katmanlar = p.katmanlar.map { o -> o.copy(x = o.x.ok(0.5f), y = o.y.ok(0.5f), olcek = o.olcek.ok(if (o.tur == "metin") 0.075f else 0.35f),
-            aci = o.aci.ok(0f), opaklik = o.opaklik.ok(1f), ses = o.ses.ok(1f), hiz = o.hiz.ok(1f)) }).let { sabitArkaPlan(nesneGoc(it)) }
+            aci = o.aci.ok(0f), opaklik = o.opaklik.ok(1f), ses = o.ses.ok(1f), hiz = o.hiz.ok(1f)) }).let { kopyaNesneTemizle(sabitArkaPlan(nesneGoc(it))) }
     })
     val secili = MutableStateFlow(0)
     val sira = MutableStateFlow(0)          // önizlemede oynayan klip
@@ -620,6 +620,24 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     /** 4.12: eski projelerdeki nesneler bir kez bağlanır. Ekrandaki fotoğraftan kesilmiş olanlar (özgün kırpımı var, arka planı bulanık
      *  fotoğraf klibi) o fotoğrafa yapışık olur ve klibin tamamını kaplar; diğerleri başladıkları klibe zaman olarak bağlanır. */
+    /** 4.65: aynı fotoğraftan aynı yerde kesilmiş (fotoğrafa yapışık) nesne mi — konum ve genişlik fotoğrafın karesinde %2 içinde. */
+    private fun nesneAyniYer(n: Nesne, klipId: String, kx: Float, ky: Float, kw: Float): Boolean =
+        !n.hareketli && n.kw > 0f && (n.klipId == klipId || n.asilKlipId == klipId) &&
+            kotlin.math.abs(n.kx - kx) < 0.02f && kotlin.math.abs(n.ky - ky) < 0.02f && kotlin.math.abs(n.kw - kw) < 0.02f
+
+    /** 4.65: önceki sürümde tekrar dokunuşla oluşan kopya nesneler açılışta temizlenir. Her kopya grubundan en üstteki (son kesilen;
+     *  ayarları genelde ona yapılmıştır) kalır. Dosyalar silinmez (geri al için). */
+    private fun kopyaNesneTemizle(p: Proje): Proje {
+        val l = p.nesneler
+        val kalan = l.filterIndexed { i, n ->
+            val k = n.klipId.ifEmpty { n.asilKlipId }
+            k.isEmpty() || n.hareketli || n.kw <= 0f || l.subList(i + 1, l.size).none { nesneAyniYer(it, k, n.kx, n.ky, n.kw) }
+        }
+        if (kalan.size == l.size) return p
+        Kayit.yaz("Kopya nesne katmanı temizlendi: ${l.size - kalan.size} (kalan ${kalan.size})")
+        return p.copy(nesneler = kalan).also { Depo.kaydet(it) }
+    }
+
     private fun nesneGoc(p: Proje): Proje {
         if (p.nesneler.none { it.klipId.isEmpty() } || p.klipler.isEmpty()) return p
         val bas = klipBaslari(p); val sure = klipSureleri(p)
@@ -2331,6 +2349,16 @@ class EditorDurum(private val ctx: Context, id: String) {
             mesgul.value = null
             if (f == null) { uyari.value = hata ?: "Nesne kesilemedi."; return@launch }
             val p = proje.value
+            // 4.65 KÖK NEDEN: yeni katman eskisinin tam üstüne oturduğu için kesme "olmamış" görünüyor, tekrar dokunulunca aynı nesne
+            // 5-6 kez katman oluyor (dışa aktarmada her biri her karede ayrıca çiziliyor). Aynı fotoğrafta aynı yerdeki nesne varsa yenisi eklenmez.
+            val ayni = p.nesneler.lastOrNull { nesneAyniYer(it, k0.id, alan[0] + alan[2] / 2f, alan[1] + alan[3] / 2f, alan[2]) }
+            if (ayni != null) {
+                withContext(Dispatchers.IO) { f.delete(); File(f.parentFile, f.nameWithoutExtension + "_orj.jpg").delete() }
+                Kayit.yaz("Nesne zaten kesilmiş: yeni katman eklenmedi")
+                seciliNesne.value = ayni.id
+                mesaj.value = "Bu nesne zaten kesildi · seçildi"
+                return@launch
+            }
             val k = (p.klipler.getOrNull(i) ?: k0).copy(kenBurns = false)
             val (RW, RH) = Disa.boyut(p.bicim, 1080)
             val a = Yuz.an(k, RW, RH, 0f, i)

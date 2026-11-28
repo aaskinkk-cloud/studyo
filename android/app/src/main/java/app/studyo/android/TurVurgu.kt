@@ -199,7 +199,7 @@ object TurVurgu {
 }
 
 /** Dışa aktarma / akıcı önizleme: öne çıkarma çizgisi (kare kare, ilerleme adımlı küçük bitmap; yalnız görünürken). */
-class TurHalkaBindirme(private val k: Klip, private val W: Int, private val H: Int, klipBasMs: Long, private val ofsMs: Long, private val tamMs: Long) : BitmapOverlay() {
+class TurHalkaBindirme(private val k: Klip, private val W: Int, private val H: Int, klipBasMs: Long, private val ofsMs: Long, private val tamMs: Long) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private val bos = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
     private val kisa = min(W, H).toFloat()
@@ -263,7 +263,7 @@ class TurHalkaBindirme(private val k: Klip, private val W: Int, private val H: I
 }
 
 /** Dışa aktarma / akıcı önizleme: isim kutusu (her durağın bitmapi bir kez çizilir). */
-class TurIsimBindirme(private val k: Klip, private val W: Int, private val H: Int, klipBasMs: Long, private val ofsMs: Long, private val tamMs: Long) : BitmapOverlay() {
+class TurIsimBindirme(private val k: Klip, private val W: Int, private val H: Int, klipBasMs: Long, private val ofsMs: Long, private val tamMs: Long) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private val bos = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
     private val kutular = HashMap<Int, Bitmap>()

@@ -651,6 +651,7 @@ class DisaServisi : Service() {
     private val tutucu = ProgressHolder()
     private var t0 = 0L
     private var sonBildirim = 0L
+    private var sonYuzde = 0   // 4.65: kayda yazılan son %10 adımı
     private var proje: Proje? = null
     private var yol: File? = null
     private var eskiYol: File? = null
@@ -773,6 +774,7 @@ class DisaServisi : Service() {
         Kayit.yaz("  HDR yöntemi: " + if (hdrKip == Disa.HDR_SDR_GIBI) "SDR gibi oku (yedek)" else "çözücüde SDR'ye çevir")
         // 3.32: geçişler ana videonun içinde tek tuvalde çizilir; önceden hazırlanan parça yok
         Elektrik.olcSifirla()   // 4.45
+        BindirmeOlc.sifirla(); sonYuzde = 0   // 4.65: bindirme süreleri ve %10 adım süreleri
         anaVideo(p, W, H, cikti, eski, tek)
     }
 
@@ -812,6 +814,7 @@ class DisaServisi : Service() {
                 val gecen = (SystemClock.elapsedRealtime() - t0) / 1000
                 val kalan = if (p >= 2) gecen * (100 - p) / p else -1
                 durum.value = DisaDurum.Calisiyor(p, kalan, "kodlanıyor")
+                if (p / 10 > sonYuzde / 10 && p < 100) { sonYuzde = p / 10 * 10; Kayit.yaz("  %$sonYuzde: $gecen sn · bindirmeler ${BindirmeOlc.toplamMs() / 1000} sn") }   // 4.65
                 if (SystemClock.elapsedRealtime() - sonBildirim > 1500) {
                     sonBildirim = SystemClock.elapsedRealtime()
                     nm().notify(NO, bildirim("%$p" + if (kalan >= 0) " · kalan ~${sureMetni(kalan)}" else "", p, false))
@@ -886,6 +889,7 @@ class DisaServisi : Service() {
                 prefs().edit().clear().apply()
                 durum.value = t.copy(sn = sn)
                 Kayit.yaz("TAMAM ${t.ad} ${Medya.mb(t.boyut)} ${t.sureMs} ms, ${sn} sn sürdü · ${Elektrik.olcMetni()}")
+                Kayit.yaz("  Bindirmeler (çizim + yükleme): ${BindirmeOlc.metin()}"); BindirmeOlc.kapat()   // 4.65
                 proje?.id?.let { TvYayin.ciktiKaydet(this@DisaServisi, it, t.uri, t.ad) }   // 3.73: Projeler ekranında "Televizyonda izle"
                 bitir(true, "Kaydedildi: ${t.ad}")
             }.onFailure { e ->

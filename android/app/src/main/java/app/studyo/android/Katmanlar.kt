@@ -496,7 +496,7 @@ object KatmanCizim {
 }
 
 /** Dışa aktarma: bir klibe düşen katman bindirmesi (klip içi saatle zaman çizelgesi ms'sine çevrilir). */
-class KatmanBindirme(private val o: KatmanOge, private val bmp: Bitmap, private val klipBasMs: Long, private val W: Int = 0, private val H: Int = 0) : BitmapOverlay() {
+class KatmanBindirme(private val o: KatmanOge, private val bmp: Bitmap, private val klipBasMs: Long, private val W: Int = 0, private val H: Int = 0) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     // 3.64: hareketli yazı — kare değişince yeni kare çizilir (yalnız son kare tutulur; bellek şişmez). Bütün kareler aynı boyutta.
     private var sonAdim = -1

@@ -105,7 +105,7 @@ object LogoGecis {
 /** Dışa aktarma / akıcı önizleme: logo geçişi bindirmesi (klip içi saat → zaman çizelgesi ms). hale = true: arkadaki koyu katman. */
 class LogoGecisBindirme(private val bmp: Bitmap, private val klipBasMs: Long, private val anlar: List<Long>,
                         private val W: Int, private val H: Int, private val hale: Boolean,
-                        private val anF: ((Long) -> LogoGecis.An?)? = null) : BitmapOverlay() {   // 4.42: anF = giriş logosu
+                        private val anF: ((Long) -> LogoGecis.An?)? = null) : OlcBindirme() {   // 4.42: anF = giriş logosu
     private val saat = Saat(klipBasMs)
     override fun getBitmap(presentationTimeUs: Long): Bitmap = bmp
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {

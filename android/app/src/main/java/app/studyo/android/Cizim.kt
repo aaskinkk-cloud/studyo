@@ -528,7 +528,7 @@ object ZamanKipi {
 }
 
 /** Zaman çizelgesinde belli aralıkta görünen bindirme (her klibe ayrı örnek). */
-class ZamanliBindirme(private val y: Yerlesim, private val klipBasMs: Long, private val a: Long, private val b: Long, private val W: Int, private val H: Int) : BitmapOverlay() {
+class ZamanliBindirme(private val y: Yerlesim, private val klipBasMs: Long, private val a: Long, private val b: Long, private val W: Int, private val H: Int) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     override fun getBitmap(presentationTimeUs: Long): Bitmap = y.bmp
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
@@ -538,7 +538,7 @@ class ZamanliBindirme(private val y: Yerlesim, private val klipBasMs: Long, priv
 }
 
 /** Altyazı: o andaki satırın bitmapini verir; satır yoksa görünmez. */
-class AltyaziBindirme(private val klipBasMs: Long, private val satirlar: List<Altyazi>, private val st: AltyaziStil, private val W: Int, private val H: Int) : BitmapOverlay() {
+class AltyaziBindirme(private val klipBasMs: Long, private val satirlar: List<Altyazi>, private val st: AltyaziStil, private val W: Int, private val H: Int) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private val bos: Bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
     private val onbellek = HashMap<String, Yerlesim?>()
@@ -703,7 +703,7 @@ object HatAnim {
 
 /** Dışa aktarma: canlı "Abone ol" kartı (kart + dokunma noktası iki ayrı bindirme). */
 class HatirlaticiBindirme(private val kart: Cizim.HatKart, private val klipBasMs: Long, private val a: Long, private val sure: Long,
-                          private val W: Int, private val H: Int, private val nokta: Boolean) : BitmapOverlay() {
+                          private val W: Int, private val H: Int, private val nokta: Boolean) : OlcBindirme() {
     private val saat = Saat(klipBasMs)
     private val bos: Bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
     private fun an(t: Long): HatAnim.An? = HatAnim.an(klipBasMs + saat.yerelMs(t) - a, sure, kart.normal.width.toFloat() / W)

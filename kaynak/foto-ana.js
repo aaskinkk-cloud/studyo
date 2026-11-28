@@ -43,7 +43,8 @@
     '.fk-sb button{height:34px;padding:0 15px;border-radius:17px;border:1px solid #c9a94a;background:none;color:#e0c25e;font:13px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
     '[data-theme="light"] .fk-sb button{color:#8a6d12;border-color:#c9a94a}' +
     '.fk-liste{display:flex;flex-direction:column;gap:10px;margin-top:10px}' +
-    '.fk-r{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--fk-kart);cursor:pointer}' +
+    '.fk-r{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--fk-kart);cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}' +
+    '.fk-r img{pointer-events:none;-webkit-user-drag:none}' +
     '.fk-r img,.fk-r .fk-bosr{width:96px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:var(--fk-kart2)}' +
     '.fk-r>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}' +
     '.fk-r b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fk-r span{font-size:12px;color:var(--fk-soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fk-r small{font-size:11.5px;color:var(--fk-soluk);opacity:.8}' +
@@ -60,7 +61,7 @@
     '.fk-sb .fk-hap button{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--fk-cizgi);background:none;color:var(--fk-yazi);font:600 14px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
     '.fk-sb .fk-hap button.on{background:var(--fk-vurgu,#FF7A59);border-color:var(--fk-vurgu,#FF7A59);color:var(--fk-vurgu-m,#1B1204)}' +
     /* 2.37: "Son çalışmalarım" hapı her zaman sarı; çoklu seçim, favori yıldızı, renk alanı */
-    '.fk-sb .fk-hap button.on[data-f="0"]{background:var(--fk-sari);border-color:var(--fk-sari);color:var(--fk-ink)}' +
+
     '.fk-secb{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--fk-vurgu,#FF7A59);background:none;color:var(--fk-vurgu,#FF7A59);font:600 13px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
     '.fk-secbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}.fk-secbar b{flex:1 0 100%;font-size:15px}' +
     '.fk-secbar button{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--fk-cizgi);background:var(--fk-kart);color:var(--fk-yazi);font:600 13px var(--f-ui,system-ui,sans-serif);cursor:pointer;white-space:nowrap}' +
@@ -141,8 +142,13 @@
   /* 2.37: fotoğrafın kendi tema rengi (⋯ menüsü ve ⚙ Ayarlar'ın en başı; localStorage['studyo.fotoRenk']) seçildiyse o geçerli; seçilmediyse videonun rengi. */
   var RENKLER = [['FF7A59', 'Mercan'], ['3FC1B8', 'Turkuaz'], ['9B7BF7', 'Mor'], ['4C8DF6', 'Mavi'], ['4CC38A', 'Yeşil'], ['EF5350', 'Kırmızı'], ['F2C94C', 'Sarı']];
   function koyuMu(r){ var n = parseInt(r, 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 <= 0.55; }
-  function renkUygula(r){ var d = document.documentElement; d.style.setProperty('--fk-vurgu', '#' + r); d.style.setProperty('--fk-vurgu-m', koyuMu(r) ? '#fff' : '#1B1204'); }
-  function gecerliRenk(){ var r = ''; try { r = localStorage.getItem('studyo.fotoRenk') || localStorage.getItem('studyo.anaRenk') || ''; } catch(e){} return /^[0-9a-f]{6}$/i.test(r) ? r.toUpperCase() : 'FF7A59'; }
+  /* 2.38 KÖK NEDEN (mavi seçince menüler sarı kalıyordu): tema rengi yalnız ana ekrandaki küçük vurgulara gidiyordu; düzenleyicinin alt menüsü
+     (bölümler, haplar, seçili düğmeler) kendi sabit rengini (--st-or) kullanıyordu ve "Son çalışmalarım" sabit sarıydı.
+     Şimdi tema rengi hepsine uygulanır; varsayılan sarı (fotoğraf tarafı), videodan gelen renk artık fotoğrafı değiştirmez. */
+  function renkUygula(r){ var d = document.documentElement, m = koyuMu(r) ? '#fff' : '#1B1204';
+    d.style.setProperty('--fk-vurgu', '#' + r); d.style.setProperty('--fk-vurgu-m', m);
+    d.style.setProperty('--st-or', '#' + r); d.style.setProperty('--st-or-ink', m); }
+  function gecerliRenk(){ var r = ''; try { r = localStorage.getItem('studyo.fotoRenk') || ''; } catch(e){} return /^[0-9a-f]{6}$/i.test(r) ? r.toUpperCase() : 'F2C94C'; }
   (function(){ var r = (new URLSearchParams(location.search).get('renk') || '').replace(/[^0-9a-f]/ig, '');
     try { if (r.length === 6) localStorage.setItem('studyo.anaRenk', r); } catch(e){}
     renkUygula(gecerliRenk()); })();
@@ -285,7 +291,10 @@
           '<button type="button" class="fk-uc3" aria-label="' + kac(r.name || 'Fotoğraf') + ' seçenekleri">⋮</button>');
       var uzun = 0, uzunOldu = false;
       d.addEventListener('pointerdown', function(e){ if (FK.sec || e.target.closest('button')) return; uzunOldu = false;
-        uzun = setTimeout(function(){ uzunOldu = true; FK.sec = new Set([r.id]); satirlar(kutu); }, 550); });
+        uzun = setTimeout(function(){ uzunOldu = true; try { navigator.vibrate && navigator.vibrate(20); } catch(_){} FK.sec = new Set([r.id]); satirlar(kutu); }, 500); });
+      /* 2.38 KÖK NEDEN (uzun basınca seçmiyordu): telefonda uzun basış küçük resimde Chrome'un resim menüsünü / metin seçimini açıyordu.
+         Resim dokunuş almaz, metin seçilmez; Android'in uzun basış olayı (contextmenu) da seçimi açar. */
+      d.addEventListener('contextmenu', function(e){ e.preventDefault(); if (FK.sec) return; clearTimeout(uzun); uzunOldu = true; FK.sec = new Set([r.id]); satirlar(kutu); });
       ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function(t){ d.addEventListener(t, function(e){ if (t === 'pointermove' && Math.abs(e.movementY || 0) < 3) return; clearTimeout(uzun); }); });
       d.onclick = function(e){ if (uzunOldu) { uzunOldu = false; return; } if (e.target.closest('button')) return;
         if (FK.sec) { if (FK.sec.has(r.id)) FK.sec.delete(r.id); else FK.sec.add(r.id); satirlar(kutu); return; }

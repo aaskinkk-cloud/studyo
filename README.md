@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.37 · 28.11.2026 (Karanlık Oda 6.88, Kareden Videoya 9.15) · yerel Android uygulaması 4.59 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.38 · 28.11.2026 (Karanlık Oda 6.89, Kareden Videoya 9.15) · yerel Android uygulaması 4.60 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+
+## 2.38 (28.11.2026): tema rengi tüm menülere · uzun basınca seçim
+- **Kök neden (mavi seçince menüler sarı kalıyordu):** tema rengi yalnız ana ekrandaki küçük vurgulara gidiyordu; düzenleyicinin alt menüsü (bölümler, haplar, seçili düğmeler) sabit `--st-or` rengini kullanıyordu, "Son çalışmalarım" da sabit sarıydı. Şimdi seçilen tema rengi `--st-or` / `--st-or-ink` ve ana ekran vurgularının hepsine uygulanır. Varsayılan sarı; videodan gelen renk fotoğrafı artık değiştirmez.
+- **Kök neden (uzun basınca seçmiyordu):** telefonda uzun basış küçük resimde Chrome'un resim menüsünü / metin seçimini açıyordu. Satırda resim dokunuş almaz, metin seçilmez, `-webkit-touch-callout:none`; Android'in uzun basış olayı (`contextmenu`) ve 500 ms zamanlayıcı seçim kipini açar (kısa titreşim) → üstte Tümü · Temizle · Sil · Bitti (videodaki gibi).
+- Test: varsayılan sarı; Mavi → ana ekran hapı ve düzenleyici alt menüsü mavi; videodan mercan gelse de mavi; dokunmatik uzun basış (CDP touch) → 1 seçili, düzenleyici açılmadı; hata yok. Telefonda denenmedi.
 
 ## 2.37 (28.11.2026): fotoğraf taslaklarında çoklu seçip silme · favori yıldızı · tema rengi
 - **Seç / sil:** "Son çalışmalarım" başlığında **Seç** (ya da bir satıra uzun bas) → satırlarda seçim halkası, üstte **n seçili · ✓✓ Tümü · Temizle · 🗑 Sil (n) · Bitti**. Sil onay ister; yalnız uygulamadaki kayıt ve düzenleme silinir, telefondaki orijinal fotoğraf kalır. Seçim kipinde tüm liste görünür.

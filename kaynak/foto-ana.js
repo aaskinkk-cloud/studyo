@@ -22,6 +22,8 @@
     /* --- 2.29 yerel Stüdyo ana ekranı (Ana.kt; renkler Tema.kt gece/gündüz) --- */
     ':root{--fk-zemin:#F2F5F8;--fk-kart:#fff;--fk-kart2:#E6ECF1;--fk-cizgi:#C5D1DB;--fk-yazi:#15212C;--fk-soluk:#5A6E80;--fk-sari:#E8C860;--fk-ink:#1B1204;--fk-turkuaz:#0E9FAD}' +
     '[data-theme="dark"]{--fk-zemin:#121A21;--fk-kart:#1B2833;--fk-kart2:#243444;--fk-cizgi:#2E4153;--fk-yazi:#E6EDF3;--fk-soluk:#8AA0B2;--fk-turkuaz:#2EC5D3}' +
+    /* 2.36: üst sistem çubuğu / kamera bölgesi başlık şeridinin renginde (ayrı siyah şerit yok) */
+    'html:has(body.fk-acik #home:not([hidden])){background:var(--fk-kart)}' +
     'body.fk-acik #home{background:var(--fk-zemin);overflow-x:hidden}body.fk-acik #home .home-top{display:none}body.fk-acik #home .home-wrap{padding-top:0}' +
     'body.fk-acik:not(.fa-kit) #libBody,body.fk-acik:not(.fa-kit) #home .sec-head:has(#libTabs){display:none}' +
     '.fk-blok{color:var(--fk-yazi);min-width:0}' +
@@ -168,6 +170,35 @@
     document.querySelectorAll('.fa-tumu,.fv-tumu').forEach(function(b){ b.textContent = a ? 'Kapat' : (b.classList.contains('fv-tumu') ? 'Tümünü gör' : 'Tümü'); });
     if (a) { var l = document.querySelector('#libTabs') || document.querySelector('#libBody'); if (l) setTimeout(function(){ l.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 50); }
   }
+
+
+  /* ---------- 2.36 güncel sürüm güvencesi ----------
+     KÖK NEDEN: telefonda eski sürüm kalıyordu (önbellek). Sayfa her açılışta küçük surum.json'u ağdan okur; kendi sürümü eskiyse
+     önbelleği yeniletir ve ana ekrandaysa kendini yeniler (düzenleme açıksa "Yeni sürüm hazır · Yenile" çıkar). Sürüm başına bir kez denenir. */
+  function anaEkranda(){ var ed = document.querySelector('#editor'); return !ed || ed.hidden; }
+  function yenilemeIste(){
+    if (anaEkranda()) { location.reload(); return; }
+    if (document.getElementById('koYeni')) return;
+    var b = document.createElement('div'); b.id = 'koYeni'; b.setAttribute('role', 'status');
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);z-index:2147483000;background:#1B2833;color:#E6EDF3;border:1px solid #2E4153;padding:10px 10px 10px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;font:600 14px var(--f-ui,system-ui);box-shadow:0 8px 24px rgba(0,0,0,.4)';
+    b.innerHTML = '<span>Yeni sürüm hazır</span><button type="button" style="border:0;border-radius:10px;padding:8px 14px;font:inherit;background:var(--fk-vurgu,#FF7A59);color:var(--fk-vurgu-m,#1B1204)">Yenile</button>';
+    b.querySelector('button').onclick = function(){ location.reload(); };
+    document.body.appendChild(b);
+  }
+  try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ var d = e.data || {};
+    if (d.tip === 'yeni-surum' || d.tip === 'guncellendi') yenilemeIste(); }); } catch(e){}
+  function surumDenetle(){
+    var m = document.querySelector('meta[name=surum]'), ben = m && m.content; if (!ben) return;
+    fetch('../surum.json?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if (!j || !j.foto || j.foto === ben) return;
+      var anahtar = 'ko.yenilendi', denendi = ''; try { denendi = sessionStorage.getItem(anahtar) || ''; } catch(e){}
+      if (denendi === j.foto) return;   // bu sürüm için bir kez denendi; döngü yok
+      try { sessionStorage.setItem(anahtar, j.foto); } catch(e){}
+      var c = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (c) c.postMessage({tip: 'guncelle', url: 'foto/'}); else yenilemeIste();
+    }).catch(function(){});
+  }
+  if (document.readyState === 'complete') setTimeout(surumDenetle, 1500); else addEventListener('load', function(){ setTimeout(surumDenetle, 1500); });
 
   /* ---------- sürümler (en altta, her görünümde) ---------- */
   var surumOnbellek = null;

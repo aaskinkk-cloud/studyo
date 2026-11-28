@@ -2,9 +2,18 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.35 · 28.11.2026 (Karanlık Oda 6.86, Kareden Videoya 9.15) · yerel Android uygulaması 4.58 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.36 · 28.11.2026 (Karanlık Oda 6.87, Kareden Videoya 9.15) · yerel Android uygulaması 4.58 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+
+## 2.36 (28.11.2026): telefonda eski sürüm kalmaz · açılış beklemesiz · üst çubuk temalı
+- **Kök neden (2.34–2.35 telefona gelmedi, sarı haplar ve eski renkler duruyordu; açılış da yavaştı):** `sw.js` sayfaları "önce ağ, 3 sn'de gelmezse önbellek" ile açıyordu. 8,4 MB'lık fotoğraf sayfası mobilde 3 sn'de inmediği için her seferinde önbellekteki **eski** sayfa açılıyor, her açılış da 3 sn bekliyordu.
+- **Şimdi (`sw.js` + `kaynak/sw.js`):** önbellekte varsa sayfa **hemen** açılır; arkada ağdan yenisi alınır, farklıysa (ETag / Last-Modified / boyut) önbelleğe yazılır ve sayfaya `yeni-surum` bildirilir. Önbellekte yoksa ağdan.
+- **Fotoğraf sayfası** bildirimi alınca ana ekrandaysa kendini yeniler; düzenleme açıksa "Yeni sürüm hazır · Yenile" çıkar.
+- **Ek güvence — `surum.json` (kökte, hiç önbelleğe alınmaz):** sayfa açıldıktan 1,5 sn sonra okunur; `foto` sürümü sayfanınkinden farklıysa servis çalışanına "guncelle" der, önbellek ağdan yenilenir, sayfa yenilenir. Sürüm başına bir kez (döngü yok). **Her sürümde `surum.json` da güncellenir.**
+- **Üst sistem çubuğu:** fotoğraf ana ekranında kamera bölgesi başlık şeridinin renginde (ayrı siyah şerit yoktu kuralı).
+- Not: bu sürümün kendisi telefona eski servis çalışanı üzerinden gelir; uygulamayı 1–2 kez kapatıp açınca yeni düzen devreye girer, sonraki sürümler kendiliğinden gelir.
+- Test (yerel sunucu): kontrollü sayfada 2. açılış önbellekten anında, sunucuda yeni sürüm (deneme 6.99) varken sayfa kendini yeniledi ve yeni sürüm göründü; önceki testler tekrar; hata yok. Telefonda denenmedi.
 
 ## 2.35 (28.11.2026): Karanlık Oda koyu teması = video ana ekranının renkleri
 - Koyu temanın zemin, kart, çizgi ve yazı renkleri video ana ekranıyla (yerel `Tema.kt` gece) aynı lacivert-gri: zemin #121A21, kart #1B2833, ikinci kart #243444, çizgi #2E4153, yazı #E6EDF3, soluk #8AA0B2; önizleme zemini #0B1117; `theme-color` #121A21. Ana ekran, Ayarlar, Kamera/Toplu kartları ve düzenleyici aynı renklere geçer.

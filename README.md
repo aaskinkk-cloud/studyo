@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.36 · 28.11.2026 (Karanlık Oda 6.87, Kareden Videoya 9.15) · yerel Android uygulaması 4.58 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.37 · 28.11.2026 (Karanlık Oda 6.88, Kareden Videoya 9.15) · yerel Android uygulaması 4.59 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+
+## 2.37 (28.11.2026): fotoğraf taslaklarında çoklu seçip silme · favori yıldızı · tema rengi
+- **Seç / sil:** "Son çalışmalarım" başlığında **Seç** (ya da bir satıra uzun bas) → satırlarda seçim halkası, üstte **n seçili · ✓✓ Tümü · Temizle · 🗑 Sil (n) · Bitti**. Sil onay ister; yalnız uygulamadaki kayıt ve düzenleme silinir, telefondaki orijinal fotoğraf kalır. Seçim kipinde tüm liste görünür.
+- **Favori:** her satırda ☆/★ yıldız (dokun = favorilere ekle/çıkar); "★ Favoriler" hapı bunları listeler.
+- **"Son çalışmalarım" hapı her zaman sarı.**
+- **Tema rengi:** ⋯ menüsünün ve ⚙ Ayarlar'ın en başında renk alanı (Mercan · Turkuaz · Mor · Mavi · Yeşil · Kırmızı · Sarı). Seçilince fotoğraf tarafında o renk geçerli (`localStorage['studyo.fotoRenk']`) ve videodan gelen renk onu ezmez; hiç seçilmediyse videonun rengi.
+- Test: 6 kayıtla yıldız → Favoriler 1; Seç → 2 satır seçildi → Sil (onay) → 4 kaldı; Tümü 4/4; uzun bas seçim açtı; Mor seçildi, videodan turkuaz gelse de mor kaldı; Ayarlar'ın başında renk alanı; önceki testler; hata yok. Telefonda denenmedi.
 
 ## 2.36 (28.11.2026): telefonda eski sürüm kalmaz · açılış beklemesiz · üst çubuk temalı
 - **Kök neden (2.34–2.35 telefona gelmedi, sarı haplar ve eski renkler duruyordu; açılış da yavaştı):** `sw.js` sayfaları "önce ağ, 3 sn'de gelmezse önbellek" ile açıyordu. 8,4 MB'lık fotoğraf sayfası mobilde 3 sn'de inmediği için her seferinde önbellekteki **eski** sayfa açılıyor, her açılış da 3 sn bekliyordu.

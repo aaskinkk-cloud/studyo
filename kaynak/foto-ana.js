@@ -59,6 +59,19 @@
     '.fk-hap{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.fk-hap::-webkit-scrollbar{display:none}' +
     '.fk-sb .fk-hap button{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--fk-cizgi);background:none;color:var(--fk-yazi);font:600 14px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
     '.fk-sb .fk-hap button.on{background:var(--fk-vurgu,#FF7A59);border-color:var(--fk-vurgu,#FF7A59);color:var(--fk-vurgu-m,#1B1204)}' +
+    /* 2.37: "Son çalışmalarım" hapı her zaman sarı; çoklu seçim, favori yıldızı, renk alanı */
+    '.fk-sb .fk-hap button.on[data-f="0"]{background:var(--fk-sari);border-color:var(--fk-sari);color:var(--fk-ink)}' +
+    '.fk-secb{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--fk-vurgu,#FF7A59);background:none;color:var(--fk-vurgu,#FF7A59);font:600 13px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
+    '.fk-secbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}.fk-secbar b{flex:1 0 100%;font-size:15px}' +
+    '.fk-secbar button{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--fk-cizgi);background:var(--fk-kart);color:var(--fk-yazi);font:600 13px var(--f-ui,system-ui,sans-serif);cursor:pointer;white-space:nowrap}' +
+    '.fk-secbar button.sil{border-color:#EF5350;color:#EF5350}.fk-secbar button:disabled{opacity:.4}' +
+    '.fk-r .fk-tik{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fk-soluk);display:grid;place-items:center;font:700 14px/1 var(--f-ui,system-ui);color:var(--fk-vurgu-m,#1B1204)}' +
+    '.fk-r.secili{outline:1.5px solid var(--fk-vurgu,#FF7A59);background:color-mix(in srgb,var(--fk-vurgu,#FF7A59) 12%,var(--fk-kart))}.fk-r.secili .fk-tik{background:var(--fk-vurgu,#FF7A59);border-color:var(--fk-vurgu,#FF7A59)}' +
+    '.fk-r .fk-yildiz{color:var(--fk-soluk);font-size:19px}.fk-r .fk-yildiz.on{color:var(--fk-sari)}' +
+    '.fk-renk{padding:10px 18px 12px;border-bottom:1px solid var(--fk-cizgi);margin-bottom:4px}.fk-renk small{display:block;font-size:12px;color:var(--fk-soluk);margin-bottom:8px}' +
+    '.fk-renk div{display:flex;gap:8px;flex-wrap:wrap}.fk-renk button{width:28px;height:28px;padding:0;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font:700 13px/1 var(--f-ui,system-ui)}' +
+    '.fk-renk button.on{box-shadow:0 0 0 2.5px var(--fk-yazi)}' +
+    '#ayarKutu .fk-renk{padding:10px 4px 12px}' +
     'body.fk-acik #libTabs button:not([data-t="presets"]){display:none}' +
     'body.fk-acik #home .actions>label.act.primary{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;opacity:0!important;border:0!important}' +
     'body.fk-acik #home .grp-et{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:10px 2px;margin:0;border-bottom:1px solid var(--fk-cizgi);-webkit-tap-highlight-color:transparent;user-select:none}' +
@@ -125,11 +138,25 @@
   var YEREL = new URLSearchParams(location.search).get('yerel') === '1';
   /* 2.34: fotoğraf ana ekranının vurgu rengi = video ana ekranının rengi (yerel ⋯ › Ana sayfa rengi; yerel uygulama &renk=RRGGBB ile gönderir,
      saklanır; varsayılan mercan). Üstteki iki kart (sarı Yeni fotoğraf, Video) kendi renginde kalır. */
+  /* 2.37: fotoğrafın kendi tema rengi (⋯ menüsü ve ⚙ Ayarlar'ın en başı; localStorage['studyo.fotoRenk']) seçildiyse o geçerli; seçilmediyse videonun rengi. */
+  var RENKLER = [['FF7A59', 'Mercan'], ['3FC1B8', 'Turkuaz'], ['9B7BF7', 'Mor'], ['4C8DF6', 'Mavi'], ['4CC38A', 'Yeşil'], ['EF5350', 'Kırmızı'], ['F2C94C', 'Sarı']];
+  function koyuMu(r){ var n = parseInt(r, 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 <= 0.55; }
+  function renkUygula(r){ var d = document.documentElement; d.style.setProperty('--fk-vurgu', '#' + r); d.style.setProperty('--fk-vurgu-m', koyuMu(r) ? '#fff' : '#1B1204'); }
+  function gecerliRenk(){ var r = ''; try { r = localStorage.getItem('studyo.fotoRenk') || localStorage.getItem('studyo.anaRenk') || ''; } catch(e){} return /^[0-9a-f]{6}$/i.test(r) ? r.toUpperCase() : 'FF7A59'; }
   (function(){ var r = (new URLSearchParams(location.search).get('renk') || '').replace(/[^0-9a-f]/ig, '');
-    try { if (r.length === 6) localStorage.setItem('studyo.anaRenk', r); else r = localStorage.getItem('studyo.anaRenk') || ''; } catch(e){}
-    if (!/^[0-9a-f]{6}$/i.test(r)) r = 'FF7A59';
-    var n = parseInt(r, 16), l = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
-    var d = document.documentElement; d.style.setProperty('--fk-vurgu', '#' + r); d.style.setProperty('--fk-vurgu-m', l > 0.55 ? '#1B1204' : '#fff'); })();
+    try { if (r.length === 6) localStorage.setItem('studyo.anaRenk', r); } catch(e){}
+    renkUygula(gecerliRenk()); })();
+  function renkAlani(){
+    var g = gecerliRenk(), ad = (RENKLER.filter(function(x){ return x[0] === g; })[0] || [g, 'Özel'])[1];
+    var w = document.createElement('div'); w.className = 'fk-renk';
+    w.innerHTML = '<small>Tema rengi · ' + ad + '</small><div></div>';
+    RENKLER.forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.title = x[1]; b.setAttribute('aria-label', 'Tema rengi ' + x[1]);
+      b.style.background = '#' + x[0]; b.style.color = koyuMu(x[0]) ? '#fff' : '#1B1204'; if (x[0] === g) { b.className = 'on'; b.textContent = '✓'; }
+      b.onclick = function(e){ e.stopPropagation(); try { localStorage.setItem('studyo.fotoRenk', x[0]); } catch(_){} renkUygula(x[0]);
+        document.querySelectorAll('.fk-renk').forEach(function(eski){ eski.replaceWith(renkAlani()); }); };
+      w.lastChild.appendChild(b); });
+    return w;
+  }
   var ANDROID = /Android/i.test(navigator.userAgent);
   function videoya(){
     if (YEREL || ANDROID) {
@@ -222,21 +249,54 @@
   }
 
   /* ---------- 2.29 yerel Stüdyo ana ekranı (varsayılan) ---------- */
-  var FK = {fav: false, tum: false};
+  var FK = {fav: false, tum: false, sec: null};   // sec: null = seçim kipi kapalı, yoksa seçili kimlikler
+  function secCiz(kutu, recs){
+    var bar = document.createElement('div'); bar.className = 'fk-secbar';
+    var n = FK.sec.size;
+    bar.innerHTML = '<b>' + n + ' seçili</b><button type="button" data-a="tum" title="Tümünü seç">✓✓ Tümü</button><button type="button" data-a="kaldir" title="Seçimi kaldır">Temizle</button>' +
+      '<button type="button" class="sil" data-a="sil">🗑 Sil' + (n ? ' (' + n + ')' : '') + '</button><button type="button" data-a="bitti">Bitti</button>';
+    bar.querySelector('[data-a=tum]').disabled = n === recs.length;
+    bar.querySelector('[data-a=kaldir]').disabled = !n; bar.querySelector('[data-a=sil]').disabled = !n;
+    bar.onclick = function(e){ var a = e.target.closest('button'); if (!a || a.disabled) return; a = a.dataset.a;
+      if (a === 'tum') { recs.forEach(function(r){ FK.sec.add(r.id); }); satirlar(kutu); }
+      else if (a === 'kaldir') { FK.sec.clear(); satirlar(kutu); }
+      else if (a === 'bitti') { FK.sec = null; satirlar(kutu); }
+      else if (a === 'sil') {
+        var ids = Array.from(FK.sec), sil = async function(){ for (var i = 0; i < ids.length; i++) { try { await DB.del(ids[i]); } catch(_){} }
+          FK.sec = null; try { renderLibrary(); } catch(_){ satirlar(kutu); } try { toast(ids.length + ' fotoğraf kitaplıktan kaldırıldı'); } catch(_){} };
+        try { confirmSheet(ids.length + ' fotoğraf kaldırılsın mı?', 'Yalnızca bu uygulamadaki kayıtlar ve düzenlemeler silinir. Telefonundaki orijinal fotoğraflar etkilenmez.', 'Kaldır', sil); }
+        catch(_){ if (confirm(ids.length + ' fotoğraf kaldırılsın mı?')) sil(); }
+      } };
+    kutu.appendChild(bar);
+  }
   async function satirlar(kutu){
     var tum = await kayitlar(), recs = FK.fav ? tum.filter(function(r){ return r.fav; }) : tum; kutu.innerHTML = '';
-    if (!recs.length){ kutu.innerHTML = '<p class="fk-bos">' + (FK.fav ? 'Favori yok. Bir fotoğrafın ⋮ menüsünden ya da düzenleyiciden yıldızla.' : 'Henüz fotoğraf yok. “Yeni fotoğraf” ile başla.') + '</p>'; return; }
+    var sb = document.querySelector('.fk-sb'); if (sb) sb.classList.toggle('secimde', !!FK.sec);
+    var sbb = document.querySelector('.fk-secb'); if (sbb) sbb.hidden = !recs.length || !!FK.sec;
+    if (FK.sec) { FK.sec.forEach(function(id){ if (!recs.some(function(r){ return r.id === id; })) FK.sec.delete(id); }); secCiz(kutu, recs); }
+    if (!recs.length){ kutu.innerHTML = '<p class="fk-bos">' + (FK.fav ? 'Favori yok. Bir fotoğrafın yanındaki ☆ yıldızına dokun.' : 'Henüz fotoğraf yok. “Yeni fotoğraf” ile başla.') + '</p>'; return; }
     var SINIR = 3;   // 2.31: uzun listede 3 satır + altta "Tamamını göster"
-    (FK.tum ? recs : recs.slice(0, SINIR)).forEach(function(r){
-      var d = document.createElement('div'); d.className = 'fk-r'; d.setAttribute('role', 'button'); d.setAttribute('aria-label', (r.name || 'Fotoğraf') + ' aç');
-      d.innerHTML = (r.thumb ? '<img alt="" src="' + kac(r.thumb) + '">' : '<div class="fk-bosr"></div>') +
-        '<div><b>' + kac(r.name || 'Fotoğraf') + '</b><span>' + (r.w && r.h ? r.w + '×' + r.h : 'Fotoğraf') + (r.state ? ' · düzenlendi' : '') + (r.fav ? ' · ★' : '') + '</span><small>' + tarih(r.updated) + '</small></div>' +
-        '<button type="button" aria-label="' + kac(r.name || 'Fotoğraf') + ' seçenekleri">⋮</button>';
-      d.onclick = function(e){ if (e.target.closest('button')) return; try { openRecord(r); } catch(_){} };
-      d.querySelector('button').onclick = function(){ try { recMenu(r); } catch(_){} };
+    (FK.tum || FK.sec ? recs : recs.slice(0, SINIR)).forEach(function(r){
+      var d = document.createElement('div'); d.className = 'fk-r' + (FK.sec && FK.sec.has(r.id) ? ' secili' : ''); d.setAttribute('role', 'button');
+      d.setAttribute('aria-label', (r.name || 'Fotoğraf') + (FK.sec ? ' seç' : ' aç'));
+      d.innerHTML = (FK.sec ? '<i class="fk-tik">' + (FK.sec.has(r.id) ? '✓' : '') + '</i>' : '') + (r.thumb ? '<img alt="" src="' + kac(r.thumb) + '">' : '<div class="fk-bosr"></div>') +
+        '<div><b>' + kac(r.name || 'Fotoğraf') + '</b><span>' + (r.w && r.h ? r.w + '×' + r.h : 'Fotoğraf') + (r.state ? ' · düzenlendi' : '') + '</span><small>' + tarih(r.updated) + '</small></div>' +
+        (FK.sec ? '' : '<button type="button" class="fk-yildiz' + (r.fav ? ' on' : '') + '" aria-pressed="' + !!r.fav + '" aria-label="' + (r.fav ? 'Favorilerden çıkar' : 'Favorilere ekle') + '">' + (r.fav ? '★' : '☆') + '</button>' +
+          '<button type="button" class="fk-uc3" aria-label="' + kac(r.name || 'Fotoğraf') + ' seçenekleri">⋮</button>');
+      var uzun = 0, uzunOldu = false;
+      d.addEventListener('pointerdown', function(e){ if (FK.sec || e.target.closest('button')) return; uzunOldu = false;
+        uzun = setTimeout(function(){ uzunOldu = true; FK.sec = new Set([r.id]); satirlar(kutu); }, 550); });
+      ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function(t){ d.addEventListener(t, function(e){ if (t === 'pointermove' && Math.abs(e.movementY || 0) < 3) return; clearTimeout(uzun); }); });
+      d.onclick = function(e){ if (uzunOldu) { uzunOldu = false; return; } if (e.target.closest('button')) return;
+        if (FK.sec) { if (FK.sec.has(r.id)) FK.sec.delete(r.id); else FK.sec.add(r.id); satirlar(kutu); return; }
+        try { openRecord(r); } catch(_){} };
+      if (!FK.sec) {
+        d.querySelector('.fk-yildiz').onclick = async function(){ r.fav = !r.fav; try { await DB.put(r); } catch(_){} satirlar(kutu); };
+        d.querySelector('.fk-uc3').onclick = function(){ try { recMenu(r); } catch(_){} };
+      }
       kutu.appendChild(d);
     });
-    if (recs.length > SINIR) {
+    if (!FK.sec && recs.length > SINIR) {
       var g = document.createElement('button'); g.type = 'button'; g.className = 'fk-gg' + (FK.tum ? ' ac' : ''); g.setAttribute('aria-expanded', FK.tum);
       g.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (FK.tum ? 'Gizle' : 'Tamamını göster <small>' + (recs.length - SINIR) + ' daha</small>');
       g.onclick = function(){ var ust = kutu.getBoundingClientRect().top; FK.tum = !FK.tum; satirlar(kutu).then(function(){ if (!FK.tum) { var ev = document.querySelector('#home'); if (ev && ust < 0) kutu.scrollIntoView({block: 'start', behavior: 'smooth'}); } }); };
@@ -248,6 +308,7 @@
   async function menuAc(ust){
     if (ust.querySelector('.fk-menu')) { menuKapat(); return; }
     var m = document.createElement('div'); m.className = 'fk-menu'; m.setAttribute('role', 'menu');
+    m.appendChild(renkAlani());   // 2.37: en başta tema rengi
     var koyu = document.documentElement.getAttribute('data-theme') === 'dark';
     [['Hazır ayarlarım', hazirAyarlar],
      ['Video taslaklarım (Stüdyo)', videoya],
@@ -283,15 +344,16 @@
       '<div class="fk-ust"><div><h1>Karanlık Oda</h1><p>Fotoğraf düzenleyici · web uygulaması</p></div><button type="button" class="fk-uc" aria-label="Menü" aria-haspopup="menu">⋯</button></div>' +
       '<div class="fk-kartlar"><button type="button" class="fk-k fk-yeni"><em>＋</em><b>Yeni fotoğraf</b></button>' +
       '<button type="button" class="fk-k fk-vid">' + svg(Y.vid, 26) + '<div><b>Video</b><small>Stüdyo · taslaklarım</small></div></button></div>' +
-      '<div class="fk-sb"><div class="fk-hap" role="tablist"><button type="button" class="on" data-f="0">Son çalışmalarım</button><button type="button" data-f="1">★ Favoriler</button></div></div>' +
+      '<div class="fk-sb"><div class="fk-hap" role="tablist"><button type="button" class="on" data-f="0">Son çalışmalarım</button><button type="button" data-f="1">★ Favoriler</button></div><button type="button" class="fk-secb" hidden>Seç</button></div>' +
       '<div class="fk-liste"></div>';
     var ust = blok.querySelector('.fk-ust');
     ust.querySelector('.fk-uc').onclick = function(){ menuAc(ust); };
     blok.querySelector('.fk-yeni').onclick = function(){ var p = document.querySelector('#pickGallery'); if (p) p.click(); };
     blok.querySelector('.fk-vid').onclick = videoya;
     var liste_ = blok.querySelector('.fk-liste');
+    blok.querySelector('.fk-secb').onclick = function(){ FK.sec = new Set(); satirlar(liste_); };
     blok.querySelectorAll('.fk-hap button').forEach(function(b){ b.onclick = function(){
-      FK.fav = b.dataset.f === '1'; FK.tum = false; kitaplik(false);
+      FK.fav = b.dataset.f === '1'; FK.tum = false; FK.sec = null; kitaplik(false);
       blok.querySelectorAll('.fk-hap button').forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
       satirlar(liste_); }; });
     var top = wrap.querySelector('.studyo-ev');
@@ -407,6 +469,7 @@
   /* Ayarlar kutusu: ana ekran görünümü seçimi (önceki görünümler korunur) */
   function ayar(){
     var k = document.querySelector('#ayarKutu'); if (!k || k.querySelector('.fa-ayar')) return;
+    var sm = k.querySelector('summary'); if (sm) sm.after(renkAlani()); else k.prepend(renkAlani());   // 2.37: Ayarlar'ın en başında tema rengi
     var l = document.createElement('label'); l.className = 'fa-ayar'; l.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:14px;flex-wrap:wrap';
     l.innerHTML = 'Ana ekran görünümü <select style="font:inherit;padding:6px 8px;border-radius:10px"><option value="yerel">Stüdyo düzeni (yerel video ana ekranı gibi)</option><option value="video">Mavi-turuncu düzen (2.28)</option><option value="226">2.26 kart düzeni</option><option value="eski">Önceki ana ekran</option></select>';
     var s = l.querySelector('select'); s.value = gor();

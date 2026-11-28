@@ -239,23 +239,23 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // 4.59: iki kart aynı boyda, yazıya göre uzar
                     Column(
-                        Modifier.weight(1f).height(108.dp).clip(RoundedCornerShape(16.dp)).background(AnaRenk.c).clickable(onClick = yeni).padding(14.dp),
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).clip(RoundedCornerShape(16.dp)).background(AnaRenk.c).clickable(onClick = yeni).padding(14.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("＋", color = AnaRenk.m, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         Text("Yeni video", color = AnaRenk.m, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(
-                        Modifier.weight(1f).height(108.dp).clip(RoundedCornerShape(16.dp)).background(Renk.kart2)
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).clip(RoundedCornerShape(16.dp)).background(Renk.kart2)
                             .pointerInput(Unit) { detectTapGestures(onTap = { webAc() }, onLongPress = { webUrl(WEB_ADRES) }) }.padding(14.dp),   // 4.55: uzun bas = önceki web Stüdyo
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Simge("kapak", AnaRenk.c, 28.dp)
                         Column {
                             Text("Fotoğraf", color = Renk.yazi, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            Text("Karanlık Oda · uzun bas: önceki Stüdyo", color = Renk.soluk, fontSize = 12.sp, maxLines = 2)
+                            Text("Uzun bas: önceki Stüdyo", color = Renk.soluk, fontSize = 12.sp, lineHeight = 15.sp)   // 4.59: kesilmeden, gerekirse 2 satır
                         }
                     }
                 }

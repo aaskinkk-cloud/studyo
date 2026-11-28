@@ -1112,9 +1112,11 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
     }
     Text("Dokun = dahil et / çıkar · yana kaydır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
     Spacer(Modifier.height(6.dp))
-    val etkin = sec.isNotEmpty() && mesgul == null
+    // 4.59: hiç madde seçili değilken düğme "Uygulanacak madde seç" der ve dokununca bütün varsayılan maddeleri açar (önceden etkisizdi);
+    // seçim varsa yalnız açık olanlar uygulanır, kapattıkların kapalı kalır (seçim hatırlanır).
+    val etkin = mesgul == null
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Renk.turuncu.copy(alpha = if (etkin) 0.85f else 0.3f), RoundedCornerShape(12.dp))
-        .clickable(enabled = etkin) { vm.varsayilanUygula() }.padding(vertical = 9.dp),
+        .clickable(enabled = etkin) { if (sec.isEmpty()) { Varsayilan.hepsi(ctx); sec = Varsayilan.secili(ctx) } else vm.varsayilanUygula() }.padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         Simge("sihir", if (etkin) Renk.turuncu else Renk.soluk, 18.dp); Spacer(Modifier.width(6.dp))
         Text(if (sec.isEmpty()) "Uygulanacak madde seç" else "Seçili ${sec.size} ayarı uygula", color = if (etkin) Renk.turuncu else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

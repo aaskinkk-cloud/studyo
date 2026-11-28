@@ -87,6 +87,10 @@ object Duzen {
     /** 4.11: tutamaçla elle boy verildiyse proje açılışında / ekrana dönüşte videonun oranına yeniden oturtulmaz (çift dokunuş = yeniden oturt). */
     var elleOran by mutableStateOf(false)
     fun oranKaydet(ctx: Context) { ctx.getSharedPreferences("ayar", 0).edit().putFloat("onizlemeOran2", onizlemeOran).putBoolean("elleOran", elleOran).apply() }
+    /** 4.59: "Panel videonun üstüne açılsın" — açıkken tutamaç önizlemeyi küçültmez; alttaki menüler videonun üstüne doğru çekilir (ustCek dp). Kapalıyken eski davranış. */
+    var ustPanel by mutableStateOf(false)
+    var ustCek by mutableFloatStateOf(0f)
+    fun ustKaydet(ctx: Context) { ctx.getSharedPreferences("ayar", 0).edit().putBoolean("ustPanel", ustPanel).putFloat("ustCek", ustCek).apply() }
     fun yukle(ctx: Context) {
         val sp = ctx.getSharedPreferences("ayar", 0)
         // 4.23: 4.20'ye dönüş. Menüleri bozan eski "yazılı" düzen seçimi açık kaldıysa bir kez kapatılır (4.21/4.22'nin "renkli" ayarı da sıfırlanır)
@@ -94,6 +98,8 @@ object Duzen {
         yaziliMenu = false
         onizlemeOran = sp.getFloat("onizlemeOran2", 0.5f).coerceIn(ORAN_EN_AZ, ORAN_EN_COK)
         elleOran = sp.getBoolean("elleOran", false)
+        ustPanel = sp.getBoolean("ustPanel", false)
+        ustCek = sp.getFloat("ustCek", 0f).coerceAtLeast(0f)
         katmanYuk = sp.getFloat("katmanYuk", 240f).coerceIn(120f, 560f)
         cizelgePps = sp.getFloat("cizelgePps", 48f).coerceIn(4f, 400f)
         seritGizli = sp.getBoolean("seritGizli", false)

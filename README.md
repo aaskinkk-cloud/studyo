@@ -6,6 +6,12 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
 
+## Yerel 4.59 (28.11.2026): menüler videonun üstüne (seçenek) · Varsayılan ayarlar "Uygulanacak madde seç" · Fotoğraf kartı yazısı
+- **Panel videonun üstüne (seçenek):** düzenleyicideki tutamacın solundaki küçük katman düğmesi. Açıkken tutamaç önizlemeyi küçültmez; önizlemenin altındaki her şey (menüler, klipler, panel) videonun üstüne doğru çekilir (en çok önizleme − 40 dp). Çift dokunuş = geri indir. Kapalıyken eski davranış (tutamaç videoyu büyütür/küçültür). Seçim ve çekme miktarı hatırlanır (`ustPanel`, `ustCek`).
+- **Şablon › Varsayılan ayarlar:** hiç madde seçili değilken "Uygulanacak madde seç" düğmesi artık çalışır: dokununca bütün varsayılan maddeler açılır. Seçim varsa yalnız açık olanlar uygulanır, kapattıkların kapalı kalır (önceden de hatırlanıyordu).
+- **Ana ekran Fotoğraf kartı:** alt yazı "Uzun bas: önceki Stüdyo" (kesilmiyordu → iki kart yazıya göre aynı boyda uzar).
+- Kod: `Editor.kt` (önizleme altı sütun + tutamaç), `Tema.kt` (Duzen), `Varsayilan.kt`, `Paneller.kt`, `Ana.kt`. Derleme GitHub'da; telefonda denenmedi.
+
 ## Yerel 4.58 (28.11.2026): fotoğraf ekranı videonun rengini alır
 - Fotoğraf kartı, ⋯ › Ana sayfa rengi'nde seçili rengi `&renk=RRGGBB` ile web fotoğraf ekranına gönderir (web 2.34 bu rengi haplarda ve Tamamını göster düğmesinde kullanır, saklar). Üstteki kartların renkleri iki tarafta farklı kalır.
 

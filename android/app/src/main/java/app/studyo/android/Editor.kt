@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -365,6 +367,14 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter), tamEkran = { tamEkranV = true },
                         altaAl = if (Renk.sb) ({ Duzen.kontrolDegis(ctx) }) else null)
             }
+            // 4.59: "Panel videonun üstüne açılsın" (tutamaçtaki düğme): önizlemenin altındaki her şey bu sütunda; seçenek açıkken sütun
+            // ustCek kadar yukarı kayar ve videonun üstüne biner (video küçülmez). Kapalıyken kayma 0 → eski düzenle birebir aynı.
+            val yogU = LocalDensity.current
+            val ustPx = if (Duzen.ustPanel) with(yogU) { Duzen.ustCek.coerceIn(0f, (onizlemeYuk - 40.dp).value.coerceAtLeast(0f)).dp.roundToPx() } else 0
+            Column(Modifier.weight(1f).fillMaxWidth().zIndex(1f).layout { m, c ->
+                val pl = m.measure(c.copy(minHeight = c.maxHeight + ustPx, maxHeight = c.maxHeight + ustPx))
+                layout(c.maxWidth, c.maxHeight) { pl.place(0, -ustPx) }
+            }.background(Renk.zemin)) {
             ekranDuzen?.let { t -> EkranYaziDuzenleyici(vm, p, t) }
             // 4.18 KÖK NEDEN ("çift dokununca yazıyı düzenleyemiyorum"): 4.13'te yazı kutusu Katman sayfasından kaldırılmıştı; çift dokunuş yazıyı
             // seçiyor ama kutu yalnız Metin › Yazı'da görünüyordu. Standart: seçili yazı varken düzenleme kutusu HER bölümde önizlemenin hemen altında
@@ -380,15 +390,29 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             val yog = LocalDensity.current
             Box(Modifier.fillMaxWidth().height(26.dp)
                 .pointerInput(Unit) {
-                    detectVerticalDragGestures(onDragEnd = { Duzen.elleOran = true; Duzen.oranKaydet(ctxT) }) { ch, d ->
+                    detectVerticalDragGestures(onDragEnd = { if (Duzen.ustPanel) Duzen.ustKaydet(ctxT) else { Duzen.elleOran = true; Duzen.oranKaydet(ctxT) } }) { ch, d ->
                         ch.consume()
-                        val yukPx = with(yog) { ekranYuk.toPx() }
-                        Duzen.onizlemeOran = (Duzen.onizlemeOran + d / yukPx).coerceIn(Duzen.ORAN_EN_AZ, Duzen.ORAN_EN_COK)
+                        if (Duzen.ustPanel) {   // 4.59: video küçülmez; menüler videonun üstüne çekilir
+                            val enCok = (onizlemeYuk - 40.dp).value.coerceAtLeast(0f)
+                            Duzen.ustCek = (Duzen.ustCek - with(yog) { d.toDp().value }).coerceIn(0f, enCok)
+                        } else {
+                            val yukPx = with(yog) { ekranYuk.toPx() }
+                            Duzen.onizlemeOran = (Duzen.onizlemeOran + d / yukPx).coerceIn(Duzen.ORAN_EN_AZ, Duzen.ORAN_EN_COK)
+                        }
                     }
                 }
-                .pointerInput(tamOran) { detectTapGestures(onDoubleTap = { Duzen.onizlemeOran = tamOran; Duzen.elleOran = false; Duzen.oranKaydet(ctxT) }) },
+                .pointerInput(tamOran) { detectTapGestures(onDoubleTap = {
+                    if (Duzen.ustPanel) { Duzen.ustCek = 0f; Duzen.ustKaydet(ctxT) } else { Duzen.onizlemeOran = tamOran; Duzen.elleOran = false; Duzen.oranKaydet(ctxT) } }) },
                 contentAlignment = Alignment.Center) {
                 Box(Modifier.width(64.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.turuncu.copy(alpha = 0.8f)))
+                // 4.59: seçenek düğmesi (tutamacın solunda): açık = menüler videonun üstüne çekilir, video küçülmez
+                Box(Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(30.dp, 24.dp).clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        Duzen.ustPanel = !Duzen.ustPanel; if (!Duzen.ustPanel) Duzen.ustCek = 0f; Duzen.ustKaydet(ctxT)
+                        vm.mesaj.value = if (Duzen.ustPanel) "Menüler videonun üstüne çekilir · video küçülmez" else "Tutamaç videoyu büyütür / küçültür (önceki)"
+                    }, contentAlignment = Alignment.Center) {
+                    Simge("katman", if (Duzen.ustPanel) Renk.turuncu else Renk.soluk, 19.dp)
+                }
             }
             if (Duzen.yaziliMenu && !Renk.sb) OynaticiSatiri(vm, p)
             // 4.52: alt menü / 3. seviye hesapları panelden önce (panel başlığındaki sekmeler de kullanır)
@@ -603,6 +627,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 SabitArama()
                 }
             }
+            }   // 4.59: önizlemenin altındaki sütun (panel videonun üstüne çekilebilir)
         }
         mesgul?.let { m ->
             Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(enabled = true) {}, contentAlignment = Alignment.Center) {

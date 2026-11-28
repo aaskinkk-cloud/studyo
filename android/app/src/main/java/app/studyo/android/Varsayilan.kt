@@ -54,6 +54,8 @@ object Varsayilan {
         return taban.copy(konum = p.getOrNull(0) ?: "solUst", boyut = p.getOrNull(1)?.toFloatOrNull() ?: 0.12f, opaklik = p.getOrNull(2)?.toFloatOrNull() ?: 0.6f,
             x = p.getOrNull(3)?.toFloatOrNull() ?: -1f, y = p.getOrNull(4)?.toFloatOrNull() ?: -1f, yuvarlak = p.getOrNull(5)?.toBooleanStrictOrNull() ?: true)
     }
+    /** 4.59: hepsini seç (boşken "Uygulanacak madde seç" düğmesi) — tüm varsayılan maddeler açılır, hatırlanır. */
+    fun hepsi(ctx: Context) { ctx.getSharedPreferences("ayar", 0).edit().putStringSet("varsayilan", MADDELER.map { it[0] }.toSet()).apply() }
     fun degistir(ctx: Context, anahtar: String) {
         val s = secili(ctx).toMutableSet(); if (!s.add(anahtar)) s.remove(anahtar)
         ctx.getSharedPreferences("ayar", 0).edit().putStringSet("varsayilan", s).apply()

@@ -1831,6 +1831,7 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     /** Hazır paket: giriş başlığı, geçiş, hatırlatıcı ve kapanışı birlikte ayarlar. Klipler, müzik ve yazılar değişmez. */
     /** Varsayılan ayarlar (Şablon › Varsayılan ayarlar). Hangi maddelerin uygulanacağı ayarda saklanır (hepsi açık gelir).
+     *  4.60: açık maddeler uygulanır, kapalı maddeler projede kapatılır (kadraj → Sığdır, yüz, giriş, abone, kapanış, logo, logo geçişi; müzik silinmez).
      *  - kadraj: bütün klipler ekranı doldurur (Sığdır değil)
      *  - yuz: dikey kişi fotoğraflarında yüz bulunur; yavaş yakınlaşma yüze doğru (her fotoğraf 5 sn)
      *  - giris: "Renkli kutular" giriş başlığı (tarih bandı, renkli kutulu başlık satırları, konum bandı)
@@ -1856,22 +1857,22 @@ class EditorDurum(private val ctx: Context, id: String) {
             guncelle(true) { p ->
                 p.copy(
                     bicim = if (bicimDegisti) "16:9" else p.bicim,
-                    gecis = p.gecis.copy(tur = "erime", sureMs = 800, logo = if ("logogecis" in sec) true else p.gecis.logo),   // 4.34: Büyük logo geçişi varsayılanlarda   // fotoğraflar arası yumuşak geçiş, 0,8 sn (kısa klipte kendiliğinden kısalır)
+                    gecis = p.gecis.copy(tur = "erime", sureMs = 800, logo = "logogecis" in sec),   // 4.60: seçili değilse kapanır   // 4.34: Büyük logo geçişi varsayılanlarda   // fotoğraflar arası yumuşak geçiş, 0,8 sn (kısa klipte kendiliğinden kısalır)
                     klipler = p.klipler.map { k0 ->
                         var k = k0
-                        if ("kadraj" in sec) k = k.copy(doldur = true)
+                        k = k.copy(doldur = "kadraj" in sec)   // 4.60: seçili değilse Sığdır
                         if (k.foto) k = k.copy(kenBurns = true, fotoSureMs = 5000)
                         if (k.id in yuzler) k = odakla(k, yuzler[k.id])
                         k = k.copy(kayX = 0f, kayY = 0f)   // akıllı kadraj baştan
-                        if ("yuz" in sec && k.foto) k = k.copy(yuzOdak = true)
+                        if ("yuz" in sec && k.foto) k = k.copy(yuzOdak = true) else if ("yuz" !in sec) k = k.copy(yuzOdak = false)   // 4.60
                         k
                     },
                     giris = if ("giris" in sec) p.giris.copy(acik = true, stil = "r_haber", hareket = "trend", konum = "orta", sureMs = maxOf(p.giris.sureMs, 4000),
                         baslik = p.giris.baslik.ifBlank { p.ad.ifBlank { "Şefin Doğası" } },
-                        bant = p.giris.bant.ifBlank { Tarih.yaz(tarih) + "|Kabataş, Ordu" }) else p.giris,
+                        bant = p.giris.bant.ifBlank { Tarih.yaz(tarih) + "|Kabataş, Ordu" }) else p.giris.copy(acik = false),   // 4.60: kapattığın madde kapanır
                     hatirlatici = if ("abone" in sec) p.hatirlatici.copy(acik = true, stil = "kart", anOran = 0.8f, yazi = "Kanalıma abone ol",
-                        kucuk = "Yeni videolar için zili aç", dugme = "ABONE OL") else p.hatirlatici,
-                    kapanis = if ("kapanis" in sec) p.kapanis.copy(acik = true, stil = "cam", sureMs = 5000, yazi = "İzlediğin için teşekkürler!") else p.kapanis,
+                        kucuk = "Yeni videolar için zili aç", dugme = "ABONE OL") else p.hatirlatici.copy(acik = false),
+                    kapanis = if ("kapanis" in sec) p.kapanis.copy(acik = true, stil = "cam", sureMs = 5000, yazi = "İzlediğin için teşekkürler!") else p.kapanis.copy(acik = false),
                 )
             }
             // 3.61: Yayın › Ayarlar'da saklanan son ayarlar varsa onlar uygulanır (stil, geçiş, logo yeri, kapak, altyazı, renk/filtre/efekt)
@@ -1905,6 +1906,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                     else logoNotu = " · logo kütüphanesi boş (Yayın › Logo'dan ekle)"
                 } else guncelle { p -> p.copy(logo = p.logo?.let { Varsayilan.logoAyar(ctx, it) }) }   // 4.34   // 3.72: varsayılan %14 · %70
             }
+            if ("logo" !in sec && proje.value.logo != null) guncelle { p -> p.copy(logo = null) }   // 4.60: logo kapatıldıysa kaldırılır (geri al ile döner)
             if ("muzik" in sec && proje.value.muzik == null) { val mt = sk?.muzikTur; if (mt != null) hazirMuzik(mt) else otomatikMuzik() }   // 3.61: saklı tür ya da konuya göre
             mesgul.value = null
             val yuzSay = proje.value.klipler.count { it.yuzEtkin }

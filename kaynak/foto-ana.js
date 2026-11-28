@@ -35,13 +35,14 @@
     '.fk-menu .fk-sur{padding:10px 18px 8px;border-top:1px solid var(--fk-cizgi);margin-top:4px;font-size:12px;line-height:1.55;color:var(--fk-soluk)}' +
     '.fk-kartlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}' +
     '.fk-k{height:108px;border:0;border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;font:inherit;min-width:0}' +
-    '.fk-yeni{background:var(--fk-sari);color:var(--fk-ink)}.fk-yeni em{font:700 28px/1 var(--f-ui,system-ui,sans-serif);font-style:normal}.fk-yeni b{font-size:17px}' +
+    /* 2.39: video ana ekranı gibi — Yeni fotoğraf kartı, Son çalışmalarım ve Seç tema rengiyle birlikte (varsayılan sarı) */
+    '.fk-yeni{background:var(--fk-vurgu,#F2C94C);color:var(--fk-vurgu-m,#1B1204)}.fk-yeni em{font:700 28px/1 var(--f-ui,system-ui,sans-serif);font-style:normal}.fk-yeni b{font-size:17px}' +
     '.fk-vid{background:var(--fk-kart2);color:var(--fk-yazi)}.fk-vid svg{color:var(--fk-turkuaz);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
     '.fk-vid b{display:block;font-size:17px}.fk-vid small{display:block;font-size:12px;color:var(--fk-soluk);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.fk-sb{position:sticky;top:0;z-index:3;background:var(--fk-zemin);display:flex;align-items:center;gap:8px;margin-top:10px;padding:12px 0 8px;border-bottom:.6px solid var(--fk-cizgi)}' +
     '.fk-sb h2{flex:1;margin:0;font-size:16px;font-weight:700}' +
-    '.fk-sb button{height:34px;padding:0 15px;border-radius:17px;border:1px solid #c9a94a;background:none;color:#e0c25e;font:13px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
-    '[data-theme="light"] .fk-sb button{color:#8a6d12;border-color:#c9a94a}' +
+    '.fk-sb button{height:34px;padding:0 15px;border-radius:17px;border:1px solid var(--fk-vurgu,#F2C94C);background:none;color:var(--fk-vurgu,#F2C94C);font:13px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
+
     '.fk-liste{display:flex;flex-direction:column;gap:10px;margin-top:10px}' +
     '.fk-r{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--fk-kart);cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}' +
     '.fk-r img{pointer-events:none;-webkit-user-drag:none}' +
@@ -58,7 +59,7 @@
     /* 2.30 çeki düzen: tek taslak listesi (alttaki kitaplık yalnız Hazır ayarlarım için açılır), "Galeriden seç" = Yeni fotoğraf (gizli),
        bölüm başlıkları katlanır, Ayarlar ve sürümler en altta */
     '.fk-hap{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.fk-hap::-webkit-scrollbar{display:none}' +
-    '.fk-sb .fk-hap button{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--fk-cizgi);background:none;color:var(--fk-yazi);font:600 14px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
+    '.fk-sb .fk-hap button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--fk-cizgi);background:none;color:var(--fk-yazi);font:600 13.5px var(--f-ui,system-ui,sans-serif);cursor:pointer}' +
     '.fk-sb .fk-hap button.on{background:var(--fk-vurgu,#FF7A59);border-color:var(--fk-vurgu,#FF7A59);color:var(--fk-vurgu-m,#1B1204)}' +
     /* 2.37: "Son çalışmalarım" hapı her zaman sarı; çoklu seçim, favori yıldızı, renk alanı */
 

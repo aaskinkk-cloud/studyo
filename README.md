@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.38 · 28.11.2026 (Karanlık Oda 6.89, Kareden Videoya 9.15) · yerel Android uygulaması 4.60 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.39 · 28.11.2026 (Karanlık Oda 6.90, Kareden Videoya 9.15) · yerel Android uygulaması 4.61 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+
+## 2.39 (28.11.2026): Yeni fotoğraf kartı, Son çalışmalarım ve Seç tema rengiyle birlikte
+- Video ana ekranı gibi: **＋ Yeni fotoğraf** kartı, seçili **Son çalışmalarım** hapı ve **Seç** düğmesi seçilen tema rengini alır (varsayılan sarı).
+- Kök neden (Seç düğmesi tema rengini almıyordu): 2.29'dan kalan `.fk-sb button` (sabit altın sarısı) ve gündüz temasındaki sabit renk kuralı daha güçlü seçiciyle tema rengini eziyordu; ikisi tema rengine bağlandı.
+- Haplar biraz daraltıldı (12 px iç boşluk, 13,5 px yazı): "★ Favoriler" artık kesilmez.
+- Test (412×915, 2,6× yoğunluk, gündüz): varsayılan sarı → kart, hap ve Seç sarı; Yeşil seçilince üçü yeşil; hap satırında taşma yok; hata yok. Telefonda denenmedi.
 
 ## 2.38 (28.11.2026): tema rengi tüm menülere · uzun basınca seçim
 - **Kök neden (mavi seçince menüler sarı kalıyordu):** tema rengi yalnız ana ekrandaki küçük vurgulara gidiyordu; düzenleyicinin alt menüsü (bölümler, haplar, seçili düğmeler) sabit `--st-or` rengini kullanıyordu, "Son çalışmalarım" da sabit sarıydı. Şimdi seçilen tema rengi `--st-or` / `--st-or-ink` ve ana ekran vurgularının hepsine uygulanır. Varsayılan sarı; videodan gelen renk fotoğrafı artık değiştirmez.

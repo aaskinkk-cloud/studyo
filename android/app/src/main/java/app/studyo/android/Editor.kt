@@ -183,7 +183,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
     // 3.70: tek gezinme işlevi — bölüm › alt menü › alt sayfa (Renk'te alt menü = grup, alt sayfa = ayar)
     val git: (String, String, String?) -> Unit = { b, h, a ->
         bolum = b
-        if (b == "renk") vm.renkSekme.value = a ?: (RENK_GRUPLARI.firstOrNull { it.anahtar == h }?.let { g -> AltHafiza.ham("renk_" + g.anahtar)?.takeIf { it in g.sayfalar } ?: g.sayfalar.first() } ?: "hazir")
+        if (b == "renk") vm.renkSekme.value = a ?: (RENK_GRUPLARI.firstOrNull { it.anahtar == h }?.let { g -> AltHafiza.ham("renk_" + g.anahtar)?.takeIf { it in g.sayfalar } ?: g.sayfalar.first() } ?: (if (Duzen.hazirRenkte) "hazir" else "parlaklik"))
         else { haplar[b] = h; if (a != null) AltHafiza.sec(h, a) }
         panelAcik = true; altMod = true
     }
@@ -211,7 +211,8 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 }
             }
             // 4.01: sayfaların içindeki seçenekler de aranır (ör. "doğal" → Renk › Hazır › Doğal; "vinyet" → Efekt › Efekt › Vinyet)
-            RENK_HAZIR.forEach { (ad, _) -> l += AramaOge("Renk › Hazır › $ad", "renk", "hazir", "hazir", "renk hazır ayar") }
+            RENK_HAZIR.forEach { (ad, _) -> l += if (Duzen.hazirRenkte) AramaOge("Renk › Hazır › $ad", "renk", "hazir", "hazir", "renk hazır ayar")
+                else AramaOge("Efekt › Filtre › Hazır › $ad", "efekt", "filtre", null, "renk hazır ayar") }   // 4.61
             RenkLut.FILTRELER.forEach { (_, ad) -> l += AramaOge("Efekt › Filtre › $ad", "efekt", "filtre", null, "filtre") }
             Efektler.LISTE.forEach { (_, ad) -> l += AramaOge("Efekt › Efekt › $ad", "efekt", "efekt", null, "efekt") }
             (GECIS_TEMEL + GECIS_AKICI).forEach { (t, _) -> if (t.first != "yok") l += AramaOge("Efekt › Geçiş › ${t.second}", "efekt", "gecis", null, "geçiş") }
@@ -1037,7 +1038,7 @@ private fun KlipSeridi(vm: EditorDurum, p: Proje, sec: Int, ekle: () -> Unit, ku
                                         yuzTuru = { yonMenu = false; AltHafiza.sec("yuz", "yuzler"); bolumAc?.invoke("nesne", "yuz") }) { yeni -> yonMenu = false; hareketSec(vm, k, yeni) }
                                 }
                                 val dogal = k.renk == DOGAL_RENK
-                                SimgeDugmesi("palet", if (dogal) 0xFF000000 else 0xFF97C459, if (dogal) Color(0xFF97C459) else Color(0xB3000000), boy = B, cift = git("renk", "hazir")) {
+                                SimgeDugmesi("palet", if (dogal) 0xFF000000 else 0xFF97C459, if (dogal) Color(0xFF97C459) else Color(0xB3000000), boy = B, cift = if (Duzen.hazirRenkte) git("renk", "hazir") else git("efekt", "filtre")) {   // 4.61: hazır ayarlar Efekt › Filtre'de
                                     vm.klipGuncelle { it.copy(renk = if (dogal) null else DOGAL_RENK) }
                                     vm.mesaj.value = if (dogal) "Doğal renk kaldırıldı" else "Doğal renk uygulandı"
                                 }

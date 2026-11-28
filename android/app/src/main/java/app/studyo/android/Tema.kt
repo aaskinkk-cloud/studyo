@@ -111,6 +111,7 @@ object Duzen {
         sp.getString("yuzBekle", null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 5 }?.forEachIndexed { i, v -> yuzBekle[i] = v }
         elektrikBulanik = sp.getBoolean("elektrikBulanik", false)   // 4.45
         hazirEski = sp.getBoolean("hazirEski", false)   // 4.46
+        hazirRenkte = sp.getBoolean("hazirRenkte", false)   // 4.61
         cipRenkli = sp.getBoolean("cipRenkli", true)   // 4.47
         logoKutupEski = sp.getBoolean("logoKutupEski", false)   // 4.49
         yuzBekleEski = sp.getBoolean("yuzBekleEski", false)   // 4.50
@@ -156,6 +157,8 @@ object Duzen {
     @Volatile var elektrikBulanik = false
     /** 4.46: açık = önceki yerleşim (Paket ve Hazır Görünüm'ün alt menüsü); kapalı = ana menüde ayrı "Hazır" bölümü. */
     var hazirEski by mutableStateOf(false)
+    /** 4.61: Renk hazır ayarları Renk menüsünde (önceki yerleşim). Kapalı (varsayılan) = Efekt › Filtre'de, filtrelerin üstünde. */
+    var hazirRenkte by mutableStateOf(false)
     /** 4.47: alt menünün yanındaki sayfa düğmeleri renkli + simgeli (kapalı = önceki tek renk görünüm). */
     var cipRenkli by mutableStateOf(true)
     /** 4.49: açık = logo kütüphanesi Yayın › Logo'da (önceki); kapalı = Hazır › Açılış efektleri'nde. */

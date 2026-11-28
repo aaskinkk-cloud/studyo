@@ -6,6 +6,12 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
 
+## Yerel 4.61 (28.11.2026): Renk hazır ayarları Efekt › Filtre'de
+- **Efekt › Filtre** panelinde üstte **Hazır ayarlar** (Yok · Patlamayı azalt · Doğal · Canlı · Net · Sıcak · Serin · Yeşili canlandır, seçilinin yoğunluk çubuğu), altta **Filtreler**. Davranış aynı: hazır ayar Işık/Renk kaydırıcılarına yazar, filtre ayrı katman; ikisi birlikte kullanılabilir.
+- **Renk** menüsünde artık Işık · Renk · Detay · HSL (Renk açılınca Parlaklık). Klip üstündeki palet düğmesine çift dokunuş ve aramadaki "Hazır › …" sonuçları Efekt › Filtre'ye gider.
+- **Önceki yerleşim:** Ayarlar › "Renk hazır ayarları Renk menüsünde" (`hazirRenkte`).
+- Kod: `RenkBolumu.kt` (`RenkHazirSatiri` ayrı işlev), `EfektBolumu.kt` (PanelFiltre), `Gezinme.kt` (RENK_GRUPLARI dinamik), `Editor.kt`, `Tema.kt`, `PanelAyarlar.kt`. Derleme GitHub'da; telefonda denenmedi.
+
 ## Yerel 4.60 (28.11.2026): Varsayılan ayarlar — kapattığın madde kapanır, hiç seçim yokken hiçbir şey yapmaz
 - 4.59'daki "hiç madde seçili değilken dokununca hepsini aç" geri alındı: seçim yokken düğme yalnız "Uygulanacak madde seç" der, etkisizdir.
 - Uygulayınca açık maddeler uygulanır, **kapattığın maddeler projede kapatılır**: kadraj → Sığdır, yüze yaklaşma kapanır, giriş başlığı / abone ol / kapanış kapanır, logo kaldırılır, logo geçişi kapanır. Müzik silinmez. Hepsi geri al ile döner.

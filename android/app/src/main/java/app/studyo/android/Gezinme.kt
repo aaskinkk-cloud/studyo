@@ -50,7 +50,9 @@ val ALT_SAYFALAR: Map<String, List<AltSayfa>> get() = mapOf(   // 4.48: getter (
 
 /** Renk'in 2. katmanı: grup → ayar sayfaları (vm.renkSekme anahtarları). */
 class RenkGrup(val anahtar: String, val ad: String, val simge: String, val renk: Long, val sayfalar: List<String>)
-val RENK_GRUPLARI = listOf(
+/** 4.61: "Hazır" grubu yalnız önceki yerleşimde (Duzen.hazirRenkte); varsayılan olarak hazır ayarlar Efekt › Filtre'de. */
+val RENK_GRUPLARI: List<RenkGrup> get() = if (Duzen.hazirRenkte) RENK_GRUPLARI_TUM else RENK_GRUPLARI_TUM.drop(1)
+val RENK_GRUPLARI_TUM = listOf(
     RenkGrup("hazir", "Hazır", "sihir", 0xFFFAC775, listOf("hazir")),
     RenkGrup("isik", "Işık", "g_beyaz", 0xFFFAC775, listOf("parlaklik", "kontrast", "vurgular", "beyazlar", "golgeler")),
     RenkGrup("renk", "Renk", "r_damla", 0xFFED93B1, listOf("doygunluk", "sicaklik", "ton")),

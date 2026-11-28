@@ -107,7 +107,8 @@ fun RenkBolumu(vm: EditorDurum, p: Proje, sec: Int) {
     }
     val a = k.renk ?: RenkAyar()
     fun d(f: (RenkAyar) -> RenkAyar) = vm.klipGuncelle { it.copy(renk = f(it.renk ?: RenkAyar()).takeIf { r -> !r.bos }) }
-    val ayar by vm.renkSekme.collectAsState()   // 3.61: ayar düğmeleri alttaki menü satırında
+    val ayar0 by vm.renkSekme.collectAsState()   // 3.61: ayar düğmeleri alttaki menü satırında
+    val ayar = if (ayar0 == "hazir" && !Duzen.hazirRenkte) "parlaklik" else ayar0   // 4.61: hazır ayarlar Efekt › Filtre'de
 
     Column(Modifier.fillMaxSize()) {
         // ---- sabit üst: başlık (Geçişler biçimi) ----
@@ -139,31 +140,7 @@ fun RenkBolumu(vm: EditorDurum, p: Proje, sec: Int) {
                 ayar == "hsl" -> HslSayfasi(a) { f -> d(f) }
                 else -> {
                     Text("Hazır ayarlar", color = Renk.soluk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-                    // 3.69: hazır ayarlar yatay, yuvarlak simgeli (Geçişler biçimi; yana kayar); "Yok" = ayarları sıfırla
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        YuvarlakSecim("Yok", "kapat", Renk.soluk, a.bos) { d { RenkAyar() } }
-                        RENK_HAZIR.forEach { (ad, r) ->
-                            val (sm, rr) = HAZIR_SIMGE[ad] ?: ("gorunum" to 0xFFFAC775)
-                            YuvarlakSecim(ad, sm, Color(rr), !a.bos && oranBul(a, r) != null) { d { r } }
-                        }
-                    }
-                    // 3.94 (Ahmet'in isteği): seçili hazır ayarın yoğunluk çubuğu (%0–200; %100 = hazır ayarın kendisi)
-                    val secili = if (a.bos) null else RENK_HAZIR.firstOrNull { oranBul(a, it.second) != null }
-                    if (secili != null) {
-                        val g0 = oranBul(a, secili.second) ?: 1f
-                        var g by remember(secili.first, g0) { mutableFloatStateOf(g0) }
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(secili.first, color = Renk.yazi, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text("%${(g * 100).roundToInt()}", color = Renk.turuncu, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        InceSlider(value = g, onValueChange = { g = it }, valueRange = 0.05f..2f,
-                            onValueChangeFinished = { val gg = g; d { olcekle(secili.second, gg) } })
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Hafif", color = Renk.soluk, fontSize = 10.5.sp)
-                            Text("%100'e dön", color = Renk.soluk, fontSize = 10.5.sp, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { g = 1f; d { secili.second } }.padding(horizontal = 4.dp))
-                            Text("Güçlü", color = Renk.soluk, fontSize = 10.5.sp)
-                        }
-                    }
+                    RenkHazirSatiri(vm, a)
                     AcilirNot("Bir hazır ayar seçip ardından tek tek ayarlarla ince ayar yapabilirsin. Sonuç üstteki önizlemede görünür; önizlemeye basılı tutunca ayarsız hâli görünür.")
                 }
             }
@@ -250,5 +227,36 @@ private fun HslKaydirici(ad: String, deger: Float, bitti: (Float) -> Unit) {
         InceSlider(value = v, onValueChange = { v = it }, valueRange = -1f..1f, onValueChangeFinished = { bitti(v) }, modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(thumbColor = Renk.turuncu, activeTrackColor = Renk.turuncu, inactiveTrackColor = Renk.cizgi))
         Text("${(v * 100).roundToInt()}", color = Renk.turuncu, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.width(40.dp))
+    }
+}
+
+/** 4.61: renk hazır ayarları (yuvarlak simgeler + seçilinin yoğunluk çubuğu). Varsayılan yer Efekt › Filtre; önceki yerleşimde Renk › Hazır. */
+@Composable
+internal fun RenkHazirSatiri(vm: EditorDurum, a: RenkAyar) {
+    fun d(f: (RenkAyar) -> RenkAyar) = vm.klipGuncelle { it.copy(renk = f(it.renk ?: RenkAyar()).takeIf { r -> !r.bos }) }
+    // 3.69: hazır ayarlar yatay, yuvarlak simgeli (Geçişler biçimi; yana kayar); "Yok" = ayarları sıfırla
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        YuvarlakSecim("Yok", "kapat", Renk.soluk, a.bos) { d { RenkAyar() } }
+        RENK_HAZIR.forEach { (ad, r) ->
+            val (sm, rr) = HAZIR_SIMGE[ad] ?: ("gorunum" to 0xFFFAC775)
+            YuvarlakSecim(ad, sm, Color(rr), !a.bos && oranBul(a, r) != null) { d { r } }
+        }
+    }
+    // 3.94 (Ahmet'in isteği): seçili hazır ayarın yoğunluk çubuğu (%0–200; %100 = hazır ayarın kendisi)
+    val secili = if (a.bos) null else RENK_HAZIR.firstOrNull { oranBul(a, it.second) != null }
+    if (secili != null) {
+        val g0 = oranBul(a, secili.second) ?: 1f
+        var g by remember(secili.first, g0) { mutableFloatStateOf(g0) }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(secili.first, color = Renk.yazi, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text("%${(g * 100).roundToInt()}", color = Renk.turuncu, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        InceSlider(value = g, onValueChange = { g = it }, valueRange = 0.05f..2f,
+            onValueChangeFinished = { val gg = g; d { olcekle(secili.second, gg) } })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Hafif", color = Renk.soluk, fontSize = 10.5.sp)
+            Text("%100'e dön", color = Renk.soluk, fontSize = 10.5.sp, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { g = 1f; d { secili.second } }.padding(horizontal = 4.dp))
+            Text("Güçlü", color = Renk.soluk, fontSize = 10.5.sp)
+        }
     }
 }

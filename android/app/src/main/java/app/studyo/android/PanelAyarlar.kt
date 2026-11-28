@@ -108,6 +108,7 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         AnahtarSatiri("Sayfa düğmeleri tek satırda (alt menünün yanında)", Duzen.cipTekSatir) { Duzen.cipTekSatirSec(ctx, it) }   // 4.16: kapalı = ayrı satır
         AnahtarSatiri("Logo kütüphanesi Yayın › Logo'da (önceki yerleşim)", Duzen.logoKutupEski) { Duzen.logoKutupEski = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("logoKutupEski", it).apply() }   // 4.49
         AnahtarSatiri("Alt menünün yanındaki sayfa düğmeleri renkli ve simgeli", Duzen.cipRenkli) { Duzen.cipRenkli = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("cipRenkli", it).apply() }   // 4.47
+        AnahtarSatiri("Renk hazır ayarları Renk menüsünde (önceki yerleşim; kapalı = Efekt › Filtre)", Duzen.hazirRenkte) { Duzen.hazirRenkte = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("hazirRenkte", it).apply() }   // 4.61
         AnahtarSatiri("Paket, Hazır ve Giriş Görünüm menüsünde (önceki yerleşim)", Duzen.hazirEski) { Duzen.hazirEski = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("hazirEski", it).apply() }   // 4.46
         AnahtarSatiri("Elektrik ışığı: eski bulanık ışıma (4K'da dışa aktarma yavaşlar)", Duzen.elektrikBulanik) { Duzen.elektrikBulanik = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("elektrikBulanik", it).apply() }   // 4.45
         AnahtarSatiri("Geçiş ışık ölçümü (teşhis, Hata kaydına yazar)", Duzen.isikTeshis) { Duzen.isikTeshis = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("isikTeshis2", it).apply() }   // 4.30

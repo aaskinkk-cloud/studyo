@@ -110,6 +110,12 @@ fun PanelFiltre(vm: EditorDurum, p: Proje, sec: Int) {
     EfektBasligi("Filtre", "Klip ${sec + 1}/${p.klipler.size}" + if (et.size > 1) " · ${et.size} filtre" else "", k.filtreAcik) {
         vm.hepsine({ it.copy(filtre = k.filtre, filtreGuc = k.filtreGuc, ekFiltreler = k.ekFiltreler) }); vm.mesaj.value = "Filtreler tüm kliplere uygulandı"
     }
+    // 4.61: Renk › Hazır ayarlar buraya taşındı (üstte); filtreler altta. Önceki yerleşim: Ayarlar › "Renk hazır ayarları Renk menüsünde".
+    if (!Duzen.hazirRenkte) {
+        Text("Hazır ayarlar", color = Renk.soluk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        RenkHazirSatiri(vm, k.renk ?: RenkAyar())
+        Text("Filtreler", color = Renk.soluk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+    }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OnizlemeKarti("Yok", et.isEmpty(), ton, { kare }, kare) { yaz(emptyMap()) }
         RenkLut.FILTRELER.forEach { (t, ad) ->

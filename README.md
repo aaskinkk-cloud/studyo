@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.65 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.66 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.66 (29.11.2026): fotoğrafa yapışık nesne dışa aktarmayı yavaşlatmıyor
+- **Ölçüm (4.65 kaydı):** 16 kopya temizlenince aynı 114 sn'lik 4K video 1295 sn'den 372 sn'ye indi. Kalan 372 sn'nin 344 sn'si `BagliNesneBindirme ×8` (kare başına ~128 ms); yüz turu halkası 3 sn. Nesnesiz 53 sn'lik 4K video 107 sn sürdü (kodlayıcının kendi hızı).
+- **KÖK NEDEN:** fotoğrafa yapışık nesne yüz turu/yakınlaşma ölçeğiyle büyüyüp küçülürken bitmap her karede işlemcide yeniden ölçekleniyor (`createScaledBitmap`) ve GPU'ya yeniden yükleniyordu; telefon bu yüzden ısınıyordu.
+- **Çözüm:** nesnenin bitmapi bir kez yüklenir; ölçek `OverlaySettings` ile GPU'da uygulanır (`NesneAnim.ayar(…, s)`, `Yerlesim.ayar(…, olcek)` çapa kaydırmasını ekrandaki boyuta göre hesaplar). Görünüm aynı.
+- Kod: `Katman.kt`, `Elektrik.kt`, `Kaplama.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.65 (29.11.2026): aynı nesne tekrar tekrar kesilmez · dışa aktarma ölçümü
 - **KÖK NEDEN (kayıttan):** "Ekrandaki fotoğraftan" her dokunuşta yeni katman ekliyordu; yeni katman eskisinin tam üstüne oturduğu için kesme olmamış görünüyor, tekrar dokunulunca aynı kişi 3-6 kez katman oluyordu. Dışa aktarmada her kopya her karede ayrıca çiziliyor (114 sn'lik 4K video 1295 sn sürdü).

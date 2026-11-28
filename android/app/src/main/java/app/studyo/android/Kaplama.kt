@@ -21,10 +21,12 @@ class Yerlesim(val bmp: Bitmap, val zx: Float, val zy: Float, val kx: Float, val
     /** 3.62: Media3 çapaları −1…1 dışına çıkamaz (çıkarsa dışa aktarma IllegalArgumentException ile durur — ekrandan kesilen
      *  nesne kenara yakınken oluyordu). Arka plan çapası sınıra çekilir, aradaki fark bindirmenin kendi çapasına aktarılır:
      *  bitmap piksel olarak AYNI yerde kalır. W, H: kare boyutu. */
-    fun ayar(b: androidx.media3.effect.StaticOverlaySettings.Builder, W: Int, H: Int): androidx.media3.effect.StaticOverlaySettings.Builder {
+    /** olcek: bindirmeye ayrıca GPU'da uygulanan ölçek (4.65) — çapa kaydırması ekrandaki boyuta göre hesaplanır. */
+    fun ayar(b: androidx.media3.effect.StaticOverlaySettings.Builder, W: Int, H: Int, olcek: Float = 1f): androidx.media3.effect.StaticOverlaySettings.Builder {
         val zx2 = zx.coerceIn(-1f, 1f); val zy2 = zy.coerceIn(-1f, 1f)
-        val kx2 = (kx + (zx2 - zx) * W / bmp.width.coerceAtLeast(1)).coerceIn(-1f, 1f)
-        val ky2 = (ky + (zy2 - zy) * H / bmp.height.coerceAtLeast(1)).coerceIn(-1f, 1f)
+        val o = olcek.coerceAtLeast(0.01f)
+        val kx2 = (kx + (zx2 - zx) * W / (bmp.width.coerceAtLeast(1) * o)).coerceIn(-1f, 1f)
+        val ky2 = (ky + (zy2 - zy) * H / (bmp.height.coerceAtLeast(1) * o)).coerceIn(-1f, 1f)
         return b.setBackgroundFrameAnchor(zx2, zy2).setOverlayFrameAnchor(kx2, ky2)
     }
     /** W×H karede bitmapin sol-üst köşesi (piksel). */

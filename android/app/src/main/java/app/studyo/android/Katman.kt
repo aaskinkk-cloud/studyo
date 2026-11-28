@@ -61,20 +61,17 @@ object NesneBag {
 class BagliNesneBindirme(private val n: Nesne, private val k: Klip, private val taban: Bitmap, private val W: Int, private val H: Int,
                          private val cizelgeBas: Long, private val ofsMs: Long, private val tamMs: Long, private val i: Int) : OlcBindirme() {
     private val saat = Saat(cizelgeBas)
-    private var anahtar = -1; private var bmp: Bitmap = taban
+    /** 4.65 KÖK NEDEN (dışa aktarma ölçümü: 8 nesne 372 sn'nin 344 sn'si, kare başına ~128 ms; telefon ısınıyordu): yüz turu/yakınlaşma
+     *  ölçeği her karede değiştiği için bitmap her karede yeniden ölçekleniyor (createScaledBitmap, 4K'da birkaç MB) ve GPU'ya yeniden
+     *  yükleniyordu. Artık taban bitmap bir kez yüklenir; ölçek getOverlaySettings'te GPU'da uygulanır (ekrandaki sonuç aynı). */
+    private val bmp: Bitmap = taban
     private var sonUs = Long.MIN_VALUE; private var an: Yuz.An? = null; private var yerel = 0L
     private val kon: FloatArray? = if (n.isik) Elektrik.kontur(taban, n.id) else null   // 4.37: elektrik ışığı
     private var isikBuf: Bitmap? = null
     private fun hazirla(us: Long) {
         if (us == sonUs) return; sonUs = us
         yerel = saat.yerelMs(us)
-        val a = Yuz.an(k, W, H, (yerel + ofsMs).toFloat() / tamMs.coerceAtLeast(1), i, tamMs / 1000f); an = a
-        val key = (a.s * 200f).roundToInt().coerceAtLeast(1)
-        if (key != anahtar) {
-            anahtar = key
-            val s = key / 200f
-            bmp = if (key == 200) taban else Bitmap.createScaledBitmap(taban, (taban.width * s).roundToInt().coerceAtLeast(2), (taban.height * s).roundToInt().coerceAtLeast(2), true)
-        }
+        an = Yuz.an(k, W, H, (yerel + ofsMs).toFloat() / tamMs.coerceAtLeast(1), i, tamMs / 1000f)
     }
     override fun getBitmap(presentationTimeUs: Long): Bitmap { hazirla(presentationTimeUs); return isikliBmp() }
     private var isikUs = Long.MIN_VALUE
@@ -87,7 +84,7 @@ class BagliNesneBindirme(private val n: Nesne, private val k: Klip, private val 
         hazirla(presentationTimeUs)
         val a = an ?: return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
         val (px, py) = Geometri.ciktiya(k, n.kx, n.ky, W, H, a)
-        return NesneAnim.ayar(Yerlesim(isikliBmp(), px / W * 2f - 1f, 1f - py / H * 2f, 0f, 0f), NesneAnim.an(n, cizelgeBas + yerel), W, H)   // 4.39
+        return NesneAnim.ayar(Yerlesim(isikliBmp(), px / W * 2f - 1f, 1f - py / H * 2f, 0f, 0f), NesneAnim.an(n, cizelgeBas + yerel), W, H, s = a.s.coerceAtLeast(0.005f))   // 4.39 · 4.65: ölçek GPU'da
     }
 }
 

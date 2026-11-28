@@ -214,9 +214,10 @@ object NesneAnim {
         return An(a.coerceIn(0f, 1f), s, dy, aci)
     }
     /** Media3 bindirme ayarı: merkez çapalı yerleşime hareket uygulanır. */
-    fun ayar(y: Yerlesim, a: An, W: Int, H: Int, alfa: Float = 1f): OverlaySettings =
-        Yerlesim(y.bmp, y.zx, y.zy - a.dy * 2f, 0f, 0f).ayar(StaticOverlaySettings.Builder(), W, H)
-            .setScale(a.olcek, a.olcek).setRotationDegrees(-a.aci).setAlphaScale((alfa * a.alfa).coerceIn(0f, 1f)).build()
+    /** s: ek ölçek (4.65: fotoğrafa yapışık nesnenin yüz turu/yakınlaşma ölçeği GPU'da uygulanır; bitmap yeniden çizilmez). */
+    fun ayar(y: Yerlesim, a: An, W: Int, H: Int, alfa: Float = 1f, s: Float = 1f): OverlaySettings =
+        Yerlesim(y.bmp, y.zx, y.zy - a.dy * 2f, 0f, 0f).ayar(StaticOverlaySettings.Builder(), W, H, a.olcek * s)
+            .setScale(a.olcek * s, a.olcek * s).setRotationDegrees(-a.aci).setAlphaScale((alfa * a.alfa).coerceIn(0f, 1f)).build()
 }
 
 /** 4.39: yerinde duran kesilen nesne (ışıksız) — giriş/çıkış/bekleme hareketiyle. */

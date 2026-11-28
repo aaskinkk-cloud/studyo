@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "4.62." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName = "4.63." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         ndk { abiFilters += listOf("arm64-v8a") }   // telefon arm64; Vosk/JNA yerel kitaplıkları yalnız bu mimaride (APK küçük kalır)
     }
     signingConfigs {
@@ -28,7 +28,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     lint { checkReleaseBuilds = false; abortOnError = false }
-    packaging { resources { excludes += setOf("META-INF/*.kotlin_module", "META-INF/AL2.0", "META-INF/LGPL2.1") } }
+    packaging {
+        resources { excludes += setOf("META-INF/*.kotlin_module", "META-INF/AL2.0", "META-INF/LGPL2.1") }
+        jniLibs { useLegacyPackaging = true }   // 4.63: yerel kitaplıklar (sesli okuyucu, silüet, altyazı) APK'da sıkıştırılır → APK ~75 MB'tan ~36 MB'a
+    }
 }
 
 /* 3.x: yerel (native) uygulama. Video: Kotlin + Compose + Media3 (ExoPlayer önizleme, Transformer dışa aktarma).

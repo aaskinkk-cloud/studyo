@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.42 (yerel, deneme) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.63 (yerel, deneme; 28.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
-**Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+**Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.63 (28.11.2026): APK boyutu yarıya — yerel kitaplıklar sıkıştırıldı
+- 4.62 APK'sı 75 MB'tı; 58 MB'ı sıkıştırılmadan konan yerel kitaplıklardı (sesli okuyucu: sherpa-onnx + onnxruntime 29 MB, yüz turu silüeti: ML Kit selfie/MediaPipe 20,6 MB, otomatik altyazı: Vosk 8,5 MB).
+- `build.gradle.kts` › `packaging.jniLibs.useLegacyPackaging = true`: kitaplıklar APK içinde sıkıştırılır (ölçülen ~19 MB), kurulumda telefona açılır. Beklenen APK ~36 MB. Özellik değişmedi.
+- Sonraki olası adım (yapılmadı): kod küçültme (R8) — Vosk, sesli okuyucu, JNA ve serileştirme için kural gerekir, her biri telefonda denenmeli.
+- Derleme GitHub'da; telefonda denenmedi (sesli okuyucu, altyazı, yüz turu denenecek).
 
 ## Yerel 4.62 (28.11.2026): sadeleştirme denemesi — tek tema, tek ana sayfa
 - ⋯ menüsünden Gece, Gündüz, Siyah-beyaz, Stüdyo ana sayfası (mavi-turuncu) ve Karanlık Oda teması kaldırıldı; uygulama hep **InShot teması** ve **Stüdyo · Video düzenleyici** ana sayfasıyla açılır. Renk alanı (Ana sayfa rengi) duruyor.

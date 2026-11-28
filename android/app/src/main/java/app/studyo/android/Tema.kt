@@ -71,6 +71,7 @@ object Renk {
         vurguElle = sp.getBoolean("vurguElle", false)
         // 3.91 (Ahmet'in isteği): InShot renkleri ve düğmeleri temel tema — bir kez geçilir; önceki temalar seçilebilir
         if (!sp.getBoolean("temaIns1", false)) { tema = 4; sp.edit().putInt("tema", 4).putBoolean("gunduz", false).putBoolean("temaIns1", true).apply() }
+        tema = 4   // 4.62 (Ahmet'in isteği, deneme): tek tema InShot; diğer temalar menüden kaldırıldı (kod duruyor)
     }
     fun sec(ctx: Context, t: Int) { tema = t.coerceIn(0, 4); ctx.getSharedPreferences("ayar", 0).edit().putInt("tema", tema).putBoolean("gunduz", tema == 1).apply() }
     fun degistir(ctx: Context) = sec(ctx, if (tema == 1) 0 else 1)
@@ -104,20 +105,20 @@ object Duzen {
         cizelgePps = sp.getFloat("cizelgePps", 48f).coerceIn(4f, 400f)
         seritGizli = sp.getBoolean("seritGizli", false)
         kontrolUstte = sp.getBoolean("kontrolUstte3", true)   // 3.72: kontroller varsayılan olarak videonun üstünde
-        anaStudyo = sp.getBoolean("anaStudyo", true)          // 3.85: web Stüdyo görünümlü ana sayfa varsayılan
+        anaStudyo = false   // 4.62 (deneme): tek ana sayfa (Stüdyo · Video düzenleyici); mavi-turuncu ana sayfa seçeneği kaldırıldı
         altUstte = sp.getBoolean("altUstte", true)
         kesilenEski = sp.getBoolean("kesilenEski", false)
         cipTekSatir = sp.getBoolean("cipTekSatir", false)
         sp.getString("yuzBekle", null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 5 }?.forEachIndexed { i, v -> yuzBekle[i] = v }
         elektrikBulanik = sp.getBoolean("elektrikBulanik", false)   // 4.45
-        hazirEski = sp.getBoolean("hazirEski", false)   // 4.46
-        hazirRenkte = sp.getBoolean("hazirRenkte", false)   // 4.61
+        hazirEski = false   /* 4.62: önceki yerleşim seçeneği kaldırıldı */ && sp.getBoolean("hazirEski", false)   // 4.46
+        hazirRenkte = false   /* 4.62: önceki yerleşim seçeneği kaldırıldı */ && sp.getBoolean("hazirRenkte", false)   // 4.61
         cipRenkli = sp.getBoolean("cipRenkli", true)   // 4.47
-        logoKutupEski = sp.getBoolean("logoKutupEski", false)   // 4.49
-        yuzBekleEski = sp.getBoolean("yuzBekleEski", false)   // 4.50
+        logoKutupEski = false   /* 4.62: önceki yerleşim seçeneği kaldırıldı */ && sp.getBoolean("logoKutupEski", false)   // 4.49
+        yuzBekleEski = false   /* 4.62: önceki yerleşim seçeneği kaldırıldı */ && sp.getBoolean("yuzBekleEski", false)   // 4.50
         menuSekme = sp.getBoolean("menuSekme", false)   // 4.52
         menuRay = sp.getBoolean("menuRay", false)   // 4.53
-        nesneHerYerden = sp.getBoolean("nesneHerYerden", false)   // 4.54
+        nesneHerYerden = false   /* 4.62: önceki yerleşim seçeneği kaldırıldı */ && sp.getBoolean("nesneHerYerden", false)   // 4.54
         isikTeshis = sp.getBoolean("isikTeshis2", false)   // 4.31: kök neden bulundu, ölçüm varsayılan kapalı
         menuOlcek = sp.getFloat("menuOlcek", 0.92f).coerceIn(0.7f, 1.2f)
         menuStil = sp.getString("menuStil", "ikisi") ?: "ikisi"

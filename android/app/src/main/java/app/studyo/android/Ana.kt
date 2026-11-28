@@ -220,17 +220,10 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
                 TextButton(onClick = { menu = true }) { Text("⋯", color = Renk.yazi, fontSize = 24.sp) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     // 4.57: video ana sayfasının rengi — küçük renk alanı (dokun = seç, hatırlanır; fotoğraf tarafı sarı kalır)
-                    AnaRenkAlani(ctx)
+                    AnaRenkAlani(ctx)   // 4.62 (deneme): tema seçenekleri kaldırıldı — tek tema InShot, tek ana sayfa
                     HorizontalDivider(color = Renk.cizgi)
                     DropdownMenuItem(text = { Text("Hata kaydını paylaş") }, onClick = { menu = false; kayitPaylas(ctx) })
                     DropdownMenuItem(text = { Text("Yedekten geri yükle (ayarlar, logolar)") }, onClick = { menu = false; geriYukle.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) })
-                    // 3.63: üç tema — gece · gündüz · siyah-beyaz (VITA düzeni)
-                    DropdownMenuItem(text = { Text(if (Renk.tema == 0) "✓  Gece teması" else "     Gece teması", color = if (Renk.tema == 0) Renk.turuncu else Renk.yazi) }, onClick = { menu = false; Renk.sec(ctx, 0) })
-                    DropdownMenuItem(text = { Text(if (Renk.tema == 1) "✓  Gündüz teması" else "     Gündüz teması", color = if (Renk.tema == 1) Renk.turuncu else Renk.yazi) }, onClick = { menu = false; Renk.sec(ctx, 1) })
-                    DropdownMenuItem(text = { Text(if (Renk.tema == 2) "✓  Siyah-beyaz tema (VITA düzeni)" else "     Siyah-beyaz tema (VITA düzeni)", color = if (Renk.tema == 2) Renk.turuncu else Renk.yazi) }, onClick = { menu = false; Renk.sec(ctx, 2) })
-                    DropdownMenuItem(text = { Text(if (Renk.tema == 4) "✓  InShot teması (koyu, turkuaz)" else "     InShot teması (koyu, turkuaz)", color = if (Renk.tema == 4) Renk.turuncu else Renk.yazi) }, onClick = { menu = false; Renk.sec(ctx, 4) })
-                    DropdownMenuItem(text = { Text("Stüdyo ana sayfası (açık, mavi-turuncu)") }, onClick = { menu = false; Duzen.anaStudyoSec(ctx, true) })
-                    DropdownMenuItem(text = { Text(if (Renk.tema == 3) "✓  Karanlık Oda teması (yeni)" else "     Karanlık Oda teması (yeni)", color = if (Renk.tema == 3) Renk.turuncu else Renk.yazi) }, onClick = { menu = false; Renk.sec(ctx, 3) })
                     // 4.23: "Alt başlıklar: yazılı (önceki)" kaldırıldı — eski düzen arama, Yüzler, oynatıcı gibi özellikleri gizliyordu
                     DropdownMenuItem(text = { Text("Pil kısıtlamasını kaldır") }, onClick = { menu = false; pilAyari(ctx) })
                     DropdownMenuItem(text = { Text("Sürüm ${BuildConfigBilgi.surum(ctx)}") }, onClick = { menu = false })

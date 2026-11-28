@@ -106,14 +106,9 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         AnahtarSatiri("Alt menüler panelin başında sekme (altta yalnız ana menü)", Duzen.menuSekme) { Duzen.menuSekme = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("menuSekme", it).apply() }   // 4.52
         AnahtarSatiri("Ana menü solda dikey ray (alt menüler panelin üstünde)", Duzen.menuRay) { Duzen.menuRay = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("menuRay", it).apply() }   // 4.53
         AnahtarSatiri("Sayfa düğmeleri tek satırda (alt menünün yanında)", Duzen.cipTekSatir) { Duzen.cipTekSatirSec(ctx, it) }   // 4.16: kapalı = ayrı satır
-        AnahtarSatiri("Logo kütüphanesi Yayın › Logo'da (önceki yerleşim)", Duzen.logoKutupEski) { Duzen.logoKutupEski = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("logoKutupEski", it).apply() }   // 4.49
         AnahtarSatiri("Alt menünün yanındaki sayfa düğmeleri renkli ve simgeli", Duzen.cipRenkli) { Duzen.cipRenkli = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("cipRenkli", it).apply() }   // 4.47
-        AnahtarSatiri("Renk hazır ayarları Renk menüsünde (önceki yerleşim; kapalı = Efekt › Filtre)", Duzen.hazirRenkte) { Duzen.hazirRenkte = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("hazirRenkte", it).apply() }   // 4.61
-        AnahtarSatiri("Paket, Hazır ve Giriş Görünüm menüsünde (önceki yerleşim)", Duzen.hazirEski) { Duzen.hazirEski = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("hazirEski", it).apply() }   // 4.46
         AnahtarSatiri("Elektrik ışığı: eski bulanık ışıma (4K'da dışa aktarma yavaşlar)", Duzen.elektrikBulanik) { Duzen.elektrikBulanik = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("elektrikBulanik", it).apply() }   // 4.45
         AnahtarSatiri("Geçiş ışık ölçümü (teşhis, Hata kaydına yazar)", Duzen.isikTeshis) { Duzen.isikTeshis = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("isikTeshis2", it).apply() }   // 4.30
-        AnahtarSatiri("Yüz turu bekleme Ayarlar'da (önceki yerleşim)", Duzen.yuzBekleEski) { Duzen.yuzBekleEski = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("yuzBekleEski", it).apply() }   // 4.50
-        AnahtarSatiri("Seçili nesne ekranın her yerinden sürüklensin (önceki; boş yer görüntüyü kaydırmaz)", Duzen.nesneHerYerden) { Duzen.nesneHerYerden = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("nesneHerYerden", it).apply() }   // 4.54
         AnahtarSatiri("Kesilenler: önceki liste görünümü", Duzen.kesilenEski) { Duzen.kesilenEskiSec(ctx, it) }   // 4.15   // 4.14 (kapalı = önceki düzen)
     }
     // 4.39: yüz turunda durakta bekleme — 4.50: Nesne › Yüzler › Yüz turu'na taşındı; burada bağlantı (önceki yerleşim seçenek)

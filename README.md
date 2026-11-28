@@ -6,6 +6,11 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
 
+## Yerel 4.62 (28.11.2026): sadeleştirme denemesi — tek tema, tek ana sayfa
+- ⋯ menüsünden Gece, Gündüz, Siyah-beyaz, Stüdyo ana sayfası (mavi-turuncu) ve Karanlık Oda teması kaldırıldı; uygulama hep **InShot teması** ve **Stüdyo · Video düzenleyici** ana sayfasıyla açılır. Renk alanı (Ana sayfa rengi) duruyor.
+- Ayarlar'daki "önceki yerleşim" anahtarları kaldırıldı ve kapalı sabitlendi (logo kütüphanesi, renk hazır ayarları, Paket/Hazır/Giriş, yüz turu bekleme, nesneyi her yerden sürükleme).
+- Kod silinmedi (seçimler gizli); deneme beğenilirse temizlenecek. Derleme GitHub'da; telefonda denenmedi.
+
 ## Yerel 4.61 (28.11.2026): Renk hazır ayarları Efekt › Filtre'de
 - **Efekt › Filtre** panelinde üstte **Hazır ayarlar** (Yok · Patlamayı azalt · Doğal · Canlı · Net · Sıcak · Serin · Yeşili canlandır, seçilinin yoğunluk çubuğu), altta **Filtreler**. Davranış aynı: hazır ayar Işık/Renk kaydırıcılarına yazar, filtre ayrı katman; ikisi birlikte kullanılabilir.
 - **Renk** menüsünde artık Işık · Renk · Detay · HSL (Renk açılınca Parlaklık). Klip üstündeki palet düğmesine çift dokunuş ve aramadaki "Hazır › …" sonuçları Efekt › Filtre'ye gider.

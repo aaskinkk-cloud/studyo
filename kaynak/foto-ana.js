@@ -15,7 +15,8 @@
 (function(){
   if (window.__fAna) return; window.__fAna = 1;
   var GOR = 'studyo.fAnaGor', ESKI = 'studyo.fAnaEski';
-  function gor(){ try { var g = localStorage.getItem(GOR); if (g) return g; return localStorage.getItem(ESKI) === '1' ? 'eski' : 'yerel'; } catch(e){ return 'yerel'; } }
+  /* 2.41 (Ahmet'in isteği, deneme): tek ana ekran — Stüdyo düzeni. Diğer görünümler menüden kaldırıldı (kod duruyor). */
+  function gor(){ return 'yerel'; }
   var css = document.createElement('style');
   css.textContent =
     '#home .home-wrap{flex:none}.fa-blok,.fv-blok{flex:none}' +
@@ -349,10 +350,9 @@
     var koyu = document.documentElement.getAttribute('data-theme') === 'dark';
     [['Hazır ayarlarım', hazirAyarlar],
      ['Video taslaklarım (Stüdyo)', videoya],
-     ['⚙ Ayarlar', function(){ var k = document.querySelector('#ayarKutu'); if (k) { k.open = true; setTimeout(function(){ k.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 50); } }],
-     [koyu ? 'Gündüz teması' : 'Gece teması', function(){ var t = document.querySelector('#themeBtn'); if (t) t.click(); }],
-     ['Ana ekran görünümü…', function(){ var k = document.querySelector('#ayarKutu'); if (k) { k.open = true; var s = k.querySelector('.fa-ayar select'); setTimeout(function(){ (s || k).scrollIntoView({behavior: 'smooth', block: 'center'}); if (s) s.focus(); }, 50); } }]
-    ].forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = x[0]; b.onclick = function(){ menuKapat(); x[1](); }; m.appendChild(b); });
+     ['⚙ Ayarlar', function(){ var k = document.querySelector('#ayarKutu'); if (k) { k.open = true; setTimeout(function(){ k.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 50); } }]
+    ].concat(false ? [['Ana ekran görünümü…', function(){ var k = document.querySelector('#ayarKutu'); if (k) { k.open = true; var s = k.querySelector('.fa-ayar select'); setTimeout(function(){ (s || k).scrollIntoView({behavior: 'smooth', block: 'center'}); if (s) s.focus(); }, 50); } }]
+    ] : []).forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = x[0]; b.onclick = function(){ menuKapat(); x[1](); }; m.appendChild(b); });
     var sr = document.createElement('div'); sr.className = 'fk-sur'; sr.innerHTML = 'Sürümler<br>' + await surumler(); m.appendChild(sr);
     ust.appendChild(m);
     setTimeout(function(){ document.addEventListener('pointerdown', disTik, true); }, 0);
@@ -536,7 +536,7 @@
     l.innerHTML = 'Ana ekran görünümü <select style="font:inherit;padding:6px 8px;border-radius:10px"><option value="yerel">Stüdyo düzeni (yerel video ana ekranı gibi)</option><option value="ko">Karanlık Oda düzeni (videonun Karanlık Oda teması gibi)</option><option value="video">Mavi-turuncu düzen (2.28)</option><option value="226">2.26 kart düzeni</option><option value="eski">Önceki ana ekran</option></select>';
     var s = l.querySelector('select'); s.value = gor();
     s.onchange = function(){ try { localStorage.setItem(GOR, s.value); localStorage.removeItem(ESKI); } catch(e){} kur(); };
-    k.appendChild(l);
+    l.hidden = true; k.appendChild(l);   // 2.41: tek ana ekran (seçim gizli)
     /* 2.29: düzenleyicide alt panel fotoğrafın üstüne açılsın (fotoğraf küçülmez) — tutamaktaki düğmeyle aynı */
     var u = document.createElement('label'); u.className = 'ko-ust-ayar'; u.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:14px';
     u.innerHTML = '<input type="checkbox"> Alt panel fotoğrafın üstüne açılsın (fotoğraf küçülmez, panel ekranın tamamına kadar çekilir)';
@@ -548,12 +548,16 @@
     gr.innerHTML = '<input type="checkbox"> Önceki koyu tema (grafit) — kapalıyken video ekranıyla aynı lacivert-gri';
     var gc = gr.querySelector('input'); gc.checked = document.documentElement.classList.contains('ko-grafit');
     gc.onchange = function(){ document.documentElement.classList.toggle('ko-grafit', gc.checked); try { localStorage.setItem('studyo.koGrafit', gc.checked ? '1' : '0'); } catch(e){} };
-    k.appendChild(gr);
+    gr.hidden = true; k.appendChild(gr);   // 2.41: tek koyu tema (seçim gizli)
+    document.documentElement.classList.remove('ko-grafit', 'fkk'); try { localStorage.setItem('studyo.koGrafit', '0'); } catch(e){}
   }
   /* 2.33 KÖK NEDEN (videodan gelince önce eski ana ekran görünüyordu): yeni ekran, kitaplık veritabanı hazır olana kadar (300 ms aralıkla) bekleyip
      sonra kuruluyordu; o arada sayfanın kendi eski ana ekranı çiziliyordu. Şimdi ekran hemen kurulur (liste veritabanı hazır olunca dolar),
      <head>'deki ko-ana-bekle sınıfı da eski ekranın ilk karede görünmesini engeller; kurulunca kalkar. */
   function hazir(){ document.documentElement.classList.remove('ko-ana-bekle'); }
+  /* 2.41: tek tema — fotoğraf hep koyu (Gündüz/Gece seçeneği kaldırıldı) */
+  try { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('ko-theme', JSON.stringify('dark')); } catch(e){}
+  addEventListener('load', function(){ try { if (typeof applyTheme === 'function') applyTheme('dark'); } catch(e){} });
   function dene(n){ if (!document.querySelector('#home .home-wrap')) { if ((n || 0) < 200) return setTimeout(function(){ dene((n || 0) + 1); }, 25); hazir(); return; }
     try { kur(); } catch(e){} hazir(); try { ayar(); } catch(e){} }
   dene(0);

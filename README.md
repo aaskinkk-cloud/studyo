@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.40 · 28.11.2026 (Karanlık Oda 6.91, Kareden Videoya 9.15) · yerel Android uygulaması 4.61 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.41 · 28.11.2026 (Karanlık Oda 6.92, Kareden Videoya 9.15) · yerel Android uygulaması 4.62 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
-**Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+**Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.41 (28.11.2026): sadeleştirme denemesi — tek ana ekran, tek tema
+- Ahmet'in isteği (deneme): yalnız iki sürüm kalır — **fotoğraf:** bu web Karanlık Oda, Stüdyo düzeni ana ekranı, koyu tema; **video:** yerel uygulama (InShot teması, tek ana sayfa). Geçişler ve renk seçimi aynen.
+- Fotoğraf: ana ekran görünümü seçimi (mavi-turuncu 2.28, 2.26, önceki, Karanlık Oda düzeni), "Önceki koyu tema (grafit)" ve ⋯ menüsündeki Gündüz/Gece teması kaldırıldı; hep koyu açılır. **Kod silinmedi** (seçimler gizli), deneme beğenilirse ayrıca temizlenecek.
+- **Eski APK'lar:** studyo deposundaki eski `android` sürümü (studyo.apk) ve karanlik-oda deposundaki `android` (karanlik-oda.apk) ile `derleme-gunlugu` sürümleri bu oturumdan silinemedi (GitHub bu oturum türüne sürüm silme izni vermiyor); Ahmet elle silecek. kareden-videoya deposunda APK yok.
+- Test: eski seçimler kayıtlıyken (ko düzeni, grafit, gündüz) açılış → Stüdyo düzeni, koyu, ⋯ menüsü: Hazır ayarlarım · Video taslaklarım · Ayarlar; hata yok. Telefonda denenmedi.
 
 ## 2.40 (28.11.2026): fotoğraf ana ekranına "Karanlık Oda düzeni" (videonun Karanlık Oda teması gibi)
 - ⚙ Ayarlar › Ana ekran görünümü › **Karanlık Oda düzeni**: yerel video ana ekranının "Karanlık Oda teması"yla aynı yerleşim ve renkler (grafit #0F1213 / #171B1D / #21262A, yazı #E8E6E0): lamba + büyük "Karanlık Oda" başlığı ve sürüm · açılır **Ayarlar** kutusu (başlığın hemen altında) · tam genişlikte **＋ Yeni fotoğraf** kartı · altında **Video** (taslaklara) ve **Favoriler** (sayısıyla) kartları · tek kutuda **Son çalışmalarım | Favoriler** + **Seç** · büyük küçük resimli taslak kartları (☆, ⋮, 3 satır + Tamamını göster, uzun bas = seçim). Vurgu tema rengiyle (varsayılan sarı).

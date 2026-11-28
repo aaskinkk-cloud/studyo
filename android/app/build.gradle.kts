@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "4.63." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName = "4.64." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         ndk { abiFilters += listOf("arm64-v8a") }   // telefon arm64; Vosk/JNA yerel kitaplıkları yalnız bu mimaride (APK küçük kalır)
     }
     signingConfigs {
@@ -22,7 +22,11 @@ android {
         }
     }
     buildTypes {
-        getByName("release") { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("okur") }
+        getByName("release") {
+            isMinifyEnabled = true   // 4.64: R8 — kullanılmayan kod atılır (adlar korunur, kurallar proguard-rules.pro)
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("okur")
+        }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

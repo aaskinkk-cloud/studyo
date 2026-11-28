@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.34 · 28.11.2026 (Karanlık Oda 6.85, Kareden Videoya 9.15) · yerel Android uygulaması 4.56 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.35 · 28.11.2026 (Karanlık Oda 6.86, Kareden Videoya 9.15) · yerel Android uygulaması 4.58 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/android/studyo.apk
+
+## 2.35 (28.11.2026): Karanlık Oda koyu teması = video ana ekranının renkleri
+- Koyu temanın zemin, kart, çizgi ve yazı renkleri video ana ekranıyla (yerel `Tema.kt` gece) aynı lacivert-gri: zemin #121A21, kart #1B2833, ikinci kart #243444, çizgi #2E4153, yazı #E6EDF3, soluk #8AA0B2; önizleme zemini #0B1117; `theme-color` #121A21. Ana ekran, Ayarlar, Kamera/Toplu kartları ve düzenleyici aynı renklere geçer.
+- **Düğmeler değişmedi:** vurgu/düğme renkleri (`--accent` turuncu, sarı Yeni fotoğraf, Haber/Blog kartları) aynen. Gündüz teması aynen.
+- **Önceki görünüm:** ⚙ Ayarlar › "Önceki koyu tema (grafit)" (`localStorage['studyo.koGrafit']`, ilk karede uygulanır).
+- Sürüm notunda gereken yerel sürüm 4.58.
+- Test: koyu temada zemin/kart renkleri, grafit seçeneği aç-kapa ve yenileme sonrası korunması, gündüz teması değişmeden; hata yok. Telefonda denenmedi.
 
 ## 2.34 (28.11.2026): fotoğraf ekranı videonun rengini alır · üstte panelde fotoğraf boşluksuz ortalanır
 - **Renk:** fotoğraf ana ekranının vurgu rengi (seçili hap, Tamamını göster simgesi) = video ana ekranının rengi. Yerel 4.58 `&renk=RRGGBB` gönderir; saklanır (`localStorage['studyo.anaRenk']`), varsayılan mercan. Üstteki iki kart (sarı Yeni fotoğraf, Video) kendi renginde. `?git=foto` yönlendirmesi de rengi taşır.

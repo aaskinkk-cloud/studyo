@@ -180,7 +180,7 @@
     try { if (st === '?') st = metaOku(await (await fetch('../index.html')).text()); } catch(e){}
     try { kv = metaOku(await (await fetch('../video/index.html')).text()); } catch(e){}
     surumOnbellek = 'Stüdyo (web) ' + st + '<br>Karanlık Oda ' + ko + ' · Kareden Videoya (web) ' + kv +
-      '<br>Yerel Stüdyo (Android): sürümü yerel ana ekranda ve ⋯ menüsünde · bu sürüm için en az 4.56';
+      '<br>Yerel Stüdyo (Android): sürümü yerel ana ekranda ve ⋯ menüsünde · bu sürüm için en az 4.58';
     return surumOnbellek;
   }
   async function surumYaz(){
@@ -387,6 +387,12 @@
     var uc = u.querySelector('input'); uc.checked = document.documentElement.classList.contains('ko-ust');
     uc.onchange = function(){ if (window.koPanUst) window.koPanUst(uc.checked); };
     k.appendChild(u);
+    /* 2.35: koyu tema artık video ana ekranının renklerinde; önceki grafit koyu tema seçenek olarak */
+    var gr = document.createElement('label'); gr.className = 'ko-grafit-ayar'; gr.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:14px';
+    gr.innerHTML = '<input type="checkbox"> Önceki koyu tema (grafit) — kapalıyken video ekranıyla aynı lacivert-gri';
+    var gc = gr.querySelector('input'); gc.checked = document.documentElement.classList.contains('ko-grafit');
+    gc.onchange = function(){ document.documentElement.classList.toggle('ko-grafit', gc.checked); try { localStorage.setItem('studyo.koGrafit', gc.checked ? '1' : '0'); } catch(e){} };
+    k.appendChild(gr);
   }
   /* 2.33 KÖK NEDEN (videodan gelince önce eski ana ekran görünüyordu): yeni ekran, kitaplık veritabanı hazır olana kadar (300 ms aralıkla) bekleyip
      sonra kuruluyordu; o arada sayfanın kendi eski ana ekranı çiziliyordu. Şimdi ekran hemen kurulur (liste veritabanı hazır olunca dolar),

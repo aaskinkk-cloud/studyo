@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <script>
+/* 2.35: önceki grafit koyu tema seçiliyse ilk karede uygulanır */
+try { if (localStorage.getItem('studyo.koGrafit') === '1') document.documentElement.classList.add('ko-grafit'); } catch(e){}
 /* 2.33: yeni ana ekran kurulana kadar eski ana ekran ilk karede görünmesin (Ayarlar › "Önceki ana ekran" seçiliyse gizlenmez; 3 sn güvenlik) */
 (function(){ try { var g = localStorage.getItem('studyo.fAnaGor'); if (g === 'eski' || (!g && localStorage.getItem('studyo.fAnaEski') === '1')) return; } catch(e){}
   var d = document.documentElement; d.classList.add('ko-ana-bekle'); setTimeout(function(){ d.classList.remove('ko-ana-bekle'); }, 3000); })();
@@ -41,7 +43,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0f1213">
+<meta name="theme-color" content="#121A21">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -56,7 +58,7 @@
   if(/github\.io$/.test(location.hostname)&&localStorage.getItem("ko:tercih")==="cf"){ var CF="https://ahmet-uygulamalar.pages.dev/karanlik-oda/", bitti=0;
     var zt=setTimeout(function(){ if(!bitti){ bitti=1; try{localStorage.removeItem("ko:tercih")}catch(_){} } },3500);
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
-}catch(e){} })();</script><meta name="surum" content="6.85" data-ad="Karanlık Oda" data-tarih="28.11.2026">
+}catch(e){} })();</script><meta name="surum" content="6.86" data-ad="Karanlık Oda" data-tarih="28.11.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -72,16 +74,26 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0f1213; --surface:#171b1d; --surface-2:#21262a; --line:#2d3337; --text:#e8e6e0; --muted:#8a939a;
-    --accent:#f0993c; --accent-ink:#1b1206; --accent-soft:rgba(240,153,60,.14); --stage:#090b0c; --danger:#ff8a80;
+    --bg:#121A21; --surface:#1B2833; --surface-2:#243444; --line:#2E4153; --text:#E6EDF3; --muted:#8AA0B2;
+    --accent:#f0993c; --accent-ink:#1b1206; --accent-soft:rgba(240,153,60,.14); --stage:#0B1117; --danger:#ff8a80;
     --ok:#7fd3a1; --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme: dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0f1213; --surface:#171b1d; --surface-2:#21262a; --line:#2d3337; --text:#e8e6e0; --muted:#8a939a;
-  --accent:#f0993c; --accent-ink:#1b1206; --accent-soft:rgba(240,153,60,.14); --stage:#090b0c; --danger:#ff8a80;
+  --bg:#121A21; --surface:#1B2833; --surface-2:#243444; --line:#2E4153; --text:#E6EDF3; --muted:#8AA0B2;
+  --accent:#f0993c; --accent-ink:#1b1206; --accent-soft:rgba(240,153,60,.14); --stage:#0B1117; --danger:#ff8a80;
   --ok:#7fd3a1; --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme: dark;
 }
+/* 2.35: koyu tema = video ana ekranının renkleri (lacivert-gri; yerel Tema.kt gece). Düğme/vurgu renkleri (--accent) değişmedi.
+   Önceki grafit koyu tema: ⚙ Ayarlar › "Önceki koyu tema (grafit)" → html.ko-grafit */
+:root.ko-grafit[data-theme="dark"]{
+  --bg:#0f1213; --surface:#171b1d; --surface-2:#21262a; --line:#2d3337; --text:#e8e6e0; --muted:#8a939a; --stage:#090b0c;
+  --fk-zemin:#0f1213; --fk-kart:#171b1d; --fk-kart2:#21262a; --fk-cizgi:#2d3337; --fk-yazi:#e8e6e0; --fk-soluk:#8a939a;
+}
+@media (prefers-color-scheme: dark){:root.ko-grafit:not([data-theme]){
+  --bg:#0f1213; --surface:#171b1d; --surface-2:#21262a; --line:#2d3337; --text:#e8e6e0; --muted:#8a939a; --stage:#090b0c;
+  --fk-zemin:#0f1213; --fk-kart:#171b1d; --fk-kart2:#21262a; --fk-cizgi:#2d3337; --fk-yazi:#e8e6e0; --fk-soluk:#8a939a;
+}}
 *{box-sizing:border-box}
 html,body{height:100%;overflow-x:clip;max-width:100vw}
 /* üst çubuk dar ekranda taşmasın: düğmeler sıkışır, Kaydet hep görünür */
@@ -407,7 +419,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.85 · 28.11.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.86 · 28.11.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -614,7 +626,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
     try { if (st === '?') st = metaOku(await (await fetch('../index.html')).text()); } catch(e){}
     try { kv = metaOku(await (await fetch('../video/index.html')).text()); } catch(e){}
     surumOnbellek = 'Stüdyo (web) ' + st + '<br>Karanlık Oda ' + ko + ' · Kareden Videoya (web) ' + kv +
-      '<br>Yerel Stüdyo (Android): sürümü yerel ana ekranda ve ⋯ menüsünde · bu sürüm için en az 4.56';
+      '<br>Yerel Stüdyo (Android): sürümü yerel ana ekranda ve ⋯ menüsünde · bu sürüm için en az 4.58';
     return surumOnbellek;
   }
   async function surumYaz(){
@@ -821,6 +833,12 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
     var uc = u.querySelector('input'); uc.checked = document.documentElement.classList.contains('ko-ust');
     uc.onchange = function(){ if (window.koPanUst) window.koPanUst(uc.checked); };
     k.appendChild(u);
+    /* 2.35: koyu tema artık video ana ekranının renklerinde; önceki grafit koyu tema seçenek olarak */
+    var gr = document.createElement('label'); gr.className = 'ko-grafit-ayar'; gr.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:14px';
+    gr.innerHTML = '<input type="checkbox"> Önceki koyu tema (grafit) — kapalıyken video ekranıyla aynı lacivert-gri';
+    var gc = gr.querySelector('input'); gc.checked = document.documentElement.classList.contains('ko-grafit');
+    gc.onchange = function(){ document.documentElement.classList.toggle('ko-grafit', gc.checked); try { localStorage.setItem('studyo.koGrafit', gc.checked ? '1' : '0'); } catch(e){} };
+    k.appendChild(gr);
   }
   /* 2.33 KÖK NEDEN (videodan gelince önce eski ana ekran görünüyordu): yeni ekran, kitaplık veritabanı hazır olana kadar (300 ms aralıkla) bekleyip
      sonra kuruluyordu; o arada sayfanın kendi eski ana ekranı çiziliyordu. Şimdi ekran hemen kurulur (liste veritabanı hazır olunca dolar),

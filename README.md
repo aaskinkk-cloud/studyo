@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.41 · 28.11.2026 (Karanlık Oda 6.92, Kareden Videoya 9.15) · yerel Android uygulaması 4.62 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.42 · 29.11.2026 (Karanlık Oda 6.93, Kareden Videoya 9.15) · yerel Android uygulaması 4.69 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.42 (29.11.2026): renkli giriş sayfası — her düğmeye ayrı renk, yavaş akan arka plan, Pembe ve Limon (Karanlık Oda 6.93)
+- Yerel video 4.69 ile aynı tasarım. **Tema rengine** Tını'daki **Pembe** (#D81A60) ve **Limon** (#D4D400) eklendi.
+- **⋯ › Düğme renkleri…:** Yeni fotoğraf, Video, Son çalışmalarım, Favoriler, Seç için ayrı renk (T = tema rengi). ✓ = o düğmeye, ✓✓ Hepsine = o rengi bütün düğmelere. Varsayılan: Yeni fotoğraf = Pembe, Son çalışmalarım = Limon, diğerleri tema rengi.
+- **Sihirli dokunuş:** kartlarda çapraz renk geçişi ve renkli ışıma, basınca hafif küçülme; başlık iki rengin geçişiyle; başlık altında renk çizgisi; arkada düğme renklerinin 40 sn'de bir çok yavaş kayan ışıltısı (hareket azaltma açıksa durur); yapışkan şerit buzlu cam, satır kartları yarı saydam. Yalnız giriş sayfası.
+- **Önceki görünüm:** ⋯ › "Giriş görünümü: renkli ✓ · önceki görünüme dön" (2.41 görünümü aynen).
+- Kod: `kaynak/foto-ana.js` (2.42 RENKLİ GİRİŞ bölümü; kopyası `foto/index.html` içinde). Telefonda denenmedi.
 
 ## 2.41 (28.11.2026): sadeleştirme denemesi — tek ana ekran, tek tema
 - Ahmet'in isteği (deneme): yalnız iki sürüm kalır — **fotoğraf:** bu web Karanlık Oda, Stüdyo düzeni ana ekranı, koyu tema; **video:** yerel uygulama (InShot teması, tek ana sayfa). Geçişler ve renk seçimi aynen.

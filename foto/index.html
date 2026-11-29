@@ -59,7 +59,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
   if(/github\.io$/.test(location.hostname)&&localStorage.getItem("ko:tercih")==="cf"){ var CF="https://ahmet-uygulamalar.pages.dev/karanlik-oda/", bitti=0;
     var zt=setTimeout(function(){ if(!bitti){ bitti=1; try{localStorage.removeItem("ko:tercih")}catch(_){} } },3500);
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
-}catch(e){} })();</script><meta name="surum" content="6.92" data-ad="Karanlık Oda" data-tarih="28.11.2026">
+}catch(e){} })();</script><meta name="surum" content="6.93" data-ad="Karanlık Oda" data-tarih="29.11.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -420,7 +420,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.92 · 28.11.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.93 · 29.11.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -616,7 +616,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   /* 2.34: fotoğraf ana ekranının vurgu rengi = video ana ekranının rengi (yerel ⋯ › Ana sayfa rengi; yerel uygulama &renk=RRGGBB ile gönderir,
      saklanır; varsayılan mercan). Üstteki iki kart (sarı Yeni fotoğraf, Video) kendi renginde kalır. */
   /* 2.37: fotoğrafın kendi tema rengi (⋯ menüsü ve ⚙ Ayarlar'ın en başı; localStorage['studyo.fotoRenk']) seçildiyse o geçerli; seçilmediyse videonun rengi. */
-  var RENKLER = [['FF7A59', 'Mercan'], ['3FC1B8', 'Turkuaz'], ['9B7BF7', 'Mor'], ['4C8DF6', 'Mavi'], ['4CC38A', 'Yeşil'], ['EF5350', 'Kırmızı'], ['F2C94C', 'Sarı']];
+  var RENKLER = [['FF7A59', 'Mercan'], ['3FC1B8', 'Turkuaz'], ['9B7BF7', 'Mor'], ['4C8DF6', 'Mavi'], ['4CC38A', 'Yeşil'], ['EF5350', 'Kırmızı'], ['F2C94C', 'Sarı'], ['D81A60', 'Pembe'], ['D4D400', 'Limon']];   // 2.42: Tını'daki pembe ve sarı
   function koyuMu(r){ var n = parseInt(r, 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 <= 0.55; }
   /* 2.38 KÖK NEDEN (mavi seçince menüler sarı kalıyordu): tema rengi yalnız ana ekrandaki küçük vurgulara gidiyordu; düzenleyicinin alt menüsü
      (bölümler, haplar, seçili düğmeler) kendi sabit rengini (--st-or) kullanıyordu ve "Son çalışmalarım" sabit sarıydı.
@@ -634,11 +634,84 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
     w.innerHTML = '<small>Tema rengi · ' + ad + '</small><div></div>';
     RENKLER.forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.title = x[1]; b.setAttribute('aria-label', 'Tema rengi ' + x[1]);
       b.style.background = '#' + x[0]; b.style.color = koyuMu(x[0]) ? '#fff' : '#1B1204'; if (x[0] === g) { b.className = 'on'; b.textContent = '✓'; }
-      b.onclick = function(e){ e.stopPropagation(); try { localStorage.setItem('studyo.fotoRenk', x[0]); } catch(_){} renkUygula(x[0]);
+      b.onclick = function(e){ e.stopPropagation(); try { localStorage.setItem('studyo.fotoRenk', x[0]); } catch(_){} renkUygula(x[0]); sihirUygula();
         document.querySelectorAll('.fk-renk').forEach(function(eski){ eski.replaceWith(renkAlani()); }); };
       w.lastChild.appendChild(b); });
     return w;
   }
+
+  /* ===== 2.42 RENKLİ GİRİŞ (yerel video 4.69 ile aynı): her düğmenin kendi rengi (⋯ › Düğme renkleri), kartlarda renk geçişi ve ışıma,
+     başlıkta iki rengin geçişi, arkada düğme renklerinin çok yavaş kayan ışıltısı. ⋯ › "Giriş görünümü" ile önceki (2.41) görünüme dönülür.
+     Yalnız giriş sayfası; düzenleyiciye dokunulmaz. localStorage: studyo.fkSihir ('0' = önceki), studyo.fkDugme ({düğme: 'RRGGBB' | '' = tema}). */
+  var DUGMELER = [['yeni', 'Yeni fotoğraf'], ['vid', 'Video'], ['son', 'Son çalışmalarım'], ['fav', 'Favoriler'], ['sec', 'Seç']];
+  var DVARS = {yeni: 'D81A60', son: 'D4D400'};
+  function sihirAcik(){ try { return localStorage.getItem('studyo.fkSihir') !== '0'; } catch(e){ return true; } }
+  function dugmeHarita(){ var h = null; try { h = JSON.parse(localStorage.getItem('studyo.fkDugme') || 'null'); } catch(e){} return (h && typeof h === 'object') ? h : Object.assign({}, DVARS); }
+  function dugmeRenk(k){ var r = dugmeHarita()[k] || ''; return /^[0-9a-f]{6}$/i.test(r) ? r.toUpperCase() : gecerliRenk(); }
+  function sihirUygula(){
+    var d = document.documentElement, on = sihirAcik(); d.classList.toggle('fk-sihir', on);
+    DUGMELER.forEach(function(x){ var r = dugmeRenk(x[0]); d.style.setProperty('--fd-' + x[0], '#' + r); d.style.setProperty('--fd-' + x[0] + '-m', koyuMu(r) ? '#fff' : '#1B1204'); });
+    var h = document.querySelector('#home'); if (h && !h.querySelector(':scope>.fk-akan')) { var a = document.createElement('div'); a.className = 'fk-akan'; a.setAttribute('aria-hidden', 'true'); h.prepend(a); }
+  }
+  var cssS = document.createElement('style');
+  cssS.textContent =
+    '.fk-akan{display:none}' +
+    'html.fk-sihir body.fk-acik #home{background:var(--fk-zemin)}' +
+    'html.fk-sihir body.fk-acik #home>.fk-akan{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;background:' +
+      'radial-gradient(60% 45% at 18% 14%,color-mix(in srgb,var(--fd-yeni) 34%,transparent),transparent 70%),' +
+      'radial-gradient(55% 45% at 86% 55%,color-mix(in srgb,var(--fd-son) 26%,transparent),transparent 70%),' +
+      'radial-gradient(60% 50% at 30% 96%,color-mix(in srgb,var(--fd-vid) 18%,transparent),transparent 70%),var(--fk-zemin);' +
+      'background-size:170% 170%;animation:fkAkan 40s ease-in-out infinite alternate}' +
+    '@keyframes fkAkan{0%{background-position:0% 0%}50%{background-position:100% 45%}100%{background-position:35% 100%}}' +
+    '@media (prefers-reduced-motion:reduce){html.fk-sihir body.fk-acik #home>.fk-akan{animation:none}}' +
+    'html.fk-sihir body.fk-acik #home>.home-wrap{position:relative;z-index:1}' +
+    'html.fk-sihir .fk-ust::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--fd-yeni),var(--fd-son),var(--fd-vid));opacity:.85}' +
+    'html.fk-sihir .fk-ust h1{background:linear-gradient(90deg,color-mix(in srgb,var(--fd-yeni) 72%,#fff),color-mix(in srgb,var(--fd-son) 85%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}' +
+    'html.fk-sihir .fk-k{transition:transform .15s}html.fk-sihir .fk-k:active{transform:scale(.97)}' +
+    'html.fk-sihir .fk-yeni{background:linear-gradient(135deg,color-mix(in srgb,var(--fd-yeni) 86%,#fff),var(--fd-yeni) 45%,color-mix(in srgb,var(--fd-yeni) 62%,#000));color:var(--fd-yeni-m);box-shadow:0 10px 26px color-mix(in srgb,var(--fd-yeni) 42%,transparent)}' +
+    'html.fk-sihir .fk-vid{background:linear-gradient(135deg,color-mix(in srgb,var(--fd-vid) 86%,#fff),var(--fd-vid) 45%,color-mix(in srgb,var(--fd-vid) 62%,#000));color:var(--fd-vid-m);box-shadow:0 10px 26px color-mix(in srgb,var(--fd-vid) 42%,transparent)}' +
+    'html.fk-sihir .fk-vid svg{color:inherit}html.fk-sihir .fk-vid small{color:inherit;opacity:.78}' +
+    'html.fk-sihir .fk-sb{background:color-mix(in srgb,var(--fk-zemin) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}' +
+    'html.fk-sihir .fk-sb .fk-hap button[data-f="0"]{border-color:color-mix(in srgb,var(--fd-son) 55%,transparent)}' +
+    'html.fk-sihir .fk-sb .fk-hap button[data-f="0"].on{background:linear-gradient(135deg,var(--fd-son),color-mix(in srgb,var(--fd-son) 68%,#000));border-color:var(--fd-son);color:var(--fd-son-m)}' +
+    'html.fk-sihir .fk-sb .fk-hap button[data-f="1"]{border-color:color-mix(in srgb,var(--fd-fav) 55%,transparent)}' +
+    'html.fk-sihir .fk-sb .fk-hap button[data-f="1"].on{background:linear-gradient(135deg,var(--fd-fav),color-mix(in srgb,var(--fd-fav) 68%,#000));border-color:var(--fd-fav);color:var(--fd-fav-m)}' +
+    'html.fk-sihir .fk-secb{border-color:var(--fd-sec);color:var(--fd-sec)}' +
+    'html.fk-sihir .fk-r,html.fk-sihir .fk-gg{background:color-mix(in srgb,var(--fk-kart) 74%,transparent)}' +
+    /* Düğme renkleri penceresi */
+    '.fd-pano{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}' +
+    '.fd-ic{width:min(420px,100%);max-height:85vh;overflow:auto;background:var(--fk-kart2,#243444);color:var(--fk-yazi,#E6EDF3);border-radius:18px;padding:16px 16px 12px;font:14px var(--f-ui,system-ui,sans-serif)}' +
+    '.fd-ic h3{margin:0 0 4px;font-size:18px}.fd-sat{display:flex;align-items:center;gap:8px;margin-top:12px}.fd-sat b{flex:1;font-size:14px}' +
+    '.fd-hep{border:1px solid currentColor;background:none;border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px;cursor:pointer}' +
+    '.fd-renk{display:flex;gap:5px;overflow-x:auto;padding:6px 2px 4px;scrollbar-width:none}.fd-renk::-webkit-scrollbar{display:none}' +
+    '.fd-renk button{flex:none;width:28px;height:28px;border-radius:50%;border:0;padding:0;font:700 12px/1 var(--f-ui,system-ui);cursor:pointer}' +
+    '.fd-renk button.on{outline:2.5px solid var(--fk-yazi,#fff);outline-offset:1px}' +
+    '.fd-ic p{font-size:11.5px;color:var(--fk-soluk,#8AA0B2);margin:12px 0 8px}' +
+    '.fd-tamam{width:100%;height:42px;border:0;border-radius:12px;background:var(--fk-vurgu,#F2C94C);color:var(--fk-vurgu-m,#1B1204);font:700 14px var(--f-ui,system-ui,sans-serif);cursor:pointer}';
+  document.head.appendChild(cssS);
+  function dugmePaneli(){
+    var es = document.querySelector('.fd-pano'); if (es) es.remove();
+    var o = document.createElement('div'); o.className = 'fd-pano';
+    var h = dugmeHarita(), gr = gecerliRenk();
+    var ic = '<div class="fd-ic" role="dialog" aria-label="Düğme renkleri"><h3>Düğme renkleri</h3>';
+    DUGMELER.forEach(function(x){
+      var sec = /^[0-9a-f]{6}$/i.test(h[x[0]] || '') ? h[x[0]].toUpperCase() : '';
+      ic += '<div class="fd-sat"><b>' + x[1] + '</b><button type="button" class="fd-hep" data-k="' + x[0] + '" style="color:#' + dugmeRenk(x[0]) + '">✓✓ Hepsine</button></div><div class="fd-renk" data-k="' + x[0] + '">';
+      [['', 'T']].concat(RENKLER.map(function(r){ return [r[0], '']; })).forEach(function(r){
+        var c = r[0] || gr, on = r[0] === sec;
+        ic += '<button type="button" data-r="' + r[0] + '" aria-label="' + (r[0] ? (RENKLER.filter(function(q){ return q[0] === r[0]; })[0] || ['', ''])[1] : 'Tema rengi') + '" style="background:#' + c + ';color:' + (koyuMu(c) ? '#fff' : '#1B1204') + '"' + (on ? ' class="on"' : '') + '>' + (on ? '✓' : r[1]) + '</button>';
+      });
+      ic += '</div>';
+    });
+    ic += '<p>T = tema rengi (⋯ › Tema rengi). ✓ = bu düğmeye · ✓✓ Hepsine = bu düğmenin rengini bütün düğmelere uygular.</p><button type="button" class="fd-tamam">✓ Tamam</button></div>';
+    o.innerHTML = ic; document.body.appendChild(o);
+    function yaz(hh){ try { localStorage.setItem('studyo.fkDugme', JSON.stringify(hh)); } catch(e){} sihirUygula(); dugmePaneli(); }
+    o.querySelectorAll('.fd-renk button').forEach(function(b){ b.onclick = function(){ var hh = Object.assign({}, dugmeHarita()); hh[b.parentNode.dataset.k] = b.dataset.r; yaz(hh); }; });
+    o.querySelectorAll('.fd-hep').forEach(function(b){ b.onclick = function(){ var hh = Object.assign({}, dugmeHarita()), v = hh[b.dataset.k] || ''; DUGMELER.forEach(function(x){ hh[x[0]] = v; }); yaz(hh); }; });
+    o.querySelector('.fd-tamam').onclick = function(){ o.remove(); };
+    o.onclick = function(e){ if (e.target === o) o.remove(); };
+  }
+  sihirUygula();
   var ANDROID = /Android/i.test(navigator.userAgent);
   function videoya(){
     if (YEREL || ANDROID) {
@@ -794,6 +867,10 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
     if (ust.querySelector('.fk-menu')) { menuKapat(); return; }
     var m = document.createElement('div'); m.className = 'fk-menu'; m.setAttribute('role', 'menu');
     m.appendChild(renkAlani());   // 2.37: en başta tema rengi
+    /* 2.42: renkli giriş — düğme renkleri ve önceki görünüme dönüş */
+    [sihirAcik() ? ['Düğme renkleri…', dugmePaneli] : null,
+     [sihirAcik() ? 'Giriş görünümü: renkli ✓ · önceki görünüme dön' : 'Giriş görünümü: önceki · renkli görünümü aç', function(){ try { localStorage.setItem('studyo.fkSihir', sihirAcik() ? '0' : '1'); } catch(e){} sihirUygula(); }]
+    ].filter(Boolean).forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = x[0]; b.onclick = function(){ menuKapat(); x[1](); }; m.appendChild(b); });
     var koyu = document.documentElement.getAttribute('data-theme') === 'dark';
     [['Hazır ayarlarım', hazirAyarlar],
      ['Video taslaklarım (Stüdyo)', videoya],
@@ -823,6 +900,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   function favSay(kutu){ kayitlar().then(function(r){ var n = r.filter(function(x){ return x.fav; }).length;
     var e = document.querySelector('.fkk-fav span'); if (e) e.textContent = n ? n + ' favori fotoğraf' : 'Yıldızlı fotoğraflar'; }); }
   function yerelKur(wrap, ko){
+    sihirUygula();   // 2.42: arkadaki akan ışıltı katmanı #home'a eklenir
     var var_ = wrap.querySelector('.fk-blok');
     if (var_ && var_.classList.contains('fkk') !== !!ko) { var_.remove(); var b0 = wrap.querySelector('.fkk-bas'); if (b0) b0.remove(); var_ = null; }
     if (var_) { satirlar(var_.querySelector('.fk-liste')); if (ko) favSay(); return; }

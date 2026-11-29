@@ -77,7 +77,7 @@ fun PanelKatmanlar(vm: EditorDurum, p: Proje, takipAc: () -> Unit = {}, sayfa: S
         }
         if (sayfa == "kekle") p.katmanlar.firstOrNull { it.id == secId && it.tur != "metin" }?.let { KatmanAyarlari(vm, p, it, konum) }
         if (sayfa == "kses") {
-            if (p.katmanlar.isEmpty() && p.muzik == null) Text("Henüz katman ya da müzik yok. Ekle sayfasından katman ekle.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(12.dp))
+            if (p.katmanlar.isEmpty() && p.muzik == null && p.sesler.isEmpty()) Text("Henüz katman ya da müzik yok. Ekle sayfasından katman ekle.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(12.dp))
             TumKatmanlar(vm, p)
         }
         if (sayfa == "katmanlar") p.katmanlar.firstOrNull { it.id == secId }?.let { o ->
@@ -362,12 +362,18 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
 /** Tüm katmanlar (3.43): müzik ve her katman tek satırda — ses/opaklık düzeyi, kapat/aç, tek dokunuşla tüm video. */
 @Composable
 private fun TumKatmanlar(vm: EditorDurum, p: Proje) {
-    if (p.katmanlar.isEmpty() && p.muzik == null) return
+    if (p.katmanlar.isEmpty() && p.muzik == null && p.sesler.isEmpty()) return
     Kart("Ses ve görünürlük · tümü") {
         p.muzik?.let { m ->
             HizliSatir("nota", "Müzik · ${m.ad.ifBlank { "parça" }}", Color(0xFF4CC38A), m.ses, 0f..1f, m.ses <= 0.001f, "Ses",
                 kapat = { vm.muzikDegis { it.copy(ses = if (it.ses <= 0.001f) 0.5f else 0f) } }, tum = null) { v -> vm.muzikDegis { it.copy(ses = v) } }
             AnahtarSatiri("Videoda ses varken müziği otomatik kıs", m.otoKis) { v -> vm.muzikDegis { it.copy(otoKis = v) } }
+        }
+        // 4.67: seslendirme kayıtları da burada (önceden yalnız Ses › Seslendirme › Kayıtlar'daydı) — sessize al, ses düzeyi, sil
+        for (sk in p.sesler) key("ses_" + sk.id) {
+            HizliSatir("mikrofon", "Seslendirme · ${sureYaz(sk.basMs)} → ${sureYaz(sk.basMs + sk.sureMs)}", Color(0xFFEF5350), sk.ses, 0f..1.5f, sk.ses <= 0.001f, "Ses",
+                kapat = { vm.sesDegis(sk.id) { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) } }, tum = null,
+                sec = { vm.git(sk.basMs) }, sil = { vm.sesSil(sk.id); vm.mesaj.value = "Seslendirme silindi · geri al ile döner" }) { v -> vm.sesDegis(sk.id) { it.copy(ses = v) } }
         }
         for (o in p.katmanlar.asReversed()) key(o.id) {
             val ses = o.tur == "ses"
@@ -387,8 +393,9 @@ private fun TumKatmanlar(vm: EditorDurum, p: Proje) {
 
 @Composable
 private fun HizliSatir(simge: String, ad: String, renk: Color, deger: Float, aralik: ClosedFloatingPointRange<Float>, kapali: Boolean, olcu: String,
-                       kapat: () -> Unit, tum: (() -> Unit)?, kilitli: Boolean = false, sec: (() -> Unit)? = null, bitti: (Float) -> Unit) {
+                       kapat: () -> Unit, tum: (() -> Unit)?, kilitli: Boolean = false, sec: (() -> Unit)? = null, sil: (() -> Unit)? = null, bitti: (Float) -> Unit) {
     var v by remember(deger) { mutableFloatStateOf(deger) }
+    var silOnay by remember { mutableStateOf(false) }   // 4.67: ilk dokunuş "Emin?", ikincisi siler
     Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).then(if (sec != null) Modifier.clickable(onClick = sec) else Modifier), verticalAlignment = Alignment.CenterVertically) {
@@ -400,6 +407,8 @@ private fun HizliSatir(simge: String, ad: String, renk: Color, deger: Float, ara
             SimgeDugme(if (olcu == "Ses") (if (kapali) "sessiz" else "ses") else "gorunum",
                 if (olcu == "Ses") (if (kapali) "Aç" else "Kapat") else (if (kapali) "Göster" else "Gizle"), Modifier.width(56.dp),
                 renk = if (kapali) Renk.kirmizi else tonRenk(4, ""), etkin = !kilitli, onClick = kapat)
+            if (sil != null) SimgeDugme("sil", if (silOnay) "Emin?" else "Sil", Modifier.width(56.dp), renk = Renk.kirmizi, etkin = !kilitli) {
+                if (silOnay) { silOnay = false; sil() } else silOnay = true }
         }
         InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, enabled = !kilitli && !kapali, onValueChangeFinished = { bitti(v) })
     }

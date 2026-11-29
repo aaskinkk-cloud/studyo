@@ -20,3 +20,7 @@
 -keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
 -keepclassmembers @kotlinx.serialization.Serializable class ** { *** Companion; *; }
 -keepclassmembers enum * { *; }
+# 4.67 KÖK NEDEN (Seslendirme olarak ekle / Dinle'de çökme): sherpa-onnx C++ tarafı geri çağrının "invoke([F)Ljava/lang/Integer;"
+# yöntemini adla arıyor; R8 bu yöntemi köprüye gömüp sildiği için yerel kod yöntemi bulamayıp uygulamayı kapatıyordu.
+-keep class app.studyo.android.GeriCagri { *; }
+-keepclassmembers class * implements kotlin.jvm.functions.Function1 { public java.lang.Integer invoke(float[]); }

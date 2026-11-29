@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.66 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.67 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.67 (29.11.2026): sesli okuyucu çökmesi · seslendirmeler Katman › Ses · görünür'de
+- **KÖK NEDEN (çökme, 4.64'ten beri):** sesli okuyucunun yerel kodu (sherpa-onnx) geri çağrının `invoke([F)Ljava/lang/Integer;` yöntemini adla arıyor. R8 bu yöntemi köprüye gömüp sildi; yerel kod bulamayınca "Dinle" ve "Seslendirme olarak ekle" uygulamayı kapatıyordu. `proguard-rules.pro`: `GeriCagri` ve `FloatArray → Int` geri çağrı yöntemleri korunur.
+- **Katman › Ses · görünür:** seslendirme kayıtları artık listede (müzik ve katmanlarla birlikte): ses düzeyi, Kapat/Aç (sessize al), Sil (iki dokunuş: "Emin?" → sil; geri al ile döner). Satıra dokunmak oynatıcıyı kaydın başına götürür. Ses › Seslendirme › Kayıtlar aynen duruyor.
+- Kod: `proguard-rules.pro`, `KatmanPanel.kt` (`TumKatmanlar`, `HizliSatir` + `sil`). Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.66 (29.11.2026): fotoğrafa yapışık nesne dışa aktarmayı yavaşlatmıyor
 - **Ölçüm (4.65 kaydı):** 16 kopya temizlenince aynı 114 sn'lik 4K video 1295 sn'den 372 sn'ye indi. Kalan 372 sn'nin 344 sn'si `BagliNesneBindirme ×8` (kare başına ~128 ms); yüz turu halkası 3 sn. Nesnesiz 53 sn'lik 4K video 107 sn sürdü (kodlayıcının kendi hızı).

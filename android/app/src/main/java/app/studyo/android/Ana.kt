@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         Depo.baslat(this)
         Renk.yukle(this)
         Duzen.yukle(this)
-        AnaRenk.yukle(this)
+        AnaRenk.yukle(this); DugmeRenk.yukle(this)   // 4.69
         DisaServisi.acilisKontrol(this)
         enableEdgeToEdge()
         tamEkran()
@@ -175,7 +175,8 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
     var arsivde by remember { mutableStateOf(false) }
     var topluSilOnay by remember { mutableStateOf(false) }
     var tvVideo by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var tumu by rememberSaveable { mutableStateOf(false) }   // 4.57: uzun listede 3 proje + "Tamamını göster / Gizle" (web fotoğraf 2.31 gibi)
+    var tumu by rememberSaveable { mutableStateOf(false) }
+    var dugmeRenkAcik by remember { mutableStateOf(false) }   // 4.69   // 4.57: uzun listede 3 proje + "Tamamını göster / Gizle" (web fotoğraf 2.31 gibi)
     val gorunen = projeler.filter { it.arsiv == arsivde }
     val arsivSayisi = projeler.count { it.arsiv }
     val seciliProjeler = secim?.let { s -> gorunen.filter { it.id in s } } ?: emptyList()
@@ -205,15 +206,18 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
         yenile = { projeler = Depo.listele() }, topluSil = { topluSilOnay = true }, geriYukle = { geriYukle.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
         silIste = { silinecek = it }, adIste = { adDegis = it }, tvIste = { tvVideo = it },
     ) else
-    Column(Modifier.fillMaxSize().background(Renk.zemin)) {
+    Box(Modifier.fillMaxSize()) {   // 4.69: renkli görünümde arkada yavaş akan ışıltı
+    val sihir = DugmeRenk.yeniGorunum
+    if (sihir) AkanZemin(Modifier.matchParentSize())
+    Column(Modifier.fillMaxSize().background(if (sihir) Color.Transparent else Renk.zemin)) {
         Row(
-            Modifier.fillMaxWidth().background(Renk.kart)
+            Modifier.fillMaxWidth().background(if (sihir) Renk.kart.copy(alpha = 0.45f) else Renk.kart)
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Stüdyo", color = Renk.yazi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                SihirBaslik("Stüdyo")
                 Text("Video düzenleyici · yerel uygulama", color = Renk.soluk, fontSize = 12.sp)
             }
             Box {
@@ -221,6 +225,10 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     // 4.57: video ana sayfasının rengi — küçük renk alanı (dokun = seç, hatırlanır; fotoğraf tarafı sarı kalır)
                     AnaRenkAlani(ctx)   // 4.62 (deneme): tema seçenekleri kaldırıldı — tek tema InShot, tek ana sayfa
+                    // 4.69: renkli giriş görünümü (önceki görünüm seçenek olarak kalır) ve her düğmenin rengi
+                    DropdownMenuItem(text = { Text("Düğme renkleri…") }, enabled = DugmeRenk.yeniGorunum, onClick = { menu = false; dugmeRenkAcik = true })
+                    DropdownMenuItem(text = { Text(if (DugmeRenk.yeniGorunum) "Giriş görünümü: renkli ✓ · önceki görünüme dön" else "Giriş görünümü: önceki · renkli görünümü aç") },
+                        onClick = { DugmeRenk.gorunumSec(ctx, !DugmeRenk.yeniGorunum) })
                     HorizontalDivider(color = Renk.cizgi)
                     DropdownMenuItem(text = { Text("Hata kaydını paylaş") }, onClick = { menu = false; kayitPaylas(ctx) })
                     DropdownMenuItem(text = { Text("Yedekten geri yükle (ayarlar, logolar)") }, onClick = { menu = false; geriYukle.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) })
@@ -234,21 +242,21 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // 4.59: iki kart aynı boyda, yazıya göre uzar
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).clip(RoundedCornerShape(16.dp)).background(AnaRenk.c).clickable(onClick = yeni).padding(14.dp),
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).sihirKart("yeni", RoundedCornerShape(16.dp), AnaRenk.c).clickable(onClick = yeni).padding(14.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("＋", color = AnaRenk.m, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                        Text("Yeni video", color = AnaRenk.m, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("＋", color = DugmeRenk.yazi("yeni"), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        Text("Yeni video", color = DugmeRenk.yazi("yeni"), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).clip(RoundedCornerShape(16.dp)).background(Renk.kart2)
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).sihirKart("foto", RoundedCornerShape(16.dp), Renk.kart2)
                             .pointerInput(Unit) { detectTapGestures(onTap = { webAc() }, onLongPress = { webUrl(WEB_ADRES) }) }.padding(14.dp),   // 4.55: uzun bas = önceki web Stüdyo
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Simge("kapak", AnaRenk.c, 28.dp)
+                        Simge("kapak", if (sihir) DugmeRenk.yazi("foto") else AnaRenk.c, 28.dp)
                         Column {
-                            Text("Fotoğraf", color = Renk.yazi, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            Text("Uzun bas: önceki Stüdyo", color = Renk.soluk, fontSize = 12.sp, lineHeight = 15.sp)   // 4.59: kesilmeden, gerekirse 2 satır
+                            Text("Fotoğraf", color = if (sihir) DugmeRenk.yazi("foto") else Renk.yazi, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text("Uzun bas: önceki Stüdyo", color = if (sihir) DugmeRenk.yazi("foto").copy(alpha = 0.75f) else Renk.soluk, fontSize = 12.sp, lineHeight = 15.sp)   // 4.59: kesilmeden, gerekirse 2 satır
                         }
                     }
                 }
@@ -256,16 +264,16 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
             if (disa != DisaDurum.Bos) item { DisaSerit(disa) { DisaServisi.sonProje?.let { id -> if (Depo.yukle(id) != null) ac(id) } } }
             stickyHeader {
                 val s = secim
-                Column(Modifier.fillMaxWidth().background(Renk.zemin).padding(top = 6.dp, bottom = 4.dp)) {
+                Column(Modifier.fillMaxWidth().background(if (sihir) Renk.zemin.copy(alpha = 0.8f) else Renk.zemin).padding(top = 6.dp, bottom = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (s != null) Text("${s.size} seçili", color = Renk.yazi, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                         else {
                             // 4.57: fotoğraf ana ekranındaki haplar gibi — Son çalışmalarım · Arşiv
                             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                AnaHap("Son çalışmalarım", !arsivde) { arsivde = false }
-                                AnaHap("Arşiv" + if (arsivSayisi > 0) " · $arsivSayisi" else "", arsivde) { arsivde = true }
+                                AnaHap("Son çalışmalarım", !arsivde, "son") { arsivde = false }
+                                AnaHap("Arşiv" + if (arsivSayisi > 0) " · $arsivSayisi" else "", arsivde, "arsiv") { arsivde = true }
                             }
-                            if (gorunen.isNotEmpty()) { Spacer(Modifier.width(8.dp)); BaslikDugmesi("Seç") { secim = emptySet() } }
+                            if (gorunen.isNotEmpty()) { Spacer(Modifier.width(8.dp)); BaslikDugmesi("Seç", "sec") { secim = emptySet() } }
                         }
                     }
                     if (s != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -305,6 +313,8 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
             if (secim == null && gorunen.size > 3) item(key = "gosterGizle") { GosterGizle(tumu, gorunen.size - 3) { tumu = !tumu } }
         }
     }
+    }   // 4.69: Box
+    if (dugmeRenkAcik) DugmeRenkPenceresi(ctx) { dugmeRenkAcik = false }
 
     // 3.73: Televizyonda izle (projenin son dışa aktarılan videosu)
     tvVideo?.let { (u, ad) -> TvPenceresi(u, ad) { tvVideo = null } }
@@ -377,7 +387,7 @@ fun ProjeKarti(
     var menu by remember { mutableStateOf(false) }
     val sekil = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().clip(sekil).background(if (secili) Renk.turuncu.copy(alpha = 0.12f) else Renk.kart)
+        Modifier.fillMaxWidth().clip(sekil).background(if (secili) Renk.turuncu.copy(alpha = 0.12f) else if (DugmeRenk.yeniGorunum) Renk.kart.copy(alpha = 0.72f) else Renk.kart)
             .border(if (secili) 1.5.dp else 0.dp, if (secili) Renk.turuncu else Color.Transparent, sekil)
             .combinedClickable(onClick = ac, onLongClick = uzunBas).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -419,10 +429,11 @@ fun ProjeKarti(
 
 /** Başlık yanındaki ince çizgili küçük düğme. */
 @Composable
-fun BaslikDugmesi(metin: String, onClick: () -> Unit) {
+fun BaslikDugmesi(metin: String, k: String = "", onClick: () -> Unit) {
     val sekil = RoundedCornerShape(16.dp)
-    Text(metin, color = AnaRenk.c, fontSize = 12.5.sp, fontWeight = FontWeight.Light,
-        modifier = Modifier.clip(sekil).border(0.8.dp, AnaRenk.c.copy(alpha = 0.5f), sekil).clickable(onClick = onClick)
+    val c = if (k.isEmpty()) AnaRenk.c else DugmeRenk.renk(k)   // 4.69: düğmenin kendi rengi
+    Text(metin, color = c, fontSize = 12.5.sp, fontWeight = FontWeight.Light,
+        modifier = Modifier.clip(sekil).border(0.8.dp, c.copy(alpha = 0.5f), sekil).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 5.dp))
 }
 
@@ -437,17 +448,18 @@ fun pilAyari(ctx: Context) {
 
 /** 4.57: başlık hapı (fotoğraf ana ekranındaki "Son çalışmalarım · ★ Favoriler" gibi): seçili = ana sayfa rengi dolgulu. */
 @Composable
-fun AnaHap(metin: String, on: Boolean, tik: () -> Unit) {
-    Text(metin, color = if (on) AnaRenk.m else Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.clip(CircleShape).background(if (on) AnaRenk.c else Color.Transparent)
-            .border(1.dp, if (on) AnaRenk.c else Renk.cizgi, CircleShape).clickable(onClick = tik).padding(horizontal = 14.dp, vertical = 7.dp))
+fun AnaHap(metin: String, on: Boolean, k: String = "", tik: () -> Unit) {
+    val c = if (k.isEmpty()) AnaRenk.c else DugmeRenk.renk(k)   // 4.69: düğmenin kendi rengi (seçili değilken çerçevesi o renkte)
+    Text(metin, color = if (on) DugmeRenk.yazi(c) else Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).background(if (on) (if (DugmeRenk.yeniGorunum && k.isNotEmpty()) DugmeRenk.dolgu(k) else androidx.compose.ui.graphics.SolidColor(c)) else androidx.compose.ui.graphics.SolidColor(Color.Transparent))
+            .border(1.dp, if (on) c else if (DugmeRenk.yeniGorunum && k.isNotEmpty()) c.copy(alpha = 0.55f) else Renk.cizgi, CircleShape).clickable(onClick = tik).padding(horizontal = 14.dp, vertical = 7.dp))
 }
 
 /** 4.57: liste altında simgeli "Tamamını göster · n daha" / "Gizle" (fotoğraf ana ekranı 2.31 ile aynı). */
 @Composable
 fun GosterGizle(acik: Boolean, kalan: Int, tik: () -> Unit) {
     val sekil = RoundedCornerShape(14.dp)
-    Row(Modifier.fillMaxWidth().height(44.dp).clip(sekil).background(Renk.kart).border(1.dp, Renk.cizgi, sekil).clickable(onClick = tik),
+    Row(Modifier.fillMaxWidth().height(44.dp).clip(sekil).background(if (DugmeRenk.yeniGorunum) Renk.kart.copy(alpha = 0.72f) else Renk.kart).border(1.dp, Renk.cizgi, sekil).clickable(onClick = tik),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.graphicsLayer { rotationZ = if (acik) 180f else 0f }) { Simge("asagi", AnaRenk.c, 18.dp) }
         Spacer(Modifier.width(8.dp))
@@ -476,7 +488,9 @@ fun AnaRenkAlani(ctx: Context) {
 /** 4.57: video ana sayfasının kendi rengi — fotoğraf ana ekranı (sarı) ile karışmasın diye varsayılan mercan. Hatırlanır. */
 object AnaRenk {
     val SECENEK = listOf(0xFFFF7A59L to "Mercan", 0xFF3FC1B8L to "Turkuaz", 0xFF9B7BF7L to "Mor", 0xFF4C8DF6L to "Mavi",
-        0xFF4CC38AL to "Yeşil", 0xFFEF5350L to "Kırmızı", 0xFFF2C94CL to "Sarı")
+        0xFF4CC38AL to "Yeşil", 0xFFEF5350L to "Kırmızı", 0xFFF2C94CL to "Sarı",
+        0xFFD81A60L to "Pembe", 0xFFD4D400L to "Limon")   // 4.69: Tını'daki pembe ve sarı
+    const val PEMBE = 7; const val LIMON = 8
     var i by mutableIntStateOf(0)
     val c: Color get() = Color(SECENEK[i].first)
     val ad: String get() = SECENEK[i].second

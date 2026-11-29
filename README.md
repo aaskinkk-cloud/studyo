@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.68 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.69 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.69 (29.11.2026): renkli giriş sayfası — her düğmeye ayrı renk, yavaş akan arka plan, Pembe ve Limon
+- **Yeni renkler:** ana sayfa rengine Tını'daki **Pembe** (#D81A60) ve **Limon** (#D4D400) eklendi (⋯ › Ana sayfa rengi).
+- **Her düğmenin rengi:** ⋯ › Düğme renkleri… — Yeni video, Fotoğraf, Son çalışmalarım, Arşiv, Seç için ayrı renk (T = ana sayfa rengi). ✓ = o düğmeye, ✓✓ Hepsine = o rengi bütün düğmelere. Varsayılan: Yeni video = Pembe, Son çalışmalarım = Limon, diğerleri ana sayfa rengi.
+- **Sihirli dokunuş:** kartlarda çapraz renk geçişi ve renkli ışıma; "Stüdyo" başlığı iki rengin geçişiyle; arka planda düğme renklerinin çok yavaş kayan yumuşak ışıltısı; üst çubuk ve proje kartları yarı saydam (ışıltı arkadan görünür). Yalnız giriş sayfası; düzenleyiciye dokunulmadı.
+- **Önceki görünüm:** ⋯ › "Giriş görünümü: renkli ✓ · önceki görünüme dön" — 4.68'deki tek renkli düz görünüm aynen döner.
+- Kod: `AnaSihir.kt` (yeni: `DugmeRenk`, `AkanZemin`, `sihirKart`, `SihirBaslik`, `DugmeRenkPenceresi`), `Ana.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.68 (29.11.2026): Katman çizelgesinde seslendirme, müzik ve kesilen nesne seçilir — araç sırası onlara da uygulanır
 - **Sorun:** çizelgede seslendirme ve müzik çubukları seçilemiyordu; üstteki araç sırası (Sil, Sessiz…) yalnız katmana ve klibe uygulandığı için seslendirme varken Sil sönük kalıyordu. Kesilen nesne seçilince de araç sırası sönüktü (yalnız uzun basınca menü).

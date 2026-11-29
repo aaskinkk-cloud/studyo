@@ -1318,6 +1318,8 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     // ---------- çok katmanlı düzenleme ----------
     val seciliKatman = MutableStateFlow<String?>(null)
+    /** 4.68: çizelgede seçili ses: seslendirme kaydının id'si ya da "muzik" — araç sırası (Sil, Sessiz…) buna uygulanır. */
+    val seciliSes = MutableStateFlow<String?>(null)
     private val katmanPl = HashMap<String, ExoPlayer>()
 
     fun katmanDegis(id: String, f: (KatmanOge) -> KatmanOge) =

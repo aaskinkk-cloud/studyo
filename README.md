@@ -2,9 +2,18 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.67 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.68 (yerel, deneme; 29.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.68 (29.11.2026): Katman çizelgesinde seslendirme, müzik ve kesilen nesne seçilir — araç sırası onlara da uygulanır
+- **Sorun:** çizelgede seslendirme ve müzik çubukları seçilemiyordu; üstteki araç sırası (Sil, Sessiz…) yalnız katmana ve klibe uygulandığı için seslendirme varken Sil sönük kalıyordu. Kesilen nesne seçilince de araç sırası sönüktü (yalnız uzun basınca menü).
+- **Şimdi:** çubuğa (ya da satır adına) dokun = seç (beyaz çerçeve). Araç sırası seçilene göre değişir:
+  - **Seslendirme:** Dinle · Sessiz/Sesi aç · −0,5 sn · +0,5 sn · Başı=şimdi · Ayarlar · Bırak · Sil (Emin misin? → sil)
+  - **Müzik:** Dinle · Sessiz/Sesi aç · Ayarlar · Bırak · Sil (müziği kaldırır)
+  - **Kesilen nesne:** Başına git · Devre dışı/Etkinleştir · Kopyala · Bırak · Sil
+- Sessize alınan seslendirme/müzik çubuğu soluk görünür. Çift dokunuş / uzun basış eskisi gibi ayarları açar. Silinenler geri al ile döner.
+- Kod: `Cizelge.kt` (`CokluCizelge` araç sırası, `SesCubugu` seçim), `EditorDurum.kt` (`seciliSes`). Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.67 (29.11.2026): sesli okuyucu çökmesi · seslendirmeler Katman › Ses · görünür'de
 - **KÖK NEDEN (çökme, 4.64'ten beri):** sesli okuyucunun yerel kodu (sherpa-onnx) geri çağrının `invoke([F)Ljava/lang/Integer;` yöntemini adla arıyor. R8 bu yöntemi köprüye gömüp sildi; yerel kod bulamayınca "Dinle" ve "Seslendirme olarak ekle" uygulamayı kapatıyordu. `proguard-rules.pro`: `GeriCagri` ve `FloatArray → Int` geri çağrı yöntemleri korunur.

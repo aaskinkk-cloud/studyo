@@ -98,7 +98,17 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
         var klipSecili by remember { mutableStateOf(false) }
         LaunchedEffect(secK) { if (secK != null) klipSecili = false }
         val kl = if (ko == null && klipSecili) p.klipler.getOrNull(secKlip) else null
-        var silOnay by remember(secK, klipSecili, secKlip) { mutableStateOf(false) }
+        // 4.68: seslendirme / müzik ve kesilen nesne de seçilir; araç sırası seçilen öğeye uygulanır (Sil, Sessiz, Gizle…)
+        val secSes by vm.seciliSes.collectAsState()
+        val secNes by vm.seciliNesne.collectAsState()
+        LaunchedEffect(secK, secNes) { if (secK != null || secNes != null) vm.seciliSes.value = null }
+        LaunchedEffect(klipSecili) { if (klipSecili) vm.seciliSes.value = null }
+        LaunchedEffect(secNes) { if (secNes != null) klipSecili = false }
+        val sesO = if (ko == null && !klipSecili) p.sesler.firstOrNull { it.id == secSes } else null
+        val muzikSec = ko == null && !klipSecili && secSes == "muzik" && p.muzik != null
+        val nesO = if (ko == null && !klipSecili && sesO == null && !muzikSec) p.nesneler.firstOrNull { it.id == secNes } else null
+        LaunchedEffect(secSes, p.sesler.size, p.muzik == null) { if (secSes != null && sesO == null && !muzikSec) vm.seciliSes.value = null }
+        var silOnay by remember(secK, klipSecili, secKlip, secSes, secNes) { mutableStateOf(false) }
         val e = ko != null && !ko.kilitli
         // 3.45: araç sırası tek satır (sağa kayar) ya da alt alta satırlar; seçim hatırlanır
         val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
@@ -124,6 +134,38 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(5, "")) { klipSecili = false }
                 SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {
                     if (silOnay) { vm.klipSil(); silOnay = false; if (vm.proje.value.klipler.isEmpty()) klipSecili = false } else silOnay = true
+                }
+            } else if (sesO != null || muzikSec) {
+                // 4.68: seçili seslendirme kaydı ya da müzik
+                val m = p.muzik
+                val kapali = if (sesO != null) sesO.ses <= 0.001f else (m?.ses ?: 1f) <= 0.001f
+                SimgeDugme("oynat", "Dinle", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.git(sesO?.basMs ?: 0L); vm.player.play() }
+                SimgeDugme(if (kapali) "sessiz" else "ses", if (kapali) "Sesi aç" else "Sessiz", Modifier.width(62.dp), renk = if (kapali) Renk.kirmizi else tonRenk(4, "")) {
+                    if (sesO != null) vm.sesDegis(sesO.id) { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) }
+                    else vm.muzikDegis { it.copy(ses = if (it.ses <= 0.001f) 0.5f else 0f) }
+                }
+                if (sesO != null) {
+                    SimgeDugme("geri", "−0,5 sn", Modifier.width(62.dp), renk = tonRenk(2, "")) { vm.sesKaydir(sesO.id, -500) }
+                    SimgeDugme("ileri", "+0,5 sn", Modifier.width(62.dp), renk = tonRenk(3, "")) { vm.sesKaydir(sesO.id, 500) }
+                    SimgeDugme("basa", "Başı=şimdi", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.sesKaydir(sesO.id, buraya = true) }
+                }
+                SimgeDugme("menu", "Ayarlar", Modifier.width(62.dp), renk = tonRenk(5, "")) { if (sesO != null) acSes() else acMuzik() }
+                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.seciliSes.value = null }
+                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {
+                    if (silOnay) {
+                        if (sesO != null) { vm.sesSil(sesO.id); vm.mesaj.value = "Seslendirme silindi · geri al ile döner" }
+                        else { vm.muzikKaldir(); vm.mesaj.value = "Müzik kaldırıldı · geri al ile döner" }
+                        vm.seciliSes.value = null; silOnay = false
+                    } else silOnay = true
+                }
+            } else if (nesO != null) {
+                // 4.68: seçili kesilen nesne (önceden yalnız uzun basınca menüden)
+                SimgeDugme("oynat", "Başına git", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.git(nesO.basMs + 1) }
+                SimgeDugme(if (nesO.gizli) "goz" else "gozkapali", if (nesO.gizli) "Etkinleştir" else "Devre dışı", Modifier.width(62.dp), renk = if (nesO.gizli) Renk.kirmizi else tonRenk(4, "")) { vm.nesneGizle(nesO.id) }
+                SimgeDugme("cogalt", "Kopyala", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.nesneCogalt(nesO.id) }
+                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(5, "")) { vm.seciliNesne.value = null }
+                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {
+                    if (silOnay) { vm.nesneSil(nesO.id); silOnay = false; vm.mesaj.value = "Nesne silindi · geri al ile döner" } else silOnay = true
                 }
             } else {
             SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, ""), etkin = e) { ko?.let { vm.katmanBol(it.id) } }
@@ -322,16 +364,20 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     // ---- müzik ----
                     p.muzik?.let { m ->
                         val son = if (m.dongu || m.sureMs <= 0) p.toplamMs else minOf(m.sureMs, p.toplamMs)
-                        IzSatiri("nota", "Müzik", SATIR, Color(0xFF4CC38A), onClick = { vm.git(0); vm.sesPenceresi.value = "muzik" }) {
-                            SesCubugu(m.uri, m.ad, xMs(0), son * pxMs, izGen, Color(0xFF4CC38A), 0L, m.sureMs, 1f, pxMs) { vm.sesPenceresi.value = "muzik" }
+                        val muzikiSec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = "muzik" }
+                        IzSatiri("nota", (if (m.ses <= 0.001f) "◌ " else "") + "Müzik", SATIR, Color(0xFF4CC38A), onClick = { muzikiSec(); vm.git(0) }) {
+                            SesCubugu(m.uri, m.ad, xMs(0), son * pxMs, izGen, Color(0xFF4CC38A), 0L, m.sureMs, 1f, pxMs, secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec) { vm.sesPenceresi.value = "muzik" }
                         }
                     }
                     // ---- seslendirme ----
                     if (p.sesler.isNotEmpty()) IzSatiri("mikrofon", "Ses kaydı", SATIR, Color(0xFFEF5350), onClick = {
-                        val l = p.sesler.sortedBy { it.basMs }; val h = l.firstOrNull { it.basMs > konum + 100 } ?: l.first(); vm.git(h.basMs)
+                        val l = p.sesler.sortedBy { it.basMs }; val h = l.firstOrNull { it.basMs > konum + 100 } ?: l.first()
+                        vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = h.id; vm.git(h.basMs)
                     }) {
                         for (s in p.sesler) key(s.id) {
-                            SesCubugu(android.net.Uri.fromFile(java.io.File(s.yol)).toString(), "", xMs(s.basMs), s.sureMs * pxMs, izGen, Color(0xFFEF5350), 0L, s.sureMs, 1f, pxMs, acSes)
+                            SesCubugu(android.net.Uri.fromFile(java.io.File(s.yol)).toString(), "", xMs(s.basMs), s.sureMs * pxMs, izGen, Color(0xFFEF5350), 0L, s.sureMs, 1f, pxMs,
+                                secili = secSes == s.id, sessiz = s.ses <= 0.001f,
+                                sec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = s.id }, ac = acSes)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -620,15 +666,18 @@ private fun EkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: Color,
 
 /** Müzik / seslendirme çubuğu: ses dalgası; dokun = ilgili panel. */
 @Composable
-private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float, renk: Color, kaynakBas: Long, sure: Long, hiz: Float, pxMs: Float, ac: () -> Unit) {
+private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float, renk: Color, kaynakBas: Long, sure: Long, hiz: Float, pxMs: Float,
+                      secili: Boolean = false, sessiz: Boolean = false, sec: (() -> Unit)? = null, ac: () -> Unit) {
     val ctx = LocalContext.current
     val yog = LocalDensity.current
     val dalga by produceState<FloatArray?>(null, uri) { value = Dalga.oku(ctx, uri) }
     val (vx, vw, kay) = gorunur(x, w.coerceAtLeast(6f), izGen)
     if (vw <= 0f) return
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
-        .clip(RoundedCornerShape(6.dp)).background(renk.copy(alpha = 0.45f))
-        .pointerInput(ac) { detectTapGestures(onLongPress = { ac() }, onDoubleTap = { ac() }) }) {   // 4.17: dokununca menü açılmaz; uzun bas / çift dokun = ayarlar
+        .clip(RoundedCornerShape(6.dp)).background(renk.copy(alpha = (if (secili) 0.85f else 0.45f) * (if (sessiz) 0.45f else 1f)))
+        .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, RoundedCornerShape(6.dp))
+        // 4.17: dokununca menü açılmaz; uzun bas / çift dokun = ayarlar · 4.68: dokun = seç (araç sırası bu sese uygulanır)
+        .pointerInput(ac, sec) { detectTapGestures(onTap = { sec?.invoke() }, onLongPress = { ac() }, onDoubleTap = { ac() }) }) {
         dalga?.let { DalgaCiz(it, kaynakBas + (-kay / pxMs * hiz).toLong(), hiz, Color.White.copy(alpha = 0.8f), dongu = sure > 0) }
         if (ad.isNotEmpty()) Text(ad, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp))

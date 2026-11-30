@@ -125,6 +125,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 val n = p.klipler.size
                 SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.klipBolSecili() }
                 SimgeDugme("cogalt", "Çoğalt", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.klipCogalt() }
+                SimgeDugme("yinele", "Döndür", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipDondur(kl.don + 90) }   // 4.72: 90° sağa
                 SimgeDugme("yukle", "Öne al", Modifier.width(62.dp), renk = tonRenk(2, ""), etkin = secKlip > 0) { vm.tasi(-1) }
                 SimgeDugme("asagi", "Sona al", Modifier.width(62.dp), renk = tonRenk(3, ""), etkin = secKlip < n - 1) { vm.tasi(1) }
                 SimgeDugme(if (kl.sessiz) "sessiz" else "ses", if (kl.sessiz) "Sesi aç" else "Sessiz", Modifier.width(62.dp), renk = tonRenk(4, ""),

@@ -112,11 +112,11 @@ private val BOLUMLER: List<Bolum> get() = listOfNotNull(
 )
 
 @Composable
-fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, kapat: () -> Unit, ac: (String) -> Unit = {}) {
+fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, kapat: () -> Unit, ac: (String) -> Unit = {}, bekleyenSona: Boolean = false) {
     val ctx = LocalContext.current
     val vm = remember(id) { EditorDurum(ctx.applicationContext, id) }
     DisposableEffect(vm) { onDispose { vm.kapat() } }
-    LaunchedEffect(bekleyen) { if (bekleyen.isNotEmpty()) { vm.ekle(bekleyen); bekleyenAlindi() } }
+    LaunchedEffect(bekleyen) { if (bekleyen.isNotEmpty()) { vm.ekle(bekleyen, sona = bekleyenSona); bekleyenAlindi() } }
 
     val p by vm.proje.collectAsState()
     val sec by vm.secili.collectAsState()
@@ -1195,6 +1195,22 @@ fun BicimSatiri(vm: EditorDurum, p: Proje) {
         }
 }
 
+/** 4.72: Düzenle › Klip › Döndür — saat yönünde 90° adımlar; her seçim özgünden yapılır (üst üste binmez), Özgün = geri dönüş. */
+@Composable
+private fun DondurIcerik(vm: EditorDurum, k: Klip) {
+    Column(Modifier.fillMaxWidth()) {
+        Text("Şu an: ${vm.donAdi(k.don)}", color = if (k.don != 0) Renk.turuncu else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            SimgeDugme("gerial", "90° sola", Modifier.weight(1f), renk = tonRenk(0, "")) { vm.klipDondur(k.don + 270) }
+            SimgeDugme("yinele", "90° sağa", Modifier.weight(1f), renk = tonRenk(1, "")) { vm.klipDondur(k.don + 90) }
+            SimgeDugme("degistir", "Ters çevir", Modifier.weight(1f), renk = tonRenk(2, "")) { vm.klipDondur(k.don + 180) }
+            SimgeDugme("kapat", "Özgün", Modifier.weight(1f), renk = tonRenk(5, ""), etkin = k.don != 0) { vm.klipDondur(0) }
+        }
+        AcilirNot("Ters ya da yan gelen video ve fotoğraf düzelir. Video bir kez döndürülmüş kopyaya işlenir (uzun videoda biraz sürer, Vazgeç ile durur); " +
+            "özgün dosyaya dokunulmaz, Özgün ile geri döner. Kırpma ve hız korunur. ✓✓ bu açıyı bütün kliplere uygular.")
+    }
+}
+
 @Composable
 private fun KlipSureKirp(vm: EditorDurum, k: Klip) {
     Column(Modifier.fillMaxWidth()) {
@@ -1384,7 +1400,7 @@ private fun altDegisti(p: Proje, k: Klip?, hap: String, a: String): Boolean = wh
     "hazirlar" -> when (a) { "girisb" -> p.giris.acik; "acilis" -> p.giris.nokta || p.giris.logoBuyu; else -> false }   // 4.48
     "sablon" -> when (a) { "giris" -> p.giris.acik || p.giris.nokta || p.giris.logoBuyu; "ozet" -> p.ozet.acik; "abone" -> p.hatirlatici.acik; "kapanis" -> p.kapanis.acik; else -> false }
     "klip" -> k != null && when (a) { "hiz" -> k.hiz != 1f; "kadraj" -> k.doldur || k.kayX != 0f || k.kayY != 0f
-        "kirp" -> !k.foto && (k.basMs > 0 || k.sonMs < k.kaynakSureMs); "yuzler" -> k.turEtkin; else -> false }
+        "kirp" -> !k.foto && (k.basMs > 0 || k.sonMs < k.kaynakSureMs); "yuzler" -> k.turEtkin; "dondur" -> k.don != 0; else -> false }
     "yuz" -> k != null && a == "yuzler" && k.turEtkin   // 4.41
     "hareket" -> k != null && k.kenBurns && when (a) { "yakin" -> k.hareket in setOf("otomatik", "yakin", "uzak", ""); "kay" -> k.hareket in setOf("sag", "sol", "yukari", "asagi")
         "odak" -> k.odakSecX >= 0f; else -> false }
@@ -1441,6 +1457,8 @@ private fun Panel(vm: EditorDurum, p: Proje, sec: Int, bolum: String, hap: Strin
                 "kadraj" -> Kart("Kadraj · klip ${sec + 1}", hepsine = { vm.hepsine({ it.copy(doldur = k.doldur) }); vm.mesaj.value = "Tüm kliplere uygulandı" },
                     buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { KadrajIcerik(vm, k) }
                 "hiz" -> HizSayfasi(vm, k)
+                // 4.72: ters/yan gelen video ve fotoğrafı döndürme · ✓✓ bütün kliplere · ✓ yalnız bu klip
+                "dondur" -> Kart("Döndür · klip ${sec + 1}", hepsine = { vm.tumunuDondur(k.don) }, buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { DondurIcerik(vm, k) }
                 "yuzler", "gizle", "ayri" -> LaunchedEffect(alt) { AltHafiza.sec("klip", "klipler"); vm.gitIstek.value = Triple("nesne", "yuz", alt) }   // 4.41: Nesne › Yüzler'e yönlendir
                 else -> PanelKlip(vm, p, sec, k)
             }

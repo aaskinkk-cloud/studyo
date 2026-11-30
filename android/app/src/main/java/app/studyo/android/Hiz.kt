@@ -8,6 +8,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -31,19 +32,26 @@ object HizIsleyici {
     val HIZLAR = listOf(0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f, 4f)
     fun yaz(h: Float): String = (if (h == h.toInt().toFloat()) h.toInt().toString() else h.toString().replace('.', ',')) + "×"
 
-    suspend fun isle(ctx: Context, uri: String, basMs: Long, sonMs: Long, hiz: Float, sesli: Boolean, ilerle: (Int) -> Unit): File =
+    /** 4.72: don = saat yönünde döndürme (0/90/180/270); sonMs < 0 = dosyanın tamamı (kırpma yok); hiz = 1 → hız etkisi eklenmez. */
+    suspend fun isle(ctx: Context, uri: String, basMs: Long, sonMs: Long, hiz: Float, sesli: Boolean, don: Int = 0, ilerle: (Int) -> Unit): File =
         withContext(Dispatchers.Main) {
             val cikti = File(Depo.dizin("hiz"), yeniId() + ".mp4")
-            val mi = MediaItem.Builder().setUri(Uri.parse(uri)).setClippingConfiguration(
-                MediaItem.ClippingConfiguration.Builder().setStartPositionMs(basMs).setEndPositionMs(sonMs).build()).build()
-            val etki = Effects.createExperimentalSpeedChangingEffect(SabitHiz(hiz.coerceIn(0.25f, 4f)))
-            val sesler: List<AudioProcessor> = if (sesli) listOf(etki.first) else listOf()
-            val goruntu: List<Effect> = listOf(etki.second)
+            val mib = MediaItem.Builder().setUri(Uri.parse(uri))
+            if (sonMs >= 0) mib.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(basMs).setEndPositionMs(sonMs).build())
+            val mi = mib.build()
+            val hizli = kotlin.math.abs(hiz - 1f) > 0.001f
+            val etki = if (hizli) Effects.createExperimentalSpeedChangingEffect(SabitHiz(hiz.coerceIn(0.25f, 4f))) else null
+            val sesler: List<AudioProcessor> = if (sesli && etki != null) listOf(etki.first) else listOf()
+            val goruntu = ArrayList<Effect>()
+            if (etki != null) goruntu += etki.second
+            val d = ((don % 360) + 360) % 360
+            // Media3 açıyı saat yönünün tersine alır: saat yönünde d derece = 360 - d
+            if (d != 0) goruntu += ScaleAndRotateTransformation.Builder().setRotationDegrees((360 - d).toFloat()).build()
             val eb = EditedMediaItem.Builder(mi).setEffects(Effects(sesler, goruntu))
             if (!sesli) eb.setRemoveAudio(true)
             val comp = Composition.Builder(listOf(EditedMediaItemSequence.Builder(listOf(eb.build())).build()))
                 .setHdrMode(Disa.HDR_COZUCU).build()
-            Kayit.yaz("Hız: ${yaz(hiz)} $basMs-$sonMs ms ses=$sesli → ${cikti.name}")
+            Kayit.yaz("Hız: ${yaz(hiz)} döndürme=$d° $basMs-$sonMs ms ses=$sesli → ${cikti.name}")
             suspendCancellableCoroutine { c ->
                 val h = Handler(Looper.getMainLooper())
                 val tutucu = ProgressHolder()
@@ -72,4 +80,31 @@ object HizIsleyici {
                 h.post(izle)
             }
         }
+}
+
+/** 4.72: fotoğraf döndürme — döndürülmüş kopya uygulama klasörüne yazılır (özgün dosyaya dokunulmaz). */
+object DondurIsleyici {
+    private fun ac(ctx: Context, uri: String): java.io.InputStream {
+        val u = Uri.parse(uri)
+        return if (u.scheme == null || u.scheme == "file") java.io.FileInputStream(u.path ?: uri) else ctx.contentResolver.openInputStream(u) ?: error("fotoğraf açılamadı")
+    }
+    /** @return (döndürülmüş dosyanın uri'si, genişlik, yükseklik) */
+    fun foto(ctx: Context, uri: String, derece: Int): Triple<String, Int, Int> {
+        val b = ac(ctx, uri).use { android.graphics.BitmapFactory.decodeStream(it) } ?: error("fotoğraf okunamadı")
+        val m = android.graphics.Matrix().apply { postRotate(derece.toFloat()) }   // Android tuvalinde artı açı = saat yönü
+        val r = android.graphics.Bitmap.createBitmap(b, 0, 0, b.width, b.height, m, true)
+        val f = File(Depo.dizin("foto"), yeniId() + "_d$derece.jpg")
+        f.outputStream().use { r.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+        val w = r.width; val h = r.height
+        if (r !== b) b.recycle()
+        r.recycle()
+        Kayit.yaz("Fotoğraf döndürüldü: $derece° → ${f.name} ${w}x$h")
+        return Triple(Uri.fromFile(f).toString(), w, h)
+    }
+    /** özgüne dönerken: dosyanın kendisi ve ölçüsü */
+    fun olcu(ctx: Context, uri: String): Triple<String, Int, Int> {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        ac(ctx, uri).use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+        return Triple(uri, o.outWidth.coerceAtLeast(1), o.outHeight.coerceAtLeast(1))
+    }
 }

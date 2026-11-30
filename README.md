@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.71 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.72 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.72 (30.11.2026): klip döndürme · paylaşılan dosyayı açık projeye ekleme
+- **Döndür (Düzenle › Klip › Döndür):** ters/yan gelen video ve fotoğraf için 90° sola · 90° sağa · Ters çevir (180°) · Özgün. ✓✓ = bu açıyı bütün kliplere (sırayla; Vazgeç ile durur), ✓ = yalnız bu klip. Katman çizelgesinde klip seçiliyken araç sırasında da "Döndür" (90° sağa).
+  - **Kök tasarım (hızdaki gibi):** döndürme önizlemeye, kadraja, katmanlara hesap olarak girmez; video BİR KEZ döndürülmüş kopyaya işlenir (Media3 `ScaleAndRotateTransformation`), fotoğraf döndürülmüş JPEG kopya olur. Her seçim özgünden yapılır (üst üste binmez); özgün dosyaya dokunulmaz (`donKaynak` / hızlı klipte `asilUri`), Özgün ile geri döner.
+  - Kırpma korunur; hızlı klipte hız ve döndürme tek işlemde birlikte uygulanır; hız değişince ya da 1×'e dönünce döndürme korunur. Yüz/odak yeniden bulunur; takip yazısı ve fotoğraftaki yüz turu eski yöne göre olduğundan kaldırılır (uyarı verilir).
+  - `Depo.temizle` artık hızın ve döndürmenin özgün kaynaklarını da korur (önceden `asilUri` izni başka proje silinince bırakılabiliyordu).
+- **Galeriden paylaşma, proje açıkken:** artık sorar — **Aktif klibin arkasına ekle** · **Projenin sonuna ekle** · **Yeni video projesi aç** · Fotoğraf editörü (web) · Vazgeç. Proje açık değilken eski pencere aynen.
+- Kod: `Model.kt` (`don`, `donKaynak`), `Hiz.kt` (`HizIsleyici.isle(… don)`, `DondurIsleyici`), `EditorDurum.kt` (`klipDondur`, `tumunuDondur`, `ekle(…, sona)`), `Editor.kt` (`DondurIcerik`), `Gezinme.kt`, `Cizelge.kt`, `Ana.kt`, `Depo.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.71 (30.11.2026): 4.70 geri alındı — önizlemeye dokunmak yine dur / oynat
 - Ahmet'in isteğiyle 4.70'teki "önizlemeye tek dokunuş = tam ekran" iptal edildi; kod 4.69'daki hâline döndü (boş yere dokun = dur / oynat, tam ekran yalnız ⛶ düğmesiyle). Sürüm numarası geri gitmedi (4.71), APK eskisinin üstüne kurulur.

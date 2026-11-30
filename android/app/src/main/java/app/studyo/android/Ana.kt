@@ -119,13 +119,35 @@ class MainActivity : ComponentActivity() {
 fun Uygulama(paylasilan: List<Uri>, paylasimBitti: () -> Unit, webAc: (Boolean) -> Unit, webUrl: (String) -> Unit = {}) {
     var acik by rememberSaveable { mutableStateOf<String?>(null) }
     var bekleyen by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var bekleyenSona by remember { mutableStateOf(false) }   // 4.72: paylaşılan dosyalar açık projenin sonuna mı, aktif klibin arkasına mı
     // 3.81: paylaşılan albüm bağlantısı — editör açık değilse yeni proje açılır, editör bağlantıyı alıp indirir
     val albumIstek by AlbumIndir.istek.collectAsState()
     LaunchedEffect(albumIstek, acik) {
         if (albumIstek != null && acik == null) { val p = Proje(ad = "Albüm " + SimpleDateFormat("d MMM HH:mm", TR).format(Date())); Depo.kaydet(p); acik = p.id }
     }
 
-    if (paylasilan.isNotEmpty()) {
+    if (paylasilan.isNotEmpty() && acik != null) {
+        // 4.72: proje açıkken galeriden paylaşılan video/fotoğraf — yeni proje mi, açık projeye mi (aktif klibin arkasına ya da sona) sorulur
+        val acikAd = remember(acik) { acik?.let { Depo.yukle(it)?.ad } ?: "" }
+        AlertDialog(
+            onDismissRequest = paylasimBitti,
+            title = { Text("${paylasilan.size} dosya paylaşıldı") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Açık proje: $acikAd. Nereye eklensin?", color = Renk.soluk, fontSize = 13.sp)
+                    Button(onClick = { bekleyenSona = false; bekleyen = paylasilan; paylasimBitti() }, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Renk.turuncu, contentColor = Renk.turuncuM)) { Text("Aktif klibin arkasına ekle") }
+                    OutlinedButton(onClick = { bekleyenSona = true; bekleyen = paylasilan; paylasimBitti() }, modifier = Modifier.fillMaxWidth()) { Text("Projenin sonuna ekle") }
+                    OutlinedButton(onClick = {
+                        val p = Proje(ad = "Video " + SimpleDateFormat("d MMM HH:mm", TR).format(Date()))
+                        Depo.kaydet(p); bekleyenSona = false; bekleyen = paylasilan; acik = p.id; paylasimBitti()
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Yeni video projesi aç") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { webAc(true); paylasimBitti() }) { Text("Fotoğraf editörü (web)") } },
+            dismissButton = { TextButton(onClick = paylasimBitti) { Text("Vazgeç") } },
+        )
+    } else if (paylasilan.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = paylasimBitti,
             title = { Text("${paylasilan.size} dosya paylaşıldı") },
@@ -133,7 +155,7 @@ fun Uygulama(paylasilan: List<Uri>, paylasimBitti: () -> Unit, webAc: (Boolean) 
             confirmButton = {
                 TextButton(onClick = {
                     val p = Proje(ad = "Video " + SimpleDateFormat("d MMM HH:mm", TR).format(Date()))
-                    Depo.kaydet(p); bekleyen = paylasilan; acik = p.id; paylasimBitti()
+                    Depo.kaydet(p); bekleyenSona = false; bekleyen = paylasilan; acik = p.id; paylasimBitti()
                 }) { Text("Yeni video projesi") }
             },
             dismissButton = { TextButton(onClick = { webAc(true); paylasimBitti() }) { Text("Fotoğraf editörü (web)") } },
@@ -157,7 +179,7 @@ fun Uygulama(paylasilan: List<Uri>, paylasimBitti: () -> Unit, webAc: (Boolean) 
         )
     } else {
         key(a) {
-            EditorEkrani(a, bekleyen, bekleyenAlindi = { bekleyen = emptyList() }, kapat = { acik = null }, ac = { acik = it })
+            EditorEkrani(a, bekleyen, bekleyenAlindi = { bekleyen = emptyList() }, kapat = { acik = null }, ac = { acik = it }, bekleyenSona = bekleyenSona)
         }
     }
 }

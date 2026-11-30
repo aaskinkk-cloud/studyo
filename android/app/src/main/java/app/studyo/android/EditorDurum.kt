@@ -1150,7 +1150,8 @@ class EditorDurum(private val ctx: Context, id: String) {
         }
     }
 
-    fun ekle(uriler: List<Uri>) {
+    /** sona = true: projenin sonuna (4.72: galeriden paylaşılanı "projeye ekle"); false: seçili (aktif) klibin arkasına. */
+    fun ekle(uriler: List<Uri>, sona: Boolean = false) {
         if (uriler.isEmpty()) return
         kapsam.launch {
             val yeni = ArrayList<Klip>(); val sorunlar = ArrayList<String>()
@@ -1171,7 +1172,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             val ilkEkleme = proje.value.klipler.isEmpty()
             if (yeni.isNotEmpty()) {
                 // biçim kendiliğinden değişmez: proje YouTube 16:9 açılır, dikey klipler Doldur ile kareyi doldurur
-                val s = if (proje.value.klipler.isEmpty()) 0 else (secili.value + 1).coerceAtMost(proje.value.klipler.size)
+                val s = if (proje.value.klipler.isEmpty()) 0 else if (sona) proje.value.klipler.size else (secili.value + 1).coerceAtMost(proje.value.klipler.size)
                 guncelle(true) { p -> p.copy(klipler = p.klipler.toMutableList().also { it.addAll(s, yeni) }) }
                 kaydetSimdi(false)
                 sec(s)
@@ -2138,12 +2139,30 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (k.foto) { uyari.value = "Fotoğrafta hız yok; ekranda kalma süresini Kırp'tan ayarla."; return }
         if (kotlin.math.abs(h - k.hiz) < 0.01f) return
         val ozgun = k.asilUri.isEmpty()
-        val aUri = if (ozgun) k.uri else k.asilUri
+        // 4.72: kaynak her zaman döndürülmemiş dosya; döndürme (k.don) hızla birlikte aynı işlemde yeniden uygulanır
+        val aUri = if (ozgun) k.donKaynak.ifEmpty { k.uri } else k.asilUri
         val aBas = if (ozgun) k.basMs else k.asilBasMs
         val aSon = if (ozgun) k.sonMs else k.asilSonMs
         val aKay = if (ozgun) k.kaynakSureMs else k.asilKaynakSureMs
         if (kotlin.math.abs(h - 1f) < 0.01f) {
             if (ozgun) return
+            if (k.don != 0) {   // 4.72: döndürülmüş hızlı klip 1×'e dönünce döndürme korunur (özgün tam dosya döndürülür)
+                kapsam.launch {
+                    player.pause()
+                    mesgul.value = "Hız: normal (1×) · döndürme korunuyor…"
+                    val r = runCatching { HizIsleyici.isle(ctx, aUri, 0, -1, 1f, k.sesVar, k.don) { pr -> mesgul.value = "Hız: normal (1×) · döndürme korunuyor %$pr" } }
+                    val f = r.getOrNull()
+                    if (f == null) { mesgul.value = null; r.exceptionOrNull()?.let { Kayit.hata("klip hızı 1×", it) }; uyari.value = "Hız geri alınamadı: ${r.exceptionOrNull()?.message ?: "bilinmeyen hata"}"; return@launch }
+                    val u = Uri.fromFile(f)
+                    val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, u) }.getOrNull() }
+                    mesgul.value = null
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = u.toString(), basMs = aBas, sonMs = aSon, kaynakSureMs = aKay,
+                        gen = b?.gen?.takeIf { g -> g > 0 } ?: it.gen, yuk = b?.yuk?.takeIf { y -> y > 0 } ?: it.yuk,
+                        hiz = 1f, asilUri = "", asilBasMs = 0, asilSonMs = 0, asilKaynakSureMs = 0, donKaynak = aUri) }) }
+                    mesaj.value = "Hız: normal (1×)"
+                }
+                return
+            }
             guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = aUri, basMs = aBas, sonMs = aSon, kaynakSureMs = aKay,
                 hiz = 1f, asilUri = "", asilBasMs = 0, asilSonMs = 0, asilKaynakSureMs = 0) }) }
             mesaj.value = "Hız: normal (1×)"
@@ -2152,7 +2171,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         kapsam.launch {
             player.pause()
             mesgul.value = "Hız uygulanıyor (${HizIsleyici.yaz(h)})…"
-            val r = runCatching { HizIsleyici.isle(ctx, aUri, aBas, aSon, h, k.sesVar) { pr -> mesgul.value = "Hız uygulanıyor (${HizIsleyici.yaz(h)}) %$pr" } }
+            val r = runCatching { HizIsleyici.isle(ctx, aUri, aBas, aSon, h, k.sesVar, k.don) { pr -> mesgul.value = "Hız uygulanıyor (${HizIsleyici.yaz(h)}) %$pr" } }
             val f = r.getOrNull()
             if (f == null) {
                 mesgul.value = null
@@ -2166,8 +2185,85 @@ class EditorDurum(private val ctx: Context, id: String) {
             val sure = b?.sureMs?.takeIf { it > 0 } ?: ((aSon - aBas) / h).toLong().coerceAtLeast(100)
             val takipVardi = k.takip != null
             guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure,
-                hiz = h, takip = null, asilUri = aUri, asilBasMs = aBas, asilSonMs = aSon, asilKaynakSureMs = aKay) }) }
+                hiz = h, takip = null, asilUri = aUri, asilBasMs = aBas, asilSonMs = aSon, asilKaynakSureMs = aKay, donKaynak = "") }) }
             mesaj.value = "Hız: ${HizIsleyici.yaz(h)} · süre ${sureOndalik(sure)}" + if (takipVardi) " · takip yazısını yeniden seç" else ""
+        }
+    }
+
+    // ---------- 4.72: klip döndürme ----------
+    /** Seçili klibi saat yönünde [derece]ye (0 · 90 · 180 · 270; 0 = özgün) döndürür. KÖK TASARIM (hızdaki gibi): döndürme zaman çizgisine,
+     *  önizlemeye, kadraja, katmanlara hesap olarak girmez; klip BİR KEZ döndürülmüş dosyaya işlenir ve her yer onu normal klip görür.
+     *  Özgün dosya silinmez (donKaynak / asilUri) — 0° özgüne döner, döndürme üst üste binmez (her seferinde özgünden). */
+    fun klipDondur(derece: Int) {
+        val k = proje.value.klipler.getOrNull(secili.value) ?: return
+        dondurIs?.cancel()
+        dondurIs = kapsam.launch { if (dondurIsle(k.id, derece, "")) mesaj.value = "Döndürüldü: ${donAdi(derece)}" }
+    }
+    /** ✓✓ Bütün kliplere: aynı açı sırayla her klibe (fotoğraf anında, video işlenir). Vazgeç ile durur. */
+    fun tumunuDondur(derece: Int) {
+        val ids = proje.value.klipler.map { it.id }
+        dondurIs?.cancel()
+        dondurIs = kapsam.launch {
+            var n = 0
+            for ((i, id) in ids.withIndex()) { if (!dondurIsle(id, derece, "${i + 1}/${ids.size}")) break; n++ }
+            if (n > 0) mesaj.value = "$n klip döndürüldü: ${donAdi(derece)}"
+        }
+    }
+    private var dondurIs: Job? = null
+    fun donAdi(d: Int): String = when (((d % 360) + 360) % 360) { 90 -> "90° sağa"; 180 -> "180° (ters)"; 270 -> "90° sola"; else -> "özgün" }
+
+    private suspend fun dondurIsle(id: String, derece: Int, sira: String): Boolean {
+        val d = ((derece % 360) + 360) % 360
+        val k = proje.value.klipler.firstOrNull { it.id == id } ?: return false
+        if (d == k.don) return true
+        player.pause()
+        val ek = if (sira.isNotEmpty()) " · $sira" else ""
+        mesgul.value = "Döndürülüyor (${donAdi(d)})$ek…"
+        mesgulIptal.value = { dondurIs?.cancel() }
+        try {
+            if (k.foto) {
+                val kaynak = k.donKaynak.ifEmpty { k.uri }
+                val (u, g, y) = withContext(Dispatchers.IO) { if (d == 0) DondurIsleyici.olcu(ctx, kaynak) else DondurIsleyici.foto(ctx, kaynak, d) }
+                val od = withContext(Dispatchers.IO) { runCatching { Yuz.bul(u) }.getOrNull() }
+                val turVardi = k.yuzTur != null
+                // yüz, odak, yüz turu ve takip noktaları eski yöne göreydi: yeniden bulunur / sıfırlanır
+                guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else odakla(it.copy(uri = u, gen = g, yuk = y, don = d, donKaynak = if (d == 0) "" else kaynak,
+                    yuzTur = null, yuzGizle = null, takip = null, odakSecX = -1f, odakSecY = -1f, kayX = 0f, kayY = 0f), od) }) }
+                if (turVardi) uyari.value = "Fotoğraf döndürüldü; yüz turu eski yöne göreydi, kaldırıldı. Nesne › Yüzler'den yeniden kurabilirsin."
+            } else {
+                val hizli = k.asilUri.isNotEmpty()
+                val kaynak = if (hizli) k.asilUri else k.donKaynak.ifEmpty { k.uri }
+                if (!hizli && d == 0) {
+                    val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, Uri.parse(kaynak)) }.getOrNull() }
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null,
+                        gen = b?.gen?.takeIf { g -> g > 0 } ?: (if (it.don % 180 != 0) it.yuk else it.gen), yuk = b?.yuk?.takeIf { y -> y > 0 } ?: (if (it.don % 180 != 0) it.gen else it.yuk), kayX = 0f, kayY = 0f) }) }
+                } else {
+                    val f = if (hizli) HizIsleyici.isle(ctx, kaynak, k.asilBasMs, k.asilSonMs, k.hiz, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
+                        else HizIsleyici.isle(ctx, kaynak, 0, -1, 1f, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
+                    val u = Uri.fromFile(f)
+                    val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, u) }.getOrNull() }
+                    val ters = (d - k.don) % 180 != 0
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else {
+                        val g = b?.gen?.takeIf { x -> x > 0 } ?: (if (ters) it.yuk else it.gen); val y = b?.yuk?.takeIf { x -> x > 0 } ?: (if (ters) it.gen else it.yuk)
+                        if (hizli) { val sure = b?.sureMs?.takeIf { x -> x > 0 } ?: it.sonMs
+                            it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure, gen = g, yuk = y, don = d, donKaynak = "", takip = null, kayX = 0f, kayY = 0f) }
+                        else { val tam = b?.sureMs?.takeIf { x -> x > 0 } ?: it.kaynakSureMs
+                            it.copy(uri = u.toString(), kaynakSureMs = tam, sonMs = it.sonMs.coerceAtMost(tam), basMs = it.basMs.coerceAtMost((tam - 100).coerceAtLeast(0)),
+                                gen = g, yuk = y, don = d, donKaynak = kaynak, takip = null, kayX = 0f, kayY = 0f) }
+                    } }) }
+                }
+                val kk = proje.value.klipler.firstOrNull { it.id == id }
+                if (kk != null) { val od = withContext(Dispatchers.IO) { runCatching { odakBul(kk) }.getOrNull() }
+                    guncelle(false) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else odakla(it, od) }) } }
+            }
+            kaydetSimdi(false)
+            return true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            mesaj.value = "Döndürme durduruldu"; throw e
+        } catch (e: Throwable) {
+            Kayit.hata("döndür", e); uyari.value = "Döndürülemedi: ${e.message ?: e.javaClass.simpleName}"; return false
+        } finally {
+            mesgul.value = null; mesgulIptal.value = null
         }
     }
 

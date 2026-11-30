@@ -114,7 +114,9 @@ object Depo {
         try {
             val yollar = HashSet<String>(); val uriler = HashSet<String>()
             for (p in listele()) {
-                p.klipler.forEach { k -> uriler += k.uri; Uri.parse(k.uri).path?.let { yollar += it } }
+                p.klipler.forEach { k -> uriler += k.uri; Uri.parse(k.uri).path?.let { yollar += it }
+                    // 4.72: hızın ve döndürmenin özgün kaynakları da korunur (izinleri bırakılmaz, dosyaları silinmez)
+                    for (x in listOf(k.asilUri, k.donKaynak)) if (x.isNotEmpty()) { uriler += x; Uri.parse(x).path?.let { yollar += it } } }
                 p.muzik?.let { uriler += it.uri }
                 p.sesler.forEach { yollar += it.yol; if (it.islenmis.isNotEmpty()) yollar += it.islenmis }   // 3.90: işlenmiş efekt dosyası da korunur
                 p.logo?.let { yollar += it.yol }

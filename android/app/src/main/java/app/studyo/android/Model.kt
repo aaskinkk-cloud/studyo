@@ -82,6 +82,9 @@ data class Klip(
     val yuzTur: YuzTuru? = null,
     /** 3.83: yüz gizleme (bulanıklaştırma) — bulunan/elle eklenen yüzler, takip izleri ve seçilenler. null = yok. */
     val yuzGizle: YuzGizle? = null,
+    /** 4.72: döndürme (saat yönünde 0 · 90 · 180 · 270). Klip bir kez döndürülmüş dosyaya işlenir (uri o dosya); donKaynak = döndürülmemiş
+     *  tam dosya (hızlı klipte boş: döndürülmemiş kaynak asilUri'dir). 0 = özgün. */
+    val don: Int = 0, val donKaynak: String = "",
 ) {
     /** 3.83: bu klipte bulanıklaştırılacak yüz var mı. */
     val gizleVar: Boolean get() = yuzGizle?.let { g -> g.guc > 0.01f && g.yuzler.any { it.id in g.secili && it.izler.isNotEmpty() } } == true

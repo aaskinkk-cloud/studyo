@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.45 · 30.11.2026 (Karanlık Oda 6.96, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.46 · 30.11.2026 (Karanlık Oda 6.97, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.46 (30.11.2026): yıkama filtrelerinin 2.44 görünümü geri geldi, sızmalılar ayrıca eklendi (Karanlık Oda 6.97)
+- Ahmet'in isteği: önceki görünüm kalsın, yenisi ilave olsun. **Mürekkep yıkama · Kızıl vurgu · Renkli yıkama · Kâğıt sisi** yine 2.44'teki gibi (kenar kâğıda solar, ince damla/sıçrama).
+- 2.45'teki mürekkep sızması aynı ayarlarla **4 yeni hazır ayar** olarak: **Mürekkep sızması · Kızıl sızma · Renkli sızma · Kâğıt sızması** (`sizma: 1`). Sıra: Kapalı, 4 yıkama, 4 sızma, Sumi-e, Renkli su, Mürekkep.
+- Şeffaf kâğıt (PNG) ve kaydırıcılar hepsinde aynı. Daha önce 2.45 ile kaydedilmiş bir düzenleme (ör. "Mürekkep yıkama") artık 2.44 görünümüyle açılır; sızmalı hâl için "Mürekkep sızması" seçilmeli.
+- Test (node + yerel sunucu): iki görünüm üç örnek fotoğrafta, sızmalı PNG saydamlığı; hata yok. Telefonda denenmedi.
 
 ## 2.45 (30.11.2026): Sulu boya › "Şeffaf kâğıt (PNG)" · kenarlarda mürekkep gibi sızma (Karanlık Oda 6.96)
 - **Şeffaf kâğıt (PNG):** Sulu boya ayarlarında anahtar (✓ açık). Yalnız **PNG** kayıtta geçerli: resmin kendisi opak kalır, dışındaki krem kâğıt **saydam** olur; kenardaki sızan mürekkep, damla ve sıçramalar yarı saydam mürekkep olarak kalır ("renkten saydamlığa" ayrıştırma — saydam PNG kâğıt renginin üstüne konunca ekrandakiyle aynı; test farkı 0,13/255). Klasik üç hazır ayarda kenar açılması dışı saydam olur. JPG kayıtta zemin kâğıt rengi kalır (açınca PNG değilse uyarı çıkar). Önizleme kâğıtlı görünür.

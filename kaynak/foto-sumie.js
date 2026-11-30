@@ -154,38 +154,54 @@ function sumieYikama(R, G, B, gray, w, h, K, o, rnd, dokuYok){
   // kenarların kâğıda dağılması
   if (kenar > 0.01){
     var f1 = sumieGurultu(rnd, w, h, Math.max(3, 260 * K)), f2 = sumieGurultu(rnd, w, h, Math.max(2, 90 * K)), f3 = sumieGurultu(rnd, w, h, Math.max(2, 28 * K)), f4 = sumieGurultu(rnd, w, h, Math.max(2, 9 * K));
-    var M = new Float32Array(n), mL = 0.02 + 0.05 * kenar, mR = mL, mT = 0.03 + 0.06 * kenar, mB = 0.0 + 0.02 * kenar, bw = 0.14 + 0.16 * kenar;
+    var M = new Float32Array(n), H = new Float32Array(n), mL = 0.02 + 0.05 * kenar, mR = mL, mT = 0.03 + 0.06 * kenar, mB = 0.0 + 0.02 * kenar, bw = 0.14 + 0.16 * kenar;
+    var uzan = 0.08 + 0.12 * kenar;   // mürekkebin görüntünün dışına sızma payı
     for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++){ var q = y2 * w + x2, nx = x2 / w, ny = y2 / h;
       var inr = Math.min((nx - mL) / bw, (1 - mR - nx) / bw, (ny - mT) / (bw * 1.1), (1 - mB - ny) / (bw * 0.7));
       var fb = 0.6 * f1[q] + 0.28 * f2[q] + 0.09 * f3[q] + 0.03 * f4[q] - 0.5;
       var lum = (oR[q] * 0.299 + oG[q] * 0.587 + oB[q] * 0.114) / 255;   // açık alanlar (gök) biraz daha kolay dağılır
-      M[q] = sumieSS(0.0, 0.22, inr + fb * (0.45 + 0.45 * kenar) - Math.max(0, lum - 0.75) * 0.5 * kenar); }
-    M = sumieBlur(M, w, h, Math.max(0.6, 1.2 * K));
+      var V = inr + fb * (0.45 + 0.45 * kenar) - Math.max(0, lum - 0.75) * 0.5 * kenar;
+      M[q] = sumieSS(0.0, 0.22, V);
+      // sızan mürekkep: saçaklı (ince gürültü), keskin kenarlı ıslak leke
+      H[q] = sumieSS(-0.015, 0.02, V + uzan * (-0.45 + 1.7 * f1[q] + 0.5 * f2[q]) + (f4[q] - 0.5) * 0.16 + (f3[q] - 0.5) * 0.12); }   // büyük gürültü: yer yer sızar, yer yer hiç
+    M = sumieBlur(M, w, h, Math.max(0.6, 1.2 * K)); H = sumieBlur(H, w, h, Math.max(0.5, 0.8 * K));
+    // sızan mürekkebin rengi: görüntünün çok bulanık hâli + mürekkep (renkler kenara akar)
+    var Mc = new Float32Array(n);   // 2.45: görüntünün kendisi (sızma / damla / sıçrama hariç) — şeffaf kâğıtta tam opak kalır
+    var bR = sumieBlur(oR, w, h, Math.max(2, 22 * K)), bG = sumieBlur(oG, w, h, Math.max(2, 22 * K)), bB = sumieBlur(oB, w, h, Math.max(2, 22 * K));
     for (i = 0; i < n; i++){ var m = M[i], band = Math.min(1, m * (1 - m) * 4); band = band * band;
-      // ıslak kenarda biriken mürekkep
-      var a = band * 0.10 * (0.4 + f3[i]) * Math.min(1, D[i] * 2);
+      // ıslak kenarda biriken mürekkep (iç kenar)
+      var a = band * 0.38 * (0.45 + f3[i]) * Math.min(1, D[i] * 2 + 0.35);
       var rr = oR[i] * (1 - a) + Q[0] * a, gg = oG[i] * (1 - a) + Q[1] * a, bb2 = oB[i] * (1 - a) + Q[2] * a;
-      oR[i] = P[0] * (1 - m) + rr * m; oG[i] = P[1] * (1 - m) + gg * m; oB[i] = P[2] * (1 - m) + bb2 * m; }
+      var hh = H[i] * (1 - m), rim = Math.min(1, H[i] * (1 - H[i]) * 4); rim = rim * rim * (1 - m);
+      var dam = Math.pow(1 - Math.abs(2 * f3[i] - 1), 5) * 0.22 + Math.pow(1 - Math.abs(2 * f2[i] - 1), 8) * 0.3;   // karnabahar / damar izleri
+      var yog = Math.min(0.92, hh * (0.18 + 0.4 * f2[i] + 0.16 * (f4[i] - 0.5) + dam) + rim * 0.6);   // seyreltik yıkama + damarlar + koyu saçak kenarı
+      var hr = bR[i] * 0.45 + Q[0] * 0.55, hg = bG[i] * 0.45 + Q[1] * 0.55, hb = bB[i] * 0.45 + Q[2] * 0.55;
+      var pr = P[0] * (1 - yog) + hr * yog, pg = P[1] * (1 - yog) + hg * yog, pb = P[2] * (1 - yog) + hb * yog;
+      oR[i] = pr * (1 - m) + rr * m; oG[i] = pg * (1 - m) + gg * m; oB[i] = pb * (1 - m) + bb2 * m; Mc[i] = m; M[i] = Math.max(m, H[i]); }
     // damlalar (altta) ve sıçramalar (kenar boyunca)
     function nokta(cx, cy, rad, al, renk){ var r0 = Math.ceil(rad + 1); for (var yy = Math.max(0, cy - r0); yy <= Math.min(h - 1, cy + r0); yy++) for (var xx = Math.max(0, cx - r0); xx <= Math.min(w - 1, cx + r0); xx++){
         var dd = Math.hypot(xx - cx, yy - cy), aa = al * (1 - sumieSS(rad - 0.8, rad + 0.8, dd)); if (aa <= 0) continue; var qq = yy * w + xx;
         oR[qq] = oR[qq] * (1 - aa) + renk[0] * aa; oG[qq] = oG[qq] * (1 - aa) + renk[1] * aa; oB[qq] = oB[qq] * (1 - aa) + renk[2] * aa; } }
-    var damla = Math.round(4 + 10 * kenar);
+    var damla = Math.round(4 + 9 * kenar);
     for (var j = 0; j < damla; j++){ var dx0 = Math.round(w * (0.12 + 0.76 * rnd())), yb = -1;
       for (var yy2 = h - 1; yy2 > h * 0.5; yy2--){ if (M[yy2 * w + dx0] > 0.55){ yb = yy2; break; } } if (yb < 0) continue;
-      var c0 = [oR[yb * w + dx0], oG[yb * w + dx0], oB[yb * w + dx0]], koyu = (c0[0] + c0[1] + c0[2]) / 3; if (koyu > 175) continue;
-      var uz = h * (0.015 + 0.07 * rnd() * kenar), gen = Math.max(1, (1.5 + 3 * rnd()) * K * 1.6);
-      for (var s2 = 0; s2 < uz; s2 += Math.max(1, gen * 0.5)){ var tt = s2 / uz; nokta(dx0 + Math.round(Math.sin(s2 * 0.02) * K), Math.round(yb + s2), gen * (1 - 0.45 * tt), 0.75 * (1 - 0.6 * tt), c0); }
+      var c0 = [oR[yb * w + dx0], oG[yb * w + dx0], oB[yb * w + dx0]], koyu = (c0[0] + c0[1] + c0[2]) / 3; if (koyu > 200) continue; var kk = 0.35; c0 = [c0[0] * (1 - kk) + Q[0] * kk, c0[1] * (1 - kk) + Q[1] * kk, c0[2] * (1 - kk) + Q[2] * kk];
+      var uz = h * (0.03 + 0.11 * rnd() * (0.4 + kenar)), gen = Math.max(1, (1.8 + 3.5 * rnd()) * K * 1.7);
+      for (var s2 = 0; s2 < uz; s2 += Math.max(1, gen * 0.5)){ var tt = s2 / uz; nokta(dx0 + Math.round(Math.sin(s2 * 0.02) * K), Math.round(yb + s2), gen * (1 - 0.45 * tt), 0.85 * (1 - 0.45 * tt), c0); }
       nokta(dx0, Math.round(yb + uz), gen * 1.5, 0.6, c0); }
-    var sic = Math.round(15 + 45 * kenar), dene = 0;
-    while (sic > 0 && dene++ < 20000){ var sx = Math.floor(rnd() * w), sy = Math.floor(rnd() * h), mm = M[sy * w + sx]; if (mm < 0.01 || mm > 0.3) continue;
-      var tonA = 0.35 + 0.5 * rnd(), cc = [Q[0] * tonA + P[0] * (1 - tonA), Q[1] * tonA + P[1] * (1 - tonA), Q[2] * tonA + P[2] * (1 - tonA)];
-      nokta(sx, sy, Math.max(0.8, (0.6 + Math.pow(rnd(), 3) * 5) * K * 1.4), 0.5 + 0.4 * rnd(), cc); sic--; }
+    var sic = Math.round(25 + 80 * kenar), dene = 0;
+    while (sic > 0 && dene++ < 40000){ var sx = Math.floor(rnd() * w), sy = Math.floor(rnd() * h), mm = M[sy * w + sx]; if (mm > 0.35) continue;
+      // kenara yakın olsun: biraz içeride ya da dışarıya fırlamış
+      var yak = 0; for (var t3 = 0; t3 < 6; t3++){ var ax = Math.min(w - 1, Math.max(0, sx + Math.round((rnd() - 0.5) * 120 * K))), ay = Math.min(h - 1, Math.max(0, sy + Math.round((rnd() - 0.5) * 120 * K))); if (M[ay * w + ax] > 0.5) yak++; } if (!yak) continue;
+      var tonA = 0.45 + 0.5 * rnd(), cc = [Q[0] * tonA + P[0] * (1 - tonA), Q[1] * tonA + P[1] * (1 - tonA), Q[2] * tonA + P[2] * (1 - tonA)];
+      var rad0 = Math.max(0.8, (0.7 + Math.pow(rnd(), 2.5) * 9) * K * 1.4); nokta(sx, sy, rad0, 0.6 + 0.35 * rnd(), cc);
+      if (rad0 > 4 * K){ var uydu = 2 + Math.floor(rnd() * 5); for (var u = 0; u < uydu; u++){ var an = rnd() * 6.283, ds = rad0 * (1.6 + rnd() * 3); nokta(Math.round(sx + Math.cos(an) * ds), Math.round(sy + Math.sin(an) * ds), Math.max(0.7, rad0 * (0.12 + 0.25 * rnd())), 0.7, cc); } }
+      sic--; }
   }
   if (!dokuYok){ sumieDoku(oR, oG, oB, w, h, K, rnd, true); }
   var out = new ImageData(w, h), od = out.data;
   for (i = 0; i < n; i++){ var j4 = i * 4; od[j4] = oR[i]; od[j4 + 1] = oG[i]; od[j4 + 2] = oB[i]; od[j4 + 3] = 255; }
-  return out; }
+  out.maske = kenar > 0.01 ? Mc : null; return out; }
 /* 5–6) kâğıt lifi + kenarda kâğıda açılma (yerinde, Float32 kanallar) */
 function sumieDoku(R, G, B, w, h, K, rnd, vinyetYok){
   var n = w * h, a = new Float32Array(n), b = new Float32Array(n), i;
@@ -199,18 +215,34 @@ function sumieDoku(R, G, B, w, h, K, rnd, vinyetYok){
     R[p] = (R[p] + fb) * (1 - fd) + 243 * fd; G[p] = (G[p] + fb) * (1 - fd) + 238 * fd; B[p] = (B[p] + fb) * (1 - fd) + 228 * fd; } }
 /* tuvale uygula (kayıt): büyükse 2600'de boyar, büyütür, kâğıt dokusunu tam çözünürlükte ekler; amt < 100 ise orijinalle karıştırır */
 function sumieTuvale(cv, o){
-  var W = cv.width, H = cv.height, uz = Math.max(W, H), x = cv.getContext('2d', {willReadFrequently: true}), amt = (o.amt == null ? 100 : o.amt) / 100;
+  var W = cv.width, H = cv.height, uz = Math.max(W, H), x = cv.getContext('2d', {willReadFrequently: true}), amt = (o.amt == null ? 100 : o.amt) / 100, mask = null;
   var orj = amt < 1 ? x.getImageData(0, 0, W, H) : null;
-  if (uz <= SUMIE_ISLEM){ x.putImageData(sumieIsle(x.getImageData(0, 0, W, H), o), 0, 0); }
+  if (uz <= SUMIE_ISLEM){ var r0 = sumieIsle(x.getImageData(0, 0, W, H), o); mask = r0.maske || null; x.putImageData(r0, 0, 0); }
   else { var k = SUMIE_ISLEM / uz, w = Math.round(W * k), h = Math.round(H * k), c = document.createElement('canvas'); c.width = w; c.height = h; var cx = c.getContext('2d', {willReadFrequently: true}); cx.imageSmoothingQuality = 'high'; cx.drawImage(cv, 0, 0, w, h);
-    cx.putImageData(sumieIsle(cx.getImageData(0, 0, w, h), o, true), 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); c.width = 0;
+    var r1 = sumieIsle(cx.getImageData(0, 0, w, h), o, true); cx.putImageData(r1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); c.width = 0;
+    if (o.seffaf && r1.maske){ var mc = document.createElement('canvas'); mc.width = w; mc.height = h; var mi = new ImageData(w, h); for (var q0 = 0; q0 < w * h; q0++){ var mv = r1.maske[q0] * 255; mi.data[q0 * 4] = mi.data[q0 * 4 + 1] = mi.data[q0 * 4 + 2] = mv; mi.data[q0 * 4 + 3] = 255; }
+      mc.getContext('2d').putImageData(mi, 0, 0); var bc = document.createElement('canvas'); bc.width = W; bc.height = H; var bx = bc.getContext('2d', {willReadFrequently: true}); bx.imageSmoothingQuality = 'high'; bx.drawImage(mc, 0, 0, W, H);
+      var bd = bx.getImageData(0, 0, W, H).data; mask = new Float32Array(W * H); for (var q1 = 0; q1 < W * H; q1++) mask[q1] = bd[q1 * 4] / 255; mc.width = 0; bc.width = 0; }
     var im = x.getImageData(0, 0, W, H), d = im.data, n = W * H, R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), i, j;
     for (i = 0, j = 0; i < n; i++, j += 4){ R[i] = d[j]; G[i] = d[j + 1]; B[i] = d[j + 2]; }
     sumieDoku(R, G, B, W, H, uz / SUMIE_REF, sumieRng(11), o.mode === 'yikama'); for (i = 0, j = 0; i < n; i++, j += 4){ d[j] = R[i]; d[j + 1] = G[i]; d[j + 2] = B[i]; } x.putImageData(im, 0, 0); }
   if (orj){ var y2 = x.getImageData(0, 0, W, H), yd = y2.data, od = orj.data; for (var q = 0; q < yd.length; q += 4){ yd[q] = od[q] + (yd[q] - od[q]) * amt; yd[q + 1] = od[q + 1] + (yd[q + 1] - od[q + 1]) * amt; yd[q + 2] = od[q + 2] + (yd[q + 2] - od[q + 2]) * amt; } x.putImageData(y2, 0, 0); }
+  if (o.seffaf) sumieSeffaf(x, W, H, mask, o.mode === 'yikama');
   return cv; }
+/* 2.45: şeffaf kâğıt (yalnız PNG kayıt) — resmin kendisi opak kalır; dışındaki kâğıt saydam olur. Kenardaki sızan mürekkep, damla ve
+   sıçrama "renkten saydamlığa" ile ayrıştırılır (piksel = kâğıt·(1−a) + mürekkep·a), kâğıt renginin üstüne konunca önizlemeyle aynı görünür. */
+function sumieSeffaf(x, W, H, mask, yikama){ var im = x.getImageData(0, 0, W, H), d = im.data, P = SUMIE_KAGIT;
+  for (var i = 0, p4 = 0; p4 < d.length; i++, p4 += 4){
+    // resmin kendisi opak kalır: yıkamada leke maskesi, klasikte kenar açılması dışı
+    var g = 1; if (yikama){ g = mask ? mask[i] : 1; } else { var px = i % W, py = (i - px) / W, dx = (px - W / 2) / (W / 2), dy = (py - H / 2) / (H / 2); g = 1 - Math.min(1, Math.max(0, (Math.sqrt(dx * dx + dy * dy) - 0.85) / 0.6)); }
+    var a = 0; for (var c = 0; c < 3; c++){ var v = d[p4 + c], p = P[c], t = v < p ? (p - v) / p : v > p ? (v - p) / (255 - p) : 0; if (t > a) a = t; }
+    if (a < 0.07 && g < 0.5) a = 0;   // kâğıt lifi dokusu benek bırakmasın
+    var A = Math.max(g, a); if (A < 0.004){ d[p4] = d[p4 + 1] = d[p4 + 2] = d[p4 + 3] = 0; continue; }
+    for (var c2 = 0; c2 < 3; c2++){ var cc = (d[p4 + c2] - P[c2] * (1 - A)) / A; d[p4 + c2] = cc < 0 ? 0 : cc > 255 ? 255 : cc; }
+    d[p4 + 3] = Math.round(A * d[p4 + 3]); }
+  x.putImageData(im, 0, 0); }
 function sumieAyar(s){ var z = s && s.sumie; if (!z || !z.id) return null; var hz = SUMIE_HAZIR.find(function(q){ return q.id === z.id; }) || SUMIE_HAZIR[0];
-  return {id: z.id, n: hz.n, mode: hz.mode || '', amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink, kenar: z.kenar == null ? (hz.kenar || 0) : z.kenar, ton: hz.ton || 0}; }
+  return {id: z.id, n: hz.n, mode: hz.mode || '', amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink, kenar: z.kenar == null ? (hz.kenar || 0) : z.kenar, ton: hz.ton || 0, seffaf: !!z.seffaf}; }
 /* --- 2.43: Mürekkep & Sulu Boya — önizleme katmanı, kayıt, filtre paneli --- */
 const _sm={key:null,hazir:false,t:0,kk:null};
 function sumieGLOku(w,h){ const gl=ED.pipe.gl, rw=Math.min(w,gl.drawingBufferWidth), rh=Math.min(h,gl.drawingBufferHeight), px=new Uint8Array(rw*rh*4); gl.readPixels(0,0,rw,rh,gl.RGBA,gl.UNSIGNED_BYTE,px);
@@ -245,5 +277,6 @@ function sumiePanel(add){ const s=ED.state, z=sumieAyar(s);
     add(slider({id:"smsat",label:hz.mode?"Renk vurgusu":"Renk",min:0,max:120,get:()=>Math.round((s.sumie.sat!=null?s.sumie.sat:hz.sat)*100),set:v=>{ s.sumie.sat=v/100; },def:Math.round(hz.sat*100),fmt:v=>v+"%",commitLabel:"Sulu boya rengi"}));
     add(slider({id:"smink",label:"Mürekkep",min:0,max:100,get:()=>Math.round((s.sumie.ink!=null?s.sumie.ink:hz.ink)*100),set:v=>{ s.sumie.ink=v/100; },def:Math.round(hz.ink*100),fmt:v=>v+"%",commitLabel:"Mürekkep çizgisi"}));
     if(hz.mode) add(slider({id:"smken",label:"Kenar dağılması",min:0,max:100,get:()=>Math.round((s.sumie.kenar!=null?s.sumie.kenar:hz.kenar)*100),set:v=>{ s.sumie.kenar=v/100; },def:Math.round(hz.kenar*100),fmt:v=>v+"%",commitLabel:"Kenar dağılması"}));
+    { const sf=!!s.sumie.seffaf; add(el("div",{class:"btn-row"},el("button",{class:"btn"+(sf?" pri":""),"aria-pressed":sf,onclick:()=>{ s.sumie.seffaf=!sf; commit(sf?"Şeffaf kâğıt kapalı":"Şeffaf kâğıt açık"); renderPanel(); if(!sf&&ED.exp.fmt!=="png") toast("Şeffaflık yalnız PNG kayıtta olur (Kaydet › biçim: PNG)."); }},(sf?"✓ ":"")+"Şeffaf kâğıt (PNG)"))); }
     add(el("p",{class:"note",style:"margin:0"},"Önizleme küçük boyutta hesaplanır; kayıt tam çözünürlükte, sohbetteki örnekle aynı yöntemle yapılır. Yazı ve imza bu efektin üstünde kalır.")); }
   requestAnimationFrame(()=>sumieKucukler(items)); }

@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.44 · 30.11.2026 (Karanlık Oda 6.95, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.45 · 30.11.2026 (Karanlık Oda 6.96, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.45 (30.11.2026): Sulu boya › "Şeffaf kâğıt (PNG)" · kenarlarda mürekkep gibi sızma (Karanlık Oda 6.96)
+- **Şeffaf kâğıt (PNG):** Sulu boya ayarlarında anahtar (✓ açık). Yalnız **PNG** kayıtta geçerli: resmin kendisi opak kalır, dışındaki krem kâğıt **saydam** olur; kenardaki sızan mürekkep, damla ve sıçramalar yarı saydam mürekkep olarak kalır ("renkten saydamlığa" ayrıştırma — saydam PNG kâğıt renginin üstüne konunca ekrandakiyle aynı; test farkı 0,13/255). Klasik üç hazır ayarda kenar açılması dışı saydam olur. JPG kayıtta zemin kâğıt rengi kalır (açınca PNG değilse uyarı çıkar). Önizleme kâğıtlı görünür.
+- **Mürekkep gibi dağılma (yıkama hazır ayarları):** kenar artık sadece kâğıda solmuyor; görüntünün dışına **seyreltik mürekkep sızıyor** — yer yer uzun, yer yer hiç (büyük ölçekli gürültü), saçaklı keskin ıslak kenar, kenarı koyu halka, içinde karnabahar / damar izleri; sızan mürekkep görüntünün renklerini taşır (bulanık renk + mürekkep). İç kenarda biriken mürekkep 4 kat belirgin. Sıçramalar daha çok ve daha iri, büyük damlanın çevresinde küçük uydu damlacıklar; damlalar daha uzun ve koyu. "Kenar dağılması" kaydırıcısı hepsini birlikte büyütür / küçültür.
+- Test (yerel sunucu + node): Venedik / Petra / Kabataş evi örnekleri, PNG saydamlığı (dış kâğıt saydam, resim opak, %66 tam opak / %10 tam saydam), JPG değişmedi; hata yok. Telefonda denenmedi.
 
 ## 2.44 (30.11.2026): Sulu boya bölümüne "mürekkep yıkama" filtreleri (Karanlık Oda 6.95) · video 4.70 geri alındı
 - Ahmet'in gösterdiği örneklere (Venedik gondolu, Petra — yapay zekâ görüntü modeliyle yeniden çizilmiş) göre **4 yeni hazır ayar**, bölümün başında: **Mürekkep yıkama** (renk vurgusu %60, mürekkep %80, kenar %60), **Kızıl vurgu** (%110 / %70 / %50), **Renkli yıkama** (turuncu-sarı da kalır; %80 / %70 / %55), **Kâğıt sisi** (%35 / %55 / %90). Eski üçü (Sumi-e, Renkli su, Mürekkep) aynen, sonda.

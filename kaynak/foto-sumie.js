@@ -8,6 +8,11 @@
    Çok büyük kayıtta (uzun kenar > 2600) boya 2600'de hesaplanır, büyütülür; kâğıt dokusu tam çözünürlükte eklenir.
    Durum: ED.state.sumie = {id, amt (yoğunluk %), sat (renk 0–1.2), ink (mürekkep 0–1)} ya da null. */
 var SUMIE_HAZIR = [
+  /* 2.44: mürekkep yıkama (gri tonlar, krem kâğıt, yalnız kızıl renk kalır, kenarlar kâğıda dağılır) */
+  {id: 'yikama', n: 'Mürekkep yıkama', mode: 'yikama', sat: 0.6, ink: 0.8, kenar: 0.6, ton: 0},
+  {id: 'kizil', n: 'Kızıl vurgu', mode: 'yikama', sat: 1.1, ink: 0.7, kenar: 0.5, ton: 0},
+  {id: 'renkyik', n: 'Renkli yıkama', mode: 'yikama', sat: 0.8, ink: 0.7, kenar: 0.55, ton: 0.6},
+  {id: 'kagit', n: 'Kâğıt sisi', mode: 'yikama', sat: 0.35, ink: 0.55, kenar: 0.9, ton: 0},
   {id: 'sumie', n: 'Sumi-e', sat: 0.68, ink: 0.75},
   {id: 'renkli', n: 'Renkli su', sat: 0.95, ink: 0.40},
   {id: 'murekkep', n: 'Mürekkep', sat: 0.30, ink: 0.95}
@@ -86,9 +91,10 @@ function sumieIsle(im, o, dokuYok){
   for (var i = 0, j = 0; i < n; i++, j += 4){ R[i] = d[j]; G[i] = d[j + 1]; B[i] = d[j + 2]; gray[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; }
   // 1) boya tabanı
   var rad = Math.max(1, Math.round(4 * K)), sU = Math.max(0.8, 9 * K);
-  for (var it = 0; it < 3; it++) sumieBilateral(R, G, B, w, h, rad, sU, 60);
+  for (var it = 0; it < (o.mode === 'yikama' ? 2 : 3); it++) sumieBilateral(R, G, B, w, h, rad, sU, 60);
   for (i = 0; i < n; i++){ R[i] /= 255; G[i] /= 255; B[i] /= 255; }
-  sumieRF(R, G, B, w, h, Math.max(2, 80 * K), 0.35);
+  sumieRF(R, G, B, w, h, Math.max(2, (o.mode === 'yikama' ? 40 : 80) * K), 0.35);
+  if (o.mode === 'yikama') return sumieYikama(R, G, B, gray, w, h, K, o, rnd, dokuYok);
   // 2) soluk toprak tonları (HSV) + sıcak kâğıt
   var sat = o.sat, gx = [];
   for (i = 0; i < n; i++){ var r = Math.min(1, Math.max(0, R[i])) * 255, g = Math.min(1, Math.max(0, G[i])) * 255, b = Math.min(1, Math.max(0, B[i])) * 255;
@@ -112,8 +118,76 @@ function sumieIsle(im, o, dokuYok){
   var out = new ImageData(w, h), od = out.data;
   for (i = 0, j = 0; i < n; i++, j += 4){ od[j] = R[i]; od[j + 1] = G[i]; od[j + 2] = B[i]; od[j + 3] = 255; }
   return out; }
+
+/* ===== 2.44 MÜREKKEP YIKAMA (sumi-e ink wash): gri mürekkep tonları, krem pirinç kâğıdı, yalnız sıcak/kızıl renkler kalır,
+   kenarlar kâğıda dağılır (düzensiz leke kenarı, birikmiş mürekkep, altta damla, sıçrama). o = {sat: renk vurgusu 0–1.2, ink: çizgi 0–1, kenar: dağılma 0–1, ton: vurgu genişliği (0 = yalnız kızıl, 1 = turuncu-sarı da)} */
+var SUMIE_KAGIT = [239, 231, 218], SUMIE_MUREKKEP = [34, 32, 33];
+function sumieSS(a, b, x){ var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function sumieYikama(R, G, B, gray, w, h, K, o, rnd, dokuYok){
+  var n = w * h, i, P = SUMIE_KAGIT, Q = SUMIE_MUREKKEP, sat = o.sat, kenar = o.kenar == null ? 0.6 : o.kenar, ton = o.ton || 0;
+  // boya birikmesi + ince taneleşme
+  var n1 = sumieGurultu(rnd, w, h, Math.max(2, 120 * K)), n2 = sumieGurultu(rnd, w, h, Math.max(2, 40 * K)), n3 = sumieGurultu(rnd, w, h, Math.max(2, 12 * K));
+  var tn = new Float32Array(n); for (i = 0; i < n; i++) tn[i] = sumieGauss(rnd); tn = sumieBlur(tn, w, h, Math.max(0.5, 1.0 * K));
+  var oR = new Float32Array(n), oG = new Float32Array(n), oB = new Float32Array(n), D = new Float32Array(n);
+  for (i = 0; i < n; i++){
+    var r = Math.min(1, Math.max(0, R[i])), g = Math.min(1, Math.max(0, G[i])), b = Math.min(1, Math.max(0, B[i]));
+    var L = 0.299 * r + 0.587 * g + 0.114 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b), S = mx > 1e-4 ? (mx - mn) / mx : 0;
+    // ton → mürekkep yoğunluğu: parlaklar kâğıda açılır, koyular derin mürekkep
+    var t = Math.pow(sumieSS(0.0, 0.78, L), 0.75), d = Math.pow(1 - t, 1.25) * 0.84;
+    var wz = (0.5 * n1[i] + 0.3 * n2[i] + 0.2 * n3[i] - 0.5) * 2;   // −1…1
+    d = Math.min(1, Math.max(0, d * (1 + 0.16 * wz * (0.4 + 2.4 * d * (1 - d))) + tn[i] * 0.05 * d)); D[i] = d;
+    var v0 = P[0] * (1 - d) + Q[0] * d, v1 = P[1] * (1 - d) + Q[1] * d, v2 = P[2] * (1 - d) + Q[2] * d;
+    // kızıl / toprak tonu vurgusu: ton 345°–35°, yeterli doygunluk
+    var hu = 0; if (mx - mn > 1e-4){ if (mx === r) hu = 60 * (((g - b) / (mx - mn)) % 6); else if (mx === g) hu = 60 * ((b - r) / (mx - mn) + 2); else hu = 60 * ((r - g) / (mx - mn) + 4); if (hu < 0) hu += 360; }
+    var hd = hu > 180 ? 360 - hu : hu, hw = 1 - sumieSS(14 + 46 * ton, 30 + 50 * ton, hd);
+    var ca = Math.min(1, sat * (hw * sumieSS(0.28, 0.6, S) * sumieSS(0.06, 0.22, L) * 0.95 + 0.04));
+    var Ls = L + 1e-3, cr = 1 + (r / Ls - 1) * 0.7, cg = 1 + (g / Ls - 1) * 0.7, cb = 1 + (b / Ls - 1) * 0.7;
+    oR[i] = v0 * (1 - ca) + Math.min(255, v0 * cr) * ca; oG[i] = v1 * (1 - ca) + Math.min(255, v1 * cg) * ca; oB[i] = v2 * (1 - ca) + Math.min(255, v2 * cb) * ca;
+  }
+  // mürekkep çizgisi (Canny + DoG), fırça baskısı
+  var gb = sumieBlur(gray, w, h, Math.max(0.5, 1.1 * K)); for (i = 0; i < n; i++) gb[i] = Math.round(gb[i]);
+  var ed = sumieCanny(gb, w, h, 35, 100), dil = new Float32Array(n);
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++){ var p = y * w + x, vv = ed[p]; if (x > 0 && ed[p - 1] > vv) vv = ed[p - 1]; if (y > 0){ if (ed[p - w] > vv) vv = ed[p - w]; if (x > 0 && ed[p - w - 1] > vv) vv = ed[p - w - 1]; } dil[p] = vv; }
+  var eb = sumieBlur(dil, w, h, Math.max(0.6, 1.4 * K)), g1 = sumieBlur(gb, w, h, Math.max(0.5, 1.5 * K)), g4 = sumieBlur(gb, w, h, Math.max(1, 4 * K)), bas = sumieGurultu(rnd, w, h, Math.max(2, 30 * K));
+  for (i = 0; i < n; i++){ var dg = Math.min(1, Math.max(0, -(g1[i] - g4[i]) / 18)), k = Math.min(1, Math.max(0, 0.5 * eb[i] / 255 + 0.5 * dg)) * (0.55 + 0.45 * bas[i]) * o.ink * (0.6 + 0.4 * Math.min(1, D[i] * 1.6)) * 0.85;
+    oR[i] = oR[i] * (1 - k) + Q[0] * k; oG[i] = oG[i] * (1 - k) + Q[1] * k; oB[i] = oB[i] * (1 - k) + Q[2] * k; }
+  // kenarların kâğıda dağılması
+  if (kenar > 0.01){
+    var f1 = sumieGurultu(rnd, w, h, Math.max(3, 260 * K)), f2 = sumieGurultu(rnd, w, h, Math.max(2, 90 * K)), f3 = sumieGurultu(rnd, w, h, Math.max(2, 28 * K)), f4 = sumieGurultu(rnd, w, h, Math.max(2, 9 * K));
+    var M = new Float32Array(n), mL = 0.02 + 0.05 * kenar, mR = mL, mT = 0.03 + 0.06 * kenar, mB = 0.0 + 0.02 * kenar, bw = 0.14 + 0.16 * kenar;
+    for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++){ var q = y2 * w + x2, nx = x2 / w, ny = y2 / h;
+      var inr = Math.min((nx - mL) / bw, (1 - mR - nx) / bw, (ny - mT) / (bw * 1.1), (1 - mB - ny) / (bw * 0.7));
+      var fb = 0.6 * f1[q] + 0.28 * f2[q] + 0.09 * f3[q] + 0.03 * f4[q] - 0.5;
+      var lum = (oR[q] * 0.299 + oG[q] * 0.587 + oB[q] * 0.114) / 255;   // açık alanlar (gök) biraz daha kolay dağılır
+      M[q] = sumieSS(0.0, 0.22, inr + fb * (0.45 + 0.45 * kenar) - Math.max(0, lum - 0.75) * 0.5 * kenar); }
+    M = sumieBlur(M, w, h, Math.max(0.6, 1.2 * K));
+    for (i = 0; i < n; i++){ var m = M[i], band = Math.min(1, m * (1 - m) * 4); band = band * band;
+      // ıslak kenarda biriken mürekkep
+      var a = band * 0.10 * (0.4 + f3[i]) * Math.min(1, D[i] * 2);
+      var rr = oR[i] * (1 - a) + Q[0] * a, gg = oG[i] * (1 - a) + Q[1] * a, bb2 = oB[i] * (1 - a) + Q[2] * a;
+      oR[i] = P[0] * (1 - m) + rr * m; oG[i] = P[1] * (1 - m) + gg * m; oB[i] = P[2] * (1 - m) + bb2 * m; }
+    // damlalar (altta) ve sıçramalar (kenar boyunca)
+    function nokta(cx, cy, rad, al, renk){ var r0 = Math.ceil(rad + 1); for (var yy = Math.max(0, cy - r0); yy <= Math.min(h - 1, cy + r0); yy++) for (var xx = Math.max(0, cx - r0); xx <= Math.min(w - 1, cx + r0); xx++){
+        var dd = Math.hypot(xx - cx, yy - cy), aa = al * (1 - sumieSS(rad - 0.8, rad + 0.8, dd)); if (aa <= 0) continue; var qq = yy * w + xx;
+        oR[qq] = oR[qq] * (1 - aa) + renk[0] * aa; oG[qq] = oG[qq] * (1 - aa) + renk[1] * aa; oB[qq] = oB[qq] * (1 - aa) + renk[2] * aa; } }
+    var damla = Math.round(4 + 10 * kenar);
+    for (var j = 0; j < damla; j++){ var dx0 = Math.round(w * (0.12 + 0.76 * rnd())), yb = -1;
+      for (var yy2 = h - 1; yy2 > h * 0.5; yy2--){ if (M[yy2 * w + dx0] > 0.55){ yb = yy2; break; } } if (yb < 0) continue;
+      var c0 = [oR[yb * w + dx0], oG[yb * w + dx0], oB[yb * w + dx0]], koyu = (c0[0] + c0[1] + c0[2]) / 3; if (koyu > 175) continue;
+      var uz = h * (0.015 + 0.07 * rnd() * kenar), gen = Math.max(1, (1.5 + 3 * rnd()) * K * 1.6);
+      for (var s2 = 0; s2 < uz; s2 += Math.max(1, gen * 0.5)){ var tt = s2 / uz; nokta(dx0 + Math.round(Math.sin(s2 * 0.02) * K), Math.round(yb + s2), gen * (1 - 0.45 * tt), 0.75 * (1 - 0.6 * tt), c0); }
+      nokta(dx0, Math.round(yb + uz), gen * 1.5, 0.6, c0); }
+    var sic = Math.round(15 + 45 * kenar), dene = 0;
+    while (sic > 0 && dene++ < 20000){ var sx = Math.floor(rnd() * w), sy = Math.floor(rnd() * h), mm = M[sy * w + sx]; if (mm < 0.01 || mm > 0.3) continue;
+      var tonA = 0.35 + 0.5 * rnd(), cc = [Q[0] * tonA + P[0] * (1 - tonA), Q[1] * tonA + P[1] * (1 - tonA), Q[2] * tonA + P[2] * (1 - tonA)];
+      nokta(sx, sy, Math.max(0.8, (0.6 + Math.pow(rnd(), 3) * 5) * K * 1.4), 0.5 + 0.4 * rnd(), cc); sic--; }
+  }
+  if (!dokuYok){ sumieDoku(oR, oG, oB, w, h, K, rnd, true); }
+  var out = new ImageData(w, h), od = out.data;
+  for (i = 0; i < n; i++){ var j4 = i * 4; od[j4] = oR[i]; od[j4 + 1] = oG[i]; od[j4 + 2] = oB[i]; od[j4 + 3] = 255; }
+  return out; }
 /* 5–6) kâğıt lifi + kenarda kâğıda açılma (yerinde, Float32 kanallar) */
-function sumieDoku(R, G, B, w, h, K, rnd){
+function sumieDoku(R, G, B, w, h, K, rnd, vinyetYok){
   var n = w * h, a = new Float32Array(n), b = new Float32Array(n), i;
   for (i = 0; i < n; i++) a[i] = sumieGauss(rnd); a = sumieBlur(a, w, h, Math.max(0.5, 1.2 * K));
   // düşük frekanslı lif: küçük ızgarada üret, büyüt (aynı görünüm, hızlı)
@@ -121,7 +195,7 @@ function sumieDoku(R, G, B, w, h, K, rnd){
   for (i = 0; i < lo.length; i++) lo[i] = sumieGauss(rnd); lo = sumieBlur(lo, lw, lh, Math.max(0.5, 6 * K / sc)); var lb = sumieKubik(lo, lw, lh, w, h);
   var kz = 1 / sc; void b;   // küçük ızgarada bulanık gürültünün sapması sc kat büyük → denkle
   for (var y = 0; y < h; y++) for (var x = 0; x < w; x++){ var p = y * w + x, fb = (a[p] * 0.6 + lb[p] * kz * 0.5) * 3.5;
-    var dx = (x - w / 2) / (w / 2), dy = (y - h / 2) / (h / 2), dd = Math.sqrt(dx * dx + dy * dy), fd = Math.min(1, Math.max(0, (dd - 0.85) / 0.6)) * 0.45;
+    var dx = (x - w / 2) / (w / 2), dy = (y - h / 2) / (h / 2), dd = Math.sqrt(dx * dx + dy * dy), fd = vinyetYok ? 0 : Math.min(1, Math.max(0, (dd - 0.85) / 0.6)) * 0.45;
     R[p] = (R[p] + fb) * (1 - fd) + 243 * fd; G[p] = (G[p] + fb) * (1 - fd) + 238 * fd; B[p] = (B[p] + fb) * (1 - fd) + 228 * fd; } }
 /* tuvale uygula (kayıt): büyükse 2600'de boyar, büyütür, kâğıt dokusunu tam çözünürlükte ekler; amt < 100 ise orijinalle karıştırır */
 function sumieTuvale(cv, o){
@@ -132,11 +206,11 @@ function sumieTuvale(cv, o){
     cx.putImageData(sumieIsle(cx.getImageData(0, 0, w, h), o, true), 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); c.width = 0;
     var im = x.getImageData(0, 0, W, H), d = im.data, n = W * H, R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), i, j;
     for (i = 0, j = 0; i < n; i++, j += 4){ R[i] = d[j]; G[i] = d[j + 1]; B[i] = d[j + 2]; }
-    sumieDoku(R, G, B, W, H, uz / SUMIE_REF, sumieRng(11)); for (i = 0, j = 0; i < n; i++, j += 4){ d[j] = R[i]; d[j + 1] = G[i]; d[j + 2] = B[i]; } x.putImageData(im, 0, 0); }
+    sumieDoku(R, G, B, W, H, uz / SUMIE_REF, sumieRng(11), o.mode === 'yikama'); for (i = 0, j = 0; i < n; i++, j += 4){ d[j] = R[i]; d[j + 1] = G[i]; d[j + 2] = B[i]; } x.putImageData(im, 0, 0); }
   if (orj){ var y2 = x.getImageData(0, 0, W, H), yd = y2.data, od = orj.data; for (var q = 0; q < yd.length; q += 4){ yd[q] = od[q] + (yd[q] - od[q]) * amt; yd[q + 1] = od[q + 1] + (yd[q + 1] - od[q + 1]) * amt; yd[q + 2] = od[q + 2] + (yd[q + 2] - od[q + 2]) * amt; } x.putImageData(y2, 0, 0); }
   return cv; }
 function sumieAyar(s){ var z = s && s.sumie; if (!z || !z.id) return null; var hz = SUMIE_HAZIR.find(function(q){ return q.id === z.id; }) || SUMIE_HAZIR[0];
-  return {id: z.id, n: hz.n, amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink}; }
+  return {id: z.id, n: hz.n, mode: hz.mode || '', amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink, kenar: z.kenar == null ? (hz.kenar || 0) : z.kenar, ton: hz.ton || 0}; }
 /* --- 2.43: Mürekkep & Sulu Boya — önizleme katmanı, kayıt, filtre paneli --- */
 const _sm={key:null,hazir:false,t:0,kk:null};
 function sumieGLOku(w,h){ const gl=ED.pipe.gl, rw=Math.min(w,gl.drawingBufferWidth), rh=Math.min(h,gl.drawingBufferHeight), px=new Uint8Array(rw*rh*4); gl.readPixels(0,0,rw,rh,gl.RGBA,gl.UNSIGNED_BYTE,px);
@@ -146,7 +220,7 @@ function sumieKarisim(im,orj,amt){ if(amt>=1) return im; const a=im.data,o=orj.d
 function sumieOnizle(){ let c=$("#smCv"); const z=sumieAyar(ED.state);
   if(!z||cropMode()||ED.showOrig||ED.split||(ED.showMask&&ED.tab==="brush")||(ED.lmShow&&ED.lmOpen)){ if(c) c.hidden=true; return; }
   if(!c){ c=el("canvas",{id:"smCv",class:"tx-cv"}); $("#gl").after(c); c.width=0; }
-  const st0=deep(ED.state); st0.sumie=null; st0.texts=[]; const key=JSON.stringify([st0,z.sat,z.ink,z.amt,ED.rec&&ED.rec.id,ED.pW,ED.pH]);
+  const st0=deep(ED.state); st0.sumie=null; st0.texts=[]; const key=JSON.stringify([st0,z.id,z.sat,z.ink,z.amt,z.kenar,ED.rec&&ED.rec.id,ED.pW,ED.pH]);
   if(_sm.key!==key){ _sm.key=key; _sm.hazir=false; clearTimeout(_sm.t); _sm.t=setTimeout(()=>sumieHesapla(key),160); }
   c.hidden=!c.width; }
 function sumieHesapla(key){ if(_sm.key!==key||!ED.pipe||!ED.state||ED.pipe.gl.isContextLost()) return; const z=sumieAyar(ED.state); if(!z) return;
@@ -155,20 +229,21 @@ function sumieHesapla(key){ if(_sm.key!==key||!ED.pipe||!ED.state||ED.pipe.gl.is
   catch(e){ console.warn(e); } finally{ renderNow(); } }
 function sumieKucukler(btns){ if(!ED.pipe||!ED.state||ED.pipe.gl.isContextLost()) return; const st0=deep(ED.state); st0.sumie=null; st0.texts=[];
   const key=JSON.stringify([st0,ED.rec&&ED.rec.id]); const boya=()=>btns.forEach(b=>{ const t=_sm.kk&&_sm.kk.c[b._id]; if(t) thumbBoya(b,t); });
-  if(_sm.kk&&_sm.kk.key===key){ boya(); return; }
+  if(_sm.kk&&_sm.kk.key===key&&SUMIE_HAZIR.every(q=>_sm.kk.c[q.id])){ boya(); return; }
   setTimeout(()=>{ if(!btns[0]||!btns[0].isConnected) return; const [ow,oh]=outDims(), k=Math.min(1,420/Math.max(ow,oh)), w=Math.max(8,Math.round(ow*k)), h=Math.max(8,Math.round(oh*k));
     try{ const orj=sumieCiz(w,h), c={}; const t0=document.createElement("canvas"); t0.width=w; t0.height=h; t0.getContext("2d").putImageData(orj,0,0); c[""]=t0;
-      for(const hz of SUMIE_HAZIR){ const t=document.createElement("canvas"); t.width=w; t.height=h; t.getContext("2d").putImageData(sumieIsle(orj,hz),0,0); c[hz.id]=t; }
-      _sm.kk={key,c}; boya(); } catch(e){ console.warn(e); } finally{ renderNow(); } },90); }
+      _sm.kk={key,c}; boya(); let i=0; const sira=()=>{ if(_sm.kk.key!==key||!btns[0].isConnected||i>=SUMIE_HAZIR.length) return; const hz=SUMIE_HAZIR[i++];
+        try{ const t=document.createElement("canvas"); t.width=w; t.height=h; t.getContext("2d").putImageData(sumieIsle(orj,hz),0,0); c[hz.id]=t; boya(); }catch(e){ console.warn(e); } setTimeout(sira,30); }; setTimeout(sira,30); } catch(e){ console.warn(e); } finally{ renderNow(); } },90); }
 function sumiePanel(add){ const s=ED.state, z=sumieAyar(s);
   add(el("div",{class:"subhead"},"🖌️ Sulu boya · Sumi-e"));
   const strip=el("div",{class:"presets"});
   const mk=(id,name)=>{ const c=el("canvas",{width:152,height:152}); const on=(z?z.id:"")===id;
-    const b=el("button",{class:"pz"+(on?" on":""),"aria-pressed":on,onclick:()=>{ if(!id||on){ s.sumie=null; commit("Sulu boya kaldırıldı"); } else { const hz=SUMIE_HAZIR.find(q=>q.id===id); s.sumie={id,amt:(s.sumie&&s.sumie.amt!=null)?s.sumie.amt:100,sat:hz.sat,ink:hz.ink}; commit("Sulu boya: "+name); } renderPanel(); requestRender(); markTabs(); }},c,name); b._c=c; b._id=id; return b; };
+    const b=el("button",{class:"pz"+(on?" on":""),"aria-pressed":on,onclick:()=>{ if(!id||on){ s.sumie=null; commit("Sulu boya kaldırıldı"); } else { const hz=SUMIE_HAZIR.find(q=>q.id===id); s.sumie={id,amt:(s.sumie&&s.sumie.amt!=null)?s.sumie.amt:100,sat:hz.sat,ink:hz.ink}; if(hz.mode) s.sumie.kenar=hz.kenar; commit("Sulu boya: "+name); } renderPanel(); requestRender(); markTabs(); }},c,name); b._c=c; b._id=id; return b; };
   const items=[mk("","Kapalı"),...SUMIE_HAZIR.map(q=>mk(q.id,q.n))]; strip.append(...items); add(strip);
   if(z){ const hz=SUMIE_HAZIR.find(q=>q.id===z.id)||SUMIE_HAZIR[0];
     add(slider({id:"smamt",label:"Yoğunluk",min:0,max:100,get:()=>s.sumie.amt!=null?s.sumie.amt:100,set:v=>{ s.sumie.amt=v; },def:100,fmt:v=>v+"%",commitLabel:"Sulu boya yoğunluğu"}));
-    add(slider({id:"smsat",label:"Renk",min:0,max:120,get:()=>Math.round((s.sumie.sat!=null?s.sumie.sat:hz.sat)*100),set:v=>{ s.sumie.sat=v/100; },def:Math.round(hz.sat*100),fmt:v=>v+"%",commitLabel:"Sulu boya rengi"}));
+    add(slider({id:"smsat",label:hz.mode?"Renk vurgusu":"Renk",min:0,max:120,get:()=>Math.round((s.sumie.sat!=null?s.sumie.sat:hz.sat)*100),set:v=>{ s.sumie.sat=v/100; },def:Math.round(hz.sat*100),fmt:v=>v+"%",commitLabel:"Sulu boya rengi"}));
     add(slider({id:"smink",label:"Mürekkep",min:0,max:100,get:()=>Math.round((s.sumie.ink!=null?s.sumie.ink:hz.ink)*100),set:v=>{ s.sumie.ink=v/100; },def:Math.round(hz.ink*100),fmt:v=>v+"%",commitLabel:"Mürekkep çizgisi"}));
+    if(hz.mode) add(slider({id:"smken",label:"Kenar dağılması",min:0,max:100,get:()=>Math.round((s.sumie.kenar!=null?s.sumie.kenar:hz.kenar)*100),set:v=>{ s.sumie.kenar=v/100; },def:Math.round(hz.kenar*100),fmt:v=>v+"%",commitLabel:"Kenar dağılması"}));
     add(el("p",{class:"note",style:"margin:0"},"Önizleme küçük boyutta hesaplanır; kayıt tam çözünürlükte, sohbetteki örnekle aynı yöntemle yapılır. Yazı ve imza bu efektin üstünde kalır.")); }
   requestAnimationFrame(()=>sumieKucukler(items)); }

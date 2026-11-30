@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.43 · 30.11.2026 (Karanlık Oda 6.94, Kareden Videoya 9.15) · yerel Android uygulaması 4.70 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.44 · 30.11.2026 (Karanlık Oda 6.95, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.44 (30.11.2026): Sulu boya bölümüne "mürekkep yıkama" filtreleri (Karanlık Oda 6.95) · video 4.70 geri alındı
+- Ahmet'in gösterdiği örneklere (Venedik gondolu, Petra — yapay zekâ görüntü modeliyle yeniden çizilmiş) göre **4 yeni hazır ayar**, bölümün başında: **Mürekkep yıkama** (renk vurgusu %60, mürekkep %80, kenar %60), **Kızıl vurgu** (%110 / %70 / %50), **Renkli yıkama** (turuncu-sarı da kalır; %80 / %70 / %55), **Kâğıt sisi** (%35 / %55 / %90). Eski üçü (Sumi-e, Renkli su, Mürekkep) aynen, sonda.
+- Yöntem (`sumieYikama`, `kaynak/foto-sumie.js`): 2× çift yönlü süzgeç + daha hafif kenar koruyan süzgeç (detay kalsın); ton → mürekkep yoğunluğu (parlaklar krem pirinç kâğıdına #EFE7DA açılır, koyular derin mürekkep #222021); orta tonlarda boya birikmesi ve taneleşme; yalnız kızıl/toprak tonları (ton 345°–30°, doygun) renkli kalır, "Renkli yıkama"da turuncu-sarıya genişler; Canny + DoG ince mürekkep çizgisi (açık alanlarda da); kenarlar düzensiz leke kenarıyla kâğıda dağılır (ıslak kenarda biriken mürekkep, altta damlalar, kenar boyunca sıçramalar; açık gök daha kolay dağılır); kâğıt lifi dokusu.
+- **Kaydırıcılar:** Yoğunluk · Renk vurgusu · Mürekkep · **Kenar dağılması** (yeni; %0 = kenarlar dağılmaz). Küçük resimler sırayla hesaplanır (panel donmaz).
+- Örneklerdeki dikey yazı ve kırmızı mühür eklenmedi (ilk istekte "yazı yok" denmişti). Örnekler yapay zekâyla yeniden çizildiği için fırça darbeleri ve sadeleştirme birebir elde edilemez; filtre fotoğrafın piksellerini işler.
+- **Video (yerel 4.71):** 4.70'teki "önizlemeye tek dokunuş = tam ekran" Ahmet'in isteğiyle geri alındı; dokunmak yine dur / oynat. Fotoğraftaki tek dokunuşla tam ekran (2.43) duruyor.
+- Test (yerel sunucu + node): üç örnek fotoğrafta (Venedik, Petra, Kabataş evi) dört hazır ayar, önizleme katmanı, tam çözünürlük kayıt; hata yok. Telefonda denenmedi.
 
 ## 2.43 (30.11.2026): Filtreler › "Sulu boya · Sumi-e" · fotoğrafa tek dokunuş = tam ekran · üst/alt sistem çubuğu temayla aynı (Karanlık Oda 6.94)
 - **Filtreler › 🖌️ Sulu boya · Sumi-e** (yeni bölüm, panelde kendi sekmesi): **Kapalı · Sumi-e · Renkli su · Mürekkep**. Sohbette Ahmet'in fotoğrafına uygulanan OpenCV betiğinin (`sumie.py`) birebir JS karşılığı: 3× çift yönlü süzgeç + kenar koruyan özyinelemeli süzgeç, soluk toprak tonları ve %12 sıcak kâğıt, boya birikmesi gürültüsü, Canny + DoG mürekkep çizgisi, kâğıt lifi dokusu, kenarda kâğıda açılma. Hazır ayarlar sohbetteki üç görselle aynı: Sumi-e (renk %68, mürekkep %75), Renkli su (%95 / %40), Mürekkep (%30 / %95).

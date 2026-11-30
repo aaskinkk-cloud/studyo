@@ -149,7 +149,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             if (kompA || kompD) AndroidView(factory = { c -> android.view.SurfaceView(c).also { vm.kompYuzeyBagla(it) } },
                 onRelease = { vm.kompYuzeyBagla(null) }, modifier = Modifier.fillMaxSize())
             // 3.68: akıcı oynatmada önizlemeye dokun = dur
-            if (kompA && kompG) { Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { vm.tamEkran.value = !vm.tamEkran.value } }); return@BoxWithConstraints }   // 4.70: oynarken dokun = tam ekran aç / kapat (dur/oynat düğmeyle)
+            if (kompA && kompG) { Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { vm.oynatDurdur() } }); return@BoxWithConstraints }
             val ref = remember(p.bicim) { Disa.boyut(p.bicim, 1080) }
             val RW = ref.first; val RH = ref.second
             val olcek = constraints.maxWidth.toFloat() / RW
@@ -815,7 +815,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                                     val (bw, bh) = katBoyut[ko.id] ?: return@firstOrNull false
                                     val sc = KatmanCizim.an(ko, km).olcek
                                     katmanIsabet(ko, (bw * sc).toInt(), (bh * sc).toInt(), px, py, RW, RH)
-                                } ?: run { vm.tamEkran.value = !vm.tamEkran.value; return@detectTapGestures }   // 4.70: boş yere tek dokunuş = tam ekran aç / kapat (3.68'deki dur/oynat artık düğmede)
+                                } ?: run { vm.oynatDurdur(); return@detectTapGestures }   // 3.68: boş yere dokun = dur / oynat
                                 vm.seciliKatman.value = bul.id; vm.katmanSayfasi.value++
                                 // 3.75: yazıya dokun = seç; düzenleme Katman ekle kartının başında (klavye ✎ ile açılır)
                                 return@detectTapGestures

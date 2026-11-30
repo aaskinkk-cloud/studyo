@@ -138,7 +138,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
     LaunchedEffect(albumIstek) { albumIstek?.let { AlbumIndir.istek.value = null; vm.albumAl(it) } }   // 3.78: Ayrı video'dan gelen taslak
     var kapakAcik by rememberSaveable { mutableStateOf(false) }   // 3.63: tam ekran Kapak düzenleyici
     var aramaAcik by remember { mutableStateOf(false) }           // 3.70: ayar arama
-    val tamEkranV by vm.tamEkran.collectAsState()   // 3.71: video tam ekran · 4.70: önizlemeye tek dokunuş da açar/kapatır (durum vm'de)
+    var tamEkranV by rememberSaveable { mutableStateOf(false) }   // 3.71: video tam ekran
     val ctxD = LocalContext.current
     var altMod by rememberSaveable { mutableStateOf(true) }
     // 4.13: Katman'da çalışırken başka bölümün sayfası (ör. Metin › Yazı) Katman'ın içinde açılır; alttaki Katman menüsü yerinde kalır
@@ -175,7 +175,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
         return
     }
     if (tamEkranV) {
-        TamEkranVideo(vm, p) { vm.tamEkran.value = false }
+        TamEkranVideo(vm, p) { tamEkranV = false }
         return
     }
     BackHandler { if (altMod && panelAcik) altMod = false else if (panelAcik) panelAcik = false else cik() }
@@ -365,7 +365,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 // 4.21 KÖK NEDEN ("oynatıcı düğmeleri, oynat görünmüyor"): yazılı menü seçiliyken siyah-beyaz temada hiçbir oynatıcı çizilmiyordu
                 // (üstteki yalnız yeni menüde, alttaki yazılı satır yalnız renkli temalarda). Artık siyah-beyaz temada her menü düzeninde var.
                 if ((!Duzen.yaziliMenu || Renk.sb) && (!Renk.sb || Duzen.kontrolUstte) && p.klipler.isNotEmpty())
-                    OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter), tamEkran = { vm.tamEkran.value = true },
+                    OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter), tamEkran = { tamEkranV = true },
                         altaAl = if (Renk.sb) ({ Duzen.kontrolDegis(ctx) }) else null)
             }
             // 4.59: "Panel videonun üstüne açılsın" (tutamaçtaki düğme): önizlemenin altındaki her şey bu sütunda; seçenek açıkken sütun
@@ -385,7 +385,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             // 4.20: Katman bölümünde kutu çizelgenin altında (KatmanBolumu) — kliplerin üstünü örtmez
             val yaziSayfasi = (bolum == "metin" && haplar["metin"] == "yazi") || misafir?.second == "yazi" || (bolum == "katman" && misafir == null)
             if (secYaziE != null && !yaziSayfasi && ekranDuzen == null) Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)) { YaziDuzenleBlok(vm, secYaziE) }   // 3.72: şablon yazısı ekranda düzenleme (anında önizlemeye yansır)
-            if (Renk.sb && !Duzen.kontrolUstte && p.klipler.isNotEmpty()) OynaticiSatiriSB(vm, p, tamEkran = { vm.tamEkran.value = true }) { Duzen.kontrolDegis(ctx) }
+            if (Renk.sb && !Duzen.kontrolUstte && p.klipler.isNotEmpty()) OynaticiSatiriSB(vm, p, tamEkran = { tamEkranV = true }) { Duzen.kontrolDegis(ctx) }
             // tutamaç: sürükle = önizlemeyi büyüt/küçült (ayar alanı genişler), çift dokun = varsayılan boy
             val ctxT = LocalContext.current
             val yog = LocalDensity.current
@@ -840,7 +840,6 @@ private fun TamEkranVideo(vm: EditorDurum, p: Proje, cik: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         OnizlemeKatmanli(vm, p, false, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { cik() } })   // 4.70: tam ekranda videoya tek dokunuş = eski yerine döner
         if (p.klipler.isNotEmpty()) OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
             tamEkran = cik, tamEkranda = true)
     }

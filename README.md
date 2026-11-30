@@ -2,15 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.70 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.71 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
-## Yerel 4.70 (30.11.2026): önizlemeye tek dokunuş = tam ekran
-- **Video düzenleyici:** önizlemede boş yere (yazı/logo/giriş başlığı dışı) **tek dokunuş** videoyu tam ekran açar; tam ekranda videoya **tek dokunuş** eski yerine döndürür (⛶ düğmesi ve Geri de aynen çalışır). Akıcı oynatma sırasında da geçerli.
-- **Değişen:** 3.68'deki "boş yere dokun = dur / oynat" artık tam ekran içindir; dur / oynat oynatıcıdaki ▶ düğmesiyle. Katmana dokununca seçme, giriş başlığına dokununca düzenleme, Hareket panelinde yaklaşma noktası seçme ve çift dokunuşla kadraj ortalama değişmedi.
-- Kod: `EditorDurum.tamEkran` (durum vm'de; önceden Editor içinde `rememberSaveable`), `Paneller.kt` dokunma işleyicileri, `Editor.kt` `TamEkranVideo` (üstte saydam dokunma katmanı, kontroller onun üstünde).
-- Derleme yalnız GitHub Actions'ta; cihazda denenmedi.
+## Yerel 4.71 (30.11.2026): 4.70 geri alındı — önizlemeye dokunmak yine dur / oynat
+- Ahmet'in isteğiyle 4.70'teki "önizlemeye tek dokunuş = tam ekran" iptal edildi; kod 4.69'daki hâline döndü (boş yere dokun = dur / oynat, tam ekran yalnız ⛶ düğmesiyle). Sürüm numarası geri gitmedi (4.71), APK eskisinin üstüne kurulur.
+- Not: 4.70 kaydı aşağıda yok; geçmişte (git) duruyor.
 
 ## Yerel 4.69 (29.11.2026): renkli giriş sayfası — her düğmeye ayrı renk, yavaş akan arka plan, Pembe ve Limon
 - **Yeni renkler:** ana sayfa rengine Tını'daki **Pembe** (#D81A60) ve **Limon** (#D4D400) eklendi (⋯ › Ana sayfa rengi).

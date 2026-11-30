@@ -37,6 +37,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     val konum = MutableStateFlow(0L)        // zaman çizelgesi (ms)
     val oynuyor = MutableStateFlow(false)
     val mesaj = MutableStateFlow<String?>(null)
+    val tamEkran = MutableStateFlow(false)   // 4.70: video tam ekran (önizlemeye tek dokunuş = aç / kapat)
     val uyari = MutableStateFlow<String?>(null)
     val mesgul = MutableStateFlow<String?>(null)
     val kaydediyor = MutableStateFlow(false)

@@ -218,6 +218,8 @@
     '@keyframes fkAkan{0%{background-position:0% 0%}50%{background-position:100% 45%}100%{background-position:35% 100%}}' +
     '@media (prefers-reduced-motion:reduce){html.fk-sihir body.fk-acik #home>.fk-akan{animation:none}}' +
     'html.fk-sihir body.fk-acik #home>.home-wrap{position:relative;z-index:1}' +
+    /* 2.43: üst boşluk (kamera/durum çubuğu bölgesi) ile başlık tek tasarım — başlık şeridi ayrı renkte değil, akan zemin üstünde */
+    'html.fk-sihir body.fk-acik .fk-ust{background:transparent}html.fk-sihir:has(body.fk-acik>#home:not([hidden])){background:var(--fk-zemin,#121A21)}' +
     'html.fk-sihir .fk-ust::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--fd-yeni),var(--fd-son),var(--fd-vid));opacity:.85}' +
     'html.fk-sihir .fk-ust h1{background:linear-gradient(90deg,color-mix(in srgb,var(--fd-yeni) 72%,#fff),color-mix(in srgb,var(--fd-son) 85%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}' +
     'html.fk-sihir .fk-k{transition:transform .15s}html.fk-sihir .fk-k:active{transform:scale(.97)}' +

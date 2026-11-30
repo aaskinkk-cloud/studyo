@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.42 · 29.11.2026 (Karanlık Oda 6.93, Kareden Videoya 9.15) · yerel Android uygulaması 4.69 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.43 · 30.11.2026 (Karanlık Oda 6.94, Kareden Videoya 9.15) · yerel Android uygulaması 4.70 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.43 (30.11.2026): Filtreler › "Sulu boya · Sumi-e" · fotoğrafa tek dokunuş = tam ekran · üst/alt sistem çubuğu temayla aynı (Karanlık Oda 6.94)
+- **Filtreler › 🖌️ Sulu boya · Sumi-e** (yeni bölüm, panelde kendi sekmesi): **Kapalı · Sumi-e · Renkli su · Mürekkep**. Sohbette Ahmet'in fotoğrafına uygulanan OpenCV betiğinin (`sumie.py`) birebir JS karşılığı: 3× çift yönlü süzgeç + kenar koruyan özyinelemeli süzgeç, soluk toprak tonları ve %12 sıcak kâğıt, boya birikmesi gürültüsü, Canny + DoG mürekkep çizgisi, kâğıt lifi dokusu, kenarda kâğıda açılma. Hazır ayarlar sohbetteki üç görselle aynı: Sumi-e (renk %68, mürekkep %75), Renkli su (%95 / %40), Mürekkep (%30 / %95).
+- **İnce ayar:** Yoğunluk (orijinalle karışım), Renk (doygunluk), Mürekkep (çizgi koyuluğu); çift dokunuş / ↺ = hazır ayarın değeri. Diğer filtrelerle birlikte kullanılabilir (en son uygulanır); yazı ve imza efektin üstünde kalır. Seçili tutunca Filtreler sekmesinde nokta yanar.
+- **Sonuç:** kayıt tam çözünürlükte; uzun kenar 2600 px'e kadar boya o boyutta hesaplanır (sohbetteki 1659×2212 örnekte Python çıktısıyla ortalama piksel farkı ≈ 6/255, fark yalnız rastgele kâğıt/boya dokusunun deseninden), daha büyük fotoğrafta boya 2600'de hesaplanıp büyütülür, kâğıt dokusu tam çözünürlükte eklenir. Önizleme küçük boyutta (1100 px, hafif modda 720) hesaplanır, ayar değişince ~0,2 sn sonra yenilenir. Kayıtta birkaç saniye sürebilir. Kod: `kaynak/foto-sumie.js` (kopyası `foto/index.html` içinde).
+- **Tek dokunuşla tam ekran:** düzenleyicide fotoğrafa **bir kez** dokun → tam ekran (üst çubuk, panel ve alt menüler gizlenir); **tekrar dokun** → eski yerine. Çift dokunuş yakınlaştırma, basılı tutunca orijinali gösterme, kırpma ve fırça / rötuş gibi araçlar açıkken dokunma aynen çalışır (araç açıkken tek dokunuş tam ekran yapmaz). Dokunuşla açılınca tarayıcının tam ekran API'si çağrılmaz (Chrome "Tam ekrandan çıkmak için…" uyarısı çıkmaz). Tam ekranda alt menü şeridi (`#stFGrup`) artık gizli (önceden ⛶ ile açılınca da görünüyordu); "Araçlar" ile açılır.
+- **Sistem çubukları:** renkli giriş sayfasında "Karanlık Oda" başlığı ayrı renkli şerit değil, kamera / durum çubuğu bölgesiyle aynı akan zemin üstünde (alt renk çizgisi duruyor). Tam ekranda üst ve alt sistem çubuğu bölgesi önizleme zemininin renginde (önceden ayrı lacivert bant). Önceki giriş görünümü seçeneği değişmedi.
+- Test (yerel sunucu, telefon boyutu + kamera bölgesi taklidi): üç hazır ayar ve kaydırıcılar, önizleme katmanı, tam çözünürlük kayıt, tek / ikinci / çift dokunuş, üst-alt çubuk renkleri; hata yok. Telefonda denenmedi.
 
 ## 2.42 (29.11.2026): renkli giriş sayfası — her düğmeye ayrı renk, yavaş akan arka plan, Pembe ve Limon (Karanlık Oda 6.93)
 - Yerel video 4.69 ile aynı tasarım. **Tema rengine** Tını'daki **Pembe** (#D81A60) ve **Limon** (#D4D400) eklendi.

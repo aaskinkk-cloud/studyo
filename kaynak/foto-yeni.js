@@ -33,6 +33,7 @@
     'html.st-fy #editor #tabs,html.st-fy #grpBar{display:none!important}',
     '#stFGrup{display:none}',
     'html.st-fy #stFGrup{display:block;width:100%;background:var(--bg);padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}',
+    'body.ed-tam:not(.ed-tam-panel) #stFGrup{display:none!important}',   /* 2.43: tam ekranda alt menüler gizli (Araçlar ile açılır) */
     '#stFGrup .st-hap{display:flex;gap:7px;padding:9px 12px 5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
     '#stFGrup .st-hap::-webkit-scrollbar{display:none}',
     '#stFGrup .st-hap button{flex:1 0 auto;height:34px;padding:0 15px;border-radius:17px;border:1.5px solid color-mix(in srgb,var(--text) 16%,transparent);background:none;color:var(--text);font:600 13px/1 var(--f-ui);white-space:nowrap;position:relative;transition:background .15s,border-color .15s,color .15s}',

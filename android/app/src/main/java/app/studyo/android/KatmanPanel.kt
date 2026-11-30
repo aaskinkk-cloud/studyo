@@ -510,6 +510,13 @@ internal fun YaziDuzenleBlok(vm: EditorDurum, o: KatmanOge) {
         OutlinedTextField(tv, { v -> val degisti = v.text != tv.text; tv = v; if (degisti) vm.katmanDegis(o.id) { k -> k.copy(metin = v.text) } }, enabled = e, maxLines = 3,
             label = { Text("Yazı (Enter = alt satır)") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).focusRequester(odak),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = Harf.klavye(o.harf)))
+        // 4.73: giriş başlığı stilinde alt satır, şablon yazıda vurgu bantları (giriş başlığındaki ikinci alanın aynısı)
+        if (o.stil.startsWith(KatmanCizim.GIRIS_ON) || o.stil.startsWith("r_")) {
+            var altT by remember(o.id) { mutableStateOf(o.alt) }
+            LaunchedEffect(o.id, o.alt) { if (o.alt != altT) altT = o.alt }
+            OutlinedTextField(altT, { v -> altT = v; vm.katmanDegis(o.id) { k -> k.copy(alt = v) } }, enabled = e, maxLines = 2,
+                label = { Text(if (o.stil.startsWith("r_")) "Vurgu bantları (| ile ayır)" else "Alt satır") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        }
         // 4.19: büyük/küçük harf — seçili kısma (seçim yoksa bütün yazıya); seçim korunur
         if (e) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val tr = java.util.Locale("tr")

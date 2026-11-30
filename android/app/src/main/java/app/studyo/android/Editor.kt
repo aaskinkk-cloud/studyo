@@ -345,11 +345,17 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 }
                 // 4.08: önizlemedeki klibi silme — sağ üstte ✕; 1. dokunuş kırmızı "Sil?", 2. dokunuş ekrandaki klibi siler (klip şeridinden de; geri al çalışır)
                 val oynuyorS by vm.oynuyor.collectAsState()
+                // 4.73: ✕'in solunda tam ekran düğmesi (oynarken de görünür; ✕ gizlenince yeri boş kalır, düğme kaymaz). Dokun = tam ekran,
+                // tam ekranda aynı yerdeki küçült düğmesi = eski hali.
+                if (p.klipler.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp + 27.dp + 6.dp).size(28.dp).clip(CircleShape)
+                    .background(Color(0x99000000)).border(1.dp, Color(0x40FFFFFF), CircleShape).clickable { tamEkranV = true }, contentAlignment = Alignment.Center) {
+                    Simge("tamekran", Color.White, 15.dp)
+                }
                 if (p.klipler.isNotEmpty() && !oynuyorS) {
                     val siraS by vm.sira.collectAsState()
                     var onizSilOnay by remember { mutableStateOf(false) }
                     LaunchedEffect(onizSilOnay, siraS) { if (onizSilOnay) { delay(3000); onizSilOnay = false } }
-                    Row(Modifier.align(Alignment.TopEnd).padding(6.dp).height(28.dp).clip(RoundedCornerShape(14.dp))
+                    Row(Modifier.align(Alignment.TopEnd).padding(6.dp).height(28.dp).widthIn(min = 27.dp).clip(RoundedCornerShape(14.dp))
                         .background(if (onizSilOnay) Renk.kirmizi else Color(0x99000000)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(14.dp))
                         .clickable {
                             if (onizSilOnay) {
@@ -842,6 +848,11 @@ private fun TamEkranVideo(vm: EditorDurum, p: Proje, cik: () -> Unit) {
         OnizlemeKatmanli(vm, p, false, Modifier.fillMaxSize())
         if (p.klipler.isNotEmpty()) OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
             tamEkran = cik, tamEkranda = true)
+        // 4.73: girdiği yerdeki düğmenin karşılığı — sağ üstte küçült = eski hali
+        Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 6.dp, end = 6.dp + 27.dp + 6.dp).size(28.dp).clip(CircleShape)
+            .background(Color(0x99000000)).border(1.dp, Color(0x40FFFFFF), CircleShape).clickable { cik() }, contentAlignment = Alignment.Center) {
+            Simge("kucult", Color.White, 15.dp)
+        }
     }
 }
 

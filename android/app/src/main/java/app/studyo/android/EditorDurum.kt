@@ -1599,6 +1599,39 @@ class EditorDurum(private val ctx: Context, id: String) {
         katmanPl.remove(id)?.release()
     }
 
+    /** 4.73: giriş başlığını yazı katmanı olarak kopyalar — aynı stil, yazı, boyut ve ekrandaki yer; kopya serbest bir katmandır
+     *  (istenen ana taşınır, yazısı değiştirilir, Çoğalt ile çoğaltılır). Başlangıç: oynatıcının olduğu an; o an giriş başlığının
+     *  içindeyse giriş bitince (üst üste binmesin). Giriş başlığının kendisine dokunulmaz. */
+    fun girisKatmanaKopyala() {
+        val p = proje.value; val g = p.giris
+        if (p.klipler.isEmpty() || (g.baslik.isBlank() && g.alt.isBlank())) { mesaj.value = "Giriş başlığında yazı yok"; return }
+        val (W, H) = Disa.boyut(p.bicim, 1080)
+        val (cx, cy) = runCatching {
+            if (g.reels) {
+                val og = ReelsCiz.ogeler(g.stil, g.baslik, g.bant, W, H, g.olcek, Reels.cyOran(g.konum))
+                if (og.isEmpty()) 0.5f to 0.5f
+                else ((og.minOf { it.x } + og.maxOf { it.x + it.w }) / 2f / W) to ((og.minOf { it.y } + og.maxOf { it.y + it.h }) / 2f / H)
+            } else {
+                val b = KlasikCiz.ciz(g.copy(acik = true), W, H)
+                val r = b?.let { KatmanCizim.doluAlan(it) }; b?.recycle()
+                if (r == null) 0.5f to 0.5f else (r.exactCenterX() / W) to (r.exactCenterY() / H)
+            }
+        }.getOrDefault(0.5f to 0.5f)
+        val T = p.toplamMs.coerceAtLeast(1000)
+        val (gA, gB) = Zaman.girisAralik(p)
+        val k0 = konum.value
+        val a = (if (g.acik && k0 in gA until gB) gB else k0).coerceIn(0, (T - 500).coerceAtLeast(0))
+        val o = KatmanOge(tur = "metin", ad = "Başlık", metin = g.baslik.replace("|", "\n"), alt = if (g.reels) g.bant else g.alt,
+            stil = if (g.reels) g.stil else KatmanCizim.GIRIS_ON + g.stil,
+            olcek = if (g.reels) 0.055f * g.olcek else KatmanCizim.GIRIS_OLCEK * g.olcek,
+            anim = "solma", efektSes = g.efektSes,
+            x = (cx + g.ofsX).coerceIn(0.05f, 0.95f), y = (cy + g.ofsY).coerceIn(0.05f, 0.95f),
+            basMs = a, sonMs = minOf(T, a + g.sureMs.coerceAtLeast(1000)).coerceAtLeast(a + 500), klipId = klipIdAnda(a))
+        katmanEkleOge(o)
+        git(a + 300)
+        mesaj.value = "Giriş başlığı yazı katmanı olarak eklendi · yazısını değiştir, Çoğalt ile çoğalt"
+    }
+
     fun katmanCogalt(id: String) {
         val o = proje.value.katmanlar.firstOrNull { it.id == id } ?: return
         // 3.48: kopya hemen sağına (orijinal bitince başlar), aynı yerde; sığmazsa üst üste biner (videonun sonu)

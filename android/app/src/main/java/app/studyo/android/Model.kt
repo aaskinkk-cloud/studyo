@@ -302,6 +302,8 @@ data class KatmanOge(
     val otoKis: Boolean = true,
     /** 3.92: şablon yazı (stil r_*) parçaları gelirken efekt sesi (vuuş · pop) */
     val efektSes: Boolean = true,
+    /** 4.73: ikinci alan — şablon yazıda (r_*) vurgu bantları (| ile ayrı), giriş başlığı stilinde (g_*) alt satır. */
+    val alt: String = "",
 ) {
     val gorsel: Boolean get() = tur != "ses"
 }

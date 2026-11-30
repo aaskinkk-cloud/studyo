@@ -75,7 +75,8 @@ private fun akiciKonum(vm: EditorDurum): Long {
  *  Tek parmak yatay = sar · iki parmak = yakınlaştır · çubuğa dokun = seç · seçili çubuğu sürükle = taşı/başı-sonu/satır. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, modifier: Modifier, acPanel: (String, Int) -> Unit = { _, _ -> }, ekle: () -> Unit = {}) {
+fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, modifier: Modifier, acPanel: (String, Int) -> Unit = { _, _ -> }, ekle: () -> Unit = {},
+                 ayarAc: (String, String, String?) -> Unit = { _, _, _ -> }) {
     var gecisI by remember { mutableStateOf<Int?>(null) }   // 4.20: klipler arasındaki geçiş düğmesi
     gecisI?.let { gi -> if (gi < p.klipler.lastIndex) GecisSecimi(vm, p, gi) { gecisI = null } else gecisI = null }
     val ctx = LocalContext.current
@@ -108,7 +109,13 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
         val muzikSec = ko == null && !klipSecili && secSes == "muzik" && p.muzik != null
         val nesO = if (ko == null && !klipSecili && sesO == null && !muzikSec) p.nesneler.firstOrNull { it.id == secNes } else null
         LaunchedEffect(secSes, p.sesler.size, p.muzik == null) { if (secSes != null && sesO == null && !muzikSec) vm.seciliSes.value = null }
-        var silOnay by remember(secK, klipSecili, secKlip, secSes, secNes) { mutableStateOf(false) }
+        // 4.73: hazır öğeler (giriş başlığı, açılış, özet, abone, kapanış, logo, altyazı) da çizelgede; dokun = seç, araç sırası ona uygulanır
+        var projeSec by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(secK, secNes, secSes, klipSecili) { if (secK != null || secNes != null || secSes != null || klipSecili) projeSec = null }
+        val hazirlar = hazirOgeler(p)
+        val hzO = if (ko == null && !klipSecili && sesO == null && !muzikSec && nesO == null) hazirlar.firstOrNull { it.anahtar == projeSec } else null
+        LaunchedEffect(projeSec, hazirlar.size) { if (projeSec != null && hazirlar.none { it.anahtar == projeSec }) projeSec = null }
+        var silOnay by remember(secK, klipSecili, secKlip, secSes, secNes, projeSec) { mutableStateOf(false) }
         val e = ko != null && !ko.kilitli
         // 3.45: araç sırası tek satır (sağa kayar) ya da alt alta satırlar; seçim hatırlanır
         val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
@@ -157,6 +164,27 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         if (sesO != null) { vm.sesSil(sesO.id); vm.mesaj.value = "Seslendirme silindi · geri al ile döner" }
                         else { vm.muzikKaldir(); vm.mesaj.value = "Müzik kaldırıldı · geri al ile döner" }
                         vm.seciliSes.value = null; silOnay = false
+                    } else silOnay = true
+                }
+            } else if (hzO != null) {
+                // 4.73: seçili hazır öğe — başına git · ayarlar · (giriş başlığı) katmana kopyala · bırak · kaldır/gizle
+                SimgeDugme("oynat", "Başına git", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.git(hzO.a + 1) }
+                SimgeDugme("menu", "Ayarlar", Modifier.width(62.dp), renk = tonRenk(5, "")) { val (b, h, a) = hzO.yer; ayarAc(b, h, a) }
+                if (hzO.anahtar == "giris") SimgeDugme("cogalt", "Katmana kopyala", Modifier.width(62.dp), renk = Renk.turuncu) { vm.girisKatmanaKopyala(); projeSec = null }
+                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(1, "")) { projeSec = null }
+                if (hzO.anahtar == "altyazi") SimgeDugme(if (hzO.kapali) "goz" else "gozkapali", if (hzO.kapali) "Göster" else "Gizle", Modifier.width(62.dp),
+                    renk = if (hzO.kapali) Renk.kirmizi else tonRenk(4, "")) { vm.altyaziStilDegis { it.copy(acik = !it.acik) } }
+                else SimgeDugme("sil", if (silOnay) "Emin misin?" else "Kaldır", Modifier.width(62.dp), renk = Renk.kirmizi) {
+                    if (silOnay) {
+                        when (hzO.anahtar) {
+                            "giris" -> vm.girisDegis { it.copy(acik = false) }
+                            "acilis" -> vm.girisDegis { it.copy(nokta = false, logoBuyu = false) }
+                            "ozet" -> vm.ozetDegis { it.copy(acik = false) }
+                            "abone" -> vm.hatirlaticiDegis { it.copy(acik = false) }
+                            "kapanis" -> vm.kapanisDegis { it.copy(acik = false) }
+                            "logo" -> vm.logoKaldir()
+                        }
+                        vm.mesaj.value = "${hzO.ad} kaldırıldı · geri al ile döner"; projeSec = null; silOnay = false
                     } else silOnay = true
                 }
             } else if (nesO != null) {
@@ -360,6 +388,19 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             val a = b0 + (t.basMs - k.basMs).coerceAtLeast(0)
                             val son = b0 + (Katman.takipSon(t).coerceAtMost(k.sonMs) - k.basMs).coerceIn(0, zk.sureMs)
                             key("t" + k.id) { EkCubuk(t.metin.ifBlank { "Takip" }, xMs(a), (son - a).coerceAtLeast(300) * pxMs, izGen, Color(0xFFF2C94C)) { vm.sec(i); vm.git(a); acPanel("takip", i) } }
+                        }
+                    }
+                    // ---- 4.73: hazır öğeler — her biri kendi satırında (giriş başlığı, açılış efekti, özet, abone, kapanış, logo, altyazı) ----
+                    for (h in hazirlar) key("h_" + h.anahtar) {
+                        val sec = {
+                            vm.seciliKatman.value = null; vm.seciliNesne.value = null; vm.seciliSes.value = null; klipSecili = false
+                            projeSec = h.anahtar
+                        }
+                        IzSatiri(h.simge, (if (h.kapali) "◌ " else "") + h.ad, SATIR, h.renk.copy(alpha = if (h.kapali) 0.4f else 1f), onClick = { sec(); vm.git(h.a + 1) }) {
+                            for ((i, ar) in h.araliklar.withIndex()) key(i) {
+                                SeciliEkCubuk(if (h.araliklar.size == 1) h.yazi else "", xMs(ar.first), (ar.second - ar.first) * pxMs, izGen, h.renk.copy(alpha = if (h.kapali) 0.45f else 1f),
+                                    projeSec == h.anahtar) { sec() }
+                            }
                         }
                     }
                     // ---- müzik ----
@@ -665,6 +706,58 @@ private fun EkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: Color,
     }
 }
 
+/** 4.73: hazır öğe (giriş başlığı, özet…) — çizelgede satırı, çubuk(lar)ı ve ayar sayfasının yeri (bölüm, alt menü, alt sayfa). */
+private class HazirOge(val anahtar: String, val ad: String, val simge: String, val renk: Color, val yazi: String,
+                       val araliklar: List<Pair<Long, Long>>, val yer: Triple<String, String, String?>, val kapali: Boolean = false) {
+    val a: Long get() = araliklar.firstOrNull()?.first ?: 0L
+}
+
+private fun hazirOgeler(p: Proje): List<HazirOge> {
+    val l = ArrayList<HazirOge>()
+    val T = p.toplamMs
+    val eski = Duzen.hazirEski
+    fun aralik(a: Long, b: Long) = a.coerceIn(0, T) to b.coerceIn(0, T)
+    val g = p.giris
+    if (g.nokta || g.logoBuyu) {
+        val son = maxOf(if (g.nokta) GirisEfekt.NOKTA_MS else 0L, GirisEfekt.logoAralik(p)?.second ?: 0L)
+        l += HazirOge("acilis", "Açılış efekti", "yildiz", Color(0xFFFFC107), listOfNotNull(if (g.nokta) "Nokta" else null, if (g.logoBuyu) "Logo" else null).joinToString(" · "),
+            listOf(aralik(0, son.coerceAtLeast(300))), if (eski) Triple("gorunum", "sablon", "giris") else Triple("hazirb", "hazirlar", "acilis"))
+    }
+    if (g.acik) {
+        val (a, b) = Zaman.girisAralik(p)
+        l += HazirOge("giris", "Giriş başlığı", "baslik", Color(0xFFD9CF5A), g.baslik.replace("|", " ").ifBlank { g.alt }.ifBlank { "Başlık" },
+            listOf(aralik(a, b)), if (eski) Triple("gorunum", "sablon", "giris") else Triple("hazirb", "hazirlar", "girisb"))
+    }
+    GirisEfekt.ozetAralik(p)?.let { (a, b) ->
+        l += HazirOge("ozet", "Özet", "altyazi", Color(0xFF64B5F6), p.ozet.baslik.ifBlank { "Özet" }, listOf(aralik(a, b)), Triple("gorunum", "sablon", "ozet"))
+    }
+    if (p.hatirlatici.acik && p.klipler.isNotEmpty()) {
+        val (a, b) = Zaman.hatirlaticiAralik(p)
+        l += HazirOge("abone", "Abone", "zil", Color(0xFFE53935), p.hatirlatici.yazi.ifBlank { "Abone ol" }, listOf(aralik(a, b)), Triple("gorunum", "sablon", "abone"))
+    }
+    if (p.kapanisMs > 0) l += HazirOge("kapanis", "Kapanış", "kalp", Color(0xFFEC407A), p.kapanis.yazi.ifBlank { "Kapanış" },
+        listOf(aralik(p.klipMs, T)), Triple("gorunum", "sablon", "kapanis"))
+    if (p.logo != null && T > 0) l += HazirOge("logo", "Logo", "logo", Color(0xFF26A69A), "Logo", listOf(0L to T), Triple("yayin", "logo", null))
+    if (p.altyazilar.isNotEmpty()) l += HazirOge("altyazi", "Altyazı", "altyazi", Color(0xFF90A4AE), "",
+        p.altyazilar.map { aralik(it.basMs, it.sonMs) }, Triple("metin", "altyazi", "satir"), kapali = !p.altyaziStil.acik)
+    return l
+}
+
+/** 4.73: hazır öğe çubuğu — dokun = seç (seçiliyken beyaz çerçeve). */
+@Composable
+private fun SeciliEkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: Color, secili: Boolean, sec: () -> Unit) {
+    val yog = LocalDensity.current
+    val (vx, vw, _) = gorunur(x, w.coerceAtLeast(6f), izGen)
+    if (vw <= 0f) return
+    val sekil = RoundedCornerShape(6.dp)
+    Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight().clip(sekil)
+        .background(renk.copy(alpha = if (secili) 0.85f * renk.alpha else 0.5f * renk.alpha))
+        .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, sekil).clickable(onClick = sec)) {
+        if (yazi.isNotEmpty()) Text(yazi, color = Color.White, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp))
+    }
+}
+
 /** Müzik / seslendirme çubuğu: ses dalgası; dokun = ilgili panel. */
 @Composable
 private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float, renk: Color, kaynakBas: Long, sure: Long, hiz: Float, pxMs: Float,
@@ -758,7 +851,7 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (acik && cizelgeli) {
                 if (p.klipler.isEmpty()) Text("Önce Düzenle › Ekle ile en az bir klip ekle.", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                 else {
-                    CokluCizelge(vm, p, acMuzik, acSes, Modifier.fillMaxWidth().height(Duzen.katmanYuk.dp), { tur, i -> ekPanel = tur to i }, ekle)
+                    CokluCizelge(vm, p, acMuzik, acSes, Modifier.fillMaxWidth().height(Duzen.katmanYuk.dp), { tur, i -> ekPanel = tur to i }, ekle, ayarAc = misafirAc)
                     Box(Modifier.fillMaxWidth().height(22.dp)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(onDragEnd = { Duzen.katmanYukKaydet(ctx) }) { ch, d ->

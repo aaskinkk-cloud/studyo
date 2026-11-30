@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.72 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.73 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.73 (30.11.2026): önizlemede tam ekran düğmesi · hazır öğeler katman çizelgesinde · giriş başlığını katmana kopyalama
+- **Tam ekran düğmesi:** ana önizlemede sağ üstteki ✕'in solunda ⛶ (oynarken de görünür; ✕ gizlenince yeri boş kalır, düğme kaymaz). Dokun = tam ekran; tam ekranda aynı yerdeki küçült düğmesi = eski hali (alt sıradaki ⛶ ve geri tuşu da çalışmaya devam eder).
+- **Eklenen her şey çizelgede:** Katman çizelgesinde artık kendi satırlarıyla **Giriş başlığı · Açılış efekti · Özet · Abone · Kapanış · Logo · Altyazı** (eklenmişse). Çubuğa ya da satır adına dokun = seç (beyaz çerçeve); araç sırası: Başına git · Ayarlar (o öğenin sayfası Katman içinde açılır) · Bırak · Kaldır (iki dokunuş; geri al ile döner). Altyazıda Kaldır yerine Gizle/Göster.
+- **Giriş başlığını katmana kopyala:** giriş başlığı seçiliyken **Katmana kopyala** — aynı stil, yazı, boyut ve yer ile serbest bir yazı katmanı (ad: "Başlık") oluşur; oynatıcının olduğu andan (o an giriş başlığının içindeyse giriş bitince) başlar. Yazısı değiştirilir, Çoğalt ile istenen kadar başlık çoğaltılır. Giriş başlığının kendisi değişmez.
+  - Şablon (reels) stilleri zaten yazı katmanında vardı; klasik giriş stilleri (sinematik, kutulu, neon, bantlar…) için yeni yazı stili `g_<stil>` — giriş başlığıyla aynı çizim (`KlasikCiz`), dolu kısmına kırpılır.
+  - Yazı katmanına ikinci alan (`alt`): klasik stilde **Alt satır**, şablon yazıda **Vurgu bantları** (giriş başlığındaki gibi; önceden şablon yazı katmanında bant yazılamıyordu). Yazı düzenleme kutusunda görünür.
+- Kod: `Editor.kt` (önizleme ⛶, `TamEkranVideo` küçült), `Cizelge.kt` (`HazirOge`, `hazirOgeler`, `SeciliEkCubuk`, araç sırası, `ayarAc`), `EditorDurum.kt` (`girisKatmanaKopyala`), `Katmanlar.kt` (`girisMetin`, `doluAlan`, `GIRIS_ON`), `Model.kt` (`KatmanOge.alt`), `KatmanPanel.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.72 (30.11.2026): klip döndürme · paylaşılan dosyayı açık projeye ekleme
 - **Döndür (Düzenle › Klip › Döndür):** ters/yan gelen video ve fotoğraf için 90° sola · 90° sağa · Ters çevir (180°) · Özgün. ✓✓ = bu açıyı bütün kliplere (sırayla; Vazgeç ile durur), ✓ = yalnız bu klip. Katman çizelgesinde klip seçiliyken araç sırasında da "Döndür" (90° sağa).

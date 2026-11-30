@@ -32,7 +32,7 @@ object KatmanCizim {
     val RENKLER = listOf(0xFFFFFFFF, 0xFF000000, 0xFFFFD400, 0xFFF5A524, 0xFFEF5350, 0xFF4CC38A, 0xFF2EC5D3, 0xFF7E57C2)
 
     /** Bitmapi etkileyen alanlar (değişince yeniden çizilir). Konum, açı, opaklık, zaman bitmapi değiştirmez. */
-    fun anahtar(o: KatmanOge): Int = listOf(o.tur, o.yol, o.metin, o.renk, o.kutu, o.olcek, o.stil, o.altyazi, o.filtre, o.kirpL, o.kirpT, o.kirpR, o.kirpB).hashCode()
+    fun anahtar(o: KatmanOge): Int = listOf(o.tur, o.yol, o.metin, o.renk, o.kutu, o.olcek, o.stil, o.alt, o.altyazi, o.filtre, o.kirpL, o.kirpT, o.kirpR, o.kirpB).hashCode()
 
     // ---------------- 3.64: hareketli yazılar (kare kare çizilir) ----------------
     /** Giriş/çıkışı kendi çizimiyle hareket eden yazı stilleri. */
@@ -48,7 +48,7 @@ object KatmanCizim {
         val l = ArrayList<Pair<Long, String>>()
         for (o in p.katmanlar) {
             if (o.tur != "metin" || !o.stil.startsWith("r_") || !o.efektSes || o.gizli || o.metin.isBlank()) continue
-            val og = runCatching { ReelsCiz.ogeler(o.stil, o.metin.replace("\n", "|"), "", 540, 960, (o.olcek / 0.055f).coerceIn(0.4f, 2.5f)) }.getOrNull() ?: continue
+            val og = runCatching { ReelsCiz.ogeler(o.stil, o.metin.replace("\n", "|"), o.alt, 540, 960, (o.olcek / 0.055f).coerceIn(0.4f, 2.5f)) }.getOrNull() ?: continue
             val g = minOf(SABLON_GIR, (o.sonMs - o.basMs) * 2 / 3)
             og.forEachIndexed { i, x -> l += (o.basMs + (parcaBas(i, og.size) * g).toLong() + 40L) to (if (x.pop) "pop" else "vuus") }
             if (o.sonMs - o.basMs > 1500) l += (o.sonMs - 380L) to "vuus"
@@ -76,7 +76,7 @@ object KatmanCizim {
         // 3.77: harf biçimi (yazı ve altyazısı) çizimde uygulanır
         val o = if (o0.harf.isNotEmpty() && o0.tur == "metin") o0.copy(metin = Harf.uygula(o0.metin, o0.harf), altyazi = Harf.uygula(o0.altyazi, o0.harf)) else o0
         val b = when (o.tur) {
-            "metin" -> if (o.stil.startsWith("r_")) sablonMetin(o, W, H, adim.coerceIn(0, ADIM) / ADIM.toFloat()) else if (hareketli(o)) hareketliMetin(o, W, H, adim.coerceIn(0, ADIM) / ADIM.toFloat()) else metin(o, W, H)
+            "metin" -> if (o.stil.startsWith(GIRIS_ON)) girisMetin(o, W, H) else if (o.stil.startsWith("r_")) sablonMetin(o, W, H, adim.coerceIn(0, ADIM) / ADIM.toFloat()) else if (hareketli(o)) hareketliMetin(o, W, H, adim.coerceIn(0, ADIM) / ADIM.toFloat()) else metin(o, W, H)
             "cikartma" -> cikartma(o, W)
             "gorsel" -> gorsel(o, W)
             else -> null
@@ -86,10 +86,40 @@ object KatmanCizim {
         Kayit.hata("katman çizimi ${o0.tur}", e); null
     }
 
+    /** 4.73: giriş başlığının klasik stilleri yazı katmanında — stil "g_" + giriş stili (sinematik, kutulu, neon…). Giriş başlığıyla aynı
+     *  çizim (KlasikCiz); tam kare çizilip dolu kısmına kırpılır. Boyut: olcek / GIRIS_OLCEK = girişteki yazı boyutu çarpanı. */
+    const val GIRIS_ON = "g_"
+    const val GIRIS_OLCEK = 0.085f
+    private fun girisMetin(o: KatmanOge, W: Int, H: Int): Bitmap? {
+        if (o.metin.isBlank() && o.alt.isBlank()) return null
+        val g = Giris(acik = true, stil = o.stil.removePrefix(GIRIS_ON), baslik = o.metin.replace("\n", "|"), alt = o.alt,
+            olcek = (o.olcek / GIRIS_OLCEK).coerceIn(0.5f, 2f))
+        val tam = KlasikCiz.ciz(g, W, H) ?: return null
+        val r = doluAlan(tam) ?: run { tam.recycle(); return null }
+        val m = (min(W, H) * 0.02f).toInt()
+        val x0 = (r.left - m).coerceAtLeast(0); val y0 = (r.top - m).coerceAtLeast(0)
+        val x1 = (r.right + m).coerceAtMost(W); val y1 = (r.bottom + m).coerceAtMost(H)
+        val b = Bitmap.createBitmap(tam, x0, y0, (x1 - x0).coerceAtLeast(2), (y1 - y0).coerceAtLeast(2))
+        if (b !== tam) tam.recycle()
+        return b
+    }
+    /** Saydam olmayan piksellerin sınırı (yoksa null). 4.73: giriş stilindeki tam kare çizimi katman boyuna kırpmak için. */
+    fun doluAlan(b: Bitmap): android.graphics.Rect? {
+        val w = b.width; val h = b.height; val satir = IntArray(w)
+        var l = w; var t = h; var r = -1; var bo = -1
+        for (y in 0 until h) {
+            b.getPixels(satir, 0, w, 0, y, w, 1)
+            var ilk = -1; var son = -1
+            for (x in 0 until w) if (satir[x] ushr 24 > 8) { if (ilk < 0) ilk = x; son = x }
+            if (ilk >= 0) { if (ilk < l) l = ilk; if (son > r) r = son; if (y < t) t = y; bo = y }
+        }
+        return if (r < 0) null else android.graphics.Rect(l, t, r + 1, bo + 1)
+    }
+
     /** 3.91: şablon yazı (giriş başlığındaki stillerin aynısı: ReelsCiz/SablonYazi). Satırlar Enter ile; parçalar tek bitmapte, kutusuna kırpılır. */
     private fun sablonMetin(o: KatmanOge, W: Int, H: Int, f: Float = 1f): Bitmap? {
         if (o.metin.isBlank()) return null
-        val og = ReelsCiz.ogeler(o.stil, o.metin.replace("\n", "|"), "", W, H, (o.olcek / 0.055f).coerceIn(0.4f, 2.5f))
+        val og = ReelsCiz.ogeler(o.stil, o.metin.replace("\n", "|"), o.alt, W, H, (o.olcek / 0.055f).coerceIn(0.4f, 2.5f))
         if (og.isEmpty()) return null
         val m = min(W, H) * 0.05f
         val x0 = og.minOf { it.x } - m; val y0 = og.minOf { it.y } - m; val x1 = og.maxOf { it.x + it.w } + m; val y1 = og.maxOf { it.y + it.h } + m

@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.73 (yerel, deneme; 30.11.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.74 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.74 (01.12.2026): klipleri sırala — eskiden yeniye · yeniden eskiye · rastgele
+- **Yer:** Düzenle › Klip › Klipler (büyük klip şeridinin altında, 2+ klip varken): **Eskiden yeniye · Yeniden eskiye · Rastgele**. Geri al ile önceki sıra döner; seçili klip seçili kalır; klip geçişleri ve klibe bağlı katmanlar klibiyle birlikte gider.
+- **Tarih:** çekim tarihi — fotoğrafta EXIF, videoda dosya içi tarih; yoksa artık galerinin kaydı (çekim tarihi, o da yoksa dosya tarihi; önceden EXIF'siz fotoğrafın tarihi boş kalıyordu). Eşit tarihlerde mevcut sıra korunur.
+- **Eski projeler:** tarihi kaydedilmemiş videonun tarihi sıralarken özgün dosyadan okunup kaydedilir. Tarihi kaydedilmemiş eski fotoğrafın özgünü uygulamada olmadığından tarihi bulunamaz; bu klipler kendi sıralarıyla sona konur ve kaç tane olduğu yazılır.
+- Kod: `EditorDurum.kt` (`kliplerSirala`, `siralaniyor`, ekleme sırasında galeri tarihi), `Varsayilan.kt` (`Tarih.galeri`), `Editor.kt` (Klipler sayfasındaki düğmeler), `Simge.kt` (takvim, karıştır). Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.73 (30.11.2026): önizlemede tam ekran düğmesi · hazır öğeler katman çizelgesinde · giriş başlığını katmana kopyalama
 - **Tam ekran düğmesi:** ana önizlemede sağ üstteki ✕'in solunda ⛶ (oynarken de görünür; ✕ gizlenince yeri boş kalır, düğme kaymaz). Dokun = tam ekran; tam ekranda aynı yerdeki küçült düğmesi = eski hali (alt sıradaki ⛶ ve geri tuşu da çalışmaya devam eder).

@@ -33,6 +33,9 @@ object Simgeler {
         // 3.81: bağlantı (albüm)
         "baglanti" to "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
         "kanca" to "M14 3v11a5 5 0 1 1-10 0v-2M14 3l3 3M4 12l2.5 2.5",
+        // 4.74: klip sıralama (takvim · karıştır)
+        "takvim" to "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2",
+        "karistir" to "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5",
         "kucult" to "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
         "izgara" to "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
         "fotoekle" to "M14 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M4 17l5-5 4 4 2-2 5 5M18 3v6M15 6h6",

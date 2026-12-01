@@ -509,6 +509,17 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                         if (p.klipler.isEmpty()) Text("Video ya da fotoğraf eklemek için şeritteki + düğmesine dokun.", color = Renk.soluk, fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                         else if (!Duzen.seritGizli) AcilirNot("Kırpmak ya da süre ayarlamak için seçili klibin üstündeki kırp simgesine dokun.")
+                        // 4.74: klipleri çekim tarihine göre / rastgele sırala (geri al ile döner)
+                        if (p.klipler.size >= 2) {
+                            val siralaniyor by vm.siralaniyor.collectAsState()
+                            Text(if (siralaniyor) "Sıralanıyor…" else "Klipleri sırala · çekim tarihine göre", color = Renk.soluk, fontSize = 12.sp,
+                                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp))
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                                SimgeDugme("takvim", "Eskiden yeniye", Modifier.weight(1f), renk = tonRenk(0, ""), etkin = !siralaniyor) { vm.kliplerSirala("eski") }
+                                SimgeDugme("takvim", "Yeniden eskiye", Modifier.weight(1f), renk = tonRenk(2, ""), etkin = !siralaniyor) { vm.kliplerSirala("yeni") }
+                                SimgeDugme("karistir", "Rastgele", Modifier.weight(1f), renk = tonRenk(4, ""), etkin = !siralaniyor) { vm.kliplerSirala("rastgele") }
+                            }
+                        }
                     }
                 } else {
                     // klip seçimi gereken bölümlerde küçük şerit panelin üstünde kalır

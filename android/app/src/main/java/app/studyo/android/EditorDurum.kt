@@ -1064,6 +1064,57 @@ class EditorDurum(private val ctx: Context, id: String) {
         sec(h)
     }
 
+    /** 4.74: klipleri çekim tarihine göre sırala — "eski" eskiden yeniye · "yeni" yeniden eskiye · "rastgele". Tarihi bilinmeyen klip
+     *  (eski projede eklenmiş, tarihi kaydedilmemiş) için videoda dosyadan/galeriden yeniden okunur ve kaydedilir; fotoğrafta özgün dosya
+     *  uygulamada olmadığından okunamaz → tarihsizler kendi aralarındaki sırayla sona gelir. Geçiş ve klibe bağlı katmanlar klibiyle gider;
+     *  seçili klip seçili kalır; geri al ile önceki sıra döner. */
+    val siralaniyor = MutableStateFlow(false)
+    fun kliplerSirala(tur: String) {
+        val p0 = proje.value
+        if (p0.klipler.size < 2 || siralaniyor.value) return
+        siralaniyor.value = true
+        kapsam.launch {
+            try {
+                val tarih: Map<String, Long> = if (tur == "rastgele") emptyMap() else withContext(Dispatchers.IO) {
+                    p0.klipler.associate { k ->
+                        k.id to (k.tarihMs.takeIf { it > 0 } ?: if (k.foto) 0L else {
+                            val kaynak = Uri.parse(k.donKaynak.ifEmpty { k.asilUri.ifEmpty { k.uri } })
+                            Tarih.video(ctx, kaynak).takeIf { it > 0 } ?: Tarih.galeri(ctx, kaynak)
+                        })
+                    }
+                }
+                val ids = p0.klipler.map { it.id }
+                val yeniSira: List<String> = when (tur) {
+                    "rastgele" -> { var l = ids.shuffled(); var d = 0; while (l == ids && d++ < 8) l = ids.shuffled(); l }
+                    else -> {
+                        val (bilinen, bilinmeyen) = ids.partition { (tarih[it] ?: 0L) > 0 }
+                        val s = bilinen.sortedBy { tarih[it] }   // eşit tarihlerde mevcut sıra korunur (kararlı sıralama)
+                        (if (tur == "yeni") s.reversed() else s) + bilinmeyen
+                    }
+                }
+                val secId = proje.value.klipler.getOrNull(secili.value)?.id
+                var degisti = false
+                guncelle(true) { p ->
+                    val harita = p.klipler.associateBy { it.id }
+                    val sirali = yeniSira.mapNotNull { harita[it] } + p.klipler.filter { it.id !in yeniSira }   // bu arada eklenen klip sona
+                    val sonuc = sirali.map { k -> tarih[k.id]?.takeIf { it > 0 && k.tarihMs <= 0 }?.let { k.copy(tarihMs = it) } ?: k }
+                    degisti = sonuc.map { it.id } != p.klipler.map { it.id }
+                    p.copy(klipler = sonuc)
+                }
+                secId?.let { id -> proje.value.klipler.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { sec(it) } }
+                val tarihsiz = if (tur == "rastgele") 0 else p0.klipler.count { (tarih[it.id] ?: 0L) <= 0 }
+                mesaj.value = when {
+                    tur == "rastgele" -> "Klipler rastgele sıralandı · geri al ile döner"
+                    !degisti && tarihsiz == 0 -> "Klipler zaten bu sırada"
+                    else -> (if (tur == "eski") "Eskiden yeniye sıralandı" else "Yeniden eskiye sıralandı") +
+                        (if (tarihsiz > 0) " · $tarihsiz klibin tarihi yok, sona kondu" else "") + " · geri al ile döner"
+                }
+            } catch (e: Exception) {
+                Kayit.hata("klip sıralama", e); uyari.value = "Sıralanamadı: ${e.message ?: e.javaClass.simpleName}"
+            } finally { siralaniyor.value = false }
+        }
+    }
+
     /** Parmakla sürükleyerek taşıma (3.25): from sıradaki klip to sırasına. */
     fun klipTasi(from: Int, to: Int) {
         val n = proje.value.klipler.size
@@ -1196,7 +1247,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             val fu = Uri.fromFile(r.first).toString()
             val od = Yuz.bul(fu)   // akıllı kadraj: yüz ya da ana nesne
             Kayit.yaz("Odak: $ad yüz=${od?.yuz} nesne=(${od?.nx}, ${od?.ny})")
-            return odakla(Klip(tur = "foto", uri = fu, ad = ad, gen = r.second, yuk = r.third, boyutBayt = boy, tarihMs = Tarih.foto(ctx, u0)), od) to null
+            return odakla(Klip(tur = "foto", uri = fu, ad = ad, gen = r.second, yuk = r.third, boyutBayt = boy, tarihMs = Tarih.foto(ctx, u0).takeIf { it > 0 } ?: Tarih.galeri(ctx, u0)), od) to null
         }
         var u = u0
         val kalici = try { cr.takePersistableUriPermission(u0, Intent.FLAG_GRANT_READ_URI_PERMISSION); true } catch (e: Exception) { false }
@@ -1209,7 +1260,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         Kayit.yaz("Video eklendi: $ad ${Medya.mb(boy)} ${b.gen}x${b.yuk} ${b.kodek} hdr=${b.hdr} ses=${b.sesVar} ${b.sureMs} ms sorun=${b.sorun}")
         if (b.sorun != null) return null to "$ad: ${b.sorun}"
         val vk = Klip(tur = "video", uri = u.toString(), ad = ad, kaynakSureMs = b.sureMs, basMs = 0, sonMs = b.sureMs,
-            gen = b.gen, yuk = b.yuk, boyutBayt = boy, kodek = b.kodek, hdr = b.hdr, sesVar = b.sesVar, kareHizi = b.kareHizi, tarihMs = Tarih.video(ctx, u))
+            gen = b.gen, yuk = b.yuk, boyutBayt = boy, kodek = b.kodek, hdr = b.hdr, sesVar = b.sesVar, kareHizi = b.kareHizi, tarihMs = Tarih.video(ctx, u).takeIf { it > 0 } ?: Tarih.galeri(ctx, u0))
         return odakla(vk, Yuz.videoBul(ctx, u, b.sureMs * 2 / 5, b.gen, b.yuk)) to null
     }
 

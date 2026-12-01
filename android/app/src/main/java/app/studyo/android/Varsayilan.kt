@@ -85,6 +85,18 @@ object Tarih {
         } finally { r.release() }
     } catch (_: Exception) { 0L }
 
+    /** 4.74: EXIF / dosya içi tarih yoksa galerinin kaydı: çekim tarihi (DATE_TAKEN), o da yoksa dosyanın değişme tarihi. */
+    fun galeri(ctx: Context, uri: Uri): Long = try {
+        if (uri.scheme != "content") 0L
+        else ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (!c.moveToFirst()) 0L else {
+                fun al(ad: String, kat: Long): Long { val i = c.getColumnIndex(ad); return if (i >= 0 && !c.isNull(i)) c.getLong(i) * kat else 0L }
+                al(android.provider.MediaStore.MediaColumns.DATE_TAKEN, 1L).takeIf { it > 0 }
+                    ?: al(android.provider.MediaStore.MediaColumns.DATE_MODIFIED, 1000L)
+            }
+        } ?: 0L
+    } catch (_: Exception) { 0L }
+
     /** "26 EYLÜL 2026" */
     fun yaz(ms: Long): String = SimpleDateFormat("d MMMM yyyy", TR).format(Date(if (ms > 0) ms else System.currentTimeMillis())).uppercase(TR)
 }

@@ -52,28 +52,14 @@ internal fun PanelHazir(vm: EditorDurum, p: Proje, alt: String? = null) {
         }
         Text("Klipler, müzik ve yazılar değişmez.", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
     } else {
-        // 4.76: Hazır ayarlar — Kadraj (Sığdır/Doldur, Düzenle › Klip › Kadraj'dan taşındı) · Varsayılan · Kayıtlı ayarlarım (büyük kartlar bir satırda)
-        val mavi = Color(TON[2])
-        val secK by vm.secili.collectAsState()
-        val k = p.klipler.getOrNull(secK)
-        @Composable fun KadrajKarti(baslangicAcik: Boolean = true) {
-            if (k == null) { Kart("Kadraj", baslangicAcik = baslangicAcik, ton = turuncu) { Text("Önce bir klip ekle.", color = Renk.soluk, fontSize = 12.5.sp) }; return }
-            Kart("Kadraj · klip ${secK + 1}", baslangicAcik = baslangicAcik, ton = turuncu,
-                hepsine = { vm.hepsine({ it.copy(doldur = k.doldur) }); vm.mesaj.value = if (k.doldur) "Bütün klipler Doldur" else "Bütün klipler Sığdır" },
-                buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { KadrajIcerik(vm, k) }
-        }
+        // 4.78: Kadraj kartı kalktı — Sığdır/Doldur Varsayılan ayarlar'da ("Kadrajı doldur" maddesi + seçili klip düğmeleri)
         var acik by rememberSaveable { mutableStateOf("varsayilan") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BuyukKart("Kadraj", if (k?.doldur == true) "Doldur · kare dolar" else "Sığdır · tamamı", "kadraj", turuncu, acik == "kadraj", Modifier.weight(1f)) { acik = "kadraj" }
             BuyukKart("Varsayılan", "yeni projelerin ayarları", "uygula", yesil, acik == "varsayilan", Modifier.weight(1f)) { acik = "varsayilan" }
-            BuyukKart("Kayıtlı ayarlarım", "sakla · geri yükle", "kaydet", mavi, acik == "kayitli", Modifier.weight(1f)) { acik = "kayitli" }
+            BuyukKart("Kayıtlı ayarlarım", "sakla · geri yükle", "kaydet", Color(TON[2]), acik == "kayitli", Modifier.weight(1f)) { acik = "kayitli" }
         }
         Spacer(Modifier.height(4.dp))
-        when (acik) {
-            "kadraj" -> KadrajKarti()
-            "kayitli" -> KayitliAyarlarSayfasi(vm)
-            else -> Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) }
-        }
+        if (acik == "kayitli") KayitliAyarlarSayfasi(vm) else Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) }
     }
 }
 

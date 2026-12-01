@@ -1096,16 +1096,25 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
                 .clickable { altAlta = v; tercih.edit().putBoolean("varsayilanAltAlta", v).apply() }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
     }
-    // "Ayarla ›": maddenin ayarlandığı bölüm (4.76: kadraj artık Hazır › Hazır ayarlar'da)
-    fun ayarla(m: List<String>) = Varsayilan.BOLUM[m[0]]?.let { t ->
-        if (t.first == "duzenle" && t.third == "kadraj" && !Duzen.hazirEski) Triple("hazirb", "hazirlar", "hazir") else t }
+    // "Ayarla ›": maddenin ayarlandığı bölüm (4.78: kadraj bu sayfada ayarlanır → bağlantısı yok; eski yerleşimde Düzenle › Klip › Kadraj)
+    fun ayarla(m: List<String>) = Varsayilan.BOLUM[m[0]]?.takeIf { m[0] != "kadraj" || Duzen.hazirEski }
+    // 4.78: "Kadrajı doldur" dokununca HEMEN bütün kliplere (açık = Doldur, kapalı = Sığdır); biçim değişmez, başka madde uygulanmaz.
+    // Diğer maddeler eskisi gibi yalnız işaretlenir, "Seçili N ayarı uygula" ile uygulanır.
+    fun degistir(a: String) {
+        Varsayilan.degistir(ctx, a); sec = Varsayilan.secili(ctx)
+        if (a == "kadraj") {
+            val d = "kadraj" in sec
+            if (vm.proje.value.klipler.isNotEmpty()) vm.hepsine({ it.copy(doldur = d) })
+            vm.mesaj.value = if (d) "Bütün klipler: kadrajı doldur" else "Bütün klipler: tamamı görünür"
+        }
+    }
     fun git(t: Triple<String, String, String?>) { if (t.second == "sablon" && t.third != null) vm.sablonSekme.value = t.third!!; vm.gitIstek.value = t }
     if (altAlta) Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Varsayilan.MADDELER.forEachIndexed { i, m ->
             val on = m[0] in sec
             val ton = tonRenk(i, m[1])
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Renk.kart2 else Color.Transparent)
-                .clickable { Varsayilan.degistir(ctx, m[0]); sec = Varsayilan.secili(ctx) }.padding(horizontal = 6.dp, vertical = 6.dp),
+                .clickable { degistir(m[0]) }.padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp)) {
                     Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
@@ -1128,7 +1137,7 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
         Varsayilan.MADDELER.forEachIndexed { i, m ->
             val on = m[0] in sec
             val ton = tonRenk(i, m[1])
-            Column(Modifier.width(86.dp).clip(RoundedCornerShape(12.dp)).clickable { Varsayilan.degistir(ctx, m[0]); sec = Varsayilan.secili(ctx) }
+            Column(Modifier.width(86.dp).clip(RoundedCornerShape(12.dp)).clickable { degistir(m[0]) }
                 .padding(vertical = 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(56.dp)) {
                     Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
@@ -1148,7 +1157,19 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
             }
         }
     }
-    Text(if (altAlta) "Dokun = dahil et / çıkar" else "Dokun = dahil et / çıkar · yana kaydır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(if (altAlta) "Dokun = dahil et / çıkar · Kadrajı doldur hemen bütün kliplere uygulanır" else "Dokun = dahil et / çıkar · yana kaydır · Kadrajı doldur hemen bütün kliplere uygulanır",
+        color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    // 4.78: seçili klip için ayrıca — kadrajı doldur / tamamını göster (yalnız bu klip)
+    val pp by vm.proje.collectAsState(); val secK by vm.secili.collectAsState()
+    pp.klipler.getOrNull(secK)?.let { k ->
+        Text("Seçili klip (${secK + 1})", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+        Row(Modifier.fillMaxWidth()) {
+            SecimKarti("Kadrajı doldur", "kare dolar", k.doldur, Modifier.weight(1f), sira = 1, simge = "kadraj") {
+                vm.klipGuncelleId(k.id) { it.copy(doldur = true) }; vm.mesaj.value = "Klip ${secK + 1}: kadrajı doldur" }
+            SecimKarti("Tamamını göster", "sığdır", !k.doldur, Modifier.weight(1f), sira = 2, simge = "tuval") {
+                vm.klipGuncelleId(k.id) { it.copy(doldur = false) }; vm.mesaj.value = "Klip ${secK + 1}: tamamı görünür" }
+        }
+    }
     Spacer(Modifier.height(6.dp))
     // 4.60: hiç madde seçili değilken düğme yalnız "Uygulanacak madde seç" der, hiçbir şey yapmaz (4.59'daki "hepsini aç" geri alındı).
     // Seçim varsa açık maddeler uygulanır, kapattığın maddeler projede kapatılır (EditorDurum.varsayilanUygula).

@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.77 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.78 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.78 (01.12.2026): Kadraj kartı kalktı — Sığdır/Doldur Varsayılan ayarlar'da
+- Hazır › Hazır ayarlar yine iki kart: **Varsayılan · Kayıtlı ayarlarım** (4.76'daki Kadraj kartı tekrardı, kaldırıldı).
+- **"Kadrajı doldur" maddesi artık dokununca hemen uygulanır:** açık = bütün klipler Doldur (kare dolar), kapalı = bütün klipler Sığdır (tamamı görünür). Biçim değişmez, başka madde uygulanmaz; yeni eklenen klipler de buna göre gelir. Diğer maddeler eskisi gibi yalnız işaretlenir, "Seçili N ayarı uygula" ile uygulanır. Bu maddede "Ayarla ›" yok (yeri burası).
+- **Seçili klip için ayrıca:** maddelerin altında "Seçili klip (N): Kadrajı doldur · Tamamını göster" — yalnız o klibe.
+- Tek klip için klip resmindeki kadraj simgesi ve Katman çizelgesindeki Sığdır/Doldur düğmesi yerinde; ortalamak için önizlemede çift dokun.
+- Kod: `Paneller.kt` (`VarsayilanSayfa`), `HazirBolumu.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.77 (01.12.2026): görünüm seçeneği Varsayılan ayarlar düğmelerine (4.76'daki sayfa seçeneği yanlış yerdeydi)
 - 4.76'da "Yan yana / Alt alta" seçeneği yanlışlıkla bütün Hazır ayarlar sayfasına konmuştu; kaldırıldı. Sayfa yine tek düzende: Kadraj · Varsayılan · Kayıtlı ayarlarım büyük kartları bir satırda.

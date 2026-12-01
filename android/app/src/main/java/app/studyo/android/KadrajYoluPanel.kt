@@ -134,9 +134,12 @@ fun KadrajYoluKatmani(vm: EditorDurum, p: Proje, i: Int, k: Klip, modifier: Modi
                 drawContext.canvas.nativeCanvas.drawText(sureOndalik(n.ms) + " sn", c.x, c.y + r + 13.sp.toPx(), zaman)
             }
         }
-        Text(if (k.yol.isEmpty()) "Videoyu istediğin ana getir · göstermek istediğin yere dokun" else "${sureOndalik(yerel)} sn · dokun = bu anda burayı göster · numarayı sürükle = taşı",
+        // 4.79: yol boşken kısa yönerge; nokta varken yalnız küçük zaman çipi sol üstte (dokunulan yerleri örtmez)
+        if (k.yol.isEmpty()) Text("İstediğin ana getir · göstermek istediğin yere dokun",
             color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
                 .background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
+        else Text("${sureOndalik(yerel)} sn", color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+            .clip(RoundedCornerShape(8.dp)).background(Color(0x80000000)).padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
 

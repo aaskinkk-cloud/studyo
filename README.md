@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.78 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.79 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.79 (01.12.2026): Kayıtlı ayarlarım Paketler'e taşındı · Kadraj yolunda mesajlar önizlemeyi örtmüyor
+- **Kayıtlı ayarlarım → Hazır › Paketler:** hazır paketlerin (YouTube · Reels · Sinema) hemen altında; kendi kaydettiğin paketler hazırlarla aynı yerde. İçerik ve işleyiş aynı. Hazır › Hazır ayarlar'da artık yalnız Varsayılan ayarlar (kart seçme satırı kalktı).
+- **Kadraj yolu — kök neden:** her dokunuşta ekranın üstünde ~2 sn kalan mesaj çıkıyordu ve küçük önizlemede noktaları örtüyordu. Artık:
+  - dokununca mesaj çıkmaz; yeni nokta önizlemede turuncu (seçili) görünür, anı noktanın altında yazar;
+  - yönerge yalnız yol boşken; nokta varken yalnız sol üstte küçük zaman çipi;
+  - bu sayfadayken diğer mesajlar (sil, hazır yön…) önizlemenin üstünde değil ekranın altında görünür.
+- Kod: `HazirBolumu.kt`, `KadrajYoluPanel.kt`, `EditorDurum.kt`, `Editor.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.78 (01.12.2026): Kadraj kartı kalktı — Sığdır/Doldur Varsayılan ayarlar'da
 - Hazır › Hazır ayarlar yine iki kart: **Varsayılan · Kayıtlı ayarlarım** (4.76'daki Kadraj kartı tekrardı, kaldırıldı).

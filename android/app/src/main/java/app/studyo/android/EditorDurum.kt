@@ -719,7 +719,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             k.copy(yol = yeni, kenBurns = true)
         }
         yolSecili.value = proje.value.klipler.getOrNull(i)?.yol?.indexOfFirst { kotlin.math.abs(it.ms - ms) <= 300 } ?: -1
-        mesaj.value = "Nokta · ${sureOndalik(ms)} · videoyu ilerletip başka yere dokun"
+        // 4.79: dokununca ekrana mesaj çıkmaz (önizlemeyi örtüyordu); nokta önizlemede turuncu seçili görünür, anı noktanın altında yazar
     }
     fun yolNoktaTasi(i: Int, j: Int, x: Float, y: Float) = yolDegis(i) { k ->
         val l = k.yol.sortedBy { it.ms }; if (j !in l.indices) k else k.copy(yol = l.toMutableList().also { it[j] = it[j].copy(x = x, y = y) }) }

@@ -660,7 +660,10 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             }
         }
         mesaj?.let { m ->
-            Text(m, color = Renk.yazi, fontSize = 14.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 70.dp)
+            // 4.79: Kadraj yolu sayfasında mesajlar önizlemeyi (dokunulan noktaları) örtmesin — altta görünür
+            val yolda = panelAcik && !Duzen.yaziliMenu && bolum == "duzenle" && haplar["duzenle"] == "klip" && AltHafiza.al("klip") == "yol"
+            Text(m, color = Renk.yazi, fontSize = 14.sp, modifier = Modifier.align(if (yolda) Alignment.BottomCenter else Alignment.TopCenter)
+                .padding(top = if (yolda) 0.dp else 70.dp, bottom = if (yolda) 96.dp else 0.dp)
                 .clip(RoundedCornerShape(20.dp)).background(Renk.kart2).padding(horizontal = 16.dp, vertical = 9.dp))
         }
     }

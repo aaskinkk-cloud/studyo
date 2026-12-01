@@ -51,15 +51,12 @@ internal fun PanelHazir(vm: EditorDurum, p: Proje, alt: String? = null) {
             }
         }
         Text("Klipler, müzik ve yazılar değişmez.", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+        // 4.79: kendi paketlerin — Kayıtlı ayarlarım Hazır ayarlar'dan buraya taşındı (hazır paketlerin hemen altında)
+        Spacer(Modifier.height(8.dp))
+        KayitliAyarlarSayfasi(vm)
     } else {
-        // 4.78: Kadraj kartı kalktı — Sığdır/Doldur Varsayılan ayarlar'da ("Kadrajı doldur" maddesi + seçili klip düğmeleri)
-        var acik by rememberSaveable { mutableStateOf("varsayilan") }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BuyukKart("Varsayılan", "yeni projelerin ayarları", "uygula", yesil, acik == "varsayilan", Modifier.weight(1f)) { acik = "varsayilan" }
-            BuyukKart("Kayıtlı ayarlarım", "sakla · geri yükle", "kaydet", Color(TON[2]), acik == "kayitli", Modifier.weight(1f)) { acik = "kayitli" }
-        }
-        Spacer(Modifier.height(4.dp))
-        if (acik == "kayitli") KayitliAyarlarSayfasi(vm) else Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) }
+        // 4.78: Kadraj kartı kalktı — Sığdır/Doldur Varsayılan ayarlar'da · 4.79: Kayıtlı ayarlarım Paketler'e taşındı → burada yalnız Varsayılan
+        Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) }
     }
 }
 

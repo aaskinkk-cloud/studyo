@@ -453,7 +453,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     val h = haplar[bolum] ?: ""
                     // 4.13: Görünüm › Şablon'da bu bölümde olmayan varsayılan maddelere bağlantılar (Varsayılan ayarlar'daki 7 maddeden)
                     val bag = if (h == "sablon") listOf<Triple<String, String, () -> Unit>>(
-                        Triple("Kadraj", "kadraj") { git("duzenle", "klip", "kadraj") },
+                        Triple("Kadraj", "kadraj") { if (Duzen.hazirEski) git("duzenle", "klip", "kadraj") else git("hazirb", "hazirlar", "hazir") },   // 4.76
                         Triple("Yüze yaklaş", "kisi") { git("nesne", "yuz", "yuzler") },
                         Triple("Logo", "logo") { git("yayin", "logo", null) },
                         Triple("Müzik", "nota") { git("ses", "muzik", "hazir") },
@@ -1408,7 +1408,7 @@ private fun HareketSecimi(vm: EditorDurum, k: Klip, kapat: () -> Unit) {
 
 /** Kadraj seçimi (Sığdır / Doldur / Ortala) — klip kartındaki pencere ile Düzenle › Klip › Kadraj ortak. */
 @Composable
-private fun KadrajIcerik(vm: EditorDurum, k: Klip) {
+internal fun KadrajIcerik(vm: EditorDurum, k: Klip) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
         YuvarlakSecim("Sığdır · tamamı görünür", "tuval", Color(TON[2]), !k.doldur) { vm.klipGuncelle { it.copy(doldur = false) } }
         YuvarlakSecim("Doldur · kare dolar", "kadraj", Color(TON[1]), k.doldur) { vm.klipGuncelle { it.copy(doldur = true) } }
@@ -1477,7 +1477,9 @@ private fun Panel(vm: EditorDurum, p: Proje, sec: Int, bolum: String, hap: Strin
                 "kirp" -> Kart(if (k.foto) "Süre · klip ${sec + 1}" else "Kırp · klip ${sec + 1}",
                     hepsine = if (k.foto) ({ val ms = k.fotoSureMs; vm.hepsine({ if (it.foto) it.copy(fotoSureMs = ms) else it }, yapi = true); vm.mesaj.value = "Süre bütün fotoğraflara uygulandı" }) else null,
                     buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { KlipSureKirp(vm, k) }
-                "kadraj" -> Kart("Kadraj · klip ${sec + 1}", hepsine = { vm.hepsine({ it.copy(doldur = k.doldur) }); vm.mesaj.value = "Tüm kliplere uygulandı" },
+                // 4.76: Sığdır/Doldur Hazır › Hazır ayarlar'da (eski yerleşimde burada kalır); eski yer hatırlanmışsa oraya yönlendirir
+                "kadraj" -> if (!Duzen.hazirEski) LaunchedEffect(alt) { AltHafiza.sec("klip", "klipler"); vm.gitIstek.value = Triple("hazirb", "hazirlar", "hazir") }
+                else Kart("Kadraj · klip ${sec + 1}", hepsine = { vm.hepsine({ it.copy(doldur = k.doldur) }); vm.mesaj.value = "Tüm kliplere uygulandı" },
                     buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { KadrajIcerik(vm, k) }
                 "hiz" -> HizSayfasi(vm, k)
                 // 4.72: ters/yan gelen video ve fotoğrafı döndürme · ✓✓ bütün kliplere · ✓ yalnız bu klip

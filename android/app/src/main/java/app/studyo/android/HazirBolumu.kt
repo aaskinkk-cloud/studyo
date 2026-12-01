@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -52,13 +53,47 @@ internal fun PanelHazir(vm: EditorDurum, p: Proje, alt: String? = null) {
         }
         Text("Klipler, müzik ve yazılar değişmez.", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
     } else {
-        var acik by rememberSaveable { mutableStateOf("varsayilan") }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BuyukKart("Varsayılan", "yeni projelerin ayarları", "uygula", yesil, acik == "varsayilan", Modifier.weight(1f)) { acik = "varsayilan" }
-            BuyukKart("Kayıtlı ayarlarım", "sakla · geri yükle", "kaydet", Color(TON[2]), acik == "kayitli", Modifier.weight(1f)) { acik = "kayitli" }
+        // 4.76: Hazır ayarlar — Kadraj (Sığdır/Doldur, Düzenle › Klip › Kadraj'dan taşındı) · Varsayılan · Kayıtlı ayarlarım.
+        // İki görünüm: "Yan yana" (önceki: büyük kartlar bir satırda, seçilen altında açılır) · "Alt alta" (her biri açılır-kapanır başlık).
+        val ctx = LocalContext.current
+        val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
+        var altAlta by remember { mutableStateOf(tercih.getBoolean("hazirAltAlta", false)) }
+        val mavi = Color(TON[2])
+        val secK by vm.secili.collectAsState()
+        val k = p.klipler.getOrNull(secK)
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Görünüm", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
+            listOf(false to "Yan yana", true to "Alt alta").forEach { (v, ad) ->
+                val on = altAlta == v
+                Text(ad, color = if (on) Renk.zemin else Renk.yazi, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (on) Renk.yazi else Renk.kart).border(1.dp, if (on) Renk.yazi else Renk.cizgi, RoundedCornerShape(14.dp))
+                    .clickable { altAlta = v; tercih.edit().putBoolean("hazirAltAlta", v).apply() }.padding(horizontal = 12.dp, vertical = 6.dp))
+            }
         }
-        Spacer(Modifier.height(4.dp))
-        if (acik == "varsayilan") Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) } else KayitliAyarlarSayfasi(vm)
+        @Composable fun KadrajKarti(baslangicAcik: Boolean = true) {
+            if (k == null) { Kart("Kadraj", baslangicAcik = baslangicAcik, ton = turuncu) { Text("Önce bir klip ekle.", color = Renk.soluk, fontSize = 12.5.sp) }; return }
+            Kart("Kadraj · klip ${secK + 1}", baslangicAcik = baslangicAcik, ton = turuncu,
+                hepsine = { vm.hepsine({ it.copy(doldur = k.doldur) }); vm.mesaj.value = if (k.doldur) "Bütün klipler Doldur" else "Bütün klipler Sığdır" },
+                buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { KadrajIcerik(vm, k) }
+        }
+        if (altAlta) {
+            KadrajKarti()
+            Kart("Varsayılan ayarlar", baslangicAcik = false, ton = yesil) { VarsayilanSayfa(vm) }
+            KayitliAyarlarSayfasi(vm)
+        } else {
+            var acik by rememberSaveable { mutableStateOf("varsayilan") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BuyukKart("Kadraj", if (k?.doldur == true) "Doldur · kare dolar" else "Sığdır · tamamı", "kadraj", turuncu, acik == "kadraj", Modifier.weight(1f)) { acik = "kadraj" }
+                BuyukKart("Varsayılan", "yeni projelerin ayarları", "uygula", yesil, acik == "varsayilan", Modifier.weight(1f)) { acik = "varsayilan" }
+                BuyukKart("Kayıtlı ayarlarım", "sakla · geri yükle", "kaydet", mavi, acik == "kayitli", Modifier.weight(1f)) { acik = "kayitli" }
+            }
+            Spacer(Modifier.height(4.dp))
+            when (acik) {
+                "kadraj" -> KadrajKarti()
+                "kayitli" -> KayitliAyarlarSayfasi(vm)
+                else -> Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) }
+            }
+        }
     }
 }
 

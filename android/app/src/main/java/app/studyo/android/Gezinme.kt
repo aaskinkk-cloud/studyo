@@ -29,7 +29,7 @@ class AltSayfa(val anahtar: String, val ad: String, val simge: String)
 
 /** 3. katman: alt menü anahtarı → alt sayfalar (ilk = varsayılan). */
 val ALT_SAYFALAR: Map<String, List<AltSayfa>> get() = mapOf(   // 4.48: getter (Şablon/Hazır yerleşimi Ayarlar seçeneğine bağlı)
-    "klip" to listOf(AltSayfa("klipler", "Klipler", "klip"), AltSayfa("kirp", "Kırp", "kirp"), AltSayfa("kadraj", "Kadraj", "tuval"), AltSayfa("hiz", "Hız", "hareket"), AltSayfa("dondur", "Döndür", "yinele"), AltSayfa("yol", "Kadraj yolu", "h_yukari"), AltSayfa("yuzler", "Yüzler ›", "yuz")),   // 4.75: Kadraj yolu   // 4.72: Döndür   // 4.41: yüz işleri Nesne › Yüzler'e taşındı; burada bağlantı
+    "klip" to listOf(AltSayfa("klipler", "Klipler", "klip"), AltSayfa("kirp", "Kırp", "kirp")) + (if (Duzen.hazirEski) listOf(AltSayfa("kadraj", "Kadraj", "tuval")) else emptyList()) + listOf(AltSayfa("hiz", "Hız", "hareket"), AltSayfa("dondur", "Döndür", "yinele"), AltSayfa("yol", "Kadraj yolu", "h_yukari"), AltSayfa("yuzler", "Yüzler ›", "yuz")),   // 4.76: Kadraj (Sığdır/Doldur) Hazır › Hazır ayarlar'a taşındı   // 4.75: Kadraj yolu   // 4.72: Döndür   // 4.41: yüz işleri Nesne › Yüzler'e taşındı; burada bağlantı
     // 4.41: Nesne › Yüzler — yüz turu · yüz gizle · ayrı video (ayarlar klipte kayıtlı, yer değişikliği veriyi etkilemez)
     "yuz" to listOf(AltSayfa("yuzler", "Yüz turu", "yuz"), AltSayfa("gizle", "Yüz gizle", "gozkapali"), AltSayfa("ayri", "Ayrı video", "disa")),
     "nesne" to listOf(AltSayfa("foto", "Fotoğraftan", "kapak"), AltSayfa("video", "Videodan", "klip"), AltSayfa("kesilen", "Kesilenler", "katman")),

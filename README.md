@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.75 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.76 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.76 (01.12.2026): Sığdır / Doldur Hazır › Hazır ayarlar'a taşındı · Hazır ayarlar'da iki görünüm
+- **Taşıma:** Düzenle › Klip › Kadraj sekmesi kalktı; aynı içerik (Sığdır · tamamı görünür / Doldur · kare dolar / Ortala, önizlemede sürükle = kaydır) artık **Hazır › Hazır ayarlar › Kadraj** kartında. Seçili klibe uygulanır; ✓✓ = bütün kliplere, ✓ = yalnız bu klip. Eski yer hatırlanmışsa oraya yönlendirir; Görünüm › Şablon'daki "Kadraj" bağlantısı da buraya gider. Klip resmindeki kadraj simgesi ve Katman çizelgesindeki Sığdır/Doldur düğmesi yerinde.
+  - Eski menü yerleşimi (Ayarlar › Hazır eski yerinde) seçiliyse Kadraj sekmesi Düzenle › Klip'te kalır.
+- **Hazır ayarlar görünümü (sayfanın üstünde seçilir, hatırlanır):** **Yan yana** (önceki: Kadraj · Varsayılan · Kayıtlı ayarlarım büyük kartları bir satırda, seçilen altında açılır) · **Alt alta** (üçü üst üste, her biri başlığa dokununca açılır/kapanır; Kadraj açık gelir).
+- Kod: `HazirBolumu.kt`, `Gezinme.kt`, `Editor.kt` (`KadrajIcerik` ortak). Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.75 (01.12.2026): Kadraj yolu — dikey video ve fotoğrafta kadraj dışında kalan yerleri seçilen noktalarla gösterme
 - **Yer:** Düzenle › Klip › **Kadraj yolu** (Döndür'ün yanında). Video ve fotoğraf kliplerinde çalışır.

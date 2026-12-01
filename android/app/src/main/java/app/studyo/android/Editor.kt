@@ -336,7 +336,8 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     katmanPaneli = panelAcik && (bolum == "katman" || bolum == "metin" && haplar["metin"] == "yazi"), hareketPaneli = panelAcik && bolum == "gorunum" && haplar["gorunum"] == "hareket",
                     renkPaneli = panelAcik && (bolum == "renk" || bolum == "efekt" && haplar["efekt"] != "gecis"), sablonSayfa = sablonSayfa,
                     yuzPaneli = panelAcik && !Duzen.yaziliMenu && bolum == "nesne" && haplar["nesne"] == "yuz" && AltHafiza.al("yuz") == "yuzler",
-                    gizlePaneli = panelAcik && !Duzen.yaziliMenu && bolum == "nesne" && haplar["nesne"] == "yuz" && AltHafiza.al("yuz") == "gizle")
+                    gizlePaneli = panelAcik && !Duzen.yaziliMenu && bolum == "nesne" && haplar["nesne"] == "yuz" && AltHafiza.al("yuz") == "gizle",
+                    yolPaneli = panelAcik && !Duzen.yaziliMenu && bolum == "duzenle" && haplar["duzenle"] == "klip" && AltHafiza.al("klip") == "yol")   // 4.75
                 // 4.36: klip yokken ortada büyük, sade Play (YouTube gibi) — dokun = video/fotoğraf ekle
                 if (p.klipler.isEmpty()) Column(Modifier.align(Alignment.Center).clip(RoundedCornerShape(20.dp)).clickable { ekle() }.padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1422,7 +1423,7 @@ private fun altDegisti(p: Proje, k: Klip?, hap: String, a: String): Boolean = wh
     "hazirlar" -> when (a) { "girisb" -> p.giris.acik; "acilis" -> p.giris.nokta || p.giris.logoBuyu; else -> false }   // 4.48
     "sablon" -> when (a) { "giris" -> p.giris.acik || p.giris.nokta || p.giris.logoBuyu; "ozet" -> p.ozet.acik; "abone" -> p.hatirlatici.acik; "kapanis" -> p.kapanis.acik; else -> false }
     "klip" -> k != null && when (a) { "hiz" -> k.hiz != 1f; "kadraj" -> k.doldur || k.kayX != 0f || k.kayY != 0f
-        "kirp" -> !k.foto && (k.basMs > 0 || k.sonMs < k.kaynakSureMs); "yuzler" -> k.turEtkin; "dondur" -> k.don != 0; else -> false }
+        "kirp" -> !k.foto && (k.basMs > 0 || k.sonMs < k.kaynakSureMs); "yuzler" -> k.turEtkin; "dondur" -> k.don != 0; "yol" -> k.yol.isNotEmpty(); else -> false }
     "yuz" -> k != null && a == "yuzler" && k.turEtkin   // 4.41
     "hareket" -> k != null && k.kenBurns && when (a) { "yakin" -> k.hareket in setOf("otomatik", "yakin", "uzak", ""); "kay" -> k.hareket in setOf("sag", "sol", "yukari", "asagi")
         "odak" -> k.odakSecX >= 0f; else -> false }
@@ -1480,6 +1481,7 @@ private fun Panel(vm: EditorDurum, p: Proje, sec: Int, bolum: String, hap: Strin
                     buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { KadrajIcerik(vm, k) }
                 "hiz" -> HizSayfasi(vm, k)
                 // 4.72: ters/yan gelen video ve fotoğrafı döndürme · ✓✓ bütün kliplere · ✓ yalnız bu klip
+                "yol" -> KadrajYoluSayfasi(vm, p, sec, k)   // 4.75
                 "dondur" -> Kart("Döndür · klip ${sec + 1}", hepsine = { vm.tumunuDondur(k.don) }, buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) { DondurIcerik(vm, k) }
                 "yuzler", "gizle", "ayri" -> LaunchedEffect(alt) { AltHafiza.sec("klip", "klipler"); vm.gitIstek.value = Triple("nesne", "yuz", alt) }   // 4.41: Nesne › Yüzler'e yönlendir
                 else -> PanelKlip(vm, p, sec, k)

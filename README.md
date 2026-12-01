@@ -2,9 +2,20 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.74 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.75 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.75 (01.12.2026): Kadraj yolu — dikey video ve fotoğrafta kadraj dışında kalan yerleri seçilen noktalarla gösterme
+- **Yer:** Düzenle › Klip › **Kadraj yolu** (Döndür'ün yanında). Video ve fotoğraf kliplerinde çalışır.
+- **Nasıl:** videoyu durdur, istediğin ana getir; önizlemede görüntünün TAMAMI görünür (kadraj dışı dahil; şu anki kadraj beyaz çerçeve, dışı karartılır). Göstermek istediğin yere dokun = o anda kamera orada. Videoyu ilerletip başka yere dokun = ikinci nokta… Numaraya dokun = seç (göstereceği alan turuncu kesik çerçeve), numarayı sürükle = taşı. Aynı anın 0,3 sn yakınına dokunmak yeni nokta eklemez, o noktayı taşır.
+- **Hazır yönler:** Aşağıdan yukarı · Yukarıdan aşağı · Soldan sağa · Sağdan sola (klibin başından sonuna iki nokta).
+- **Geçiş (göz yormayan):** beşinci dereceden eğri — başta ve sonda hız ve ivme sıfır; birden başlamaz, birden durmaz. **Akıcı** (varsayılan): iki nokta arasındaki sürenin tamamında yavaş kayar · **Yavaş / Orta / Hızlı**: noktaya 2,2 / 1,4 / 0,85 sn kala kalkar, arada durur.
+- Görüntü kareyi doldurur (Sığdır seçili olsa da), kamera yalnız kayar → siyah kenar olmaz. İlk noktadan önce ilk noktada, sondan sonra son noktada durur.
+- Nokta listesi: Git · An=şimdi (noktanın anını oynatıcının anına taşır) · Sil; Baştan oynat · Yolu kaldır (iki dokunuş). ✓✓ = bu klibin yolu bütün kliplere (anlar her klibin süresine oranlanır) · ✓ = yalnız bu klip. Geri al çalışır.
+- Yol varken o klipte yüz turu ve otomatik hareket uygulanmaz (yol silinince geri gelir). Hareket "Sabit" ise sayfada uyarı ve "Hareketi aç". Klip döndürülünce yol kaldırılır (noktalar eski yöne göre). Üstünde kesilmiş nesne olan klipte de yol çalışır (nesne yola yapışık gider).
+- Önizleme, akıcı önizleme ve dışa aktarma aynı hesabı kullanır (`Yuz.an` → `KadrajYolu.konum`).
+- Kod: `KadrajYolu.kt` (yeni: hesap), `KadrajYoluPanel.kt` (yeni: önizleme katmanı + sayfa), `Model.kt` (`Klip.yol`, `yolGecis`, `YolNoktasi`, `yolEtkin`), `Yuz.kt`, `EditorDurum.kt` (`yolNoktaEkle`… `yolHepsine`), `Editor.kt`, `Paneller.kt`, `Gezinme.kt`. Derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.74 (01.12.2026): klipleri sırala — eskiden yeniye · yeniden eskiye · rastgele
 - **Yer:** Düzenle › Klip › Klipler (büyük klip şeridinin altında, 2+ klip varken): **Eskiden yeniye · Yeniden eskiye · Rastgele**. Geri al ile önceki sıra döner; seçili klip seçili kalır; klip geçişleri ve klibe bağlı katmanlar klibiyle birlikte gider.

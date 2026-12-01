@@ -108,7 +108,7 @@ private fun Not(m: String) = AcilirNot(m)   // 3.72: bütün açıklamalar kapal
 /** Önizleme: dışa aktarmadaki bitmaplerin ve geçiş hesabının AYNISI (1080 ölçeğinde çizilip küçültülür). */
 @Composable
 fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: Modifier, logoPaneli: Boolean = false, katmanPaneli: Boolean = false, hareketPaneli: Boolean = false, renkPaneli: Boolean = false,
-                     sablonSayfa: String? = null, yuzPaneli: Boolean = false, gizlePaneli: Boolean = false) {
+                     sablonSayfa: String? = null, yuzPaneli: Boolean = false, gizlePaneli: Boolean = false, yolPaneli: Boolean = false) {
     val oran = when (p.bicim) { "9:16" -> 9f / 16f; "1:1" -> 1f; else -> 16f / 9f }
     val sira by vm.sira.collectAsState()
     val konumAkis by vm.konum.collectAsState()
@@ -916,6 +916,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             if (yuzPaneli && !oynuyorAkis && k != null && k.foto) YuzTuruKatmani(vm, p, k, Modifier.fillMaxSize())
             // 3.83: Düzenle › Klip › Yüz gizle — duraklatılmışken karenin tamamı, bulanık (seçili) ve kesik çizgili (seçilmemiş) ovaller
             if (gizlePaneli && !oynuyorAkis && k != null) YuzGizleKatmani(vm, k, Modifier.fillMaxSize())
+            // 4.75: Düzenle › Klip › Kadraj yolu — duraklatılmışken görüntünün tamamı, şu anki kadraj ve numaralı noktalar (dokun = nokta)
+            if (yolPaneli && !oynuyorAkis && k != null && sira < p.klipler.size) KadrajYoluKatmani(vm, p, sira, k, Modifier.fillMaxSize())
         }
     }
 }

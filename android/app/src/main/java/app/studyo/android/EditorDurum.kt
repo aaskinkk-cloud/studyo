@@ -563,8 +563,8 @@ class EditorDurum(private val ctx: Context, id: String) {
      *  ona yapışık gider. */
     private fun sabitArkaPlan(p: Proje): Proje {
         val ids = p.nesneler.filter { it.bagli }.map { it.klipId }.toSet()
-        if (ids.isEmpty() || p.klipler.none { it.id in ids && it.kenBurns && !it.turEtkin }) return p
-        return p.copy(klipler = p.klipler.map { if (it.id in ids && it.kenBurns && !it.turEtkin) it.copy(kenBurns = false) else it })
+        if (ids.isEmpty() || p.klipler.none { it.id in ids && it.kenBurns && !it.turEtkin && !it.yolEtkin }) return p
+        return p.copy(klipler = p.klipler.map { if (it.id in ids && it.kenBurns && !it.turEtkin && !it.yolEtkin) it.copy(kenBurns = false) else it })
     }
     // ---------- 4.29: nesne ↔ katman işlemleri ----------
     private fun nesneSabitHal(p: Proje, n: Nesne): Nesne {
@@ -699,6 +699,59 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
 
     fun hepsine(f: (Klip) -> Klip, yapi: Boolean = false) = guncelle(yapi) { p -> p.copy(klipler = p.klipler.map(f)) }
+
+    // ---------- 4.75: kadraj yolu (Düzenle › Klip › Kadraj yolu) ----------
+    /** Seçili nokta (sıralı listede; -1 = yok). */
+    val yolSecili = MutableStateFlow(-1)
+    private fun yolDegis(i: Int, f: (Klip) -> Klip) = guncelle { p ->
+        if (i !in p.klipler.indices) p else p.copy(klipler = p.klipler.toMutableList().also { it[i] = f(it[i]) })
+    }
+    /** Klibin başından oynatıcının olduğu ana kadar (ms; klip içinde sınırlı). */
+    fun yolYerel(i: Int): Long { val p = proje.value; if (i !in p.klipler.indices) return 0L
+        return (konum.value - baslangic(i)).coerceIn(0L, p.zKlip(i).sureMs) }
+    /** Dokunulan yere, oynatıcının olduğu anda nokta. O anın 0,3 sn yakınında nokta varsa yeni nokta eklenmez, o nokta taşınır. */
+    fun yolNoktaEkle(i: Int, x: Float, y: Float) {
+        val ms = yolYerel(i)
+        yolDegis(i) { k ->
+            val l = k.yol.sortedBy { it.ms }
+            val j = l.indexOfFirst { kotlin.math.abs(it.ms - ms) <= 300 }
+            val yeni = if (j >= 0) l.toMutableList().also { it[j] = it[j].copy(x = x, y = y) } else (l + YolNoktasi(ms, x, y)).sortedBy { it.ms }
+            k.copy(yol = yeni, kenBurns = true)
+        }
+        yolSecili.value = proje.value.klipler.getOrNull(i)?.yol?.indexOfFirst { kotlin.math.abs(it.ms - ms) <= 300 } ?: -1
+        mesaj.value = "Nokta · ${sureOndalik(ms)} · videoyu ilerletip başka yere dokun"
+    }
+    fun yolNoktaTasi(i: Int, j: Int, x: Float, y: Float) = yolDegis(i) { k ->
+        val l = k.yol.sortedBy { it.ms }; if (j !in l.indices) k else k.copy(yol = l.toMutableList().also { it[j] = it[j].copy(x = x, y = y) }) }
+    /** Noktanın anını oynatıcının olduğu ana taşır. */
+    fun yolNoktaSimdi(i: Int, j: Int) {
+        val ms = yolYerel(i)
+        yolDegis(i) { k -> val l = k.yol.sortedBy { it.ms }; if (j !in l.indices) k else k.copy(yol = l.toMutableList().also { it[j] = it[j].copy(ms = ms) }.sortedBy { it.ms }) }
+        yolSecili.value = proje.value.klipler.getOrNull(i)?.yol?.indexOfFirst { it.ms == ms } ?: -1
+    }
+    fun yolNoktaSil(i: Int, j: Int) {
+        yolDegis(i) { k -> val l = k.yol.sortedBy { it.ms }; if (j !in l.indices) k else k.copy(yol = l.filterIndexed { n, _ -> n != j }) }
+        yolSecili.value = -1; mesaj.value = "Nokta silindi · geri al ile döner"
+    }
+    fun yolTemizle(i: Int) { yolDegis(i) { it.copy(yol = emptyList()) }; yolSecili.value = -1; mesaj.value = "Kadraj yolu kaldırıldı · geri al ile döner" }
+    fun yolHazir(i: Int, yon: String) {
+        val sure = proje.value.let { p -> if (i in p.klipler.indices) p.zKlip(i).sureMs else 0L }
+        yolDegis(i) { it.copy(yol = KadrajYolu.hazir(yon, sure), kenBurns = true) }
+        yolSecili.value = -1
+        git(baslangic(i)); mesaj.value = "Kadraj yolu hazır · oynatıp bak"
+    }
+    fun yolGecisDegis(i: Int, g: String) = yolDegis(i) { it.copy(yolGecis = g) }
+    /** ✓✓: bu klibin yolu bütün kliplere — noktaların anları her klibin süresine oranlanır. */
+    fun yolHepsine(i: Int) {
+        val p0 = proje.value; val k0 = p0.klipler.getOrNull(i) ?: return
+        val d0 = p0.zKlip(i).sureMs.coerceAtLeast(1)
+        guncelle { p -> p.copy(klipler = p.klipler.mapIndexed { n, k ->
+            if (n == i) k else {
+                val d = p.zKlip(n).sureMs
+                k.copy(yol = k0.yol.map { it.copy(ms = it.ms * d / d0) }, yolGecis = k0.yolGecis, kenBurns = if (k0.yol.isNotEmpty()) true else k.kenBurns)
+            } }) }
+        mesaj.value = if (k0.yol.isEmpty()) "Bütün kliplerin kadraj yolu kaldırıldı" else "Kadraj yolu bütün kliplere uygulandı (süreye oranlı)"
+    }
 
     // ---------- 3.83: yüz gizleme (Düzenle › Klip › Yüz gizle) ----------
     val gizleAraniyor = MutableStateFlow(false)
@@ -2312,14 +2365,14 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val turVardi = k.yuzTur != null
                 // yüz, odak, yüz turu ve takip noktaları eski yöne göreydi: yeniden bulunur / sıfırlanır
                 guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else odakla(it.copy(uri = u, gen = g, yuk = y, don = d, donKaynak = if (d == 0) "" else kaynak,
-                    yuzTur = null, yuzGizle = null, takip = null, odakSecX = -1f, odakSecY = -1f, kayX = 0f, kayY = 0f), od) }) }
+                    yuzTur = null, yuzGizle = null, takip = null, yol = emptyList(), odakSecX = -1f, odakSecY = -1f, kayX = 0f, kayY = 0f), od) }) }
                 if (turVardi) uyari.value = "Fotoğraf döndürüldü; yüz turu eski yöne göreydi, kaldırıldı. Nesne › Yüzler'den yeniden kurabilirsin."
             } else {
                 val hizli = k.asilUri.isNotEmpty()
                 val kaynak = if (hizli) k.asilUri else k.donKaynak.ifEmpty { k.uri }
                 if (!hizli && d == 0) {
                     val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, Uri.parse(kaynak)) }.getOrNull() }
-                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null,
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null, yol = emptyList(), yol = emptyList(),
                         gen = b?.gen?.takeIf { g -> g > 0 } ?: (if (it.don % 180 != 0) it.yuk else it.gen), yuk = b?.yuk?.takeIf { y -> y > 0 } ?: (if (it.don % 180 != 0) it.gen else it.yuk), kayX = 0f, kayY = 0f) }) }
                 } else {
                     val f = if (hizli) HizIsleyici.isle(ctx, kaynak, k.asilBasMs, k.asilSonMs, k.hiz, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
@@ -2330,10 +2383,10 @@ class EditorDurum(private val ctx: Context, id: String) {
                     guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else {
                         val g = b?.gen?.takeIf { x -> x > 0 } ?: (if (ters) it.yuk else it.gen); val y = b?.yuk?.takeIf { x -> x > 0 } ?: (if (ters) it.gen else it.yuk)
                         if (hizli) { val sure = b?.sureMs?.takeIf { x -> x > 0 } ?: it.sonMs
-                            it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure, gen = g, yuk = y, don = d, donKaynak = "", takip = null, kayX = 0f, kayY = 0f) }
+                            it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure, gen = g, yuk = y, don = d, donKaynak = "", takip = null, yol = emptyList(), kayX = 0f, kayY = 0f) }
                         else { val tam = b?.sureMs?.takeIf { x -> x > 0 } ?: it.kaynakSureMs
                             it.copy(uri = u.toString(), kaynakSureMs = tam, sonMs = it.sonMs.coerceAtMost(tam), basMs = it.basMs.coerceAtMost((tam - 100).coerceAtLeast(0)),
-                                gen = g, yuk = y, don = d, donKaynak = kaynak, takip = null, kayX = 0f, kayY = 0f) }
+                                gen = g, yuk = y, don = d, donKaynak = kaynak, takip = null, yol = emptyList(), kayX = 0f, kayY = 0f) }
                     } }) }
                 }
                 val kk = proje.value.klipler.firstOrNull { it.id == id }

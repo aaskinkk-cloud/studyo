@@ -85,7 +85,12 @@ data class Klip(
     /** 4.72: döndürme (saat yönünde 0 · 90 · 180 · 270). Klip bir kez döndürülmüş dosyaya işlenir (uri o dosya); donKaynak = döndürülmemiş
      *  tam dosya (hızlı klipte boş: döndürülmemiş kaynak asilUri'dir). 0 = özgün. */
     val don: Int = 0, val donKaynak: String = "",
+    /** 4.75: KADRAJ YOLU — dikey video/fotoğrafta kadraj dışında kalan yerleri göstermek için elle seçilen noktalar (dokunulan an + yer).
+     *  Kamera noktalar arasında yumuşak kayar (KadrajYolu.kt). yolGecis: akici (iki nokta arasının tamamı) | yavas | orta | hizli. */
+    val yol: List<YolNoktasi> = emptyList(), val yolGecis: String = "akici",
 ) {
+    /** 4.75: kadraj yolu etkin mi (hareket açık, en az bir nokta). Etkinken yüz turu ve otomatik hareket uygulanmaz. */
+    val yolEtkin: Boolean get() = kenBurns && yol.isNotEmpty()
     /** 3.83: bu klipte bulanıklaştırılacak yüz var mı. */
     val gizleVar: Boolean get() = yuzGizle?.let { g -> g.guc > 0.01f && g.yuzler.any { it.id in g.secili && it.izler.isNotEmpty() } } == true
     val foto: Boolean get() = tur == "foto"
@@ -93,8 +98,12 @@ data class Klip(
     val yuzEtkin: Boolean get() = foto && kenBurns && yuzOdak && yuzB > 0f
     val sureMs: Long get() = if (foto) fotoSureMs else (sonMs - basMs).coerceAtLeast(100)
     /** 3.74: yüz turu bu klipte etkin mi (fotoğraf, hareket açık, en az bir nokta). */
-    val turEtkin: Boolean get() = foto && kenBurns && (yuzTur?.noktalar?.isNotEmpty() == true)
+    val turEtkin: Boolean get() = foto && kenBurns && (yuzTur?.noktalar?.isNotEmpty() == true) && yol.isEmpty()
 }
+
+/** 4.75: kadraj yolu noktası — ms: klibin ekrandaki başından itibaren an · x, y: görüntüde (0…1) kadrajın ortalanacağı yer. */
+@Serializable
+data class YolNoktasi(val ms: Long, val x: Float, val y: Float)
 
 /** 3.74: turdaki bir durak. x, y: fotoğrafta 0…1 (durağın merkezi); z: yakınlık (1 = kadrajı dolduran tam görünüm, 2 = iki kat yakın);
  *  yb: yüz yüksekliği (fotoğraf yüksekliğinin oranı; 0 = elle seçilen nokta, yüz değil). */

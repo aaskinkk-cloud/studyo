@@ -1084,8 +1084,47 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
     val ctx = LocalContext.current
     var sec by remember { mutableStateOf(Varsayilan.secili(ctx)) }
     val mesgul by vm.mesgul.collectAsState()
-    // 3.57: Geçişler paneli düzeni — yuvarlak simgeler, yana kayar (sıkışmaz); seçili = beyaz halka + ✓, dokun = dahil et / çıkar
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 4.76: düğmelerin görünümü — Yan yana (3.57 düzeni: yuvarlak simgeler, yana kayar) · Alt alta (tam genişlik satırlar); seçim hatırlanır
+    val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
+    var altAlta by remember { mutableStateOf(tercih.getBoolean("varsayilanAltAlta", false)) }
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Görünüm", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        listOf(false to "Yan yana", true to "Alt alta").forEach { (v, ad) ->
+            val on2 = altAlta == v
+            Text(ad, color = if (on2) Renk.zemin else Renk.yazi, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (on2) Renk.yazi else Renk.kart).border(1.dp, if (on2) Renk.yazi else Renk.cizgi, RoundedCornerShape(14.dp))
+                .clickable { altAlta = v; tercih.edit().putBoolean("varsayilanAltAlta", v).apply() }.padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+    }
+    // "Ayarla ›": maddenin ayarlandığı bölüm (4.76: kadraj artık Hazır › Hazır ayarlar'da)
+    fun ayarla(m: List<String>) = Varsayilan.BOLUM[m[0]]?.let { t ->
+        if (t.first == "duzenle" && t.third == "kadraj" && !Duzen.hazirEski) Triple("hazirb", "hazirlar", "hazir") else t }
+    fun git(t: Triple<String, String, String?>) { if (t.second == "sablon" && t.third != null) vm.sablonSekme.value = t.third!!; vm.gitIstek.value = t }
+    if (altAlta) Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Varsayilan.MADDELER.forEachIndexed { i, m ->
+            val on = m[0] in sec
+            val ton = tonRenk(i, m[1])
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Renk.kart2 else Color.Transparent)
+                .clickable { Varsayilan.degistir(ctx, m[0]); sec = Varsayilan.secili(ctx) }.padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp)) {
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
+                        .border(if (on) 2.dp else 0.dp, if (on) Renk.yazi else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                        Simge(m[2], if (on) ton else ton.copy(alpha = 0.45f), 22.dp)
+                    }
+                    if (on) OnayIsareti(Modifier.align(Alignment.TopEnd), 14.dp)
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(m[1], color = if (on) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    Text(m[3], color = Renk.soluk.copy(alpha = if (on) 0.9f else 0.5f), fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
+                }
+                ayarla(m)?.let { t ->
+                    Text("Ayarla ›", color = ton, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 6.dp))
+                }
+            }
+        }
+    } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Varsayilan.MADDELER.forEachIndexed { i, m ->
             val on = m[0] in sec
             val ton = tonRenk(i, m[1])
@@ -1102,17 +1141,14 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
                     textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
                 Text(m[3], color = Renk.soluk.copy(alpha = if (on) 0.9f else 0.5f), fontSize = 9.5.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 3, minLines = 3)
                 // 4.08: ilgili bölüme giden bağlantı (seçimi değiştirmez; açıklamalar 3 satıra sabit → bağlantılar tek hizada)
-                Varsayilan.BOLUM[m[0]]?.let { (b, h, a) ->
+                ayarla(m)?.let { t ->
                     Text("Ayarla ›", color = ton, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable {
-                            if (h == "sablon" && a != null) vm.sablonSekme.value = a
-                            vm.gitIstek.value = Triple(b, h, a)
-                        }.padding(horizontal = 8.dp, vertical = 3.dp))
+                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
         }
     }
-    Text("Dokun = dahil et / çıkar · yana kaydır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(if (altAlta) "Dokun = dahil et / çıkar" else "Dokun = dahil et / çıkar · yana kaydır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
     Spacer(Modifier.height(6.dp))
     // 4.60: hiç madde seçili değilken düğme yalnız "Uygulanacak madde seç" der, hiçbir şey yapmaz (4.59'daki "hepsini aç" geri alındı).
     // Seçim varsa açık maddeler uygulanır, kapattığın maddeler projede kapatılır (EditorDurum.varsayilanUygula).

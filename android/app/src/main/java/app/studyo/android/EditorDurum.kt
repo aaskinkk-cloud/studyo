@@ -2372,7 +2372,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val kaynak = if (hizli) k.asilUri else k.donKaynak.ifEmpty { k.uri }
                 if (!hizli && d == 0) {
                     val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, Uri.parse(kaynak)) }.getOrNull() }
-                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null, yol = emptyList(), yol = emptyList(),
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null, yol = emptyList(),
                         gen = b?.gen?.takeIf { g -> g > 0 } ?: (if (it.don % 180 != 0) it.yuk else it.gen), yuk = b?.yuk?.takeIf { y -> y > 0 } ?: (if (it.don % 180 != 0) it.gen else it.yuk), kayX = 0f, kayY = 0f) }) }
                 } else {
                     val f = if (hizli) HizIsleyici.isle(ctx, kaynak, k.asilBasMs, k.asilSonMs, k.hiz, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }

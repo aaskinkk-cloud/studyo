@@ -59,7 +59,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
   if(/github\.io$/.test(location.hostname)&&localStorage.getItem("ko:tercih")==="cf"){ var CF="https://ahmet-uygulamalar.pages.dev/karanlik-oda/", bitti=0;
     var zt=setTimeout(function(){ if(!bitti){ bitti=1; try{localStorage.removeItem("ko:tercih")}catch(_){} } },3500);
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
-}catch(e){} })();</script><meta name="surum" content="6.99" data-ad="Karanlık Oda" data-tarih="04.12.2026">
+}catch(e){} })();</script><meta name="surum" content="7.00" data-ad="Karanlık Oda" data-tarih="04.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -421,7 +421,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.99 · 04.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.00 · 04.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -5885,7 +5885,7 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
   if(yzG("sekil")) ekle(ara("Mockup — yüzeye oturt"));
   const mk=T.mk=T.mk||yzVars().mk;
   if(yzG("sekil")){
-  ekle(chips([["duz","Düz"],["serbest","Serbest — köşe ve kenarlardan"],["persp","Duvar / tabela / kutu"],["silindir","Şişe / bardak"],["kemer","Yuvarlak / oval"],["dalga","Kumaş"]],mk.mode||"duz",v=>{ mk.mode=v; if(v==="serbest"){ mkQE(mk); if(!mk.uyum) mk.uyum=40; } if(v==="silindir"&&!mk.curve) mk.curve=50; if(v==="kemer"&&!mk.curve) mk.curve=30; if(v==="dalga"&&!mk.curve) mk.curve=40; if(v==="persp"&&!mk.px&&!mk.py) mk.px=-30; if(!mk.uyum&&v!=="duz") mk.uyum=50; commit("Mockup: "+v); renderPanel(); requestRender(); }));
+  ekle((c=>{ c.classList.add("mk-sec"); return c; })(chips([["duz","Düz"],["serbest","Serbest — köşe ve kenarlardan"],["persp","Duvar / tabela / kutu"],["silindir","Şişe / bardak"],["kemer","Yuvarlak / oval"],["dalga","Kumaş"]],mk.mode||"duz",v=>{ mk.mode=v; if(v==="serbest"){ mkQE(mk); if(!mk.uyum) mk.uyum=40; } if(v==="silindir"&&!mk.curve) mk.curve=50; if(v==="kemer"&&!mk.curve) mk.curve=30; if(v==="dalga"&&!mk.curve) mk.curve=40; if(v==="persp"&&!mk.px&&!mk.py) mk.px=-30; if(!mk.uyum&&v!=="duz") mk.uyum=50; commit("Mockup: "+v); renderPanel(); requestRender(); })));
   if(mk.mode==="serbest"){
     ekle(el("p",{class:"note",style:"margin:0"},"Fotoğraftaki yazının çevresinde 4 köşe (kare) ve 4 kenar (yuvarlak) tutamaç var. Köşeleri yüzeyin köşelerine sürükle — yazı perspektifle oturur. Kenar ortasını sürükleyince o kenar bükülür (şişe, yastık, kumaş)."));
     ekle(el("div",{class:"btn-row"},
@@ -12859,7 +12859,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     {id:'efekt', ad:'Efektler', ic:I.efekt, h:[['fx','Efektler']]},
     {id:'bulan', ad:'Bulanıklaştır', ic:I.bulan, h:[['blur','Bulanıklaştır']]},
     {id:'rotus', ad:'Rötuş', ic:I.rotus, h:[['selfi','Selfi'],['retouch','Rötuş'],['brush','Fırça'],['#stKesTab','Kes']]},
-    {id:'metin', ad:'Metin', ic:I.metin, h:[['text','Yazı · İmza'],['overlay','Katman']]},
+    {id:'metin', ad:'Metin', ic:I.metin, h:[['text','Yazı · İmza'],['@mockup','Mockup'],['overlay','Katman']]},   /* 2.49: Mockup kendi düğmesiyle (yazıyı yüzeye oturt) */
     /* Haber (Kabataş Haber) ayrı tam ekran açar: Metin'de değil, paylaşım yerinde; bölüm simgesi onu hiç kendiliğinden açmaz */
     {id:'kay', ad:'Kaydet', ic:I.kaydet, h:[['history','Geçmiş'],['@kaydet','Kitaplığa kaydet'],['export','Dışa aktar'],['haber','Kabataş Haber']]}
   ];
@@ -13047,7 +13047,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   })(0);
 
   function sekme(t){ return t.charAt(0) === '#' ? document.getElementById(t.slice(1)) : document.querySelector('#tabs .tab[data-t="' + t + '"]'); }
-  function gorunur(t){ if (t === '@kaydet') return true; var e = sekme(t); return !!e && !e.hidden && e.style.display !== 'none'; }
+  function gorunur(t){ if (t === '@kaydet' || t === '@mockup') return true; var e = sekme(t); return !!e && !e.hidden && e.style.display !== 'none'; }
   function aktifT(){ var a = document.querySelector('#tabs .tab.on'); return a ? (a.dataset.t || (a.id ? '#' + a.id : '')) : ''; }
   function kapali(){ return document.body.classList.contains('ed-kapali'); }
   function grupBul(t){ for (var i = 0; i < G.length; i++) for (var j = 0; j < G[i].h.length; j++) if (G[i].h[j][0] === t) return G[i]; return null; }
@@ -13058,8 +13058,19 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
       await DB.put(ED.rec); try { toast('Kitaplığa kaydedildi'); } catch(e){}
     } catch(e){ try { toast('Kaydedilemedi: ' + (e && e.message || e)); } catch(_){} }
   }
+  /* 2.49: Mockup düğmesi — seçili (yoksa son) yazıyı seçer, yazı yoksa bir tane ekler; Yazı panelini Mockup sekmesinde açar */
+  function mockupAc(){
+    if (typeof ED === 'undefined' || !ED.state) return; const s = ED.state; s.texts = s.texts || [];
+    let T = s.texts.find(function(t){ return t.id === ED.yzSel && !t.imza; }) || s.texts.slice().reverse().find(function(t){ return !t.imza; });
+    if (!T){ T = Object.assign(yzVars(), {t: 'Yazı'}); s.texts.push(T); try { commit('Mockup için yazı eklendi'); } catch(e){} }
+    ED.yzSel = T.id;
+    var e = sekme('text'); if (e){ if (!e.classList.contains('on')) e.click(); else { if (kapali()) e.click(); renderPanel(); } }
+    try { requestRender(); ekCiz(); } catch(x){}
+    var n = 0; (function bul(){ var b = document.querySelector('.st-bsek button[data-ad="Mockup"]'); if (b){ if (!b.classList.contains('on')) b.click(); return; } if (++n < 15) setTimeout(bul, 80); })();
+  }
   function ac(t){
     if (t === '@kaydet'){ kitapligaKaydet(); return; }
+    if (t === '@mockup'){ mockupAc(); return; }
     var e = sekme(t); if (!e) return;
     if (e.classList.contains('on')){ if (kapali()) e.click(); }   /* açık araca dokun: panel kapalıysa açılır */
     else e.click();
@@ -13212,6 +13223,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     "html.st-d-izgara #panelIn .chips>*,html.st-d-izgara #panelIn .btn-row>*{flex:1 1 calc(50% - 4px)!important;width:auto!important;min-height:52px;justify-content:center!important;text-align:center!important;white-space:normal!important}",
     "html.st-d-izgara #panelIn .chips>*{font-size:14px!important}",
     "html.st-d-izgara #panelIn .btn-row>label.toggle{flex-basis:100%!important}",
+    "html.st-is #panelIn .chips.mk-sec,html #panelIn .chips.mk-sec{flex-wrap:wrap!important;overflow:visible!important;gap:8px!important}",   /* 2.49: Mockup biçimleri hepsi görünür (yana kaymaz) */
     "#stDdz{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--muted);padding:0;flex:none}#stDdz svg{width:19px;height:19px}",
     /* 3.0 yazı stilleri, kenarlık kartları */
     ".yz-stl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}.yz-stl::-webkit-scrollbar{display:none}",

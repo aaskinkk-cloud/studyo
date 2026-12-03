@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.48 · 04.12.2026 (Karanlık Oda 6.99, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.49 · 04.12.2026 (Karanlık Oda 7.00, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.49 (04.12.2026): Mockup görünür — kendi düğmesi (Karanlık Oda 7.00)
+- Alt çubuk **Metin** › üstteki sıra: **Yazı · İmza · Mockup · Katman**. Mockup'a dokun = seçili yazı (yoksa son yazı; hiç yazı yoksa "Yazı" eklenir) seçilir, Yazı paneli doğrudan **Mockup** sekmesinde açılır.
+- Mockup biçimleri (Düz · Serbest · Duvar / tabela / kutu · Şişe / bardak · Yuvarlak / oval · Kumaş) yana kaymaz, hepsi alt alta satırlarda görünür.
 
 ## 2.48 (04.12.2026): düğmeler üst üste binmiyor (Karanlık Oda 6.99)
 - **Kök neden:** 2.47'de alt çubuk düğmelerine ve tam satıra inen Yazı sekmelerine sabit en küçük genişlik verilmişti; telefonda yazı boyutu büyükken uzun etiketler ("Bulanıklaştır", "Kaynaştır") düğmeden taşıp yandakinin üstüne biniyordu. Düğmeler artık yazısı kadar genişler, sığmayan sıra yana kayar. 340 px + büyük yazıyla taşma/örtüşme ölçümü: yok.

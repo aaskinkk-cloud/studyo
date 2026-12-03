@@ -59,7 +59,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
   if(/github\.io$/.test(location.hostname)&&localStorage.getItem("ko:tercih")==="cf"){ var CF="https://ahmet-uygulamalar.pages.dev/karanlik-oda/", bitti=0;
     var zt=setTimeout(function(){ if(!bitti){ bitti=1; try{localStorage.removeItem("ko:tercih")}catch(_){} } },3500);
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
-}catch(e){} })();</script><meta name="surum" content="6.97" data-ad="Karanlık Oda" data-tarih="30.11.2026">
+}catch(e){} })();</script><meta name="surum" content="6.98" data-ad="Karanlık Oda" data-tarih="03.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -421,7 +421,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.97 · 30.11.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 6.98 · 03.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -3866,13 +3866,13 @@ async function openRecord(rec){
 function closeEditor(){ saveRecordSoon(); $("#editor").hidden=true; $("#home").hidden=false; renderLibrary(); }
 
 /* ---------- sekmeler ---------- */
-const TABS=[["auto","Otomatik","i-auto"],["filters","Filtreler","i-filter"],["selfi","Selfi","i-face"],["light","Işık","i-light"],["color","Renk","i-color"],["hsl","HSL","i-hsl"],["curves","Eğriler","i-curve"],["detail","Detay","i-detail"],["fx","Efektler","i-fx"],["text","Yazı·İmza","i-text"],["hdr","HDR","i-hdr"],["crop","Kırp","i-crop"],["overlay","Katman","i-stack"],["retouch","Rötuş","i-heal"],["brush","Fırça","i-brush"],["history","Geçmiş","i-hist"],["export","Kaydet","i-save"]];
-const TAB_KEYS={light:["exposure","brightness","contrast","highlights","shadows","whites","blacks"],color:["temp","tint","saturation","vibrance","cbSr","cbSg","cbSb","cbMr","cbMg","cbMb","cbHr","cbHg","cbHb"],detail:["clarity","texture","sharpen","deblur","denoise","dehaze"],fx:["fade","vignette","grain","bgblur"],hdr:["hdr"],retouch:["skin"]};
+const TABS=[["auto","Otomatik","i-auto"],["filters","Filtreler","i-filter"],["selfi","Selfi","i-face"],["light","Işık","i-light"],["color","Renk","i-color"],["hsl","HSL","i-hsl"],["curves","Eğriler","i-curve"],["detail","Detay","i-detail"],["fx","Efektler","i-fx"],["blur","Bulanıklaştır","i-fx"],["kenar","Kenarlık","i-crop"],["text","Yazı·İmza","i-text"],["hdr","HDR","i-hdr"],["crop","Kırp","i-crop"],["overlay","Katman","i-stack"],["retouch","Rötuş","i-heal"],["brush","Fırça","i-brush"],["history","Geçmiş","i-hist"],["export","Kaydet","i-save"]];
+const TAB_KEYS={light:["exposure","brightness","contrast","highlights","shadows","whites","blacks"],color:["temp","tint","saturation","vibrance","cbSr","cbSg","cbSb","cbMr","cbMg","cbMb","cbHr","cbHg","cbHb"],detail:["clarity","texture","sharpen","deblur","denoise","dehaze"],fx:["fade","vignette","grain"],blur:["bgblur"],hdr:["hdr"],retouch:["skin"]};
 function buildTabs(){ const t=$("#tabs"); t.innerHTML=""; for(const [id,l,ic] of (typeof aktifSekmeler==="function"?aktifSekmeler():TABS)) t.append(el("button",{class:"tab","data-t":id,onclick:()=>setTab(id)},ico(ic),el("span",null,l))); markTabs(); }
 function markTabs(){ if(!ED.state) return; const s=ED.state; const mod={
   filters:!!s.look.id||!!(s.sumie&&s.sumie.id), hsl:s.hsl.some(v=>v), curves:!isCurveId(s.curves), crop:JSON.stringify(s.geo)!==JSON.stringify(defaultState().geo),
   retouch:s.heal.length>0||!!s.p.skin, text:(s.texts||[]).length>0, overlay:!!s.overlay, brush:s.strokes.length>0, auto:AUTO_KEYS.some(k=>s.auto&&s.auto.amt[k]), selfi:(typeof selfiAcik==="function"&&selfiAcik(s))||!!s.p.skin };
-  for(const k in TAB_KEYS) mod[k]=TAB_KEYS[k].some(q=>s.p[q]); mod.hdr=mod.hdr||!!(s.auto&&s.auto.amt.hdr); mod.fx=mod.fx||!!(s.bb&&s.bb.on);
+  for(const k in TAB_KEYS) mod[k]=TAB_KEYS[k].some(q=>s.p[q]); mod.hdr=mod.hdr||!!(s.auto&&s.auto.amt.hdr); mod.blur=mod.blur||!!(s.bb&&s.bb.on); mod.kenar=!!(s.kenar&&s.kenar.id);
   document.querySelectorAll(".tab").forEach(b=>{ const on=b.dataset.t===ED.tab; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on);
     let d=b.querySelector(".dot"); if(mod[b.dataset.t]&&!d) b.append(el("i",{class:"dot"})); if(!mod[b.dataset.t]&&d) d.remove(); }); }
 function setTab(id){ const prev=ED.tab; ED.tab=id; ED.tool=null;
@@ -3974,8 +3974,8 @@ function renderPanel0(){
     add(el("div",{class:"btn-row"},
       el("button",{class:"btn pri",onclick:()=>askText("Hazır ayarı kaydet","Ayarım "+(Presets.list().length+1),"Kaydet",n=>{ const a=Presets.list(); a.unshift(presetFromState(n)); Presets.save(a); toast(`"${n}" kaydedildi.`); renderPanel(); })},ico("i-plus"),"Mevcut düzenlemeyi kaydet")));
     add(presetIO());
-    if(ED.fbAc||(s.bb&&s.bb.on)) bulanikPanel(add);
-    else { add(el("div",{class:"subhead"},"Bulanıklaştırma")); add(el("button",{class:"big-one",onclick:()=>{ ED.fbAc=true; renderPanel(); }},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştırma (seçerek, maskeli)"),el("span",null,"Önce ana nesne karınca çizgisiyle seçilir; sonra yalnız arka plan, üst kısım, şekil, yüzler ya da fırçayla boyadığın yer bulanıklaşır.")))); }
+    add(el("div",{class:"subhead"},"Bulanıklaştırma")); add(el("button",{class:"big-one",onclick:()=>blurAc()},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştır ›"),el("span",null,"Bulanıklaştırma artık ana menüde, kendi bölümünde."))));
+    if(false){ add(el("div",{class:"subhead"},"Bulanıklaştırma")); add(el("button",{class:"big-one",onclick:()=>{ ED.fbAc=true; renderPanel(); }},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştırma (seçerek, maskeli)"),el("span",null,"Önce ana nesne karınca çizgisiyle seçilir; sonra yalnız arka plan, üst kısım, şekil, yüzler ya da fırçayla boyadığın yer bulanıklaşır.")))); }
     break; }
   case "light":{
     add(panelHead("Işık",resetKeysBtn(TAB_KEYS.light,"Işık")));
@@ -4023,6 +4023,10 @@ function renderPanel0(){
   case "fx":{
     add(panelHead("Efektler",resetKeysBtn(TAB_KEYS.fx,"Efektler")));
     ["fade","vignette","grain"].forEach(k=>add(pSlider(k)));
+    add(el("button",{class:"big-one",onclick:()=>blurAc()},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştır ›"),el("span",null,"Akıllı ve klasik odak bulanıklaştırma artık ana menüde, kendi bölümünde."))));
+    break; }
+  case "blur":{   /* 3.0 (03.12.2026): Bulanıklaştır ana menüde — Efektler ve Filtreler'deki bulanıklaştırma buraya toplandı (aynı ayarlar) */
+    add(panelHead("Bulanıklaştır",resetKeysBtn(TAB_KEYS.blur,"Bulanıklaştır")));
     bulanikPanel(add);
     add(el("div",{class:"subhead"},"Klasik odak bulanıklığı"));
     add(pSlider("bgblur"));
@@ -4034,6 +4038,7 @@ function renderPanel0(){
     add(el("button",{class:"btn"+(ED.tool==="focus"?" pri":""),onclick:()=>{ ED.tool=ED.tool==="focus"?null:"focus"; renderPanel(); requestRender(); }},ED.tool==="focus"?"Odak seçimi açık: fotoğrafa dokun":"Odak noktasını dokunarak seç"));
     add(el("p",{class:"note"},"Klasik yöntem: konu algılanmaz; keskin kalacak alanı sen seçersin, dışı yumuşak geçişle bulanıklaşır. Nesneyi algılayan yöntem yukarıdaki Akıllı bulanıklaştırmadır."));
     break; }
+  case "kenar":{ kenarPanel(add); break; }
   case "text":{ yaziPanel(add); break; }
   case "hdr":{
     add(panelHead("HDR"));
@@ -5110,18 +5115,40 @@ function otomatikDuzlestir(){
 }
 
 function yaziTuval(T,fs){ if(T.imza) return imzaTuval(T,fs); if(T.kombin) return kombinTuval(T,fs); const lines=String(T.up?T.t.toLocaleUpperCase("tr"):T.t).split("\n"); const font=`${T.it?"italic ":""}${T.w||400} ${fs}px "${T.f}", serif`;
+  /* 3.0 (03.12.2026) yeni isteğe bağlı alanlar — yoksa eski çizim aynen: lh satır aralığı %, al "justify" (iki yana), gölge shc/shb/shd/sha (renk, bulanıklık, uzaklık, açı),
+     kontur stc rengi, kutu bgc/bgo/bgr/bgp (renk, saydamlık, köşe, iç boşluk), gr degrade dolgu {a,b}, arc yay eğriliği (−100…100) */
   const m=document.createElement("canvas").getContext("2d"); m.font=font; const ls=(T.ls||0)/100*fs; if("letterSpacing" in m) m.letterSpacing=ls+"px";
-  const lh=fs*(/Vibes|Allura|Pacifico|Dancing|Caveat|Style Script/.test(T.f)?1.25:1.12); const ws=lines.map(l=>m.measureText(l).width+(("letterSpacing" in m)?0:ls*l.length));
-  const pad=Math.ceil(fs*.55+(T.glow?fs*.4:0)+(T.sh?fs*.2:0)), bw=Math.ceil(Math.max(1,...ws))+pad*2, bh=Math.ceil(lh*lines.length+fs*.35)+pad*2;
+  const lh=T.lh?fs*T.lh/100:fs*(/Vibes|Allura|Pacifico|Dancing|Caveat|Style Script/.test(T.f)?1.25:1.12); const ws=lines.map(l=>m.measureText(l).width+(("letterSpacing" in m)?0:ls*l.length));
+  const kutu=!!(T.bgc||T.bg), bgp=T.bgc?(T.bgp==null?35:T.bgp)/100*fs:fs*.35, shU=T.sh?(T.shd==null?fs*.035:T.shd/100*fs)+(T.shb==null?fs*.14:T.shb/100*fs):0;
+  const pad=Math.ceil(fs*.55+(T.glow?fs*.4:0)+(T.sh?Math.max(fs*.2,shU):0)+(T.bgc?Math.max(0,bgp-fs*.35):0)), mw=Math.max(1,...ws), bw=Math.ceil(mw)+pad*2, bh=Math.ceil(lh*lines.length+fs*.35)+pad*2;
   const c=document.createElement("canvas"); c.width=bw; c.height=bh; const x=c.getContext("2d"); x.font=font; if("letterSpacing" in x) x.letterSpacing=ls+"px"; x.textBaseline="middle";
-  const ax=T.al==="left"?pad:T.al==="right"?bw-pad:bw/2; x.textAlign=T.al||"center";
-  if(T.bg){ x.fillStyle=T.bg; const r=fs*.18; const bx=pad-fs*.35, by=pad-fs*.12, w2=bw-2*pad+fs*.7, h2=bh-2*pad+fs*.24; x.beginPath(); x.roundRect?x.roundRect(bx,by,w2,h2,r):x.rect(bx,by,w2,h2); x.fill(); }
-  const satir=(fn)=>lines.forEach((l,i)=>fn(l,ax,pad+fs*.2+lh*(i+.5)));
+  const iki=T.al==="justify", al=iki?"left":(T.al||"center"), ax=al==="left"?pad:al==="right"?bw-pad:bw/2; x.textAlign=al;
+  if(kutu){ let bx=pad-fs*.35, by=pad-fs*.12, w2=bw-2*pad+fs*.7, h2=bh-2*pad+fs*.24, r=fs*.18;
+    if(T.bgc){ const e=bgp-fs*.35; bx-=e; by-=e*.6; w2+=e*2; h2+=e*1.2; r=(T.bgr==null?18:T.bgr)/100*fs; const o=(T.bgo==null?70:T.bgo)/100; x.globalAlpha=o; x.fillStyle=T.bgc; }
+    else x.fillStyle=T.bg;
+    x.beginPath(); x.roundRect?x.roundRect(bx,by,w2,h2,Math.min(r,h2/2,w2/2)):x.rect(bx,by,w2,h2); x.fill(); x.globalAlpha=1; }
+  /* iki yana: son satır hariç kelime aralıkları genişler */
+  const yaz=(fn,l,X,Y,i)=>{ if(!iki||i===lines.length-1||!/\s/.test(l.trim())) return fn(l,X,Y);
+    const kel=l.trim().split(/\s+/), kw=kel.map(k=>x.measureText(k).width), bos=(mw-kw.reduce((a,b)=>a+b,0))/(kel.length-1); let px=X; kel.forEach((k,j)=>{ fn(k,px,Y); px+=kw[j]+bos; }); };
+  const satir=(fn)=>lines.forEach((l,i)=>yaz(fn,l,ax,pad+fs*.2+lh*(i+.5),i));
+  const dolgu=()=>{ if(T.gr&&T.gr.a&&T.gr.b){ const g=x.createLinearGradient(0,pad,0,bh-pad); g.addColorStop(0,T.gr.a); g.addColorStop(1,T.gr.b); return g; } return T.c; };
   if(T.glow){ x.save(); x.shadowColor=T.glow; for(const b of [fs*.6,fs*.3,fs*.12]){ x.shadowBlur=b; x.fillStyle=T.glow; satir((l,X,Y)=>x.fillText(l,X,Y)); } x.restore(); }
-  if(T.sh){ x.save(); x.shadowColor=`rgba(0,0,0,${(T.sh/100*.85).toFixed(2)})`; x.shadowBlur=fs*.14; x.shadowOffsetY=fs*.035; x.fillStyle=T.c; satir((l,X,Y)=>x.fillText(l,X,Y)); x.restore(); }
+  if(T.sh){ x.save(); const a=(T.sha==null?90:T.sha)*Math.PI/180, d=T.shd==null?fs*.035:T.shd/100*fs; let col=`rgba(0,0,0,${(T.sh/100*.85).toFixed(2)})`;
+    if(T.shc&&/^#[0-9a-f]{6}$/i.test(T.shc)){ const n=parseInt(T.shc.slice(1),16); col=`rgba(${n>>16},${n>>8&255},${n&255},${(T.sh/100).toFixed(2)})`; }
+    x.shadowColor=col; x.shadowBlur=T.shb==null?fs*.14:T.shb/100*fs; x.shadowOffsetX=T.sha==null&&T.shd==null?0:Math.cos(a)*d; x.shadowOffsetY=T.sha==null&&T.shd==null?fs*.035:Math.sin(a)*d; x.fillStyle=dolgu(); satir((l,X,Y)=>x.fillText(l,X,Y)); x.restore(); }
   if(T.st){ x.lineJoin="round"; x.strokeStyle=T.stc||"#000"; x.lineWidth=T.st/100*fs*1.2+1; satir((l,X,Y)=>x.strokeText(l,X,Y)); }
-  x.fillStyle=T.c; satir((l,X,Y)=>x.fillText(l,X,Y));
+  x.fillStyle=dolgu(); satir((l,X,Y)=>x.fillText(l,X,Y));
+  if(T.arc&&Math.abs(T.arc)>=2) return {c:yayBuk(c,T.arc),ox:.5};
   return {c,ox:ax/bw}; }
+/* 3.0: düz yazı tuvalini yay boyunca büker (dilim dilim döndürerek); kutu, gölge, kontur dahil her şey birlikte eğilir */
+function yayBuk(c,arc){ const w=c.width,h=c.height,th=Math.abs(arc)/100*Math.PI, R=w/th, yukari=arc>0;
+  const yar=th/2, ow=Math.ceil(2*(R+h)*Math.sin(Math.min(yar,Math.PI/2))+(yar>Math.PI/2?0:0)), oh=Math.ceil(h+(R+h)*(1-Math.cos(Math.min(yar,Math.PI/2))))+2;
+  const o=document.createElement("canvas"); o.width=Math.max(ow,w*.5,4); o.height=Math.max(oh,h,4); const x=o.getContext("2d");
+  const cx=o.width/2, cy=yukari?R+h:o.height-R-h;
+  /* 1 px adım, 3 px genişlik: komşu dilimler örtüşür, kenar yumuşatmasından ince çizgi (dikiş) kalmaz */
+  for(let sx=0;sx<w;sx++){ const a=(sx+.5-w/2)/R, s0=Math.max(0,sx-1), sw=Math.min(w,sx+2)-s0; x.save(); x.translate(cx,cy); x.rotate(yukari?a:-a);
+    if(yukari) x.drawImage(c,s0,0,sw,h,s0-sx-.5,-R-h,sw,h); else x.drawImage(c,s0,0,sw,h,s0-sx-.5,R,sw,h); x.restore(); }
+  return o; }
 /* üçgen doku eşleme (ağ çarpıtma) */
 function ucgen(ctx,img,s0,s1,s2,d0,d1,d2,gx){ if(gx==null) gx=.4; ctx.save(); ctx.beginPath(); const cx=(d0[0]+d1[0]+d2[0])/3, cy=(d0[1]+d1[1]+d2[1])/3, gr=gx>.5?(p=>{ const dx=p[0]-cx, dy=p[1]-cy, l=Math.hypot(dx,dy)||1; return [p[0]+dx*.012+dx/l*gx,p[1]+dy*.012+dy/l*gx]; }):(p=>[p[0]+(p[0]-cx)*.012+Math.sign(p[0]-cx)*gx,p[1]+(p[1]-cy)*.012+Math.sign(p[1]-cy)*gx]);
   const D0=gr(d0),D1=gr(d1),D2=gr(d2); ctx.moveTo(D0[0],D0[1]); ctx.lineTo(D1[0],D1[1]); ctx.lineTo(D2[0],D2[1]); ctx.closePath(); ctx.clip();
@@ -5205,7 +5232,9 @@ function mkOtomatik(T){ try{ const c=ED.prevCanvas||ED.baseCanvas; if(!c) return
   const m=s/n, sd=Math.sqrt(Math.max(0,s2/n-m*m)), doku=g/n; return {uyum:75, isik:Math.round(Math.min(100,40+sd*1.2)), kabart:Math.round(Math.min(100,doku*9)), gren:Math.round(Math.min(90,doku*7)), emil:m>150?55:30}; }catch(e){ return null; } }
 /* yazının ekrandaki kutusu (seçme/taşıma için, normalize) */
 function yaziKutu(T,W,H){ const fs=Math.max(4,T.sz*Math.min(W,H)); KB_GWR=W/fs; if(T.imza){ const d=imzaBoy(T,fs), P=imzaXY(T,W,H,fs); return {cx:P[0],cy:P[1],w:d[0]/W,h:d[1]/H}; }
-  if(T.kombin){ const {c}=kombinTuval(T,fs), bw=c.width-fs*.4, bh=c.height-fs*.4; c.width=0; return {cx:T.x,cy:T.y,w:bw/W,h:bh/H}; } const m=document.createElement("canvas").getContext("2d"); m.font=`${T.it?"italic ":""}${T.w||400} ${fs}px "${T.f}"`; if("letterSpacing" in m) m.letterSpacing=((T.ls||0)/100*fs)+"px";
+  if(T.kombin){ const {c}=kombinTuval(T,fs), bw=c.width-fs*.4, bh=c.height-fs*.4; c.width=0; return {cx:T.x,cy:T.y,w:bw/W,h:bh/H}; }
+  if(T.arc&&Math.abs(T.arc)>=2){ const {c}=yaziTuval(T,fs), r={cx:T.x,cy:T.y,w:Math.max(1,c.width-fs*.9)/W,h:Math.max(1,c.height-fs*.9)/H}; c.width=0; return r; }   /* 3.0: eğri yazının kutusu */
+  const m=document.createElement("canvas").getContext("2d"); m.font=`${T.it?"italic ":""}${T.w||400} ${fs}px "${T.f}"`; if("letterSpacing" in m) m.letterSpacing=((T.ls||0)/100*fs)+"px";
   const ls=String(T.up?T.t.toLocaleUpperCase("tr"):T.t).split("\n"); const bw=Math.max(...ls.map(l=>m.measureText(l).width))+fs*.4, bh=fs*1.2*ls.length+fs*.2;
   const ax=T.al==="left"?bw/2:T.al==="right"?-bw/2:0; return {cx:(T.x*W+ax*Math.cos((T.rot||0)*Math.PI/180))/W,cy:T.y,w:bw/W,h:bh/H}; }
 
@@ -5797,7 +5826,7 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
     add(el("p",{class:"note",style:"margin:0"},"Tüm fontlar Türkçe karakterleri (ç ğ ı İ ö ş ü) içerir ve bu dosyanın içindedir; internet gerekmez. Yazıyı fotoğraf üzerinde sürükleyerek taşı.")); return; }
   if(T.imza) return imzaPanel(add,T);
   /* 2.17 · yazı menüsü sekmeli: Metin | Stil | Efekt | Konum | Yüzey (Yüzey içinde Şekil | Kaynaştır). Eski tek liste seçenek olarak durur. */
-  const ESKI=yaziEski(), B={metin:[],stil:[],efekt:[],konum:[],yuzey:[]}; let BK="metin";
+  const ESKI=yaziEski(), B={metin:[],stil:[],efekt:[],konum:[],yuzey:[],mockup:[],kaynas:[]}; let BK="metin";
   /* ara başlık, ardından gelen ayarla tek kutu olur: sayfalamada başlık bir sayfada, ayarı öbüründe kalmaz */
   const to=k=>{ BK=k; }, ekle=x=>{ if(!x) return; if(ESKI) return add(x); const L=B[BK], o=L[L.length-1];
     if(o&&o.classList&&o.classList.contains("yz-ara")&&!(x.classList&&x.classList.contains("yz-ara"))) L[L.length-1]=el("div",{class:"yz-grp"},o,x); else L.push(x); };
@@ -5818,24 +5847,41 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
     YZ_FONT.map(([f,ad])=>el("option",{value:f,selected:T.f===f},ad))); if(!T.kombin) ekle(el("div",{class:"field"},el("label",null,"Font"),fs));
   if(T.f==="Montserrat"&&!T.kombin) ekle(chips([[300,"İnce"],[700,"Kalın"]],T.w,v=>{ set("w",v,"Kalınlık"); renderPanel(); }));
   if(T.f==="Playfair Display"&&!T.kombin) ekle(chips([[0,"Kalın"],[1,"İtalik"]],T.it?1:0,v=>{ T.it=v; T.w=v?400:700; fontYukle(T.f,T.w,T.it).then(requestRender); commit("Yazı biçimi"); renderPanel(); }));
+  if(!T.kombin){ to("stil"); ekle(ara("Hazır stiller")); ekle(el("div",{class:"yz-stl"},YZ_STIL3.map(([ad,v])=>el("button",{class:"yz-stk",title:ad,onclick:async()=>{ YZ_STIL_ALAN.forEach(k=>delete T[k]); Object.assign(T,deep(v)); await fontYukle(T.f,T.w,T.it); commit("Stil: "+ad); renderPanel(); requestRender(); ekCiz(); }},
+    el("span",{class:"yz-stk-on",style:yzStilOnizle(v)},"Aa"),el("small",null,ad))))); }
   to("stil"); ekle(slider({id:"yzsz",label:"Boyut",min:1,max:60,get:()=>Math.round(T.sz*100),set:v=>{ T.sz=v/100; requestRender(); ekCiz(); },def:8,fmt:v=>v}));
   ekle(ara("Yazı rengi")); ekle(el("div",{class:"swatches"},["#ffffff","#f6f0e4","#111111","#ffd166","#ffb347","#e5484d","#3e7ce0","#46a758","#2b1d12"].map(c=>el("button",{class:"sw"+(T.c===c?" on":""),style:`background:${c}`,"aria-label":"Renk "+c,onclick:()=>{ set("c",c,"Yazı rengi"); renderPanel(); }})),
     el("input",{type:"color",value:/^#[0-9a-f]{6}$/i.test(T.c)?T.c:"#ffffff",style:"width:38px;height:30px;border:0;background:none;padding:0",onchange:e=>{ set("c",e.target.value,"Yazı rengi"); }})));
-  to("metin"); if(!T.kombin) ekle(chips([["left","Sola"],["center","Ortala"],["right","Sağa"]],T.al||"center",v=>{ set("al",v,"Hizalama"); renderPanel(); }));
+  if(!T.kombin){ ekle(el("div",{class:"btn-row"},el("label",{class:"toggle",style:"flex:1"},"Degrade dolgu",el("input",{type:"checkbox",checked:!!T.gr,onchange:e=>{ if(e.target.checked) T.gr={a:T.c||"#ffd166",b:"#e5484d"}; else delete T.gr; commit("Degrade dolgu"); renderPanel(); requestRender(); }}))));
+    if(T.gr) ekle(el("div",{class:"btn-row yz-gr"},el("span",null,"Üst"),el("input",{type:"color",value:T.gr.a,onchange:e=>{ T.gr.a=e.target.value; commit("Degrade"); requestRender(); }}),el("span",null,"Alt"),el("input",{type:"color",value:T.gr.b,onchange:e=>{ T.gr.b=e.target.value; commit("Degrade"); requestRender(); }}),
+      el("button",{class:"btn ghost",onclick:()=>{ const a=T.gr.a; T.gr.a=T.gr.b; T.gr.b=a; commit("Degrade çevrildi"); renderPanel(); requestRender(); }},"⇅"))); }
+  to("metin"); if(!T.kombin) ekle(chips([["left","Sola"],["center","Ortala"],["right","Sağa"],["justify","İki yana"]],T.al||"center",v=>{ set("al",v,"Hizalama"); renderPanel(); }));
   to("stil"); ekle(slider({id:"yzop",label:"Opaklık",min:5,max:100,get:()=>T.op==null?100:T.op,set:v=>{ T.op=v; requestRender(); },def:100,fmt:v=>v+"%"}));
   to("konum"); ekle(slider({id:"yzrot",label:"Döndür",min:-180,max:180,get:()=>T.rot||0,set:v=>{ T.rot=v; requestRender(); ekCiz(); },def:0,fmt:v=>v+"°"}));
+  if(!T.kombin) ekle(slider({id:"yzarc",label:"Eğri yazı (yay)",min:-100,max:100,get:()=>T.arc||0,set:v=>{ T.arc=v; requestRender(); ekCiz(); },def:0,fmt:v=>(v>0?"⌒ ":v<0?"⌣ ":"")+Math.abs(v)}));
   to("stil"); if(!T.kombin) ekle(slider({id:"yzls",label:"Harf aralığı",min:-5,max:60,get:()=>T.ls||0,set:v=>{ T.ls=v; requestRender(); ekCiz(); },def:0,fmt:v=>v}));
-  to("efekt"); ekle(slider({id:"yzsh",label:"Gölge",min:0,max:100,get:()=>T.sh||0,set:v=>{ T.sh=v; requestRender(); },def:0,fmt:v=>v+"%"}));
-  if(!T.kombin) ekle(slider({id:"yzst",label:"Kontur",min:0,max:20,get:()=>T.st||0,set:v=>{ T.st=v; requestRender(); },def:0,fmt:v=>v}));
-  if(!T.kombin){ ekle(el("div",{class:"btn-row"},el("label",{class:"toggle",style:"flex:1"},"Bant zemin",el("input",{type:"checkbox",checked:!!T.bg,onchange:e=>{ set("bg",e.target.checked?"rgba(0,0,0,.45)":"","Bant zemin"); }}))));
+  if(!T.kombin) ekle(slider({id:"yzlh",label:"Satır aralığı",min:70,max:250,get:()=>T.lh||112,set:v=>{ T.lh=v; requestRender(); ekCiz(); },def:112,fmt:v=>v+"%"}));
+  to("efekt"); ekle(slider({id:"yzsh",label:"Gölge",min:0,max:100,get:()=>T.sh||0,set:v=>{ const ilk=!T.sh&&v; T.sh=v; requestRender(); if(ilk) setTimeout(renderPanel,0); },def:0,fmt:v=>v+"%"}));
+  if(T.sh&&!T.kombin){ ekle(yzRenkSira(T,"shc","#000000","Gölge rengi"));
+    ekle(slider({id:"yzshb",label:"Gölge bulanıklığı",min:0,max:60,get:()=>T.shb==null?14:T.shb,set:v=>{ T.shb=v; requestRender(); },def:14,fmt:v=>v}));
+    ekle(slider({id:"yzshd",label:"Gölge uzaklığı",min:0,max:40,get:()=>T.shd==null?3.5:T.shd,set:v=>{ T.shd=v; requestRender(); },def:3.5,fmt:v=>v}));
+    ekle(slider({id:"yzsha",label:"Gölge açısı",min:0,max:359,get:()=>T.sha==null?90:T.sha,set:v=>{ T.sha=v; requestRender(); },def:90,fmt:v=>v+"°"})); }
+  if(!T.kombin) ekle(slider({id:"yzst",label:"Kontur",min:0,max:20,get:()=>T.st||0,set:v=>{ const ilk=!T.st&&v; T.st=v; requestRender(); if(ilk) setTimeout(renderPanel,0); },def:0,fmt:v=>v}));
+  if(T.st&&!T.kombin) ekle(yzRenkSira(T,"stc","#000000","Kontur rengi"));
+  if(!T.kombin){ ekle(el("div",{class:"btn-row"},el("label",{class:"toggle",style:"flex:1"},"Arka plan kutusu",el("input",{type:"checkbox",checked:!!(T.bg||T.bgc),onchange:e=>{ if(e.target.checked){ T.bgc="#111111"; T.bgo=55; } else { delete T.bgc; T.bg=""; } commit("Arka plan kutusu"); renderPanel(); requestRender(); ekCiz(); }}))));
+    if(T.bg&&!T.bgc){ T.bgc="#000000"; T.bgo=45; T.bg=""; }   /* eski "Bant zemin" aynı görünümle yeni kutuya geçer */
+    if(T.bgc){ ekle(yzRenkSira(T,"bgc","#111111","Kutu rengi"));
+      ekle(slider({id:"yzbgo",label:"Kutu saydamlığı",min:5,max:100,get:()=>T.bgo==null?70:T.bgo,set:v=>{ T.bgo=v; requestRender(); },def:70,fmt:v=>v+"%"}));
+      ekle(slider({id:"yzbgr",label:"Köşe yuvarlaklığı",min:0,max:100,get:()=>T.bgr==null?18:T.bgr,set:v=>{ T.bgr=v; requestRender(); },def:18,fmt:v=>v}));
+      ekle(slider({id:"yzbgp",label:"İç boşluk",min:5,max:150,get:()=>T.bgp==null?35:T.bgp,set:v=>{ T.bgp=v; requestRender(); ekCiz(); },def:35,fmt:v=>v})); }
     to("metin"); ekle(el("div",{class:"btn-row"},el("label",{class:"toggle",style:"flex:1"},"BÜYÜK HARF",el("input",{type:"checkbox",checked:!!T.up,onchange:e=>{ set("up",e.target.checked?1:0,"Büyük harf"); }})))); }
   to("konum"); ekle(ara("Nesnenin arkasına yazı"));
   ekle(el("div",{class:"btn-row"},
     el("button",{class:"btn"+(T.behind?" pri":""),onclick:async()=>{ if(!T.behind&&!s.sel) await ozneSec(null,"Yazı için ana nesne seçildi"); T.behind=T.behind?0:1; commit(T.behind?"Yazı nesnenin arkasına alındı":"Yazı öne alındı"); renderPanel(); requestRender(); ekCiz(); }},T.behind?"Nesnenin arkasında ✓ (öne al)":"Nesnenin arkasına al"),
     s.sel?el("button",{class:"btn ghost",onclick:()=>{ setTab("fx"); }},"Seçimi düzelt"):null));
   ekle(el("p",{class:"note",style:"margin:0"},T.behind?"Ana nesne yazının önünde kalır. Seçim sınırı karınca çizgisiyle gösteriliyor; Efektler › Akıllı bulanıklaştırma › Seçime ekle/çıkar ile düzeltebilirsin.":"YAZI → nesne → YAZI görünümü için yazıyı büyütüp nesnenin arkasına al."));
-  to("yuzey"); const YA=ED.yzAlt||"sekil"; if(!ESKI) ekle(chips([["sekil","Şekil — yüzeye oturt"],["kaynas","Kaynaştır — ışık, doku"]],YA,v=>{ ED.yzAlt=v; renderPanel(); }));
-  const yzG=k=>ESKI||YA===k;
+  /* 3.0: Yüzey sekmesinin iki alt menüsü (Mockup · Kaynaştır) ayrı, görünür sekmeler oldu — iç içe seçim kalktı */
+  to("mockup"); const yzG=k=>true;
   if(yzG("sekil")) ekle(ara("Mockup — yüzeye oturt"));
   const mk=T.mk=T.mk||yzVars().mk;
   if(yzG("sekil")){
@@ -5852,7 +5898,7 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
     ekle(slider({id:"mksk",label:"Eğim",min:-100,max:100,get:()=>mk.skew||0,set:v=>{ mk.skew=v; requestRender(); },def:0,fmt:v=>v}));
   }
   }
-  if(yzG("kaynas")){
+  if(yzG("kaynas")){ to("kaynas");
   ekle(ara("Yüzeye kaynaştır — ışık, gölge, doku"));
   ekle(el("div",{class:"btn-row"},el("button",{class:"btn pri",onclick:()=>{ const o=mkOtomatik(T); if(!o){ toast("Yüzey okunamadı"); return; } Object.assign(mk,o); commit("Otomatik yüzey uyumu"); renderPanel(); requestRender(); toast("Yazı yüzeyin ışığına ve dokusuna göre ayarlandı"); }},"✨ Otomatik uyum"),
     mk.uyum?el("button",{class:"btn ghost",onclick:()=>{ mk.uyum=0; ["isik","kabart","asin","gren","emil"].forEach(k=>delete mk[k]); commit("Yüzey uyumu kapatıldı"); renderPanel(); requestRender(); }},"Kapat"):null));
@@ -5873,7 +5919,7 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
   const gec=el("button",{class:"btn ghost",style:"padding:6px 10px;font-size:12.5px",onclick:()=>{ yaziEski(!ESKI); renderPanel(); }},ESKI?"Yeni sekmeli yazı düzeni":"Eski yazı düzeni (tek liste)");
   if(ESKI){ add(el("div",{class:"btn-row"},gec)); return; }
   UST.forEach(x=>B.metin.push(x)); B.metin.push(el("div",{class:"btn-row"},gec));
-  [["metin","Metin"],["stil","Stil"],["efekt","Efekt"],["konum","Konum"],["yuzey","Yüzey"]].forEach(([k,ad])=>{ if(!B[k].length) return; add(el("div",{class:"subhead"},ad)); B[k].forEach(x=>add(x)); });
+  [["metin","Metin"],["stil","Stil"],["efekt","Efekt"],["konum","Konum"],["mockup","Mockup"],["kaynas","Kaynaştır"]].forEach(([k,ad])=>{ if(!B[k].length) return; add(el("div",{class:"subhead"},ad)); B[k].forEach(x=>add(x)); });
 }
 function yaziEski(v){ try{ if(v===undefined) return localStorage.getItem("ko:yaziEski")==="1"; localStorage.setItem("ko:yaziEski",v?"1":"0"); }catch(e){} return !!v; }
 
@@ -11356,7 +11402,7 @@ try{const a=document.querySelector('#home .actions');if(a&&!document.getElementB
    Hepsi cihazda çalışır; özne/saç/yüz bulma klasik görüntü işlemedir (yapay zekâ modeli yok). */
 
 /* ---------- Basit mod ---------- */
-const BASIT_TAB=["auto","filters","selfi","light","color","fx","crop","text","export"];
+const BASIT_TAB=["auto","filters","selfi","light","color","fx","blur","crop","kenar","text","export"];
 function basitMi(){ try{ return localStorage.getItem("ko.basit")==="1"; }catch(e){ return false; } }
 function aktifSekmeler(){ return basitMi()?TABS.filter(t=>BASIT_TAB.includes(t[0])):TABS; }
 function basitDugmeTazele(){ const on=basitMi(); document.querySelectorAll(".basit-btn").forEach(b=>{ b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); b.textContent=on?"Basit ✓":"Basit"; b.title=on?"Basit mod açık — tüm araçları göstermek için dokun":"Basit mod: yalnız temel araçlar"; });
@@ -12663,6 +12709,10 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     'html.st-is #panelIn>.panel-title.st-pt-dug>h3{display:none}',
     'html.st-is .st-bsek{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;margin:0;padding:0 0 2px}',
     'html.st-is .st-pbas.st-sekmeli b{display:none}',
+    'html.st-is .st-pbas.st-sar{flex-wrap:wrap!important;row-gap:2px}',
+    'html.st-is .st-pbas.st-sar b{display:block!important;flex:1;min-width:0}',
+    'html.st-is .st-pbas.st-sar .st-bsek{order:9;flex:1 0 100%;justify-content:space-between}',
+    'html.st-is .st-pbas.st-sar .st-bsek button{min-width:0;flex:1 1 0;padding-left:2px;padding-right:2px}',
     'html.st-is .st-pbas.st-sekmeli{padding-left:8px!important}',
     'html.st-is .st-bsek::-webkit-scrollbar{display:none}',
     'html.st-is .st-bsek button{flex:none;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;color:var(--muted);font:600 11px/1.1 var(--f-ui);padding:5px 5px 7px;border-radius:12px;position:relative;white-space:nowrap}',
@@ -12685,7 +12735,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   ].join('\n');
   (document.head || document.documentElement).appendChild(css);
 
-  var GIRIS = {auto: 'Akıllı', filters: 'Stil kopyala', selfi: 'Kadraj', crop: 'Oran', curves: 'Eğri', retouch: 'Rötuş', export: 'Kaydet', fx: 'Efektler', brush: 'Fırça', hdr: 'HDR', overlay: 'Katman', light: 'Işık', history: 'Geçmiş', text: 'Yazı', detail: 'Detay', color: 'Renk'};
+  var GIRIS = {auto: 'Akıllı', filters: 'Stil kopyala', selfi: 'Kadraj', crop: 'Oran', curves: 'Eğri', retouch: 'Rötuş', export: 'Kaydet', fx: 'Efektler', blur: 'Bulanıklaştır', kenar: 'Kenarlık', brush: 'Fırça', hdr: 'HDR', overlay: 'Katman', light: 'Işık', history: 'Geçmiş', text: 'Yazı', detail: 'Detay', color: 'Renk'};
   var ATLA = {hsl: 1};      /* HSL zaten üstte renk noktalarıyla seçiliyor */
   var SEC = {}; try { SEC = JSON.parse(localStorage.getItem('st.bsek') || '{}') || {}; } catch(e){}
   var meşgul = false, sonP = null;
@@ -12733,6 +12783,8 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
         var bas = document.querySelector('.st-pbas'), tamam = bas && bas.querySelector('button');
         if (bas && row.parentNode !== bas) bas.insertBefore(row, tamam);
         if (bas) bas.classList.add('st-sekmeli');
+        /* 3.0: sekmeler başlık satırına sığmıyorsa (ör. Yazı: Metin · Stil · Efekt · Konum · Mockup · Kaynaştır) kendi tam genişlik satırına iner — hiçbiri gizli kalmaz, düğmelerle üst üste binmez */
+        if (bas){ bas.classList.remove('st-sar'); requestAnimationFrame(function(){ if (row.isConnected && row.scrollWidth > row.clientWidth + 2) bas.classList.add('st-sar'); }); }
         var adlar = list.map(function(x){ return x.ad; }), imza = adlar.join('|');
         if (row.dataset.imza !== imza){ row.dataset.imza = imza;
           row.innerHTML = list.map(function(x, i){ var nokta = x.els.some(function(e){ return e.querySelector && e.querySelector('.val.ch,.rst.show,.dot'); });
@@ -12752,7 +12804,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
         var G = list[s], els = (x => x.g ? [x.g] : x.els)(G).concat(G.ekGiris || []);
         olcerek({anahtar: 'ko|' + tab + '|' + G.ad, birimler: els, satir: ss, kok: P_, maxH: panelBosluk(), yenile: function(){ uygula(document.getElementById('panelIn')); }});
       } else {
-        var bas2 = document.querySelector('.st-pbas'); if (bas2) bas2.classList.remove('st-sekmeli');
+        var bas2 = document.querySelector('.st-pbas'); if (bas2) bas2.classList.remove('st-sekmeli', 'st-sar');
         var r2 = document.querySelector('.st-pbas .st-bsek'); if (r2) r2.remove();
         var hepsi = list.length ? (list[0].g ? [list[0].g] : list[0].els) : [].filter.call(P_.children, function(n){ return !n.matches('.st-ssat,.st-bsek,.panel-title,.bmod'); });
         if (list.length && list[0].h) list[0].h.classList.add('st-bas-gz');
@@ -12793,13 +12845,20 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     renk: ic('<path d="M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.9-.8-1.3-.8-2.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4.1-4-7.6-9-7.6z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/>'),
     rotus: ic('<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>'),
     metin: ic('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'),
-    kaydet: ic('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>')
+    kaydet: ic('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>'),
+    filt: ic('<circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="15" r="5.5"/>'),
+    efekt: ic('<path d="M5 19L15 9"/><path d="M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"/>'),
+    bulan: ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-dasharray="2 2.4"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="1.2 3" opacity=".6"/>')
   };
   /* araç: [Karanlık Oda sekmesi (data-t) ya da #id, ad] */
   var G = [
-    {id:'duz', ad:'Düzenle', ic:I.duz, h:[['auto','Otomatik'],['crop','Kırp'],['light','Işık'],['detail','Detay'],['hdr','HDR']]},
-    {id:'renk', ad:'Renk', ic:I.renk, h:[['filters','Filtreler'],['color','Renk'],['hsl','HSL'],['curves','Eğriler']]},
-    {id:'rotus', ad:'Rötuş', ic:I.rotus, h:[['selfi','Selfi'],['retouch','Rötuş'],['brush','Fırça'],['#stKesTab','Kes'],['fx','Efektler']]},
+    /* 3.0 (03.12.2026): Filtreler, Efektler ve Bulanıklaştır ana menüde (alt çubuk yana kayar, seçili bölüm ortaya gelir) */
+    {id:'duz', ad:'Düzenle', ic:I.duz, h:[['auto','Otomatik'],['crop','Kırp'],['kenar','Kenarlık'],['light','Işık'],['detail','Detay'],['hdr','HDR']]},
+    {id:'filt', ad:'Filtreler', ic:I.filt, h:[['filters','Filtreler']]},
+    {id:'renk', ad:'Renk', ic:I.renk, h:[['color','Renk'],['hsl','HSL'],['curves','Eğriler']]},
+    {id:'efekt', ad:'Efektler', ic:I.efekt, h:[['fx','Efektler']]},
+    {id:'bulan', ad:'Bulanıklaştır', ic:I.bulan, h:[['blur','Bulanıklaştır']]},
+    {id:'rotus', ad:'Rötuş', ic:I.rotus, h:[['selfi','Selfi'],['retouch','Rötuş'],['brush','Fırça'],['#stKesTab','Kes']]},
     {id:'metin', ad:'Metin', ic:I.metin, h:[['text','Yazı · İmza'],['overlay','Katman']]},
     /* Haber (Kabataş Haber) ayrı tam ekran açar: Metin'de değil, paylaşım yerinde; bölüm simgesi onu hiç kendiliğinden açmaz */
     {id:'kay', ad:'Kaydet', ic:I.kaydet, h:[['history','Geçmiş'],['@kaydet','Kitaplığa kaydet'],['export','Dışa aktar'],['haber','Kabataş Haber']]}
@@ -12820,7 +12879,12 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     '#stFGrup .st-hap button.on{background:var(--st-or);border-color:var(--st-or);color:var(--st-or-ink)}',
     '#stFGrup .st-hap button i{position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--st-or)}',
     '#stFGrup .st-hap button.on i{background:var(--st-or-ink)}',
-    '#stFGrup .st-bol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:2px 4px 0}',
+    '#stFGrup .st-bol{display:flex;overflow-x:auto;scrollbar-width:none;padding:2px 4px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}',
+    '#stFGrup .st-bol.son{-webkit-mask-image:none;mask-image:none}',
+    '#stFGrup .st-bol.sol{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}',
+    '#stFGrup .st-bol.sol.son{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px);mask-image:linear-gradient(90deg,transparent,#000 22px)}',
+    '#stFGrup .st-bol::-webkit-scrollbar{display:none}',
+    '#stFGrup .st-bol>button{flex:1 0 66px;min-width:66px;white-space:nowrap}',
     '#stFGrup .st-bol button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:4px 0;border:0;background:none;color:var(--muted);font:500 11.5px/1.1 var(--f-ui);border-radius:14px;position:relative}',
     '#stFGrup .st-bol button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
     '#stFGrup .st-bol button.on{color:var(--st-or);font-weight:700}',
@@ -13027,6 +13091,10 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
         if (h) ac(h[0]); else ciz();
       };
       bolK.appendChild(b); });
+    /* 3.0: alt çubuk yana kayar — seçili bölüm görünür alana getirilir; sona gelince sağdaki solma kalkar */
+    var onB = bolK.querySelector('button.on'); if (onB){ var L = onB.offsetLeft, W = onB.offsetWidth; if (L < bolK.scrollLeft || L + W > bolK.scrollLeft + bolK.clientWidth) bolK.scrollLeft = Math.max(0, L - (bolK.clientWidth - W) / 2); }
+    var kenarSol = function(){ bolK.classList.toggle('son', bolK.scrollLeft + bolK.clientWidth >= bolK.scrollWidth - 4); bolK.classList.toggle('sol', bolK.scrollLeft > 4); };
+    kenarSol(); if (!bolK._stK){ bolK._stK = 1; bolK.addEventListener('scroll', kenarSol, {passive: true}); }
   }
   (function kur(n){
     var tabs = document.getElementById('tabs'); if (!tabs || !tabs.querySelector('.tab')){ if (n < 80) setTimeout(function(){ kur(n + 1); }, 250); return; }
@@ -13037,6 +13105,132 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   })(0);
 })();
 
+</script>
+<script>
+/* ===== 3.0 (03.12.2026) · Yazı hazır stilleri (B3) · Fotoğraf kenarlığı (B4) · Düğme düzeni seçeneği (B2) · Bulanıklaştır kısayolu (B1) ===== */
+/* --- B3: hazır stiller seçili yazının görünümünü değiştirir, metnine/konumuna dokunmaz --- */
+const YZ_STIL_ALAN=["f","w","it","c","up","ls","lh","sh","shc","shb","shd","sha","st","stc","glow","bg","bgc","bgo","bgr","bgp","gr","arc"];
+const YZ_STIL3=[
+  ["Klasik",{f:"Montserrat",w:700,c:"#ffffff",sh:35}],
+  ["Konturlu",{f:"Bebas Neue",w:400,c:"#ffffff",st:6,stc:"#111111",sh:0,ls:4}],
+  ["Sarı kutu",{f:"Oswald",w:500,c:"#111111",sh:0,bgc:"#ffd166",bgo:100,bgr:12,bgp:40}],
+  ["Neon",{f:"Montserrat",w:700,c:"#fdfcff",glow:"#ff4fd8",sh:0}],
+  ["Alıntı",{f:"Playfair Display",w:400,it:1,c:"#ffffff",sh:0,bgc:"#000000",bgo:45,bgr:8,bgp:55,lh:135}],
+  ["Etiket",{f:"Montserrat",w:700,up:1,ls:8,c:"#ffffff",sh:0,bgc:"#e5484d",bgo:100,bgr:100,bgp:45}],
+  ["Gün batımı",{f:"Bebas Neue",w:400,c:"#ffd166",gr:{a:"#ffd166",b:"#e5484d"},sh:30,shb:20,shd:4,sha:90}],
+  ["Yay başlık",{f:"Oswald",w:500,up:1,ls:10,c:"#ffffff",sh:40,arc:45}],
+  ["Sinema",{f:"Cormorant Garamond",w:500,up:1,ls:30,c:"#f6f0e4",sh:25}],
+  ["Kâğıt",{f:"Lora",w:500,c:"#2b1d12",sh:30,shc:"#000000",shb:10,shd:6,sha:60,bgc:"#fbf7ee",bgo:100,bgr:4,bgp:45}],
+  ["Retro",{f:"Kaushan Script",w:400,c:"#ffd166",sh:100,shc:"#e5484d",shb:0,shd:7,sha:45}],
+  ["İnce zarif",{f:"Cormorant Garamond",w:400,it:1,c:"#ffffff",sh:15,ls:2,lh:120}]
+];
+function yzStilOnizle(v){ const bg=v.bgc?`background:${v.bgc};border-radius:${Math.min(14,(v.bgr==null?18:v.bgr)/5)}px;padding:0 8px;`:"";
+  const gr=v.gr?`background:linear-gradient(${v.gr.a},${v.gr.b});-webkit-background-clip:text;background-clip:text;color:transparent;`:`color:${v.c};`;
+  const sh=v.glow?`text-shadow:0 0 6px ${v.glow},0 0 12px ${v.glow};`:v.sh?`text-shadow:${v.shd!=null?Math.round(Math.cos((v.sha||90)*Math.PI/180)*v.shd/3):0}px ${v.shd!=null?Math.round(Math.sin((v.sha||90)*Math.PI/180)*v.shd/3):1}px ${v.shb!=null?v.shb/4:3}px ${v.shc||"rgba(0,0,0,.6)"};`:"";
+  const st=v.st?`-webkit-text-stroke:1.2px ${v.stc||"#000"};`:"";
+  return `font-family:'${v.f}';font-weight:${v.w||400};${v.it?"font-style:italic;":""}${v.up?"text-transform:uppercase;":""}${v.ls?"letter-spacing:"+Math.min(4,v.ls/8)+"px;":""}${gr}${sh}${st}${v.gr?"":bg}`; }
+function yzRenkSira(T,k,def,ad){ const L=["#000000","#ffffff","#ffd166","#e5484d","#3e7ce0","#46a758","#ff4fd8","#2b1d12"];
+  return el("div",{class:"yz-rs"},el("small",null,ad),el("div",{class:"swatches"},L.map(c=>el("button",{class:"sw"+((T[k]||def)===c?" on":""),style:`background:${c}`,"aria-label":ad+" "+c,onclick:()=>{ T[k]=c; commit(ad); renderPanel(); requestRender(); }})),
+    el("input",{type:"color",value:/^#[0-9a-f]{6}$/i.test(T[k]||"")?T[k]:def,style:"width:38px;height:30px;border:0;background:none;padding:0","aria-label":ad,onchange:e=>{ T[k]=e.target.value; commit(ad); requestRender(); }}))); }
+/* --- B1: Efektler / Filtreler içindeki kısayol Bulanıklaştır bölümünü açar --- */
+function blurAc(){ const e=document.querySelector('#tabs .tab[data-t="blur"]'); if(e) e.click(); else setTab("blur"); }
+
+/* --- B4: Fotoğraf kenarlığı. Kenarlıklar VERİ LİSTESİ: yeni örnek eklemek = bu diziye bir kayıt eklemek. ---
+   kal: kenar kalınlığı (uzun kenara oran) · alt: polaroid alt payı · renk · g: gölge {aci (°, 0=sağ 90=alt), uz (uzaklık), yum (yumuşaklık 0–100), op (koyuluk)}
+   zemin: düz renk ya da {r1,r2} radyal degrade · kivrik: alt köşeler kalkık kâğıt gölgesi · bos: zemin boşluğu */
+const KENAR_PRESET=[
+  {id:"polaroid",ad:"Polaroid",kal:.045,alt:.15,renk:"#ffffff",g:{aci:45,uz:.014,yum:4,op:.42},zemin:"#e6e6e6",bos:.09},
+  {id:"ince",ad:"İnce · yumuşak gölge",kal:.022,alt:0,renk:"#ffffff",g:{aci:90,uz:.012,yum:55,op:.32},zemin:"#ececec",bos:.08},
+  {id:"kalkik",ad:"Kalkık kâğıt",kal:.035,alt:0,renk:"#ffffff",g:{aci:90,uz:.006,yum:20,op:.25},zemin:{r1:"#f4f4f4",r2:"#9a9a9a"},kivrik:1,bos:.1}
+];
+function kenarAyar(k){ if(!k||!k.id) return null; const P=KENAR_PRESET.find(x=>x.id===k.id)||KENAR_PRESET[0];
+  return {kal:k.kal!=null?k.kal:P.kal, alt:P.alt||0, renk:k.renk||P.renk, aci:k.aci!=null?k.aci:P.g.aci, uz:P.g.uz, yum:k.yum!=null?k.yum:P.g.yum, op:P.g.op,
+    zemin:k.zemin||(typeof P.zemin==="string"?P.zemin:P.zemin.r1), zemin2:k.radyal===false?"":(k.zemin2||(typeof P.zemin==="object"?P.zemin.r2:"")), kivrik:!!P.kivrik, bos:P.bos}; }
+function kenarUygula(cv,k){ const A=kenarAyar(k); if(!A||!cv||!cv.width) return cv;
+  const W=cv.width,H=cv.height,S=Math.max(W,H), b=Math.round(A.kal*S), ba=Math.round((A.kal+A.alt)*S), m=Math.round(A.bos*S);
+  const FW=W+2*b, FH=H+b+ba, o=document.createElement("canvas"); o.width=FW+2*m; o.height=FH+2*m; const x=o.getContext("2d");
+  if(A.zemin2){ const g=x.createRadialGradient(o.width/2,o.height*.42,0,o.width/2,o.height*.42,Math.hypot(o.width,o.height)*.62); g.addColorStop(0,A.zemin); g.addColorStop(1,A.zemin2); x.fillStyle=g; } else x.fillStyle=A.zemin;
+  x.fillRect(0,0,o.width,o.height);
+  const a=A.aci*Math.PI/180, d=A.uz*S, bl=Math.max(.5,A.yum/100*S*.06);
+  if(A.kivrik){ /* kalkık köşeler: alt köşelerin altında eğik, bulanık iki gölge */
+    x.save(); x.filter=`blur(${Math.max(2,S*.012)}px)`; x.fillStyle=`rgba(0,0,0,${Math.min(.75,A.op*2.2)})`;
+    const yy=m+FH, kw=FW*.42, kh=S*.03;
+    x.beginPath(); x.moveTo(m+FW*.04,yy-kh); x.lineTo(m+FW*.04+kw,yy-kh*.6); x.lineTo(m+FW*.04+kw,yy-kh*.2); x.lineTo(m+FW*.02,yy+kh*.9); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(m+FW*.96,yy-kh); x.lineTo(m+FW*.96-kw,yy-kh*.6); x.lineTo(m+FW*.96-kw,yy-kh*.2); x.lineTo(m+FW*.98,yy+kh*.9); x.closePath(); x.fill(); x.restore(); }
+  x.save(); x.shadowColor=`rgba(0,0,0,${A.op})`; x.shadowBlur=bl; x.shadowOffsetX=Math.cos(a)*d; x.shadowOffsetY=Math.sin(a)*d; x.fillStyle=A.renk; x.fillRect(m,m,FW,FH); x.restore();
+  x.drawImage(cv,m+b,m+b); return o; }
+/* dışa aktarma ve diğer tam çözünürlük çıktıları kenarlığı içerir */
+(function(){ if(typeof renderFull!=="function") return; const eski=renderFull;
+  renderFull=async function(blob,state){ const c=await eski.apply(this,arguments); try{ if(state&&state.kenar&&state.kenar.id){ const k=kenarUygula(c,state.kenar); if(k!==c){ c.width=0; return k; } } }catch(e){ console.warn("kenarlık",e); } return c; }; })();
+/* önizleme: fotoğraf çevresinde aynı oranlarda kenar, gölge ve zemin (CSS ile; dışa aktarmadaki çizim tuvalde birebir) */
+function kenarOnizle(){ const v=document.getElementById("view"), st=document.getElementById("stage"); if(!v||!st) return;
+  const s=(typeof ED!=="undefined")&&ED.state, A=s&&!(typeof cropMode==="function"&&cropMode())?kenarAyar(s.kenar):null;
+  if(!A){ v.style.boxShadow=""; v.style.outline=""; v.classList.remove("st-ken"); st.style.background=""; return; }
+  const fw=v.offsetWidth, fh=v.offsetHeight, S=Math.max(fw,fh), b=A.kal*S, ba=(A.kal+A.alt)*S, a=A.aci*Math.PI/180, d=A.uz*S, bl=Math.max(1,A.yum/100*S*.06);
+  v.classList.add("st-ken"); v.style.setProperty("--kb",b+"px"); v.style.setProperty("--kba",ba+"px"); v.style.setProperty("--kr",A.renk);
+  v.style.boxShadow=`0 0 0 ${b}px ${A.renk}, 0 ${ba-b}px 0 ${b}px ${A.renk}, ${Math.cos(a)*d}px ${Math.sin(a)*d+(ba-b)/2}px ${bl+b}px ${b*.6}px rgba(0,0,0,${A.op})`;
+  st.style.background=A.zemin2?`radial-gradient(circle at 50% 42%, ${A.zemin}, ${A.zemin2})`:A.zemin; }
+(function(){ if(typeof renderNow!=="function") return; const eski=renderNow; renderNow=function(){ const r=eski.apply(this,arguments); try{ kenarOnizle(); }catch(e){} return r; }; })();
+function kenarKucuk(P){ const c=document.createElement("canvas"); c.width=120; c.height=86; const x=c.getContext("2d"); const g=x.createLinearGradient(0,0,120,86); g.addColorStop(0,"#7fa7c9"); g.addColorStop(1,"#c9a77f"); x.fillStyle=g; x.fillRect(0,0,120,86);
+  x.fillStyle="rgba(255,255,255,.55)"; x.beginPath(); x.arc(60,40,16,0,7); x.fill(); return kenarUygula(c,{id:P.id}); }
+function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
+  const upd=(lab,yeniden)=>{ s.kenar=k; commit(lab); requestRender(); if(yeniden) renderPanel(); };
+  add(panelHead("Kenarlık",k.id?el("button",{class:"btn ghost",style:"padding:5px 10px",onclick:()=>{ delete s.kenar; commit("Kenarlık kaldırıldı"); requestRender(); renderPanel(); }},ico("i-reset"),"Kaldır"):null));
+  add(el("div",{class:"subhead"},"Hazır kenarlıklar"));
+  add(el("div",{class:"ken-sab"},KENAR_PRESET.map(P=>{ const b=el("button",{class:"ken-k"+(k.id===P.id?" on":""),onclick:()=>{ s.kenar={id:P.id}; commit("Kenarlık: "+P.ad); requestRender(); renderPanel(); }}); const t=kenarKucuk(P); t.className="ken-on"; b.append(t,el("small",null,P.ad)); return b; })));
+  if(!A){ add(el("p",{class:"note",style:"margin:0"},"Bir kenarlık seç: fotoğraf beyaz kenar, gölge ve zeminle çerçevelenir; dışa aktarırken de aynen çizilir.")); return; }
+  add(el("div",{class:"subhead"},"Kenar"));
+  add(slider({id:"knkal",label:"Kenar kalınlığı",min:0,max:15,get:()=>Math.round(A.kal*1000)/10,set:v=>{ k.kal=v/100; s.kenar=k; requestRender(); },def:Math.round((KENAR_PRESET.find(x=>x.id===k.id)||{}).kal*1000)/10,fmt:v=>v+"%"}));
+  add(el("div",{class:"swatches"},["#ffffff","#f6f0e4","#111111","#e8e2d4","#c9b28a","#2b1d12"].map(c=>el("button",{class:"sw"+(A.renk===c?" on":""),style:`background:${c}`,"aria-label":"Kenar rengi "+c,onclick:()=>{ k.renk=c; upd("Kenar rengi",1); }})),
+    el("input",{type:"color",value:A.renk,style:"width:38px;height:30px;border:0;background:none;padding:0","aria-label":"Kenar rengi",onchange:e=>{ k.renk=e.target.value; upd("Kenar rengi"); }})));
+  add(el("div",{class:"subhead"},"Gölge"));
+  add(slider({id:"knaci",label:"Gölge yönü",min:0,max:359,get:()=>A.aci,set:v=>{ k.aci=v; s.kenar=k; requestRender(); },def:(KENAR_PRESET.find(x=>x.id===k.id)||{g:{}}).g.aci,fmt:v=>v+"°"}));
+  add(slider({id:"knyum",label:"Gölge yumuşaklığı",min:0,max:100,get:()=>A.yum,set:v=>{ k.yum=v; s.kenar=k; requestRender(); },def:(KENAR_PRESET.find(x=>x.id===k.id)||{g:{}}).g.yum,fmt:v=>v}));
+  add(el("div",{class:"subhead"},"Zemin"));
+  add(el("div",{class:"swatches"},["#ffffff","#ececec","#d9d9d9","#9a9a9a","#2b2b2b","#f3e9d8","#dfe7ee"].map(c=>el("button",{class:"sw"+(A.zemin===c?" on":""),style:`background:${c}`,"aria-label":"Zemin "+c,onclick:()=>{ k.zemin=c; upd("Zemin rengi",1); }})),
+    el("input",{type:"color",value:/^#[0-9a-f]{6}$/i.test(A.zemin)?A.zemin:"#ececec",style:"width:38px;height:30px;border:0;background:none;padding:0","aria-label":"Zemin rengi",onchange:e=>{ k.zemin=e.target.value; upd("Zemin rengi"); }})));
+  add(el("div",{class:"btn-row"},el("label",{class:"toggle",style:"flex:1"},"Radyal degrade zemin",el("input",{type:"checkbox",checked:!!A.zemin2,onchange:e=>{ if(e.target.checked){ k.radyal=true; k.zemin2=k.zemin2||"#9a9a9a"; } else k.radyal=false; upd("Zemin degradesi",1); }}))));
+  if(A.zemin2) add(el("div",{class:"btn-row yz-gr"},el("span",null,"Dış renk"),el("input",{type:"color",value:/^#[0-9a-f]{6}$/i.test(A.zemin2)?A.zemin2:"#9a9a9a",onchange:e=>{ k.zemin2=e.target.value; upd("Zemin degradesi"); }})));
+  add(el("p",{class:"note",style:"margin:0"},"Önizleme yaklaşık; dışa aktarılan dosyada kenar, gölge ve zemin tuvalde birebir çizilir. Yeni kenarlık örneği eklemek için KENAR_PRESET listesine bir kayıt eklemek yeter."));
+}
+
+/* --- B2: küçük düğmeler için düzen seçeneği (tüm bölümlerde, kalıcı): Şerit (yan yana, önceki) · Liste (alt alta) · Izgara (ikili büyük düğme) --- */
+(function(){ const R=document.documentElement, D=["serit","liste","izgara"], AD={serit:"Yan yana şerit",liste:"Alt alta liste",izgara:"İkili büyük düğme"}; let d="serit";
+  try{ d=localStorage.getItem("studyo.dDuzen")||"serit"; }catch(e){} if(!D.includes(d)) d="serit";
+  const uyg=()=>{ D.forEach(x=>R.classList.toggle("st-d-"+x,x===d)); document.querySelectorAll("[data-dd]").forEach(b=>b.classList.toggle("on",b.dataset.dd===d)); const ib=document.getElementById("stDdz"); if(ib){ ib.innerHTML=IC[d]; ib.title="Düğme düzeni: "+AD[d]+" (dokun: değiştir)"; ib.setAttribute("aria-label",ib.title); } };
+  const sec=v=>{ d=v; try{ localStorage.setItem("studyo.dDuzen",d); }catch(e){} uyg(); try{ toast("Düğme düzeni: "+AD[d]); }catch(e){} };
+  const sv=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'+p+'</svg>';
+  const IC={serit:sv('<rect x="3" y="9" width="5" height="6" rx="1.5"/><rect x="9.5" y="9" width="5" height="6" rx="1.5"/><rect x="16" y="9" width="5" height="6" rx="1.5"/>'),liste:sv('<rect x="4" y="4" width="16" height="4" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="16" width="16" height="4" rx="1.5"/>'),izgara:sv('<rect x="3.5" y="5" width="7.5" height="6" rx="1.5"/><rect x="13" y="5" width="7.5" height="6" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="6" rx="1.5"/><rect x="13" y="13" width="7.5" height="6" rx="1.5"/>')};
+  const css=document.createElement("style"); css.id="st-dd-css"; css.textContent=[
+    /* liste: her düğme tam genişlik satır */
+    "html.st-d-liste #panelIn .chips{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:visible!important;gap:6px!important}",
+    "html.st-d-liste #panelIn .chips>*{width:100%!important;justify-content:flex-start!important;text-align:left!important;min-height:42px}",
+    "html.st-d-liste #panelIn .btn-row{flex-direction:column!important;align-items:stretch!important}",
+    "html.st-d-liste #panelIn .btn-row>.btn{width:100%;justify-content:flex-start}",
+    /* ızgara: ikili büyük düğme; tek kalan son düğme iki sütunu kaplar (boş hücre yok) */
+    "html.st-d-izgara #panelIn .chips,html.st-d-izgara #panelIn .btn-row{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px!important}",
+    "html.st-d-izgara #panelIn .chips>*,html.st-d-izgara #panelIn .btn-row>*{flex:1 1 calc(50% - 4px)!important;width:auto!important;min-height:52px;justify-content:center!important;text-align:center!important;white-space:normal!important}",
+    "html.st-d-izgara #panelIn .chips>*{font-size:14px!important}",
+    "html.st-d-izgara #panelIn .btn-row>label.toggle{flex-basis:100%!important}",
+    "#stDdz{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--muted);padding:0;flex:none}#stDdz svg{width:19px;height:19px}",
+    /* 3.0 yazı stilleri, kenarlık kartları */
+    ".yz-stl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}.yz-stl::-webkit-scrollbar{display:none}",
+    ".yz-stk{flex:none;width:82px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 6px;border-radius:12px;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:linear-gradient(135deg,#4d6a86,#8a6f55);color:var(--text)}",
+    ".yz-stk-on{font-size:24px;line-height:34px;min-height:34px;display:inline-block}.yz-stk small{font:600 11px/1.2 var(--f-ui);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}",
+    ".yz-rs{display:flex;flex-direction:column;gap:4px}.yz-rs small{font:600 12px var(--f-ui);color:var(--muted)}",
+    ".yz-gr{align-items:center;gap:8px}.yz-gr span{font:600 12.5px var(--f-ui);color:var(--muted)}.yz-gr input[type=color]{width:42px;height:32px;border:0;background:none;padding:0}",
+    ".ken-sab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
+    ".ken-k{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--text) 14%,transparent);background:none;color:var(--text)}",
+    ".ken-k.on{border-color:var(--accent)}.ken-k canvas{width:100%;max-width:110px;height:auto;border-radius:6px}.ken-k small{font:600 11.5px/1.2 var(--f-ui);text-align:center}",
+    "#view.st-ken{transition:box-shadow .15s}"
+  ].join("\n"); document.head.appendChild(css);
+  uyg();
+  (function btn(n){ const h=document.querySelector(".st-pbas"); if(!h){ if(n<80) setTimeout(()=>btn(n+1),250); return; } if(document.getElementById("stDdz")) return;
+    const b=document.createElement("button"); b.type="button"; b.id="stDdz"; b.onclick=()=>sec(D[(D.indexOf(d)+1)%D.length]); const ok=h.querySelector(":scope > button:last-child"); h.insertBefore(b,ok||null); uyg(); })(0);
+  (function ayar(n){ const k=document.getElementById("ayarKutu"); if(!k){ if(n<60) setTimeout(()=>ayar(n+1),250); return; } if(document.getElementById("stDdAyar")) return;
+    const w=document.createElement("div"); w.className="duzen-st"; w.id="stDdAyar"; w.innerHTML='<b>Düğme düzeni (tüm bölümler)</b><div class="seg">'+D.map(x=>'<button type="button" data-dd="'+x+'">'+AD[x]+'</button>').join("")+'</div><small>Rötuş ve diğer menülerdeki küçük düğmeler. Panel başlığındaki düğmeyle de değişir.</small>';
+    w.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>sec(b.dataset.dd)); k.appendChild(w); uyg(); })(0);
+})();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* Stüdyo çevrimdışı önbelleği. Yalnız kendi önbelleğini (st-) siler; aynı adresteki diğer uygulamalara dokunmaz. */
-const P='st-',V=P+'2.46';
+const P='st-',V=P+'2.47';
 const SHELL=['./','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable.png','foto/','foto/icon-192.png','video/','video/icon-192.png?v=2'];
 const imza=x=>x?[x.headers.get('etag')||'',x.headers.get('last-modified')||'',x.headers.get('content-length')||''].join('|'):'';
 /* ağdan yeni sayfayı al, önbelleğe yaz; öncekinden farklıysa açık sayfaya bildir */

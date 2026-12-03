@@ -2,9 +2,18 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.46 · 30.11.2026 (Karanlık Oda 6.97, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.47 · 03.12.2026 (Karanlık Oda 6.98, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.47 (03.12.2026): Filtreler · Efektler · Bulanıklaştır ana menüde · Yazı sekmeleri görünür · Düğme düzeni · Yazı geliştirmeleri · Fotoğraf kenarlığı (Karanlık Oda 6.98)
+- **Ana menü (alt çubuk):** Düzenle · **Filtreler** · Renk · **Efektler** · **Bulanıklaştır** · Rötuş · Metin · Kaydet. Çubuk yana kayar; seçili bölüm ortaya gelir, kenarlarda solma devamı gösterir. Filtreler Renk'ten, Efektler Rötuş'tan çıktı.
+- **Bulanıklaştır** kendi bölümü: akıllı (maskeli) bulanıklaştırma + klasik odak bulanıklığı. Aynı ayar daha önce hem Efektler'de hem Filtreler'de vardı (çakışma); oralarda artık "Bulanıklaştır ›" kısayolu var. Ayarlar ve kayıtlı düzenlemeler aynı.
+- **Mockup / Kaynaştır — kök neden:** Yazı panelinin bölüm sekmeleri başlık satırına sığmıyordu; "Yüzey" sekmesi ⓘ ⊞ ✓ düğmelerinin altında, görünmeyen kaydırma alanında kalıyordu, Mockup ve Kaynaştır da onun içinde iç içe seçimdi. Artık **Mockup** ve **Kaynaştır** ayrı sekme; sekmeler sığmayınca kendi tam genişlik satırına iner (hiçbiri gizli kalmaz, düğmelerle üst üste binmez). Eski tek liste yazı düzeni seçenek olarak duruyor.
+- **Düğme düzeni (tüm bölümler, kalıcı):** Rötuş ve diğer menülerdeki küçük düğmeler için üç görünüm: **Yan yana şerit** (önceki) · **Alt alta liste** · **İkili büyük düğme**. Panel başlığındaki düğme ile ya da ⚙ Ayarlar › Düğme düzeni'nden. İkili düzende tek kalan düğme satırı kaplar (boş hücre yok).
+- **Yazı:** Stil › **Hazır stiller** (12: Klasik, Konturlu, Sarı kutu, Neon, Alıntı, Etiket, Gün batımı, Yay başlık, Sinema, Kâğıt, Retro, İnce zarif — seçili yazının görünümünü değiştirir, metni/konumu değil) · **Satır aralığı** · **Degrade dolgu** (üst/alt renk, ⇅ çevir) · Hizalamaya **İki yana** · Efekt › gölgede **renk, bulanıklık, uzaklık, açı** · konturda **renk** · **Arka plan kutusu** (renk, saydamlık, köşe yuvarlaklığı, iç boşluk; eski "Bant zemin" aynı görünümle buna geçer) · Konum › **Eğri yazı (yay)** ⌒/⌣ (kutu, gölge, kontur birlikte eğilir). Eski yazılar aynen görünür.
+- **Fotoğraf kenarlığı (yeni):** Düzenle › **Kenarlık**. Hazırlar: **Polaroid** (beyaz kenar, alt pay, alt-sağa ince keskin gölge, açık gri zemin) · **İnce · yumuşak gölge** · **Kalkık kâğıt** (gri radyal degrade zemin, alt köşeler kalkık gölge). Ayarlar: kenar kalınlığı, kenar rengi, gölge yönü ve yumuşaklığı, zemin rengi, radyal degrade zemin. Dışa aktarmada tuvalde birebir çizilir (önizleme CSS ile yaklaşık). **Esnek yapı:** kenarlıklar `KENAR_PRESET` veri listesinde; yeni örnek = tek kayıt eklemek.
+- `kaynak/esitle.py` çalıştırılmadı; Stüdyo'nun foto ekleri (nesne kesme, LUT, ISNet) yerinde. Masaüstü Chrome'da (380 px) denendi; telefonda denenmedi.
 
 ## 2.46 (30.11.2026): yıkama filtrelerinin 2.44 görünümü geri geldi, sızmalılar ayrıca eklendi (Karanlık Oda 6.97)
 - Ahmet'in isteği: önceki görünüm kalsın, yenisi ilave olsun. **Mürekkep yıkama · Kızıl vurgu · Renkli yıkama · Kâğıt sisi** yine 2.44'teki gibi (kenar kâğıda solar, ince damla/sıçrama).

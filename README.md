@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.47 · 03.12.2026 (Karanlık Oda 6.98, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.48 · 04.12.2026 (Karanlık Oda 6.99, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.48 (04.12.2026): düğmeler üst üste binmiyor (Karanlık Oda 6.99)
+- **Kök neden:** 2.47'de alt çubuk düğmelerine ve tam satıra inen Yazı sekmelerine sabit en küçük genişlik verilmişti; telefonda yazı boyutu büyükken uzun etiketler ("Bulanıklaştır", "Kaynaştır") düğmeden taşıp yandakinin üstüne biniyordu. Düğmeler artık yazısı kadar genişler, sığmayan sıra yana kayar. 340 px + büyük yazıyla taşma/örtüşme ölçümü: yok.
+- Kenarlık yeri: alt çubuk **Düzenle** › üstteki hap sırasında **Kenarlık** (Otomatik · Kırp · Kenarlık · Işık…).
 
 ## 2.47 (03.12.2026): Filtreler · Efektler · Bulanıklaştır ana menüde · Yazı sekmeleri görünür · Düğme düzeni · Yazı geliştirmeleri · Fotoğraf kenarlığı (Karanlık Oda 6.98)
 - **Ana menü (alt çubuk):** Düzenle · **Filtreler** · Renk · **Efektler** · **Bulanıklaştır** · Rötuş · Metin · Kaydet. Çubuk yana kayar; seçili bölüm ortaya gelir, kenarlarda solma devamı gösterir. Filtreler Renk'ten, Efektler Rötuş'tan çıktı.

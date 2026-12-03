@@ -173,7 +173,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             val an = Gecisler.onizleme(p, konum)
             // 4.80 (A7): Halka bokeh açılışı önizlemesi — ilk klipte bulanıklık (Android 12+) + halkalar (dışa aktarmadaki GL hesabının aynısı)
             val bokehK = if (p.giris.bokeh && konum < (p.klipler.firstOrNull()?.sureMs ?: 0L)) GirisEfekt.bokehK(p.giris, konum) else 0f
-            val bokehDp = with(LocalDensity.current) { (bokehK * p.giris.bokehGuc * 0.045f * minOf(constraints.maxWidth, constraints.maxHeight)).toDp() }
+            val bokehDp = with(LocalDensity.current) { (0.63f * BokehBulanik.yaricap(p.giris, konum, minOf(constraints.maxWidth, constraints.maxHeight).toFloat())).toDp() }   // 4.81: dışa aktarmadaki 4 Gauss geçişinin karşılığı
             // KÖK DÜZELTME (3.7): oynatıcı görünümü görüntünün KENDİ boyutunda (s=1'deki dw×dh) ortalanır ve Sığdır modunda tamamını çizer;
             // kaydırma/yaklaşma bu tam görüntüye uygulanır, kare (dış kutu) keser. Eskiden görünüm kareye kırpılıp SONRA kaydırılıyordu:
             // dikey fotoğraf yukarı/aşağı kayarken taşan kısım hiç görünmüyor, yerine siyah bant çıkıyordu (yarım ekran). Dışa aktarma zaten doğruydu.

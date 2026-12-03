@@ -355,7 +355,7 @@ private class BokehProgram(useHdr: Boolean, private val g: Giris, private val an
         program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
         program.setFloatsUniform("uBoy", floatArrayOf(gen.toFloat(), yuk.toFloat()))
         program.setFloatUniform("uK", GirisEfekt.bokehK(g, ms))
-        program.setFloatUniform("uGuc", g.bokehGuc.coerceIn(0f, 1f))
+        program.setFloatUniform("uGuc", 0f)   // 4.81: bulanıklık artık ayrı Gauss geçişlerinde (BokehBulanik); bu geçiş halkaları çizer
         program.setFloatUniform("uYog", g.bokehYog.coerceIn(0f, 1f))
         program.setFloatUniform("uBuy", g.bokehBoy.coerceIn(0.3f, 2.5f))
         program.setFloatUniform("uZaman", ms / 1000f)
@@ -408,7 +408,7 @@ void main() {
       if (f >= sayi) break;
       vec2 m = vec2(h1(f * 1.37 + 0.11) * 2.0 - 1.0, h1(f * 2.71 + 0.53) * 2.0 - 1.0) * yar * 1.05;
       m += vec2(sin(uZaman * 0.6 + f), cos(uZaman * 0.5 + f * 1.3)) * 0.012 + vec2(0.0, -uZaman * 0.015 * (0.5 + h1(f + 9.1)));
-      float R = (0.035 + 0.085 * h1(f * 3.17 + 0.29)) * uBuy;
+      float R = (0.05 + 0.12 * h1(f * 3.17 + 0.29)) * uBuy;
       float d = length(q - m);
       float kal = 0.0025 + R * 0.05;
       float halka = 1.0 - smoothstep(kal * 0.4, kal, abs(d - R));
@@ -421,8 +421,63 @@ void main() {
       ek += renk * (halka + ic) * al;
     }
     r = vec3(1.0) - (vec3(1.0) - r) * (vec3(1.0) - clamp(ek * uK, 0.0, 1.0));
+    r += max(r - vec3(0.62), vec3(0.0)) * 0.55 * uK;
   }
   gl_FragColor = vec4(clamp(r, 0.0, 1.0), c.a);
+}
+"""
+    }
+}
+
+
+/** 4.81 (A7 düzeltme — "bulanıklık yetersiz"): Halka bokeh için zamanla azalan güçlü Gauss bulanıklığı, tek eksende 25 örnek.
+ *  Yatay + dikey + yatay + dikey (4 geçiş) uygulanır → CapCut "Super Large Spot" gibi çok yumuşak, ağır bulanıklık; süre sonunda net. */
+class BokehBulanik(private val g: Giris, private val yatay: Boolean, private val an: (Long) -> Long) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = BokehBulanikProgram(useHdr, g, yatay, an)
+    companion object {
+        fun hepsi(g: Giris, an: (Long) -> Long): List<GlEffect> = listOf(BokehBulanik(g, true, an), BokehBulanik(g, false, an), BokehBulanik(g, true, an), BokehBulanik(g, false, an))
+        /** Önizlemedeki bulanıklık yarıçapının (piksel) karşılığı: dört geçişin toplam yayılımı ≈ 0,63 × R. */
+        fun yaricap(g: Giris, ms: Long, kisa: Float): Float = GirisEfekt.bokehK(g, ms) * g.bokehGuc.coerceIn(0f, 1f) * 0.10f * kisa
+    }
+}
+
+private class BokehBulanikProgram(useHdr: Boolean, private val g: Giris, private val yatay: Boolean, private val an: (Long) -> Long) : BaseGlShaderProgram(useHdr, 1) {
+    private val program = GlProgram(KENAR_VS, FS)
+    private var gen = 1; private var yuk = 1
+    init { program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE) }
+    override fun configure(inputWidth: Int, inputHeight: Int): Size { gen = inputWidth.coerceAtLeast(1); yuk = inputHeight.coerceAtLeast(1); return Size(inputWidth, inputHeight) }
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        val ms = an(presentationTimeUs)
+        val r = BokehBulanik.yaricap(g, ms, minOf(gen, yuk).toFloat())
+        program.use()
+        program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+        program.setFloatsUniform("uYon", if (yatay) floatArrayOf(r / gen, 0f) else floatArrayOf(0f, r / yuk))
+        program.setFloatUniform("uR", r)
+        program.bindAttributesAndUniforms()
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+    override fun release() { super.release(); try { program.delete() } catch (_: Exception) {} }
+
+    companion object {
+        const val FS = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform vec2 uYon;
+uniform float uR;
+varying vec2 vTexSamplingCoord;
+void main() {
+  vec2 t = vTexSamplingCoord;
+  vec4 c = texture2D(uTexSampler, t);
+  if (uR < 0.5) { gl_FragColor = c; return; }
+  vec3 s = vec3(0.0);
+  float w = 0.0;
+  for (int i = -12; i <= 12; i++) {
+    float f = float(i) / 12.0;
+    float ww = exp(-f * f * 2.5);
+    s += texture2D(uTexSampler, t + uYon * f).rgb * ww;
+    w += ww;
+  }
+  gl_FragColor = vec4(s / w, c.a);
 }
 """
     }

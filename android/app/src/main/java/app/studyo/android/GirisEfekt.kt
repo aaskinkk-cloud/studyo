@@ -39,7 +39,7 @@ object GirisEfekt {
             val f = i.toFloat()
             var mx = (h1(f * 1.37f + 0.11f) * 2f - 1f) * yx * 1.05f; var my = (h1(f * 2.71f + 0.53f) * 2f - 1f) * yy * 1.05f
             mx += kotlin.math.sin(z * 0.6f + f) * 0.012f; my += kotlin.math.cos(z * 0.5f + f * 1.3f) * 0.012f - z * 0.015f * (0.5f + h1(f + 9.1f))
-            val r = (0.035f + 0.085f * h1(f * 3.17f + 0.29f)) * g.bokehBoy.coerceIn(0.3f, 2.5f)
+            val r = (0.05f + 0.12f * h1(f * 3.17f + 0.29f)) * g.bokehBoy.coerceIn(0.3f, 2.5f)
             floatArrayOf(w / 2f + mx * kisa, h / 2f + my * kisa, r * kisa, k * (0.45f + 0.4f * h1(f * 5.3f)) * 0.75f)
         }
     }

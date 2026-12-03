@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.80 (yerel, deneme; 04.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.81 (yerel, deneme; 04.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.81 (04.12.2026): Halka bokeh — CapCut gibi güçlü bulanıklık
+- Ahmet'in geri bildirimi: bulanıklık yetersizdi. **Kök neden:** 4.80'de bulanıklık tek geçişli, 24 örnekli küçük bir diskti (kısa kenarın ~%3,6'sı) — hafif ve noktalı. Artık zamanla azalan **25 örnekli Gauss, 4 geçiş** (yatay · dikey · yatay · dikey; `BokehBulanik`), yarıçap kısa kenarın %10'u × şiddet — çok yumuşak, ağır bulanıklık; süre sonunda net.
+- Halkalar daha büyük (kısa kenarın %5–17'si), parlak alanlar hafifçe parlar. Durağan önizleme aynı yarıçapla (Android 12+).
+- Kod: `Efekt.kt`, `Disa.kt`, `GirisEfekt.kt`, `Paneller.kt`. GLSL masaüstü WebGL'de 4 geçiş + halkalarla çizilip kontrol edildi; telefonda denenmedi.
 
 ## Yerel 4.80 (04.12.2026): Varsayılan yap ★ · Varsayılan ayarlar anında · Gruplu görünüm · Halka bokeh açılışı · Kırmızı alıntı varsayılan
 - **A1 · Katmanlar › Giriş başlığı:** çizelgedeki giriş başlığı çubuğuna (ya da satır başına) dokununca seçilir ve düzenleme sayfası açılır (başlık, alt yazı, tarih/konum bantları). Diğer katmanlardaki uzun bas kuralı değişmedi.

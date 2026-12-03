@@ -20,6 +20,29 @@ object GirisEfekt {
     val RENKLER = listOf(0xFFFFC107.toInt(), 0xFFFF7043.toInt(), 0xFF4FC3F7.toInt(), 0xFF66BB6A.toInt(), 0xFFEC407A.toInt(), 0xFFFFFFFF.toInt())
 
     fun logoToplam(g: Giris) = g.logoGelMs + g.logoKalMs + g.logoGitMs
+    /** 4.80 (A7): Halka bokeh gücü (1 = tam bulanık + halkalar, 0 = net). Sürenin ilk %35'i tam, sonra yumuşakça netleşir. ms: ilk klibin içi. */
+    fun bokehK(g: Giris, ms: Long): Float {
+        if (!g.bokeh || ms < 0) return 0f
+        val sure = g.bokehMs.coerceAtLeast(500L).toFloat(); val t = ms / sure
+        if (t >= 1f) return 0f
+        if (t <= 0.35f) return 1f
+        val x = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
+        return 1f - x * x * (3f - 2f * x)
+    }
+    private fun h1(n: Float): Float { val v = kotlin.math.sin(n * 12.9898f) * 43758.5453f; return v - kotlin.math.floor(v) }
+    /** Önizleme için halkalar (dışa aktarmadaki GL hesabının aynısı): her biri [x, y, yarıçap, saydamlık] — piksel cinsinden. */
+    fun bokehHalkalar(g: Giris, ms: Long, w: Float, h: Float): List<FloatArray> {
+        val k = bokehK(g, ms); if (k <= 0.001f || g.bokehYog <= 0.001f) return emptyList()
+        val kisa = min(w, h); val yx = w / kisa * 0.5f; val yy = h / kisa * 0.5f; val z = ms / 1000f
+        val sayi = kotlin.math.floor(6f + g.bokehYog.coerceIn(0f, 1f) * 22f).toInt()
+        return (0 until sayi).map { i ->
+            val f = i.toFloat()
+            var mx = (h1(f * 1.37f + 0.11f) * 2f - 1f) * yx * 1.05f; var my = (h1(f * 2.71f + 0.53f) * 2f - 1f) * yy * 1.05f
+            mx += kotlin.math.sin(z * 0.6f + f) * 0.012f; my += kotlin.math.cos(z * 0.5f + f * 1.3f) * 0.012f - z * 0.015f * (0.5f + h1(f + 9.1f))
+            val r = (0.035f + 0.085f * h1(f * 3.17f + 0.29f)) * g.bokehBoy.coerceIn(0.3f, 2.5f)
+            floatArrayOf(w / 2f + mx * kisa, h / 2f + my * kisa, r * kisa, k * (0.45f + 0.4f * h1(f * 5.3f)) * 0.75f)
+        }
+    }
     fun logoBas(g: Giris) = if (g.nokta) NOKTA_MS - 200L else 200L
     /** Giriş başlığının başladığı an: önce nokta, sonra logo, sonra başlık. */
     fun baslikBas(g: Giris): Long = when { g.logoBuyu -> logoBas(g) + logoToplam(g); g.nokta -> NOKTA_MS - 300L; else -> 200L }

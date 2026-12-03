@@ -336,3 +336,94 @@ void main() {
     }
 }
 
+
+/** 4.80 (A7): Halka bokeh açılışı (CapCut "Super Large Spot / Bubble Blur" tarzı) — yalnız ilk klipte. Görüntü yumuşak Gauss'a yakın
+ *  disk bulanıklığıyla açılır; içi boş, ince kenarlı, yarı saydam halkalar (farklı boyut, açık renk; altındaki rengin aydınlığına göre belirgin)
+ *  hafifçe süzülür; bokehMs sonunda netleşip klibe geçer. an: kare zamanı (µs) → klip içi yerel ms (Saat). Önizleme Paneller'de aynı hesapla. */
+class BokehEtki(private val g: Giris, private val an: (Long) -> Long) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = BokehProgram(useHdr, g, an)
+}
+
+private class BokehProgram(useHdr: Boolean, private val g: Giris, private val an: (Long) -> Long) : BaseGlShaderProgram(useHdr, 1) {
+    private val program = GlProgram(KENAR_VS, FS)
+    private var gen = 1; private var yuk = 1
+    init { program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE) }
+    override fun configure(inputWidth: Int, inputHeight: Int): Size { gen = inputWidth.coerceAtLeast(1); yuk = inputHeight.coerceAtLeast(1); return Size(inputWidth, inputHeight) }
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        val ms = an(presentationTimeUs)
+        program.use()
+        program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+        program.setFloatsUniform("uBoy", floatArrayOf(gen.toFloat(), yuk.toFloat()))
+        program.setFloatUniform("uK", GirisEfekt.bokehK(g, ms))
+        program.setFloatUniform("uGuc", g.bokehGuc.coerceIn(0f, 1f))
+        program.setFloatUniform("uYog", g.bokehYog.coerceIn(0f, 1f))
+        program.setFloatUniform("uBuy", g.bokehBoy.coerceIn(0.3f, 2.5f))
+        program.setFloatUniform("uZaman", ms / 1000f)
+        program.bindAttributesAndUniforms()
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+    override fun release() { super.release(); try { program.delete() } catch (_: Exception) {} }
+
+    companion object {
+        const val FS = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform vec2 uBoy;
+uniform float uK;
+uniform float uGuc;
+uniform float uYog;
+uniform float uBuy;
+uniform float uZaman;
+varying vec2 vTexSamplingCoord;
+float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void main() {
+  vec2 t = vTexSamplingCoord;
+  vec4 c = texture2D(uTexSampler, t);
+  vec3 r = c.rgb;
+  float kisa = min(uBoy.x, uBoy.y);
+  float rad = uK * uGuc * 0.045 * kisa;
+  if (rad > 0.5) {
+    vec2 px = vec2(1.0) / uBoy;
+    vec3 s = r;
+    float w = 1.0;
+    for (int i = 0; i < 24; i++) {
+      float fi = float(i);
+      float a = fi * 2.39996;
+      float rr = sqrt((fi + 0.5) / 24.0);
+      vec2 o = vec2(cos(a), sin(a)) * rr * rad * px;
+      float ww = 1.0 - rr * 0.55;
+      s += texture2D(uTexSampler, t + o).rgb * ww;
+      w += ww;
+    }
+    r = s / w;
+  }
+  if (uK > 0.001 && uYog > 0.001) {
+    vec2 q = (t - vec2(0.5)) * uBoy / kisa;
+    q.y = -q.y;
+    vec2 yar = uBoy / kisa * 0.5;
+    float sayi = floor(6.0 + uYog * 22.0);
+    vec3 ek = vec3(0.0);
+    for (int i = 0; i < 28; i++) {
+      float f = float(i);
+      if (f >= sayi) break;
+      vec2 m = vec2(h1(f * 1.37 + 0.11) * 2.0 - 1.0, h1(f * 2.71 + 0.53) * 2.0 - 1.0) * yar * 1.05;
+      m += vec2(sin(uZaman * 0.6 + f), cos(uZaman * 0.5 + f * 1.3)) * 0.012 + vec2(0.0, -uZaman * 0.015 * (0.5 + h1(f + 9.1)));
+      float R = (0.035 + 0.085 * h1(f * 3.17 + 0.29)) * uBuy;
+      float d = length(q - m);
+      float kal = 0.0025 + R * 0.05;
+      float halka = 1.0 - smoothstep(kal * 0.4, kal, abs(d - R));
+      float ic = (1.0 - smoothstep(R - kal, R, d)) * 0.05;
+      vec2 mt = clamp(vec2(m.x, -m.y) * kisa / uBoy + vec2(0.5), 0.0, 1.0);
+      vec3 mr = texture2D(uTexSampler, mt).rgb;
+      float lum = dot(mr, vec3(0.299, 0.587, 0.114));
+      float al = (0.35 + 0.65 * smoothstep(0.25, 0.85, lum)) * (0.45 + 0.4 * h1(f * 5.3));
+      vec3 renk = mix(vec3(1.0), mr * 1.25 + vec3(0.15), 0.45);
+      ek += renk * (halka + ic) * al;
+    }
+    r = vec3(1.0) - (vec3(1.0) - r) * (vec3(1.0) - clamp(ek * uK, 0.0, 1.0));
+  }
+  gl_FragColor = vec4(clamp(r, 0.0, 1.0), c.a);
+}
+"""
+    }
+}

@@ -1996,60 +1996,80 @@ class EditorDurum(private val ctx: Context, id: String) {
      *  - abone: koyu hap "Kanalıma abone ol · Yeni videolar için zili aç · ABONE OL"
      *  - kapanis: cam kartlı kapanış (İzlediğin için teşekkürler! · Beğen · Abone olundu · Paylaş)
      *  Klip sırası, müzik, yazılar değişmez; her şey sonra tek tek değiştirilebilir. */
-    fun varsayilanUygula() {
+    fun varsayilanUygula() = varsayilanUygula(null)
+    /** 4.80 (A3): Varsayılan ayarlarda dokun = aktif, tekrar dokun = pasif — o madde hemen projeye uygulanır/kaldırılır ("Seçili ayarları uygula" düğmesi kalktı).
+     *  Aynı kod yolu: sadece = null → bütün maddeler (yeni projede ilk eklemede); sadece = {madde} → yalnız o madde, diğer ayarlara dokunulmaz. */
+    fun varsayilanMadde(a: String) = varsayilanUygula(setOf(a))
+    /** 4.80 (A3): açılış efektleri tek kaynak — Hazır › Açılış efektleri kartları ve Varsayılan ayarlar aynı işlevi çağırır; ikisi de aynı durumu gösterir. */
+    fun acilisDegis(a: String, v: Boolean) {
+        Varsayilan.ayarla(ctx, a, v)
+        when (a) {
+            "nokta" -> { girisDegis { it.copy(nokta = v) }; if (v) sablonGoster("nokta") }
+            "logobuyu" -> { girisDegis { it.copy(logoBuyu = v) }; if (v) sablonGoster("glogo") }
+            "bokeh" -> { girisDegis { it.copy(bokeh = v) }; if (v) git(0L) }
+        }
+    }
+    private fun varsayilanUygula(sadece: Set<String>?) {
         val sec = Varsayilan.secili(ctx)
+        fun ilgili(a: String) = sadece == null || a in sadece
+        if (sadece != null && sadece.any { it in Varsayilan.ACILIS }) { sadece.filter { it in Varsayilan.ACILIS }.forEach { acilisDegis(it, it in sec) }; if (sadece.all { it in Varsayilan.ACILIS }) return }
         kapsam.launch {
-            mesgul.value = "Varsayılan ayarlar uygulanıyor…"
+            mesgul.value = if (sadece == null) "Varsayılan ayarlar uygulanıyor…" else null
             val p0 = proje.value
             // yüz bulunmamış dikey fotoğraflar (eski projeler) ve çekim tarihi: arka planda
             val yuzler = HashMap<String, Yuz.Odak?>()
             var tarih = 0L
             withContext(Dispatchers.IO) {
-                for (k in p0.klipler) if (!k.yuzBakildi || k.odakX < 0f) yuzler[k.id] = odakBul(k)   // eski kliplerde odak yoksa bulunur
+                if (ilgili("yuz") || sadece == null) for (k in p0.klipler) if (!k.yuzBakildi || k.odakX < 0f) yuzler[k.id] = odakBul(k)   // eski kliplerde odak yoksa bulunur
                 tarih = p0.klipler.firstNotNullOfOrNull { it.tarihMs.takeIf { t -> t > 0 } }
                     ?: p0.klipler.firstOrNull { !it.foto }?.let { Tarih.video(ctx, Uri.parse(it.uri)) }?.takeIf { it > 0 }
                     ?: p0.olusturma
             }
             // varsayılan çıktı YouTube yatay 16:9; dikey video ve fotoğraflar bu kareyi doldurur
-            val bicimDegisti = "kadraj" in sec && p0.bicim != "16:9"
+            val bicimDegisti = sadece == null && "kadraj" in sec && p0.bicim != "16:9"
             guncelle(true) { p ->
                 p.copy(
                     bicim = if (bicimDegisti) "16:9" else p.bicim,
-                    gecis = p.gecis.copy(tur = "erime", sureMs = 800, logo = "logogecis" in sec),   // 4.60: seçili değilse kapanır   // 4.34: Büyük logo geçişi varsayılanlarda   // fotoğraflar arası yumuşak geçiş, 0,8 sn (kısa klipte kendiliğinden kısalır)
-                    klipler = p.klipler.map { k0 ->
+                    gecis = if (sadece == null) p.gecis.copy(tur = "erime", sureMs = 800, logo = "logogecis" in sec)   // 4.60: seçili değilse kapanır   // 4.34: Büyük logo geçişi varsayılanlarda   // fotoğraflar arası yumuşak geçiş, 0,8 sn (kısa klipte kendiliğinden kısalır)
+                        else if (ilgili("logogecis")) p.gecis.copy(logo = "logogecis" in sec) else p.gecis,
+                    klipler = if (sadece != null && !ilgili("kadraj") && !ilgili("yuz")) p.klipler else p.klipler.map { k0 ->
                         var k = k0
-                        k = k.copy(doldur = "kadraj" in sec)   // 4.60: seçili değilse Sığdır
-                        if (k.foto) k = k.copy(kenBurns = true, fotoSureMs = 5000)
+                        if (ilgili("kadraj")) k = k.copy(doldur = "kadraj" in sec)   // 4.60: seçili değilse Sığdır
+                        if (sadece == null && k.foto) k = k.copy(kenBurns = true, fotoSureMs = 5000)
                         if (k.id in yuzler) k = odakla(k, yuzler[k.id])
-                        k = k.copy(kayX = 0f, kayY = 0f)   // akıllı kadraj baştan
-                        if ("yuz" in sec && k.foto) k = k.copy(yuzOdak = true) else if ("yuz" !in sec) k = k.copy(yuzOdak = false)   // 4.60
+                        if (sadece == null) k = k.copy(kayX = 0f, kayY = 0f)   // akıllı kadraj baştan
+                        if (ilgili("yuz")) { if ("yuz" in sec && k.foto) k = k.copy(yuzOdak = true) else if ("yuz" !in sec) k = k.copy(yuzOdak = false) }   // 4.60
                         k
                     },
-                    giris = if ("giris" in sec) p.giris.copy(acik = true, stil = "r_haber", hareket = "trend", konum = "orta", sureMs = maxOf(p.giris.sureMs, 4000),
+                    giris = (if (!ilgili("giris")) p.giris
+                        else if ("giris" in sec) p.giris.copy(acik = true, stil = "r_alinti", hareket = "trend", konum = "orta", sureMs = maxOf(p.giris.sureMs, 4000),   // 4.80 (A6): varsayılan stil Kırmızı alıntı
                         baslik = p.giris.baslik.ifBlank { p.ad.ifBlank { "Şefin Doğası" } },
-                        bant = p.giris.bant.ifBlank { Tarih.yaz(tarih) + "|Kabataş, Ordu" }) else p.giris.copy(acik = false),   // 4.60: kapattığın madde kapanır
-                    hatirlatici = if ("abone" in sec) p.hatirlatici.copy(acik = true, stil = "kart", anOran = 0.8f, yazi = "Kanalıma abone ol",
+                        bant = p.giris.bant.ifBlank { Tarih.yaz(tarih) + "|Kabataş, Ordu" }) else p.giris.copy(acik = false))   // 4.60: kapattığın madde kapanır
+                        .let { g -> if (sadece == null) g.copy(nokta = "nokta" in sec, logoBuyu = "logobuyu" in sec, bokeh = "bokeh" in sec) else g },   // 4.80: açılış efektleri de varsayılanlarda
+                    hatirlatici = if (!ilgili("abone")) p.hatirlatici else if ("abone" in sec) p.hatirlatici.copy(acik = true, stil = "kart", anOran = 0.8f, yazi = "Kanalıma abone ol",
                         kucuk = "Yeni videolar için zili aç", dugme = "ABONE OL") else p.hatirlatici.copy(acik = false),
-                    kapanis = if ("kapanis" in sec) p.kapanis.copy(acik = true, stil = "cam", sureMs = 5000, yazi = "İzlediğin için teşekkürler!") else p.kapanis.copy(acik = false),
+                    kapanis = if (!ilgili("kapanis")) p.kapanis else if ("kapanis" in sec) p.kapanis.copy(acik = true, stil = "cam", sureMs = 5000, yazi = "İzlediğin için teşekkürler!") else p.kapanis.copy(acik = false),
                 )
             }
             // 3.61: Yayın › Ayarlar'da saklanan son ayarlar varsa onlar uygulanır (stil, geçiş, logo yeri, kapak, altyazı, renk/filtre/efekt)
             val sk = Ayarlar.sakli(ctx)
             if (sk != null) guncelle(true) { p ->
                 p.copy(
-                    gecis = sk.gecis.copy(logo = p.gecis.logo, logoYol = p.gecis.logoYol, logoSekil = p.gecis.logoSekil, logoPlan = p.gecis.logoPlan, logoAralikSn = p.gecis.logoAralikSn, logoAdet = p.gecis.logoAdet, logoYakala = p.gecis.logoYakala),   // 3.82: logo geçişi korunur
-                    giris = if ("giris" in sec) p.giris.copy(stil = sk.giris.stil, hareket = sk.giris.hareket, konum = sk.giris.konum, olcek = sk.giris.olcek,
+                    gecis = if (sadece != null) p.gecis else sk.gecis.copy(logo = p.gecis.logo, logoYol = p.gecis.logoYol, logoSekil = p.gecis.logoSekil, logoPlan = p.gecis.logoPlan, logoAralikSn = p.gecis.logoAralikSn, logoAdet = p.gecis.logoAdet, logoYakala = p.gecis.logoYakala),   // 3.82: logo geçişi korunur
+                    giris = if (ilgili("giris") && "giris" in sec) p.giris.copy(stil = sk.giris.stil, hareket = sk.giris.hareket, konum = sk.giris.konum, olcek = sk.giris.olcek,
                         efektSes = sk.giris.efektSes, sesSeviye = sk.giris.sesSeviye, boncuk = sk.giris.boncuk, sureMs = sk.giris.sureMs) else p.giris,
-                    hatirlatici = if ("abone" in sec) sk.hatirlatici.copy(acik = true) else p.hatirlatici,
-                    kapanis = if ("kapanis" in sec) sk.kapanis.copy(acik = true) else p.kapanis,
-                    altyaziStil = sk.altyaziStil,
-                    kapak = p.kapak.copy(stil = sk.kapak.stil, konum = sk.kapak.konum, vurgu = sk.kapak.vurgu, boyut = sk.kapak.boyut, canli = sk.kapak.canli, logo = sk.kapak.logo),
-                    klipler = p.klipler.map { k -> k.copy(renk = sk.renk ?: k.renk, filtre = sk.filtre, filtreGuc = sk.filtreGuc, efekt = sk.efekt, efektGuc = sk.efektGuc) },
+                    hatirlatici = if (ilgili("abone") && "abone" in sec) sk.hatirlatici.copy(acik = true) else p.hatirlatici,
+                    kapanis = if (ilgili("kapanis") && "kapanis" in sec) sk.kapanis.copy(acik = true) else p.kapanis,
+                    altyaziStil = if (sadece != null) p.altyaziStil else sk.altyaziStil,
+                    kapak = if (sadece != null) p.kapak else p.kapak.copy(stil = sk.kapak.stil, konum = sk.kapak.konum, vurgu = sk.kapak.vurgu, boyut = sk.kapak.boyut, canli = sk.kapak.canli, logo = sk.kapak.logo),
+                    klipler = if (sadece != null) p.klipler else p.klipler.map { k -> k.copy(renk = sk.renk ?: k.renk, filtre = sk.filtre, filtreGuc = sk.filtreGuc, efekt = sk.efekt, efektGuc = sk.efektGuc) },
                 )
             }
+            // 4.80 (A2): "Varsayılan yap" ★ ile işaretlenen bölüm değerleri en son uygulanır (yalnız yeni projede / tam uygulamada)
+            if (sadece == null) guncelle(true) { p -> VarsayilanYap.uygula(ctx, p) }
             // 3.55: logo varsayılanı — logo yoksa son kullanılan (yoksa en yeni) kütüphane logosu eklenir; konum/boyut/opaklık varsayılana döner
             var logoNotu = ""
-            if ("logo" in sec) {
+            if (ilgili("logo") && "logo" in sec) {
                 val mevcut = proje.value.logo
                 if (mevcut == null) {
                     val f = withContext(Dispatchers.IO) {
@@ -2064,11 +2084,15 @@ class EditorDurum(private val ctx: Context, id: String) {
                     else logoNotu = " · logo kütüphanesi boş (Yayın › Logo'dan ekle)"
                 } else guncelle { p -> p.copy(logo = p.logo?.let { Varsayilan.logoAyar(ctx, it) }) }   // 4.34   // 3.72: varsayılan %14 · %70
             }
-            if ("logo" !in sec && proje.value.logo != null) guncelle { p -> p.copy(logo = null) }   // 4.60: logo kapatıldıysa kaldırılır (geri al ile döner)
-            if ("muzik" in sec && proje.value.muzik == null) { val mt = sk?.muzikTur; if (mt != null) hazirMuzik(mt) else otomatikMuzik() }   // 3.61: saklı tür ya da konuya göre
+            if (ilgili("logo") && "logo" !in sec && proje.value.logo != null) guncelle { p -> p.copy(logo = null) }   // 4.60: logo kapatıldıysa kaldırılır (geri al ile döner)
+            if (ilgili("muzik") && "muzik" in sec && proje.value.muzik == null) { val mt = sk?.muzikTur; if (mt != null) hazirMuzik(mt) else otomatikMuzik() }   // 3.61: saklı tür ya da konuya göre
+            // 4.80: tek madde kapatılınca yalnız uygulamanın eklediği hazır müzik kalkar (senin seçtiğin müzik silinmez)
+            if (sadece != null && "muzik" in sadece && "muzik" !in sec && proje.value.muzik?.ad?.startsWith("Hazır müzik") == true) muzikKaldir()
             mesgul.value = null
             val yuzSay = proje.value.klipler.count { it.yuzEtkin }
-            mesaj.value = "Varsayılan ayarlar uygulandı" + logoNotu + (if (bicimDegisti) " · biçim YouTube 16:9" else "") + if ("yuz" in sec && yuzSay > 0) " · $yuzSay fotoğrafta yüze yaklaşılıyor" else ""
+            if (sadece == null) mesaj.value = "Varsayılan ayarlar uygulandı" + logoNotu + (if (bicimDegisti) " · biçim YouTube 16:9" else "") + if ("yuz" in sec && yuzSay > 0) " · $yuzSay fotoğrafta yüze yaklaşılıyor" else ""
+            else sadece.firstOrNull()?.let { a -> val ad = Varsayilan.MADDELER.firstOrNull { it[0] == a }?.get(1) ?: a
+                mesaj.value = ad + (if (a in sec) " açık" else " kapalı") + logoNotu + (if (a == "yuz" && a in sec && yuzSay > 0) " · $yuzSay fotoğrafta yüze yaklaşılıyor" else "") }
         }
     }
 

@@ -171,6 +171,9 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             val kG = k?.let { kk -> surKay?.let { kk.copy(kayX = it.x, kayY = it.y) } ?: kk }
             val kbAn = kG?.let { Yuz.an(it, RW, RH, kbF, sira) }
             val an = Gecisler.onizleme(p, konum)
+            // 4.80 (A7): Halka bokeh açılışı önizlemesi — ilk klipte bulanıklık (Android 12+) + halkalar (dışa aktarmadaki GL hesabının aynısı)
+            val bokehK = if (p.giris.bokeh && konum < (p.klipler.firstOrNull()?.sureMs ?: 0L)) GirisEfekt.bokehK(p.giris, konum) else 0f
+            val bokehDp = with(LocalDensity.current) { (bokehK * p.giris.bokehGuc * 0.045f * minOf(constraints.maxWidth, constraints.maxHeight)).toDp() }
             // KÖK DÜZELTME (3.7): oynatıcı görünümü görüntünün KENDİ boyutunda (s=1'deki dw×dh) ortalanır ve Sığdır modunda tamamını çizer;
             // kaydırma/yaklaşma bu tam görüntüye uygulanır, kare (dış kutu) keser. Eskiden görünüm kareye kırpılıp SONRA kaydırılıyordu:
             // dikey fotoğraf yukarı/aşağı kayarken taşan kısım hiç görünmüyor, yerine siyah bant çıkıyordu (yarım ekran). Dışa aktarma zaten doğruydu.
@@ -187,7 +190,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         scaleX = kb * an.olcek; scaleY = kb * an.olcek
                         translationX = (kbAn?.tx ?: 0f) * size.width / 2f; translationY = -(kbAn?.ty ?: 0f) * size.height / 2f
                         rotationZ = an.aci   // 3.59: Döndür geçişi
-                    }.then(if (an.bulanik > 0.01f) Modifier.blur((24f * an.bulanik).dp) else Modifier),   // 3.59: Bulanık geçişi (Android 12+)
+                    }.then(if (an.bulanik > 0.01f || bokehK > 0.01f) Modifier.blur(maxOf((24f * an.bulanik).dp, bokehDp)) else Modifier),   // 3.59: Bulanık geçişi (Android 12+) · 4.80: bokeh
                 )
             }
             // 3.56: Renk bölümünde ayarın sonucu doğrudan ana önizlemede (durağanken). Önceden durağan oynatıcı ham görüntüyü gösterdiği için
@@ -231,12 +234,19 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                             val kb = kbAn?.s ?: 1f
                             scaleX = kb * an.olcek; scaleY = kb * an.olcek
                             translationX = (kbAn?.tx ?: 0f) * size.width / 2f; translationY = -(kbAn?.ty ?: 0f) * size.height / 2f
-                        }.then(if (gauss) Modifier.blur(bulanikDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier),
+                        }.then(if (gauss || bokehK > 0.01f) Modifier.blur(if (gauss) maxOf(bulanikDp, bokehDp) else bokehDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier),
                             contentScale = ContentScale.Fit,
                             colorFilter = if (gauss) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToScale(0.9f, 0.9f, 0.9f, 1f) }) else null)
                         if (renkPaneli) Text(if (onceGoster) "Önce" else "Basılı tut = önce", color = Color.White, fontSize = 11.sp,
                             modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp))
                     }
+                }
+            }
+            if (bokehK > 0.001f) Canvas(Modifier.fillMaxSize()) {
+                for (hk in GirisEfekt.bokehHalkalar(p.giris, konum, size.width, size.height)) {
+                    val kal = minOf(size.width, size.height) * 0.0025f + hk[2] * 0.05f
+                    drawCircle(Color.White.copy(alpha = (hk[3] * 0.08f).coerceIn(0f, 1f)), hk[2], Offset(hk[0], hk[1]))
+                    drawCircle(Color.White.copy(alpha = hk[3].coerceIn(0f, 1f)), hk[2], Offset(hk[0], hk[1]), style = androidx.compose.ui.graphics.drawscope.Stroke(kal))
                 }
             }
             if (an.renk > 0f) Box(Modifier.fillMaxSize().background((if (an.beyaz) Color.White else Color.Black).copy(alpha = an.renk.coerceIn(0f, 1f))))
@@ -1083,104 +1093,117 @@ private fun HizliTus(ad: String, simge: String, tik: () -> Unit) {
 internal fun VarsayilanSayfa(vm: EditorDurum) {
     val ctx = LocalContext.current
     var sec by remember { mutableStateOf(Varsayilan.secili(ctx)) }
-    val mesgul by vm.mesgul.collectAsState()
-    // 4.76: düğmelerin görünümü — Yan yana (3.57 düzeni: yuvarlak simgeler, yana kayar) · Alt alta (tam genişlik satırlar); seçim hatırlanır
+    val pp by vm.proje.collectAsState(); val secK by vm.secili.collectAsState()
+    // açılış efektleri Hazır › Açılış efektleri'nden de değişebilir: seçim projeyle birlikte tazelenir (tek kaynak)
+    LaunchedEffect(pp.giris.nokta, pp.giris.logoBuyu, pp.giris.bokeh) { sec = Varsayilan.secili(ctx) }
+    // 4.80 (A4): görünüm — Gruplu (yeni, akordiyon başlıklı) · Yan yana (3.57) · Alt alta (4.76); seçim hatırlanır, eski görünümler seçenek olarak durur
     val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
-    var altAlta by remember { mutableStateOf(tercih.getBoolean("varsayilanAltAlta", false)) }
+    var gorunum by remember { mutableStateOf(tercih.getString("varsayilanGorunum", null) ?: if (tercih.getBoolean("varsayilanAltAlta", false)) "alt" else "grup") }
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Görünüm", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        listOf(false to "Yan yana", true to "Alt alta").forEach { (v, ad) ->
-            val on2 = altAlta == v
+        listOf("grup" to "Gruplu", "yan" to "Yan yana", "alt" to "Alt alta").forEach { (v, ad) ->
+            val on2 = gorunum == v
             Text(ad, color = if (on2) Renk.zemin else Renk.yazi, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (on2) Renk.yazi else Renk.kart).border(1.dp, if (on2) Renk.yazi else Renk.cizgi, RoundedCornerShape(14.dp))
-                .clickable { altAlta = v; tercih.edit().putBoolean("varsayilanAltAlta", v).apply() }.padding(horizontal = 12.dp, vertical = 6.dp))
+                .clickable { gorunum = v; tercih.edit().putString("varsayilanGorunum", v).putBoolean("varsayilanAltAlta", v == "alt").apply() }.padding(horizontal = 10.dp, vertical = 6.dp))
         }
     }
     // "Ayarla ›": maddenin ayarlandığı bölüm (4.78: kadraj bu sayfada ayarlanır → bağlantısı yok; eski yerleşimde Düzenle › Klip › Kadraj)
     fun ayarla(m: List<String>) = Varsayilan.BOLUM[m[0]]?.takeIf { m[0] != "kadraj" || Duzen.hazirEski }
-    // 4.78: "Kadrajı doldur" dokununca HEMEN bütün kliplere (açık = Doldur, kapalı = Sığdır); biçim değişmez, başka madde uygulanmaz.
-    // Diğer maddeler eskisi gibi yalnız işaretlenir, "Seçili N ayarı uygula" ile uygulanır.
+    // 4.80 (A3): bütün maddelerde aynı davranış — dokun = aktif, tekrar dokun = pasif; dokunuş anında projeye uygulanır (uygula düğmesi kalktı).
+    // Açılış efektleri Hazır › Açılış efektleri kartlarıyla aynı işlevi çağırır (vm.acilisDegis).
     fun degistir(a: String) {
+        if (a in Varsayilan.ACILIS) { vm.acilisDegis(a, a !in sec); sec = Varsayilan.secili(ctx); return }
         Varsayilan.degistir(ctx, a); sec = Varsayilan.secili(ctx)
-        if (a == "kadraj") {
-            val d = "kadraj" in sec
-            if (vm.proje.value.klipler.isNotEmpty()) vm.hepsine({ it.copy(doldur = d) })
-            vm.mesaj.value = if (d) "Bütün klipler: kadrajı doldur" else "Bütün klipler: tamamı görünür"
-        }
+        vm.varsayilanMadde(a)
     }
     fun git(t: Triple<String, String, String?>) { if (t.second == "sablon" && t.third != null) vm.sablonSekme.value = t.third!!; vm.gitIstek.value = t }
-    if (altAlta) Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Varsayilan.MADDELER.forEachIndexed { i, m ->
-            val on = m[0] in sec
-            val ton = tonRenk(i, m[1])
-            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Renk.kart2 else Color.Transparent)
-                .clickable { degistir(m[0]) }.padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp)) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
-                        .border(if (on) 2.dp else 0.dp, if (on) Renk.yazi else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-                        Simge(m[2], if (on) ton else ton.copy(alpha = 0.45f), 22.dp)
+    @Composable
+    fun Satir(i: Int, m: List<String>) {
+        val on = m[0] in sec
+        val ton = tonRenk(i, m[1])
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Renk.kart2 else Color.Transparent)
+            .clickable { degistir(m[0]) }.padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp)) {
+                Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
+                    .border(if (on) 2.dp else 0.dp, if (on) Renk.yazi else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                    Simge(m[2], if (on) ton else ton.copy(alpha = 0.45f), 22.dp)
+                }
+                if (on) OnayIsareti(Modifier.align(Alignment.TopEnd), 14.dp)
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(m[1], color = if (on) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                Text(m[3], color = Renk.soluk.copy(alpha = if (on) 0.9f else 0.5f), fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
+            }
+            ayarla(m)?.let { t ->
+                Text("Ayarla ›", color = ton, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 6.dp))
+            }
+        }
+    }
+    when (gorunum) {
+        "grup" -> {
+            val acikG = remember { mutableStateMapOf<String, Boolean>() }
+            Varsayilan.GRUPLAR.forEach { (ad, ti, l) ->
+                val ton = tonRenk(ti, ad)
+                val acik = acikG[ad] ?: tercih.getBoolean("vgAcik_$ad", true)
+                val sayi = l.count { it in sec }
+                Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Renk.kart2.copy(alpha = 0.45f))) {
+                    // akordiyon başlığı: dokun = aç/kapat (ad değiştirme menüsü yok)
+                    Row(Modifier.fillMaxWidth().clickable { val y = !acik; acikG[ad] = y; tercih.edit().putBoolean("vgAcik_$ad", y).apply() }
+                        .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(3.dp).height(16.dp).background(ton))
+                        Spacer(Modifier.width(8.dp))
+                        Text(ad, color = ton, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                        Text("$sayi/${l.size}", color = if (sayi > 0) Renk.yazi else Renk.soluk, fontSize = 11.5.sp)
+                        Spacer(Modifier.width(6.dp))
+                        Simge(if (acik) "h_yukari" else "h_asagi", Renk.soluk.copy(alpha = 0.6f), 13.dp)
                     }
-                    if (on) OnayIsareti(Modifier.align(Alignment.TopEnd), 14.dp)
-                }
-                Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text(m[1], color = if (on) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                    Text(m[3], color = Renk.soluk.copy(alpha = if (on) 0.9f else 0.5f), fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
-                }
-                ayarla(m)?.let { t ->
-                    Text("Ayarla ›", color = ton, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 6.dp))
+                    if (acik) Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp)) {
+                        l.forEach { a -> val i = Varsayilan.MADDELER.indexOfFirst { it[0] == a }; if (i >= 0) Satir(i, Varsayilan.MADDELER[i]) }
+                    }
                 }
             }
         }
-    } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Varsayilan.MADDELER.forEachIndexed { i, m ->
-            val on = m[0] in sec
-            val ton = tonRenk(i, m[1])
-            Column(Modifier.width(86.dp).clip(RoundedCornerShape(12.dp)).clickable { degistir(m[0]) }
-                .padding(vertical = 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(56.dp)) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
-                        .border(if (on) 2.5.dp else 0.dp, if (on) Renk.yazi else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-                        Simge(m[2], if (on) ton else ton.copy(alpha = 0.45f), 26.dp)
+        "alt" -> Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) { Varsayilan.MADDELER.forEachIndexed { i, m -> Satir(i, m) } }
+        else -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Varsayilan.MADDELER.forEachIndexed { i, m ->
+                val on = m[0] in sec
+                val ton = tonRenk(i, m[1])
+                Column(Modifier.width(86.dp).clip(RoundedCornerShape(12.dp)).clickable { degistir(m[0]) }
+                    .padding(vertical = 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(56.dp)) {
+                        Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
+                            .border(if (on) 2.5.dp else 0.dp, if (on) Renk.yazi else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                            Simge(m[2], if (on) ton else ton.copy(alpha = 0.45f), 26.dp)
+                        }
+                        if (on) OnayIsareti(Modifier.align(Alignment.TopEnd), 16.dp)
                     }
-                    if (on) OnayIsareti(Modifier.align(Alignment.TopEnd), 16.dp)
-                }
-                Text(m[1], color = if (on) Renk.yazi else Renk.soluk, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
-                Text(m[3], color = Renk.soluk.copy(alpha = if (on) 0.9f else 0.5f), fontSize = 9.5.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 3, minLines = 3)
-                // 4.08: ilgili bölüme giden bağlantı (seçimi değiştirmez; açıklamalar 3 satıra sabit → bağlantılar tek hizada)
-                ayarla(m)?.let { t ->
-                    Text("Ayarla ›", color = ton, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 3.dp))
+                    Text(m[1], color = if (on) Renk.yazi else Renk.soluk, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+                    Text(m[3], color = Renk.soluk.copy(alpha = if (on) 0.9f else 0.5f), fontSize = 9.5.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 3, minLines = 3)
+                    // 4.08: ilgili bölüme giden bağlantı (seçimi değiştirmez; açıklamalar 3 satıra sabit → bağlantılar tek hizada)
+                    ayarla(m)?.let { t ->
+                        Text("Ayarla ›", color = ton, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 3.dp))
+                    }
                 }
             }
         }
     }
-    Text(if (altAlta) "Dokun = dahil et / çıkar · Kadrajı doldur hemen bütün kliplere uygulanır" else "Dokun = dahil et / çıkar · yana kaydır · Kadrajı doldur hemen bütün kliplere uygulanır",
-        color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
-    // 4.78: seçili klip için ayrıca — kadrajı doldur / tamamını göster (yalnız bu klip)
-    val pp by vm.proje.collectAsState(); val secK by vm.secili.collectAsState()
+    Text("Dokun = aktif · tekrar dokun = pasif · dokunuş hemen projeye uygulanır ve yeni projelerde hatırlanır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    // 4.78 · 4.80 (A5): üstteki "Kadrajı doldur" maddesi BÜTÜN kliplere ve yeni projelere; buradaki iki düğme YALNIZ seçili klibe (işlev farklı → adları ayrıldı)
     pp.klipler.getOrNull(secK)?.let { k ->
-        Text("Seçili klip (${secK + 1})", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+        Text("Yalnız seçili klip (${secK + 1})", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
         Row(Modifier.fillMaxWidth()) {
-            SecimKarti("Kadrajı doldur", "kare dolar", k.doldur, Modifier.weight(1f), sira = 1, simge = "kadraj") {
+            SecimKarti("Bu klibi doldur", "kare dolar", k.doldur, Modifier.weight(1f), sira = 1, simge = "kadraj") {
                 vm.klipGuncelleId(k.id) { it.copy(doldur = true) }; vm.mesaj.value = "Klip ${secK + 1}: kadrajı doldur" }
-            SecimKarti("Tamamını göster", "sığdır", !k.doldur, Modifier.weight(1f), sira = 2, simge = "tuval") {
+            SecimKarti("Bu klibi sığdır", "tamamı görünür", !k.doldur, Modifier.weight(1f), sira = 2, simge = "tuval") {
                 vm.klipGuncelleId(k.id) { it.copy(doldur = false) }; vm.mesaj.value = "Klip ${secK + 1}: tamamı görünür" }
         }
     }
-    Spacer(Modifier.height(6.dp))
-    // 4.60: hiç madde seçili değilken düğme yalnız "Uygulanacak madde seç" der, hiçbir şey yapmaz (4.59'daki "hepsini aç" geri alındı).
-    // Seçim varsa açık maddeler uygulanır, kapattığın maddeler projede kapatılır (EditorDurum.varsayilanUygula).
-    val etkin = sec.isNotEmpty() && mesgul == null
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Renk.turuncu.copy(alpha = if (etkin) 0.85f else 0.3f), RoundedCornerShape(12.dp))
-        .clickable(enabled = etkin) { vm.varsayilanUygula() }.padding(vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Simge("sihir", if (etkin) Renk.turuncu else Renk.soluk, 18.dp); Spacer(Modifier.width(6.dp))
-        Text(if (sec.isEmpty()) "Uygulanacak madde seç" else "Seçili ${sec.size} ayarı uygula", color = if (etkin) Renk.turuncu else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
-    Not("Her zaman: YouTube 16:9, fotoğraf 5 sn, bir yaklaş bir uzaklaş, 0,8 sn yumuşak geçiş, kadraj yüze/ana nesneye göre. Fotoğraf ve video seçince kendiliğinden uygulanır. Seçtiğin maddeler hatırlanır; kapattığın maddeler (müzik hariç) uygulayınca projede de kapanır.")
+    Not("Her zaman: YouTube 16:9, fotoğraf 5 sn, bir yaklaş bir uzaklaş, 0,8 sn yumuşak geçiş, kadraj yüze/ana nesneye göre. Fotoğraf ve video seçince kendiliğinden uygulanır. Kapattığın madde projeden de kalkar (müzik: yalnız uygulamanın eklediği hazır müzik).")
 }
 
 @Composable
@@ -1193,6 +1216,11 @@ fun PanelSablon(vm: EditorDurum, p: Proje, alt: String? = null) {
 @Composable
 private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
     val sari = Color(TON[0]); val yesil = Color(TON[1]); val turkuaz = Color(TON[2]); val turuncu = Color(TON[3]); val pembe = Color(TON[4])
+    // 4.80 (A2): ★ Varsayılan yap — kart başlığında; dokun = bu bölümün şu anki değerleri yeni projelerde varsayılan (tekrar dokun = kaldır)
+    val yCtx = LocalContext.current
+    var yTik by remember { mutableIntStateOf(0) }
+    fun yd(b: String): Int { yTik; return VarsayilanYap.durum(yCtx, p, b) }
+    fun yt(b: String): () -> Unit = { val r = VarsayilanYap.degistir(yCtx, p, b); yTik++; vm.mesaj.value = if (r == 1) "★ Bu ayarlar yeni projelerde varsayılan" else "Varsayılan işareti kaldırıldı" }
     // 3.54: seçenekler tek sayfada yığılmasın — Renk bölümündeki gibi yatay alt düğmeler, her biri kendi sayfası (✓ = özellik açık)
     val sekmeIc by vm.sablonSekme.collectAsState()   // 3.69: dışarıdan da açılır (klip kartı › Giriş)
     // 3.70: alt sayfa üstteki 3. katman çiplerinden gelir (Şablon: giriş/abone/kapanış · Paket: paket/biçim · Hazır: varsayılan/kayıtlı); iç düğme satırı yalnız eski düzende
@@ -1224,7 +1252,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         Not("Giriş, geçiş, abone ve kapanışı tek dokunuşla ayarlar. Klipler, müzik ve yazılar değişmez.")
     }
     val g = p.giris
-    if (sekme == "giris" || sekme == "girisb") Kart("Giriş başlığı", ton = sari, anahtar = g.acik, anahtarDegis = { v -> vm.girisDegis { it.copy(acik = v) }; if (v) { vm.girisOneri(); vm.sablonGoster("giris") } }) {
+    if (sekme == "giris" || sekme == "girisb") Kart("Giriş başlığı", ton = sari, anahtar = g.acik, anahtarDegis = { v -> vm.girisDegis { it.copy(acik = v) }; if (v) { vm.girisOneri(); vm.sablonGoster("giris") } }, yildiz = yd("giris"), yildizDegis = yt("giris")) {
         if (!g.acik) { Not("Kapalı. Açmak için başlıktaki anahtara dokun."); return@Kart }
         // 3.72: ekranda düzenle · konuya uygun başka örnek
         Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1267,14 +1295,25 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         TonKaydirici("Ekranda", g.sureMs / 1000f, 2f..8f, 0.5f, sari, { String.format(TR, "%.1f sn", it) }) { v -> vm.girisDegis { it.copy(sureMs = (v * 1000).toLong()) } }
     }
     // 4.42: açılış efektleri (başlık kapalıyken de çalışır)
-    if (sekme == "giris" || sekme == "acilis") Kart("Açılış efektleri", ton = turuncu) {
+    if (sekme == "giris" || sekme == "acilis") Kart("Açılış efektleri", ton = turuncu, yildiz = yd("acilis"), yildizDegis = yt("acilis")) {
         // 4.48: Hazır › Açılış efektleri — büyük kartlar (dokun = aç/kapat); eski yerde (Şablon › Giriş) önceki haplar
         if (sekme == "acilis") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BuyukKart("Büyük nokta", if (g.nokta) "açık · renk aşağıda" else "siyahtan renkli nokta", "yildiz", turuncu, g.nokta, Modifier.weight(1f)) { val v = !g.nokta; vm.girisDegis { it.copy(nokta = v) }; if (v) vm.sablonGoster("nokta") }
-            BuyukKart("Logo büyüyerek", if (g.logoBuyu) "açık · süreler aşağıda" else "ortada büyüyüp gider", "logo", turkuaz, g.logoBuyu, Modifier.weight(1f)) { val v = !g.logoBuyu; vm.girisDegis { it.copy(logoBuyu = v) }; if (v) vm.sablonGoster("glogo") }
+            // 4.80 (A3): aynı işlev Varsayılan ayarlarda da (vm.acilisDegis) — iki görünüm, tek kaynak
+            BuyukKart("Büyük nokta", if (g.nokta) "açık · renk aşağıda" else "siyahtan renkli nokta", "yildiz", turuncu, g.nokta, Modifier.weight(1f)) { vm.acilisDegis("nokta", !g.nokta) }
+            BuyukKart("Logo büyüyerek", if (g.logoBuyu) "açık · süreler aşağıda" else "ortada büyüyüp gider", "logo", turkuaz, g.logoBuyu, Modifier.weight(1f)) { vm.acilisDegis("logobuyu", !g.logoBuyu) }
+            BuyukKart("Halka bokeh", if (g.bokeh) "açık · ayarlar aşağıda" else "bulanık açılır, netleşir", "yildiz", pembe, g.bokeh, Modifier.weight(1f)) { vm.acilisDegis("bokeh", !g.bokeh) }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TonHap("Büyük nokta", "yildiz", g.nokta, turuncu) { val v = !g.nokta; vm.girisDegis { it.copy(nokta = v) }; if (v) vm.sablonGoster("nokta") }
-            TonHap("Logo büyüyerek", "logo", g.logoBuyu, turkuaz) { val v = !g.logoBuyu; vm.girisDegis { it.copy(logoBuyu = v) }; if (v) vm.sablonGoster("glogo") }
+            TonHap("Büyük nokta", "yildiz", g.nokta, turuncu) { vm.acilisDegis("nokta", !g.nokta) }
+            TonHap("Logo büyüyerek", "logo", g.logoBuyu, turkuaz) { vm.acilisDegis("logobuyu", !g.logoBuyu) }
+            TonHap("Bokeh", "yildiz", g.bokeh, pembe) { vm.acilisDegis("bokeh", !g.bokeh) }
+        }
+        // 4.80 (A7): Halka bokeh ayarları — süre, bulanıklık şiddeti, halka yoğunluğu ve boyutu
+        if (g.bokeh) {
+            Bolum("HALKA BOKEH")
+            TonKaydirici("Süre", g.bokehMs / 1000f, 1f..6f, 0.25f, pembe, { String.format(TR, "%.1f sn", it) }) { v -> vm.girisDegis { it.copy(bokehMs = (v * 1000).toLong()) }; vm.git(0L) }
+            TonKaydirici("Bulanıklık", g.bokehGuc, 0.2f..1f, 0.05f, pembe, { "%${(it * 100).roundToInt()}" }) { v -> vm.girisDegis { it.copy(bokehGuc = v) }; vm.git(0L) }
+            TonKaydirici("Halka yoğunluğu", g.bokehYog, 0f..1f, 0.05f, pembe, { "%${(it * 100).roundToInt()}" }) { v -> vm.girisDegis { it.copy(bokehYog = v) }; vm.git(0L) }
+            TonKaydirici("Halka boyutu", g.bokehBoy, 0.5f..2f, 0.05f, pembe, { "×" + String.format(TR, "%.2f", it) }) { v -> vm.girisDegis { it.copy(bokehBoy = v) }; vm.git(0L) }
         }
         if (g.nokta) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Nokta rengi", color = Renk.soluk, fontSize = 12.sp)
@@ -1289,11 +1328,11 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             TonKaydirici("Ekranda", g.logoKalMs / 1000f, 0.5f..5f, 0.25f, turkuaz, fmt) { v -> vm.girisDegis { it.copy(logoKalMs = (v * 1000).toLong()) }; vm.sablonGoster("glogo") }
             TonKaydirici("Gidiş", g.logoGitMs / 1000f, 0.2f..2f, 0.1f, turkuaz, fmt) { v -> vm.girisDegis { it.copy(logoGitMs = (v * 1000).toLong()) }; vm.sablonGoster("glogo") }
         }
-        Not("Büyük nokta: video siyah ekranda renkli bir noktayla açılır, nokta ekranı doldurup ortadan açılır. Logo: ortada büyüyerek gelir, bekler, büyüyüp kaybolur. Sıra: nokta → logo → başlık → özet.")
+        Not("Büyük nokta: video siyah ekranda renkli bir noktayla açılır, nokta ekranı doldurup ortadan açılır. Logo: ortada büyüyerek gelir, bekler, büyüyüp kaybolur. Sıra: nokta → logo → başlık → özet. Halka bokeh: ilk klip bulanık açılır, içi boş halkalar süzülür, seçilen sürede netleşir (önizlemede bulanıklık Android 12+).")
     }
     if ((sekme == "acilis" || sekme == "giris" && Duzen.hazirEski) && !Duzen.logoKutupEski) LogoKutupKarti(vm, p)   // 4.49: logo kütüphanesi burada (Yayın › Logo'da bağlantı)
     val oz = p.ozet
-    if (sekme == "ozet") Kart("Özet", ton = yesil, anahtar = oz.acik, anahtarDegis = { v -> vm.ozetDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("ozet") }) {
+    if (sekme == "ozet") Kart("Özet", ton = yesil, anahtar = oz.acik, anahtarDegis = { v -> vm.ozetDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("ozet") }, yildiz = yd("ozet"), yildizDegis = yt("ozet")) {
         if (!oz.acik) { Not("Kapalı. Açmak için başlıktaki anahtara dokun."); return@Kart }
         if (oz.ofsX != 0f || oz.ofsY != 0f) TonHap("Yerine al", "h_odak", false, pembe) { vm.ozetDegis { it.copy(ofsX = 0f, ofsY = 0f) } }   // 4.43: ekranda parmakla taşındıysa
         var bs by remember(p.id) { mutableStateOf(oz.baslik) }
@@ -1313,7 +1352,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         Not("Giriş başlığından hemen sonra çıkar; maddeler sırayla gelir. Önizleme ve dışa aktarma aynı.")
     }
     val h = p.hatirlatici
-    if (sekme == "abone") Kart("Abone hatırlatıcı", ton = pembe, anahtar = h.acik, anahtarDegis = { v -> vm.hatirlaticiDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("abone") }) {
+    if (sekme == "abone") Kart("Abone hatırlatıcı", ton = pembe, anahtar = h.acik, anahtarDegis = { v -> vm.hatirlaticiDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("abone") }, yildiz = yd("abone"), yildizDegis = yt("abone")) {
         if (!h.acik) { Not("Kapalı. Açmak için başlıktaki anahtara dokun."); return@Kart }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             TonHap("Ekranda düzenle", "degistir", false, pembe) { vm.sablonGoster("abone"); vm.ekranDuzen.value = "abone" }
@@ -1336,7 +1375,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         TonKaydirici("Zamanı", h.anOran, 0.1f..0.9f, 0.05f, pembe, { "%${(it * 100).roundToInt()}" }) { v -> vm.hatirlaticiDegis { it.copy(anOran = v) } }
     }
     val kp = p.kapanis
-    if (sekme == "kapanis") Kart("Kapanış", ton = turkuaz, anahtar = kp.acik, anahtarDegis = { v -> vm.kapanisDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("kapanis") }) {
+    if (sekme == "kapanis") Kart("Kapanış", ton = turkuaz, anahtar = kp.acik, anahtarDegis = { v -> vm.kapanisDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("kapanis") }, yildiz = yd("kapanis"), yildizDegis = yt("kapanis")) {
         if (!kp.acik) { Not("Kapalı. Açmak için başlıktaki anahtara dokun."); return@Kart }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             TonHap("Ekranda düzenle", "degistir", false, turkuaz) { vm.sablonGoster("kapanis"); vm.ekranDuzen.value = "kapanis" }

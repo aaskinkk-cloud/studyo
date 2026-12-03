@@ -198,6 +198,9 @@ data class Giris(
     /** 4.42: açılış efektleri (başlıktan bağımsız) — büyük nokta açılışı · logo büyüyerek gelip gider (süreler ayarlı) */
     val nokta: Boolean = false, val noktaRenk: Int = 0xFFFFC107.toInt(),
     val logoBuyu: Boolean = false, val logoGelMs: Long = 600, val logoKalMs: Long = 1400, val logoGitMs: Long = 600,
+    /** 4.80 (A7): Halka bokeh açılışı — görüntü Gauss bulanıklığıyla açılır, içi boş ince halkalar süzülür, süre sonunda netleşir.
+     *  bokehGuc: bulanıklık şiddeti (0,2…1) · bokehYog: halka yoğunluğu (0…1) · bokehBoy: halka boyutu çarpanı (0,5…2) */
+    val bokeh: Boolean = false, val bokehMs: Long = 2500, val bokehGuc: Float = 0.8f, val bokehYog: Float = 0.6f, val bokehBoy: Float = 1f,
 ) {
     val reels: Boolean get() = stil.startsWith("r_")
 }

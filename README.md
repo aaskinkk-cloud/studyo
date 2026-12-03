@@ -2,9 +2,20 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.79 (yerel, deneme; 01.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.80 (yerel, deneme; 04.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.80 (04.12.2026): Varsayılan yap ★ · Varsayılan ayarlar anında · Gruplu görünüm · Halka bokeh açılışı · Kırmızı alıntı varsayılan
+- **A1 · Katmanlar › Giriş başlığı:** çizelgedeki giriş başlığı çubuğuna (ya da satır başına) dokununca seçilir ve düzenleme sayfası açılır (başlık, alt yazı, tarih/konum bantları). Diğer katmanlardaki uzun bas kuralı değişmedi.
+- **A2 · ★ Varsayılan yap:** Giriş başlığı, Açılış efektleri, Özet, Abone hatırlatıcı ve Kapanış kartlarının başlığında, hepsinde aynı yerde yıldız. Dokun = o bölümün şu anki görünüm ayarları yeni projelerde varsayılan (dolu ★); tekrar dokun = kaldır; değer sonradan değişirse ★ soluklaşır, dokununca güncel değer varsayılan olur. Metinler (başlık, maddeler) saklanmaz. "ayar" tercihinde durur → otomatik yedeğe girer, uygulama silinip kurulsa da yedekten geri gelir.
+- **A3 · Hazır açılış efekti ↔ Varsayılan ayarlar tek kaynak:** Büyük nokta · Logo büyüyerek · Halka bokeh Varsayılan ayarlarda da (ikisi de `EditorDurum.acilisDegis` çağırır, aynı durumu gösterir). Bütün maddelerde **dokun = aktif, tekrar dokun = pasif**, dokunuş anında projeye uygulanır; "Seçili N ayarı uygula" düğmesi kalktı (aynı kod yolu: `varsayilanUygula(sadece)`). Müzik kapatılınca yalnız uygulamanın eklediği hazır müzik kalkar. İlk kurulumda açılış efektleri kapalı gelir.
+- **A4 · Gruplu görünüm (yeni varsayılan):** Kadraj · Giriş · Açılış efekti · Logo · Abone · Kapanış · Müzik; alt alta, akordiyon başlıklı (dokun = aç/kapa, açık/kapalı hatırlanır, başlıkta seçili/toplam). Eski "Yan yana" ve "Alt alta" seçenek olarak duruyor.
+- **A5 · "Kadrajı doldur" tekrarı — araştırma sonucu:** işlevleri farklı. Üstteki madde bütün kliplere ve yeni projelere uygulanır; alttaki iki düğme yalnız seçili klibe. Kaldırılmadı, adları ayrıldı: başlık "Yalnız seçili klip (N)", düğmeler **Bu klibi doldur · Bu klibi sığdır**.
+- **A6 · Varsayılan giriş başlığı:** "Kırmızı alıntı" stili (tarih ve konum bantlarıyla).
+- **A7 · Halka bokeh açılış efekti** (CapCut Super Large Spot / Bubble Blur tarzı): ilk klip yumuşak bulanıklıkla açılır, içi boş, ince kenarlı, yarı saydam açık renkli halkalar (altındaki parlak yerlerde daha belirgin) hafifçe süzülür, süre sonunda netleşir. Ayarlar: süre, bulanıklık, halka yoğunluğu, halka boyutu. Hazır › Açılış efektleri ve Varsayılan ayarlar'da. Dışa aktarma ve akıcı önizlemede GL (`BokehEtki`), durağan önizlemede aynı hesapla (bulanıklık Android 12+). Fotoğraf editörüne eklenmedi.
+- A8 (Araçlar kompakt/akordiyon) askıda: bölüm belirtilmedi.
+- Kod: `Cizelge.kt`, `Varsayilan.kt` (VarsayilanYap), `Tema.kt` (Kart ★), `Paneller.kt`, `EditorDurum.kt`, `Efekt.kt` (BokehEtki), `GirisEfekt.kt`, `Disa.kt`, `Model.kt`. GLSL masaüstü WebGL'de derlendi ve çizildi; derleme GitHub'da; telefonda denenmedi.
 
 ## Yerel 4.79 (01.12.2026): Kayıtlı ayarlarım Paketler'e taşındı · Kadraj yolunda mesajlar önizlemeyi örtmüyor
 - **Kayıtlı ayarlarım → Hazır › Paketler:** hazır paketlerin (YouTube · Reels · Sinema) hemen altında; kendi kaydettiğin paketler hazırlarla aynı yerde. İçerik ve işleyiş aynı. Hazır › Hazır ayarlar'da artık yalnız Varsayılan ayarlar (kart seçme satırı kalktı).

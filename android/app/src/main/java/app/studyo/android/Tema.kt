@@ -267,7 +267,8 @@ fun GenisDugme(metin: String, simge: String? = null, modifier: Modifier = Modifi
 /** Açılır-kapanır kart (başlığa dokun = aç/kapat; ad değiştirme menüsü açmaz). */
 @Composable
 fun Kart(baslik: String, baslangicAcik: Boolean = true, hepsine: (() -> Unit)? = null, buna: (() -> Unit)? = null,
-         ton: Color? = null, anahtar: Boolean? = null, anahtarDegis: ((Boolean) -> Unit)? = null, icerik: @Composable ColumnScope.() -> Unit) {
+         ton: Color? = null, anahtar: Boolean? = null, anahtarDegis: ((Boolean) -> Unit)? = null,
+         yildiz: Int? = null, yildizDegis: (() -> Unit)? = null, icerik: @Composable ColumnScope.() -> Unit) {
     val vurgu = ton ?: Renk.turuncu
     var acik by rememberSaveable(baslik) { mutableStateOf(baslangicAcik) }
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Renk.kart)) {
@@ -281,6 +282,9 @@ fun Kart(baslik: String, baslangicAcik: Boolean = true, hepsine: (() -> Unit)? =
             if (hepsine != null) Box(Modifier.padding(end = 6.dp).size(30.dp).clip(CircleShape).clickable { hepsine() }, contentAlignment = Alignment.Center) {
                 Simge("cift", Renk.turuncu, 20.dp) }   // 4.14: tema renginde
             Text(baslik, color = if (acik || ton != null) vurgu else Renk.yazi, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            // 4.80 (A2): ★ Varsayılan yap — bütün ayar kartlarında aynı yerde: dolu = bu değerler yeni projelerde varsayılan · soluk = işaretli ama değer değişti
+            if (yildiz != null && yildizDegis != null) Box(Modifier.padding(end = 4.dp).size(30.dp).clip(CircleShape).clickable { yildizDegis() }, contentAlignment = Alignment.Center) {
+                Simge("yildiz", when (yildiz) { 1 -> Renk.turuncu; 2 -> Renk.turuncu.copy(alpha = 0.45f); else -> Renk.soluk.copy(alpha = 0.45f) }, 19.dp) }
             // renkli anahtar: özelliği aç/kapat (kartı açıp kapatmaz)
             if (anahtar != null && anahtarDegis != null) Switch(checked = anahtar, onCheckedChange = anahtarDegis, modifier = Modifier.padding(end = 6.dp).scale(0.8f),
                 colors = SwitchDefaults.colors(checkedTrackColor = vurgu, checkedThumbColor = Renk.zemin, uncheckedTrackColor = Renk.kart2, uncheckedThumbColor = Renk.soluk, uncheckedBorderColor = Renk.cizgi))

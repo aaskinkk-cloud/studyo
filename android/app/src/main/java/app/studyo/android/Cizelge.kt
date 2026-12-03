@@ -178,7 +178,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     if (silOnay) {
                         when (hzO.anahtar) {
                             "giris" -> vm.girisDegis { it.copy(acik = false) }
-                            "acilis" -> vm.girisDegis { it.copy(nokta = false, logoBuyu = false) }
+                            "acilis" -> vm.girisDegis { it.copy(nokta = false, logoBuyu = false, bokeh = false) }
                             "ozet" -> vm.ozetDegis { it.copy(acik = false) }
                             "abone" -> vm.hatirlaticiDegis { it.copy(acik = false) }
                             "kapanis" -> vm.kapanisDegis { it.copy(acik = false) }
@@ -396,10 +396,11 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             vm.seciliKatman.value = null; vm.seciliNesne.value = null; vm.seciliSes.value = null; klipSecili = false
                             projeSec = h.anahtar
                         }
-                        IzSatiri(h.simge, (if (h.kapali) "◌ " else "") + h.ad, SATIR, h.renk.copy(alpha = if (h.kapali) 0.4f else 1f), onClick = { sec(); vm.git(h.a + 1) }) {
+                        IzSatiri(h.simge, (if (h.kapali) "◌ " else "") + h.ad, SATIR, h.renk.copy(alpha = if (h.kapali) 0.4f else 1f), onClick = { sec(); vm.git(h.a + 1); if (h.anahtar == "giris") { val (yb, yh, ya) = h.yer; ayarAc(yb, yh, ya) } }) {
                             for ((i, ar) in h.araliklar.withIndex()) key(i) {
+                                // A1 (03.12.2026): giriş başlığı çubuğuna dokun = seç + düzenleme sayfası açılır (başlık, alt yazı, tarih/konum bantları burada düzenlenir)
                                 SeciliEkCubuk(if (h.araliklar.size == 1) h.yazi else "", xMs(ar.first), (ar.second - ar.first) * pxMs, izGen, h.renk.copy(alpha = if (h.kapali) 0.45f else 1f),
-                                    projeSec == h.anahtar) { sec() }
+                                    projeSec == h.anahtar) { sec(); if (h.anahtar == "giris") { val (yb, yh, ya) = h.yer; ayarAc(yb, yh, ya) } }
                             }
                         }
                     }
@@ -718,9 +719,9 @@ private fun hazirOgeler(p: Proje): List<HazirOge> {
     val eski = Duzen.hazirEski
     fun aralik(a: Long, b: Long) = a.coerceIn(0, T) to b.coerceIn(0, T)
     val g = p.giris
-    if (g.nokta || g.logoBuyu) {
-        val son = maxOf(if (g.nokta) GirisEfekt.NOKTA_MS else 0L, GirisEfekt.logoAralik(p)?.second ?: 0L)
-        l += HazirOge("acilis", "Açılış efekti", "yildiz", Color(0xFFFFC107), listOfNotNull(if (g.nokta) "Nokta" else null, if (g.logoBuyu) "Logo" else null).joinToString(" · "),
+    if (g.nokta || g.logoBuyu || g.bokeh) {
+        val son = maxOf(if (g.nokta) GirisEfekt.NOKTA_MS else 0L, GirisEfekt.logoAralik(p)?.second ?: 0L, if (g.bokeh) g.bokehMs else 0L)
+        l += HazirOge("acilis", "Açılış efekti", "yildiz", Color(0xFFFFC107), listOfNotNull(if (g.nokta) "Nokta" else null, if (g.logoBuyu) "Logo" else null, if (g.bokeh) "Bokeh" else null).joinToString(" · "),
             listOf(aralik(0, son.coerceAtLeast(300))), if (eski) Triple("gorunum", "sablon", "giris") else Triple("hazirb", "hazirlar", "acilis"))
     }
     if (g.acik) {

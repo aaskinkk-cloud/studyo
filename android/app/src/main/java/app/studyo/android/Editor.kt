@@ -1423,7 +1423,7 @@ internal fun KadrajIcerik(vm: EditorDurum, k: Klip) {
 
 /** 3.70: 3. katman çipindeki ✓ — o alt sayfada bir ayar/içerik var mı. */
 private fun altDegisti(p: Proje, k: Klip?, hap: String, a: String): Boolean = when (hap) {
-    "hazirlar" -> when (a) { "girisb" -> p.giris.acik; "acilis" -> p.giris.nokta || p.giris.logoBuyu; else -> false }   // 4.48
+    "hazirlar" -> when (a) { "girisb" -> p.giris.acik; "acilis" -> p.giris.nokta || p.giris.logoBuyu || p.giris.bokeh; else -> false }   // 4.48
     "sablon" -> when (a) { "giris" -> p.giris.acik || p.giris.nokta || p.giris.logoBuyu; "ozet" -> p.ozet.acik; "abone" -> p.hatirlatici.acik; "kapanis" -> p.kapanis.acik; else -> false }
     "klip" -> k != null && when (a) { "hiz" -> k.hiz != 1f; "kadraj" -> k.doldur || k.kayX != 0f || k.kayY != 0f
         "kirp" -> !k.foto && (k.basMs > 0 || k.sonMs < k.kaynakSureMs); "yuzler" -> k.turEtkin; "dondur" -> k.don != 0; "yol" -> k.yol.isNotEmpty(); else -> false }

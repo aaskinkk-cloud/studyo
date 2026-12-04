@@ -418,9 +418,10 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = h.id; vm.git(h.basMs)
                     }) {
                         for (s in p.sesler) key(s.id) {
-                            SesCubugu(android.net.Uri.fromFile(java.io.File(s.yol)).toString(), "", xMs(s.basMs), s.sureMs * pxMs, izGen, Color(0xFFEF5350), 0L, s.sureMs, 1f, pxMs,
+                            SesCubugu(android.net.Uri.fromFile(java.io.File(s.yol)).toString(), "", xMs(s.basMs), s.sureMs * pxMs, izGen, Color(0xFFEF5350), s.kesMs, s.sureMs, 1f, pxMs,
                                 secili = secSes == s.id, sessiz = s.ses <= 0.001f,
-                                sec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = s.id }, ac = acSes)
+                                sec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = s.id }, ac = acSes,
+                                kirp = { yan, dMs -> vm.sesUcDegis(s.id, yan, dMs) })
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -762,20 +763,42 @@ private fun SeciliEkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: 
 /** Müzik / seslendirme çubuğu: ses dalgası; dokun = ilgili panel. */
 @Composable
 private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float, renk: Color, kaynakBas: Long, sure: Long, hiz: Float, pxMs: Float,
-                      secili: Boolean = false, sessiz: Boolean = false, sec: (() -> Unit)? = null, ac: () -> Unit) {
+                      secili: Boolean = false, sessiz: Boolean = false, sec: (() -> Unit)? = null,
+                      kirp: ((Int, Long) -> Unit)? = null, ac: () -> Unit) {
     val ctx = LocalContext.current
     val yog = LocalDensity.current
     val dalga by produceState<FloatArray?>(null, uri) { value = Dalga.oku(ctx, uri) }
-    val (vx, vw, kay) = gorunur(x, w.coerceAtLeast(6f), izGen)
+    // 4.82 KÖK NEDEN ("ses klibinin başından/sonundan tutup kısaltamıyorum"): bu çubukta yalnız dokunma vardı, sürükleme hiç yoktu.
+    // Katman çubuğuyla aynı kural: dokun = seç · seçiliyken uçtan sürükle = kısalt/uzat · gövdeden sürükle = taşı (kirp verilmişse).
+    var gec by remember { mutableStateOf<Pair<Float, Float>?>(null) }      // (sol px, sağ px) — sürüklerken canlı
+    val (sl, sr) = gec ?: (0f to 0f)
+    val gx = x + sl; val gw = (w - sl + sr).coerceAtLeast(6f)
+    val (vx, vw, kay) = gorunur(gx, gw, izGen)
+    val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw)
+    val ucPx = with(yog) { 20.dp.toPx() }
     if (vw <= 0f) return
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
         .clip(RoundedCornerShape(6.dp)).background(renk.copy(alpha = (if (secili) 0.85f else 0.45f) * (if (sessiz) 0.45f else 1f)))
         .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, RoundedCornerShape(6.dp))
         // 4.17: dokununca menü açılmaz; uzun bas / çift dokun = ayarlar · 4.68: dokun = seç (araç sırası bu sese uygulanır)
-        .pointerInput(ac, sec) { detectTapGestures(onTap = { sec?.invoke() }, onLongPress = { ac() }, onDoubleTap = { ac() }) }) {
+        .pointerInput(ac, sec) { detectTapGestures(onTap = { sec?.invoke() }, onLongPress = { ac() }, onDoubleTap = { ac() }) }
+        .then(if (kirp == null || !secili) Modifier else Modifier.pointerInput(secili, x, w) {
+            var yan = 0
+            detectDragGestures(
+                onDragStart = { t -> val g = t.x - kayG; yan = if (g < ucPx) -1 else if (g > gwG - ucPx) 1 else 0; gec = 0f to 0f },
+                onDragEnd = { val (a, b) = gec ?: (0f to 0f); gec = null; kirp?.invoke(yan, ((if (yan == 1) b else a) / pxMs).toLong()) },
+                onDragCancel = { gec = null }) { ch, d ->
+                ch.consume(); val (a, b) = gec ?: (0f to 0f)
+                gec = when (yan) { -1 -> (a + d.x) to b; 1 -> a to (b + d.x); else -> (a + d.x) to (b + d.x) }
+            }
+        })) {
         dalga?.let { DalgaCiz(it, kaynakBas + (-kay / pxMs * hiz).toLong(), hiz, Color.White.copy(alpha = 0.8f), dongu = sure > 0) }
         if (ad.isNotEmpty()) Text(ad, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp))
+        if (secili && kirp != null) {      // uç tutamaçları (katman çubuğundaki gibi)
+            if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(8.dp).fillMaxHeight().background(Color.White))
+            if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(8.dp).fillMaxHeight().background(Color.White))
+        }
     }
 }
 

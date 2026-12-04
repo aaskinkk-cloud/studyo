@@ -275,7 +275,9 @@ class EditorDurum(private val ctx: Context, id: String) {
                 // projelerde her seferinde çalışan biçim. 3.20–3.31'deki çökme, diziye konan kısa mp4 parçalardan geliyordu.
                 // 3.40: fotoğraflar dışa aktarmadaki gibi sRGB'ye çevrilerek açılır (Media3'ün önizleme çözücüsü çevirmiyordu;
                 // telefon fotoğrafları Display P3) → önizleme renkleri = kayıt renkleri = geçişteki renkler.
-                val cp = androidx.media3.transformer.CompositionPlayer.Builder(ctx).setImageDecoderFactory(srgbResimCozucu()).build()
+                val cp = androidx.media3.transformer.CompositionPlayer.Builder(ctx).setImageDecoderFactory(srgbResimCozucu())
+                    .setVideoGraphFactory(androidx.media3.effect.SingleInputVideoGraph.Factory(Disa.renkIsleyici()))   // 4.82: kayıtla aynı renk işleyicisi
+                    .build()
                 cp.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) { if (komp === cp && kompAktif.value) oynuyor.value = isPlaying }
                     override fun onRenderedFirstFrame() { if (komp === cp) kompGorunur.value = true }
@@ -450,7 +452,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             sesAktif = s.id
             sesPl.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(s.calYol))))
             sesPl.volume = s.ses.coerceIn(0f, 1f)
-            sesPl.prepare(); sesPl.seekTo(t - s.basMs); sesPl.play()
+            sesPl.prepare(); sesPl.seekTo(t - s.basMs + s.kesMs); sesPl.play()   // 4.82: baştan kırpma
         }
     }
 
@@ -1884,10 +1886,10 @@ class EditorDurum(private val ctx: Context, id: String) {
             val sonuc = HashMap<String, SesKaydi>()
             for ((n, s0) in hedef.withIndex()) {
                 val s = s0.copy(ozgunMs = if (s0.ozgunMs > 0) s0.ozgunMs else s0.sureMs)   // ilk işlemde özgün süre saklanır (3.90 efektleri süreyi değiştirmez)
-                if (!s.islemVar) { sonuc[s.id] = s.copy(sureMs = s.ozgunMs, basMs = s.basMs - s.kirpBasMs, kirpBasMs = 0); continue }
+                if (!s.islemVar) { sonuc[s.id] = s.copy(sureMs = (s.ozgunMs - s.kesMs - s.kesSonMs).coerceAtLeast(100), basMs = s.basMs - s.kirpBasMs, kirpBasMs = 0); continue }   // 4.82: çizelge kırpması korunur
                 mesgul.value = "Ses işleniyor ${n + 1}/${hedef.size}…"
                 val r = withContext(Dispatchers.Default) { runCatching { SesEfekt.isle(s.yol, s.efekt, s.hiz, s.kirp) } }
-                r.onSuccess { o -> sonuc[s.id] = s.copy(islenmis = o.dosya.path, sureMs = o.sureMs.coerceAtLeast(100), basMs = (s.basMs - s.kirpBasMs + (o.kirpBasMs / s.hiz).toLong()).coerceAtLeast(0), kirpBasMs = (o.kirpBasMs / s.hiz).toLong()) }
+                r.onSuccess { o -> sonuc[s.id] = s.copy(islenmis = o.dosya.path, sureMs = (o.sureMs - s.kesMs - s.kesSonMs).coerceAtLeast(100), basMs = (s.basMs - s.kirpBasMs + (o.kirpBasMs / s.hiz).toLong()).coerceAtLeast(0), kirpBasMs = (o.kirpBasMs / s.hiz).toLong()) }
                     .onFailure { Kayit.hata("ses işleme", it); hata++ }
             }
             mesgul.value = null
@@ -1896,6 +1898,13 @@ class EditorDurum(private val ctx: Context, id: String) {
             mesaj.value = if (hata > 0) "$hata kayıt işlenemedi (hata kaydında); özgün kayıt duruyor" else "Seslendirme güncellendi"
         }
     }
+    /** 4.82: çizelgede seslendirme çubuğunu uçtan kırp / gövdeden taşı. yan: −1 baş, 1 son, 0 taşı; d: ms (sağa +). */
+    fun sesUcDegis(id: String, yan: Int, d: Long) = guncelle { p -> p.copy(sesler = p.sesler.map { s ->
+        if (s.id != id || d == 0L) s else when (yan) {
+            -1 -> { val dd = d.coerceIn(-minOf(s.kesMs, s.basMs), (s.sureMs - 300).coerceAtLeast(0)); s.copy(basMs = s.basMs + dd, kesMs = s.kesMs + dd, sureMs = s.sureMs - dd) }
+            1 -> { val dd = d.coerceIn(-(s.sureMs - 300).coerceAtLeast(0), s.kesSonMs.coerceAtLeast(0)); s.copy(sureMs = s.sureMs + dd, kesSonMs = s.kesSonMs - dd) }
+            else -> s.copy(basMs = (s.basMs + d).coerceIn(0, (p.toplamMs - 200).coerceAtLeast(0)))
+        } }.sortedBy { it.basMs }) }
     /** 3.95: kaydın başlangıcını kaydır (ms) ya da oynatıcının bulunduğu ana taşı. */
     fun sesKaydir(id: String, ms: Long? = null, buraya: Boolean = false) = guncelle { p -> p.copy(sesler = p.sesler.map {
         if (it.id != id) it else it.copy(basMs = (if (buraya) anlik() else it.basMs + (ms ?: 0)).coerceIn(0, (p.toplamMs - 200).coerceAtLeast(0)))

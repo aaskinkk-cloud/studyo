@@ -196,6 +196,19 @@ object Disa {
             .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenByDescending { it.key }).first().key
     }
 
+    /** 4.82 KÖK NEDEN (geçiş sonunda "parlama, sonra gerçek renk" — 3.38, 4.31 ve 4.81'de ters yönlerde tekrar eden sorun):
+     *  Media3'ün varsayılan SDR çalışma uzayı (WORKING_COLOR_SPACE_DEFAULT) fotoğrafları sRGB → SMPTE 170M çevirir; ama dışa
+     *  aktarmada bu çeviri KOŞULA bağlı: çıkış renk bilgisi İLK öğeden alınır (VideoSampleExporter: ilk öğe fotoğrafsa
+     *  SDR_BT709_LIMITED, videoysa videonun kendisi). Geçiş kodu (TekTuval) fotoğrafı sabit bir varsayımla çizdiği için bir
+     *  projede tutup diğerinde tutmuyordu: geçişte gelen fotoğraf çevrilmemiş (daha parlak), kendi öğesi çevrilmiş (gerçek renk).
+     *  ÇÖZÜM: çalışma uzayı açıkça ORIGINAL — SDR girdiye hiçbir eğri uygulanmaz (fragment_shader_transformation_sdr_internal:
+     *  ORIGINAL → inputColor). TekTuval de çevirmez (uSrgb=0) → her koşulda geçiş = gövde. Önizleme de aynı işleyiciyle kurulur
+     *  → ekranda görülen = kayıt. HDR içerik etkilenmez (ORIGINAL yalnız SDR için). */
+    fun renkIsleyici(): androidx.media3.effect.DefaultVideoFrameProcessor.Factory =
+        androidx.media3.effect.DefaultVideoFrameProcessor.Factory.Builder()
+            .setSdrWorkingColorSpace(androidx.media3.effect.DefaultVideoFrameProcessor.WORKING_COLOR_SPACE_ORIGINAL)
+            .build()
+
     /** onizleme = true: akıcı önizleme (CompositionPlayer) için — damgalar kompozisyon zamanı, her öğenin süresi bildirilir.
      *  Dışa aktarma (false) 3.x'teki gibi kalır. */
     fun kompozisyon(ctx: Context, p: Proje, W: Int, H: Int, hdrKip: Int = HDR_COZUCU, onizleme: Boolean = false): Composition {
@@ -406,8 +419,8 @@ object Disa {
             val b = EditedMediaItemSequence.Builder(listOf<EditedMediaItem>()).experimentalSetForceAudioTrack(true)
             var imlec = 0L; var adet = 0
             for (s in sesler) {
-                var bas = s.basMs; var kes = 0L
-                if (bas < imlec) { kes = imlec - bas; bas = imlec }
+                var bas = s.basMs; var kes = s.kesMs              // 4.82: baştan kırpılan kısım atlanır
+                if (bas < imlec) { kes += imlec - bas; bas = imlec }
                 val son = minOf(s.basMs + s.sureMs, toplam)
                 if (son - bas < 100) continue
                 if (bas > imlec) b.addGap((bas - imlec) * 1000)
@@ -792,6 +805,7 @@ class DisaServisi : Service() {
                 // Varsayılan 10 sn: büyük/4K klip geçişlerinde çözücü açılırken haksız yere "MUXING_TIMEOUT" verebiliyor.
                 // 60 sn: gerçek takılmayı yine yakalar, sonsuz beklemez.
                 .setMaxDelayBetweenMuxerSamplesMs(60_000)
+                .setVideoFrameProcessorFactory(Disa.renkIsleyici())   // 4.82: geçiş parlaması kök nedeni (bkz. Disa.renkIsleyici)
                 .build()
             transformer = tr; t0 = SystemClock.elapsedRealtime()
             if (eski != null && tek) tr.resume(comp, cikti.path, eski.path)

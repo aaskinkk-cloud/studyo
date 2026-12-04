@@ -834,9 +834,12 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                             val kn = Geometri.kaynaga(ks, o.x / olcek, o.y / olcek, RW, RH, Yuz.an(ks, RW, RH, kbF, sira)) ?: return@detectTapGestures
                             vm.hepsine({ c -> if (c.id != ks.id) c else c.copy(odakSecX = kn.first, odakSecY = kn.second, kenBurns = true,
                                 hareket = if (c.kenBurns && c.hareket in setOf("otomatik", "yakin", "uzak")) c.hareket else "yakin") })
-                            vm.mesaj.value = "Yaklaşma buradan başlayacak"
+                            // 4.82: seçimde mesaj yok — halka noktanın kendisi geri bildirimdir
                         },
-                        onDoubleTap = { vm.klipGuncelle { it.copy(kayX = 0f, kayY = 0f) }; vm.mesaj.value = "Kadraj ortalandı" }) }
+                        // 4.82 KÖK NEDEN ("mesaj kaybolana kadar diğer noktayı seçemiyorum"): Hareket panelinde çift dokunma da tanımlıydı →
+                        // her dokunuştan sonra ikinci dokunuş bekleniyordu; hızlı ikinci seçim "çift dokunma" sayılıp kadrajı ortalıyor ve
+                        // mesaj basıyordu. Hareket panelinde çift dokunma yok (Ortala düğmesi panelde); diğer bölümlerde eskisi gibi.
+                        onDoubleTap = if (hareketPaneli) null else ({ _ -> vm.klipGuncelle { it.copy(kayX = 0f, kayY = 0f) } })) }
                     .then(klipSurukle))
             }
 

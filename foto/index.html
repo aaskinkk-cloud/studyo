@@ -59,7 +59,9 @@ document.documentElement.setAttribute('data-theme', 'dark');
   if(/github\.io$/.test(location.hostname)&&localStorage.getItem("ko:tercih")==="cf"){ var CF="https://ahmet-uygulamalar.pages.dev/karanlik-oda/", bitti=0;
     var zt=setTimeout(function(){ if(!bitti){ bitti=1; try{localStorage.removeItem("ko:tercih")}catch(_){} } },3500);
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
-}catch(e){} })();</script><meta name="surum" content="7.01" data-ad="Karanlık Oda" data-tarih="04.12.2026">
+}catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
+try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
+<meta name="surum" content="7.02" data-ad="Karanlık Oda" data-tarih="04.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -421,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.01 · 04.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.02 · 04.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -12894,7 +12896,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     'html.st-fy #editor .topbar{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:0!important;padding:3px 6px!important;min-height:0!important;align-items:center}',
     'html.st-fy #editor .topbar::-webkit-scrollbar{display:none}',
     'html.st-fy #editor .topbar>*{flex:none!important}',
-    'html.st-fy #editor .topbar .icon-btn{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border:0!important;background:none!important;color:var(--text)!important;opacity:.82;border-radius:10px}',
+    'html.st-fy #editor .topbar .icon-btn{width:34px!important;height:34px!important;min-width:26px!important;flex:0 1 34px!important;padding:0!important;border:0!important;background:none!important;color:var(--text)!important;opacity:.82;border-radius:10px}',
     'html.st-fy #editor .topbar .icon-btn:disabled{opacity:.3}',
     'html.st-fy #editor .topbar .icon-btn:active{background:color-mix(in srgb,var(--text) 9%,transparent)!important}',
     'html.st-fy #editor .topbar .icon-btn svg,html.st-fy #editor .topbar .icon-btn .icon{width:19px!important;height:19px!important}',
@@ -13290,6 +13292,105 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   (function ayar(n){ const k=document.getElementById("ayarKutu"); if(!k){ if(n<60) setTimeout(()=>ayar(n+1),250); return; } if(document.getElementById("stDdAyar")) return;
     const w=document.createElement("div"); w.className="duzen-st"; w.id="stDdAyar"; w.innerHTML='<b>Düğme düzeni (tüm bölümler)</b><div class="seg">'+D.map(x=>'<button type="button" data-dd="'+x+'">'+AD[x]+'</button>').join("")+'</div><small>Rötuş ve diğer menülerdeki küçük düğmeler. Panel başlığındaki düğmeyle de değişir.</small>';
     w.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>sec(b.dataset.dd)); k.appendChild(w); uyg(); })(0);
+})();
+</script>
+<script>
+/* ===== 2.51 / Karanlık Oda 7.02 (04.12.2026) · PASTEL GÖRÜNÜM (Ahmet'in örnek kodu + ekran görüntüsü) =====
+   Tek tip katman düzeni (tüm bölümler): [bölüm hapları — yalnız birden çok araç varsa, panelin içinde, ince hap] →
+   [başlık + ↺ ✓] → [yazılı alt sekmeler, altı çizili] → [içerik: filtrelerde iki sütun kart, kum rengi etiket] → [alt çubuk].
+   Renkler: koyu arduvaz zemin, adaçayı (#9EC5B8) vurgu, kum (#D8C39E), kırık beyaz (#F2EFE9).
+   Kaldırılanlar (yalnız bu görünümde): tek araçlı bölümlerde başlığı tekrarlayan büyük sarı hap çubuğu; fotoğrafı örten beş ayrı zoom düğmesi tek hapta.
+   Eski görünüm Ayarlar › Görünüm › Klasik ile aynen geri gelir (hiçbir işlev silinmedi). */
+(function(){
+  var R = document.documentElement, g = 'pastel';
+  try { g = localStorage.getItem('studyo.gorunum') || 'pastel'; } catch(e){}
+  if (g !== 'klasik') g = 'pastel';
+  var P = 'html.st-pastel ';
+  var css = document.createElement('style'); css.id = 'st-pastel-css';
+  css.textContent = [
+    /* renkler: vurgu her temada; koyu zemin yalnız koyu temada */
+    'html.st-pastel{--accent:#9ec5b8!important;--accent-ink:#121716!important;--accent-soft:rgba(158,197,184,.13)!important;--st-or:#9ec5b8!important;--st-or-ink:#121716!important;--st-tq:#d8c39e!important;--ps-kum:#d8c39e;--ps-kum-ink:#2a2418}',
+    '@media (prefers-color-scheme: dark){html.st-pastel:not([data-theme="light"]){--bg:#15181e!important;--surface:#191d25!important;--surface-2:#222833!important;--line:#2a303b!important;--text:#e6e9ef!important;--muted:#8a93a1!important;--stage:#101318!important}}',
+    'html.st-pastel[data-theme="dark"]{--bg:#15181e!important;--surface:#191d25!important;--surface-2:#222833!important;--line:#2a303b!important;--text:#e6e9ef!important;--muted:#8a93a1!important;--stage:#101318!important}',
+    P + 'input[type=range]{accent-color:var(--accent)}',
+    /* üst çubuk: sade simgeler, Dışa aktar adaçayı dolgulu */
+    P + '#editor .topbar .save-btn{background:var(--accent)!important;color:var(--accent-ink)!important;border:0!important;border-radius:999px!important;font-weight:600!important}',
+    P + '#editor .topbar button:not(.icon-btn):not(.save-btn){border-color:color-mix(in srgb,var(--text) 14%,transparent)!important;color:var(--muted)!important;background:none!important}',
+    /* zoom: beş ayrı kutu yerine sol altta tek yüzen hap (fotoğrafı örtmez) */
+    P + '.zoomtools{left:10px!important;right:auto!important;bottom:10px!important;gap:0!important;padding:3px!important;border-radius:999px!important;background:rgba(25,29,36,.82)!important;border:1px solid rgba(255,255,255,.08)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.35)}',
+    P + '.zoomtools button{background:none!important;width:30px!important;height:30px!important;border-radius:999px!important;color:#c9d0da!important;font-size:12px!important}',
+    P + '.zoomtools .zw{width:auto!important;padding:0 8px!important;font-size:11.5px!important;color:#e6e9ef!important}',
+    P + '.zoomtools button:active{background:rgba(158,197,184,.18)!important;color:var(--accent)!important}',
+    /* panel: yuvarlak üst köşe, yumuşak gölge */
+    P + '#panel{background:var(--surface)!important;border-top:1px solid rgba(255,255,255,.06);border-radius:24px 24px 0 0!important;box-shadow:0 -8px 30px rgba(0,0,0,.35)}',
+    /* bölüm hapları panelin içinde: ince hap; tek araçlı bölümde gizli (başlık zaten aynı) */
+    P + '#panel>.st-hap{display:flex;gap:6px;padding:2px 14px 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
+    P + '#panel>.st-hap::-webkit-scrollbar{display:none}',
+    P + '#panel>.st-hap:not(:has(>button:nth-of-type(2))){display:none}',
+    P + '#panel>.st-hap>button{flex:none;position:relative;min-height:30px;padding:4px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:none;color:#b4bcc8;font:500 12.5px/1.2 var(--f-ui);white-space:nowrap}',
+    P + '#panel>.st-hap>button.on{background:rgba(158,197,184,.16);border-color:rgba(158,197,184,.5);color:var(--accent);font-weight:600}',
+    P + '#panel>.st-hap>button i{position:absolute;top:4px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--ps-kum)}',
+    /* başlık: adaçayı; sola hizalı, sığmazsa "…" — simgelerle çakışmaz (büyük yazı boyutu) */
+    P + '.st-pbas>b{flex:1 1 0%!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left!important;padding-left:6px!important}',
+    P + '.st-pbas>button{flex:none}',
+    /* üst çubukta "Basit" gerekirse kısalır; Dışa Aktar her zaman tam görünür */
+    P + '#editor .topbar .basit-btn{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    P + '#editor .topbar .save-btn{flex:none!important;white-space:nowrap}',
+    '@media (max-width:420px){#editor .topbar .info{display:none!important}}',   /* dar ekranda dosya adı simgelerin arasına girmesin (önceden de görünmüyordu) */
+    /* başlık: adaçayı */
+    P + '.st-pbas>b,' + P + '.st-pbas>h3{color:var(--accent)!important;font-weight:600!important}',
+    /* alt sekmeler: simgesiz, yazılı, altı çizili (ekran görüntüsündeki gibi) */
+    P + '.st-bsek button svg{display:none!important}',
+    P + '.st-bsek button{min-width:auto!important;padding:8px 10px 9px!important;font:500 13px/1.2 var(--f-ui)!important;color:#b4bcc8!important;white-space:nowrap}',
+    P + '.st-bsek button.on{color:var(--accent)!important;font-weight:600!important}',
+    P + '.st-bsek button.on::after{left:8px!important;right:8px!important;height:2px!important;background:var(--accent)!important}',
+    P + '.st-pbas.st-sar .st-bsek{justify-content:flex-start!important;border-bottom:1px solid rgba(255,255,255,.05)}',
+    /* seçim hapları ve büyük düğmeler: yumuşak adaçayı */
+    P + '#panelIn .chips>button.on,' + P + '#panelIn .chip.on{background:rgba(158,197,184,.16)!important;border-color:rgba(158,197,184,.55)!important;color:var(--accent)!important}',
+    P + '.big-one{border-color:rgba(158,197,184,.35)!important;background:rgba(158,197,184,.07)!important}',
+    P + '.big-one.huzun.on{border-color:var(--accent)!important;background:var(--accent-soft)!important}',
+    /* Kart görünümü = referans: iki sütun, üstte görsel, altta kum rengi etiket */
+    P + '#panelIn .presets .pz{width:auto!important}',
+    'html.st-pastel.st-g-kart #panelIn .presets{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;overflow:visible!important}',
+    'html.st-pastel.st-g-kart #panelIn .presets>.pz{width:auto!important;background:var(--ps-kum)!important;color:var(--ps-kum-ink)!important;border-radius:12px!important;overflow:hidden;padding:0 4px 9px!important;gap:8px!important;font:500 13px/1.2 var(--f-ui)!important;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}',
+    'html.st-pastel.st-g-kart #panelIn .presets>.pz canvas,html.st-pastel.st-g-kart #panelIn .presets>.pz .ph{width:calc(100% + 8px)!important;margin:0 -4px;height:auto!important;aspect-ratio:4/3;border:0!important;border-radius:0!important;object-fit:cover}',
+    'html.st-pastel.st-g-kart #panelIn .presets>.pz.on{box-shadow:0 0 0 2.5px var(--accent),0 2px 8px rgba(0,0,0,.25)!important}',
+    /* fotoğraf küçülmesin: panel en çok ekranın yarısı (kayıtlı sürükleme oranı Klasik için korunur); "panel üstte" seçeneğinde fotoğraf zaten küçülmez */
+    'html.st-pastel:not(.ko-ust) #editor .panel{max-height:50vh!important;max-height:50dvh!important}',
+    /* ayar grupları kart: kenarlıklı, yuvarlak (ikinci referans) */
+    P + '#panelIn .bgrp:not([hidden]){background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:16px!important;padding:10px!important}',
+    P + '#panelIn .subhead.bhead{color:var(--text);font-weight:600}',
+    /* alt çubuk */
+    P + '#stFGrup{background:#14171e!important;border-top:1px solid rgba(255,255,255,.06)}',
+    P + '#stFGrup .st-bol button{color:#8a93a1}',
+    P + '#stFGrup .st-bol button.on{color:var(--accent)!important}',
+    P + '#stFGrup .st-bol button span{font-size:11px}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  /* bölüm hapları: pastelde panelin içine (başlığın üstüne), klasikte eski yerine (alt çubuğun üstü) */
+  function hapYerlestir(){
+    var hap = document.querySelector('.st-hap'), kok = document.getElementById('stFGrup'), pn = document.getElementById('panel');
+    if (!hap || !kok || !pn) return;
+    if (g === 'pastel'){ var bas = pn.querySelector(':scope>.st-pbas'); var once = bas || pn.querySelector(':scope>#panelIn');
+      if (hap.parentNode !== pn || hap.nextElementSibling !== once){ pn.insertBefore(hap, once || null); } }
+    else if (hap.parentNode !== kok){ kok.insertBefore(hap, kok.firstChild); }
+  }
+  function uyg(){
+    R.classList.toggle('st-pastel', g === 'pastel');
+    hapYerlestir();
+    document.querySelectorAll('[data-gorunum]').forEach(function(b){ b.classList.toggle('on', b.dataset.gorunum === g); });
+  }
+  uyg();
+  (function izle(n){ var pn = document.getElementById('panel'); if (!pn || !document.querySelector('.st-hap')){ if (n < 80) setTimeout(function(){ izle(n + 1); }, 250); return; }
+    var z = 0; new MutationObserver(function(){ clearTimeout(z); z = setTimeout(hapYerlestir, 0); }).observe(pn, {childList: true});
+    hapYerlestir(); })(0);
+  /* Ayarlar › Görünüm */
+  (function ayar(n){ var k = document.getElementById('ayarKutu'); if (!k){ if (n < 60) setTimeout(function(){ ayar(n + 1); }, 250); return; } if (document.getElementById('stGorAyar')) return;
+    var w = document.createElement('div'); w.className = 'duzen-st'; w.id = 'stGorAyar';
+    w.innerHTML = '<b>Görünüm</b><div class="seg"><button type="button" data-gorunum="pastel">Pastel (yeni)</button><button type="button" data-gorunum="klasik">Klasik</button></div><small>Pastel: sade üst çubuk, panel içinde bölüm hapları, yazılı alt sekmeler, iki sütun filtre kartları, tek zoom hapı. Klasik: önceki görünüm.</small>';
+    w.querySelectorAll('[data-gorunum]').forEach(function(b){ b.onclick = function(){ g = b.dataset.gorunum; try { localStorage.setItem('studyo.gorunum', g); } catch(e){} uyg(); try { toast('Görünüm: ' + (g === 'pastel' ? 'Pastel' : 'Klasik')); } catch(e){} }; });
+    k.insertBefore(w, k.firstChild); uyg(); })(0);
 })();
 </script>
 </body>

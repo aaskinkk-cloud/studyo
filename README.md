@@ -2,9 +2,20 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.50 · 04.12.2026 (Karanlık Oda 7.01, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.51 · 04.12.2026 (Karanlık Oda 7.02, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.51 (04.12.2026): Pastel görünüm, tüm bölümlerde tek tip menü düzeni (Karanlık Oda 7.02)
+Ahmet'in örnek kodu ve ekran görüntüleri referans alındı.
+- **Tek tip düzen (bütün bölümler):** bölüm hapları (yalnız birden çok araç varsa, panelin içinde, ince) → başlık ve ✓ → yazılı, altı çizili alt sekmeler → içerik → alt çubuk.
+- **Kaldırılan tekrarlar:** tek araçlı bölümlerde (Filtreler, Efektler, Bulanıklaştır) başlığı tekrarlayan büyük sarı çubuk yok. Fotoğrafı örten beş ayrı zoom kutusu sol altta tek yüzen hapta.
+- **Renkler:** koyu arduvaz zemin, adaçayı (#9EC5B8) vurgu, kum (#D8C39E), kırık beyaz. Ayar grupları kenarlıklı, yuvarlak kartlarda.
+- **Filtreler:** Kart görünümü referanstaki gibi: iki sütun, üstte görsel, altta kum rengi etiket. Yeni görünümün ilk açılışında varsayılan; ⊞ ile Izgara, Liste ve Şerit duruyor.
+- **Fotoğraf küçülmüyor:** panel en çok ekranın yarısı. Kayıtlı sürükleme oranı Klasik görünüm için korunur.
+- **Kök neden ("Dışa Aktar" taşıyordu):** 3.0 menü kuralı üst çubuk simgelerine `min-width:34px !important` veriyordu; büyük yazı boyutunda simgeler küçülemiyor, Dışa Aktar ekrandan taşıyordu. Artık simgeler 26 px'e kadar küçülür (her iki görünümde). Panel başlığı sığmazsa "…" ile kısalır, simgelerle çakışmaz.
+- **Eski görünüm:** ⚙ Ayarlar › Görünüm › Klasik. Hiçbir işlev silinmedi.
+- Masaüstü Chrome'da 360 px ve büyük yazı için zorlanmış 277 px genişlikte Filtreler, Otomatik, Renk, Rötuş ve Yazı bölümlerinde düğme çakışması ölçüldü (yok). Klasik ↔ Pastel geçişi ve Kenarlık önizlemesi denendi. Telefonda denenmedi.
 
 ## 2.50 (04.12.2026): Kalkık kâğıt kenarlığı gerçekten kalkık · önizleme = kayıt (Karanlık Oda 7.01)
 - **Kök neden ("Kalkık kâğıt düz duruyor"):** (1) önizleme CSS gölgesiyle yaklaşıktı ve kalkık köşeyi hiç çizmiyordu; (2) dışa aktarmada kâğıt düz kalıyor, köşelerin altına yalnız silik bir gölge konuyordu.

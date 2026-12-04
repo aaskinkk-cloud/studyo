@@ -59,7 +59,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
   if(/github\.io$/.test(location.hostname)&&localStorage.getItem("ko:tercih")==="cf"){ var CF="https://ahmet-uygulamalar.pages.dev/karanlik-oda/", bitti=0;
     var zt=setTimeout(function(){ if(!bitti){ bitti=1; try{localStorage.removeItem("ko:tercih")}catch(_){} } },3500);
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
-}catch(e){} })();</script><meta name="surum" content="7.00" data-ad="Karanlık Oda" data-tarih="04.12.2026">
+}catch(e){} })();</script><meta name="surum" content="7.01" data-ad="Karanlık Oda" data-tarih="04.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -421,7 +421,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.00 · 04.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.01 · 04.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13152,35 +13152,83 @@ function blurAc(){ const e=document.querySelector('#tabs .tab[data-t="blur"]'); 
 const KENAR_PRESET=[
   {id:"polaroid",ad:"Polaroid",kal:.045,alt:.15,renk:"#ffffff",g:{aci:45,uz:.014,yum:4,op:.42},zemin:"#e6e6e6",bos:.09},
   {id:"ince",ad:"İnce · yumuşak gölge",kal:.022,alt:0,renk:"#ffffff",g:{aci:90,uz:.012,yum:55,op:.32},zemin:"#ececec",bos:.08},
-  {id:"kalkik",ad:"Kalkık kâğıt",kal:.035,alt:0,renk:"#ffffff",g:{aci:90,uz:.006,yum:20,op:.25},zemin:{r1:"#f4f4f4",r2:"#9a9a9a"},kivrik:1,bos:.1}
+  {id:"kalkik",ad:"Kalkık kâğıt",kal:.035,alt:0,renk:"#ffffff",g:{aci:90,uz:.006,yum:20,op:.30},zemin:{r1:"#f4f4f4",r2:"#9a9a9a"},kivrik:1,bos:.1}
 ];
 function kenarAyar(k){ if(!k||!k.id) return null; const P=KENAR_PRESET.find(x=>x.id===k.id)||KENAR_PRESET[0];
   return {kal:k.kal!=null?k.kal:P.kal, alt:P.alt||0, renk:k.renk||P.renk, aci:k.aci!=null?k.aci:P.g.aci, uz:P.g.uz, yum:k.yum!=null?k.yum:P.g.yum, op:P.g.op,
     zemin:k.zemin||(typeof P.zemin==="string"?P.zemin:P.zemin.r1), zemin2:k.radyal===false?"":(k.zemin2||(typeof P.zemin==="object"?P.zemin.r2:"")), kivrik:!!P.kivrik, bos:P.bos}; }
+/* 2.50 / Karanlık Oda 7.01 (04.12.2026) KENARLIK — TEK ÇİZİCİ. KÖK NEDEN ("Kalkık kâğıt düz duruyor, kalkık tarafı yok"): (1) önizleme CSS box-shadow ile
+   yaklaşıktı, kalkık köşeyi hiç çizmiyordu; (2) dışa aktarmada kâğıt düz kalıyor, köşelerin altına yalnız silik gölge konuyordu.
+   Artık önizleme ve dışa aktarma AYNI işlevle (kenarSahne) çizilir: kâğıt (kenar + fotoğraf) alt köşelerden gerçekten bükülür —
+   köşeler yukarı kalkar, fotoğraf da kâğıtla birlikte eğilir; kalkan köşelerin altında zemine düşen kavisli gölge, köşede ışık. */
+function kenarSahne(x,W,H,R,foto,A){
+  const S=Math.max(R.w,R.h), b=A.kal*S, ba=(A.kal+A.alt)*S, m=A.bos*S;
+  const F={x:R.x-b,y:R.y-b,w:R.w+2*b,h:R.h+b+ba};
+  /* zemin: bütün alan; radyal degrade kompozisyona göre (kâğıt + boşluk) */
+  const CW=F.w+2*m, CH=F.h+2*m, cx=F.x+F.w/2, cy=F.y-m+CH*.42;
+  if(A.zemin2){ const g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(CW,CH)*.62); g.addColorStop(0,A.zemin); g.addColorStop(1,A.zemin2); x.fillStyle=g; } else x.fillStyle=A.zemin;
+  x.fillRect(0,0,W,H);
+  /* kâğıt katmanı: kenar rengi + fotoğraf */
+  const P=document.createElement("canvas"); P.width=Math.max(1,Math.round(F.w)); P.height=Math.max(1,Math.round(F.h)); const p=P.getContext("2d");
+  p.fillStyle=A.renk; p.fillRect(0,0,P.width,P.height); if(foto) p.drawImage(foto,Math.round(b),Math.round(b),Math.round(R.w),Math.round(R.h));
+  const a=A.aci*Math.PI/180, d=A.uz*S, bl=Math.max(.5,A.yum/100*S*.06);
+  if(!A.kivrik){ x.save(); x.shadowColor=`rgba(0,0,0,${A.op})`; x.shadowBlur=bl; x.shadowOffsetX=Math.cos(a)*d; x.shadowOffsetY=Math.sin(a)*d; x.drawImage(P,F.x,F.y); x.restore(); return F; }
+  /* --- kalkık kâğıt --- */
+  const L=Math.max(2,F.h*.038), alt=F.y+F.h;              // köşe kalkma yüksekliği
+  const kalk=u=>{ const q=Math.max(0,(Math.abs(u)-.28)/.72); return L*q*q*(1.4-.4*q); };   // orta düz, yalnız köşelere doğru kalkar
+  /* 1) kalkan köşelerin altında zemine düşen kavisli gölge: üst kenarı kâğıdın bükülen alt kenarına yapışık, köşeye doğru
+        koyulaşıp aşağı ve dışa uzar (kâğıt zeminden ne kadar kalkmışsa gölge o kadar açılır) */
+  x.save(); x.filter=`blur(${Math.max(1.2,L*.5)}px)`;
+  for(const yon of [-1,1]){
+    const gr=x.createLinearGradient(cx+yon*F.w*.14,0,cx+yon*F.w*.5,0); gr.addColorStop(0,"rgba(0,0,0,0)");
+    gr.addColorStop(.6,`rgba(0,0,0,${Math.min(.34,A.op*1.1)})`); gr.addColorStop(1,`rgba(0,0,0,${Math.min(.55,A.op*1.8)})`);
+    x.fillStyle=gr; x.beginPath(); const N=18;
+    for(let i=0;i<=N;i++){ const u=yon*(.28+.72*i/N); const px=cx+u*F.w/2+yon*L*.15*i/N; x[i?"lineTo":"moveTo"](px,alt-kalk(u)+L*.12); }
+    for(let i=N;i>=0;i--){ const t=i/N, u=yon*(.28+.72*t); const px=cx+u*F.w/2+yon*L*.45*t*t; x.lineTo(px,alt+L*(.06+1.05*t*t)); }
+    x.closePath(); x.fill(); }
+  x.restore();
+  /* 2) kâğıdın zemine değen düz kısmının ince teması ve kenarlardaki hafif gölge (kâğıt şeklinin arkasında) */
+  x.save(); x.filter=`blur(${Math.max(1,bl*.5)}px)`; x.fillStyle=`rgba(0,0,0,${A.op*.9})`;
+  x.fillRect(F.x+F.w*.2,alt-L*.3,F.w*.6,L*.45+Math.sin(a)*d); x.fillRect(F.x-d*.3,F.y+F.h*.05,F.w+d*.6,F.h*.85); x.restore();
+  /* 3) bükülmüş kâğıt: sütun sütun çizilir, her sütun alt ucundan kalk(u) kadar yukarı kısalır (üst kenar sabit) */
+  const adim=Math.max(1,Math.round(P.width/420));
+  for(let sx=0;sx<P.width;sx+=adim){ const sw=Math.min(adim,P.width-sx), u=((sx+sw/2)/P.width)*2-1, k=kalk(u);
+    x.drawImage(P,sx,0,sw,P.height,F.x+sx,F.y,sw+.6,P.height-k); }
+  /* 4) köşede ışık ve büküm gölgesi (kâğıt şeklinin içinde kalır) */
+  x.save(); x.beginPath(); x.moveTo(F.x,F.y); x.lineTo(F.x+F.w,F.y);
+  for(let i=20;i>=0;i--){ const u=i/10-1; x.lineTo(cx+u*F.w/2,alt-kalk(u)); } x.closePath(); x.clip();
+  for(const yon of [-1,1]){ const kx=cx+yon*F.w/2, ky=alt-L;
+    const g=x.createRadialGradient(kx,ky,0,kx,ky,F.w*.22); g.addColorStop(0,"rgba(255,255,255,.20)"); g.addColorStop(.5,"rgba(255,255,255,.05)"); g.addColorStop(1,"rgba(255,255,255,0)");
+    x.fillStyle=g; x.fillRect(F.x,F.y,F.w,F.h); }
+  x.restore(); return F; }
 function kenarUygula(cv,k){ const A=kenarAyar(k); if(!A||!cv||!cv.width) return cv;
   const W=cv.width,H=cv.height,S=Math.max(W,H), b=Math.round(A.kal*S), ba=Math.round((A.kal+A.alt)*S), m=Math.round(A.bos*S);
-  const FW=W+2*b, FH=H+b+ba, o=document.createElement("canvas"); o.width=FW+2*m; o.height=FH+2*m; const x=o.getContext("2d");
-  if(A.zemin2){ const g=x.createRadialGradient(o.width/2,o.height*.42,0,o.width/2,o.height*.42,Math.hypot(o.width,o.height)*.62); g.addColorStop(0,A.zemin); g.addColorStop(1,A.zemin2); x.fillStyle=g; } else x.fillStyle=A.zemin;
-  x.fillRect(0,0,o.width,o.height);
-  const a=A.aci*Math.PI/180, d=A.uz*S, bl=Math.max(.5,A.yum/100*S*.06);
-  if(A.kivrik){ /* kalkık köşeler: alt köşelerin altında eğik, bulanık iki gölge */
-    x.save(); x.filter=`blur(${Math.max(2,S*.012)}px)`; x.fillStyle=`rgba(0,0,0,${Math.min(.75,A.op*2.2)})`;
-    const yy=m+FH, kw=FW*.42, kh=S*.03;
-    x.beginPath(); x.moveTo(m+FW*.04,yy-kh); x.lineTo(m+FW*.04+kw,yy-kh*.6); x.lineTo(m+FW*.04+kw,yy-kh*.2); x.lineTo(m+FW*.02,yy+kh*.9); x.closePath(); x.fill();
-    x.beginPath(); x.moveTo(m+FW*.96,yy-kh); x.lineTo(m+FW*.96-kw,yy-kh*.6); x.lineTo(m+FW*.96-kw,yy-kh*.2); x.lineTo(m+FW*.98,yy+kh*.9); x.closePath(); x.fill(); x.restore(); }
-  x.save(); x.shadowColor=`rgba(0,0,0,${A.op})`; x.shadowBlur=bl; x.shadowOffsetX=Math.cos(a)*d; x.shadowOffsetY=Math.sin(a)*d; x.fillStyle=A.renk; x.fillRect(m,m,FW,FH); x.restore();
-  x.drawImage(cv,m+b,m+b); return o; }
+  const o=document.createElement("canvas"); o.width=W+2*b+2*m; o.height=H+b+ba+2*m;
+  kenarSahne(o.getContext("2d"),o.width,o.height,{x:m+b,y:m+b,w:W,h:H},cv,A); return o; }
+/* önizleme: sahnenin üstünde (fotoğrafın yerinde, UI katmanının altında) aynı çizici; fotoğraf #gl'den okunur (preserveDrawingBuffer) */
+function kenarOnizle(){ const v=document.getElementById("view"), st=document.getElementById("stage"); if(!v||!st) return;
+  const s=(typeof ED!=="undefined")&&ED.state, A=s&&!(typeof cropMode==="function"&&cropMode())?kenarAyar(s.kenar):null;
+  let c=document.getElementById("kenOn");
+  v.style.boxShadow=""; v.classList.remove("st-ken"); st.style.background="";
+  if(!A){ if(c) c.style.display="none"; return; }
+  if(!c){ c=document.createElement("canvas"); c.id="kenOn"; st.insertBefore(c,document.getElementById("overlay")); }
+  const dpr=Math.min(2,window.devicePixelRatio||1), sw=st.clientWidth, sh=st.clientHeight; if(!sw||!sh) return;
+  if(c.width!==Math.round(sw*dpr)||c.height!==Math.round(sh*dpr)){ c.width=Math.round(sw*dpr); c.height=Math.round(sh*dpr); }
+  c.style.display="block";
+  const sr=st.getBoundingClientRect(), vr=v.getBoundingClientRect(), x=c.getContext("2d"); x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height);
+  kenarSahne(x,c.width,c.height,{x:(vr.left-sr.left)*dpr,y:(vr.top-sr.top)*dpr,w:vr.width*dpr,h:vr.height*dpr},document.getElementById("gl"),A); }
+/* yerleşim: kenarlık açıkken fotoğraf, kâğıt + zemin boşluğu sahneye sığacak kadar küçülür (dokunma/çizim eşlemesi #view'da kalır) */
+(function(){ if(typeof layoutView!=="function") return; const eski=layoutView;
+  layoutView=function(){ const r=eski.apply(this,arguments);
+    try{ const s=ED.state, A=s&&!cropMode()?kenarAyar(s.kenar):null; if(!r||!A) return r;
+      const st=$("#stage"), sw=st.clientWidth, sh=st.clientHeight, S=Math.max(r.fw,r.fh), b=A.kal*S, ba=(A.kal+A.alt)*S, m=A.bos*S;
+      const f=Math.min(1,(sw-16)/(r.fw+2*b+2*m),(sh-16)/(r.fh+b+ba+2*m)); const fw=r.fw*f, fh=r.fh*f, v=$("#view");
+      v.style.width=fw+"px"; v.style.height=fh+"px"; v.style.left=(sw-fw)/2+"px"; v.style.top=((sh-fh)/2-(ba-b)*f/2)+"px";
+      return {fw,fh,ow:r.ow,oh:r.oh}; }catch(e){ return r; } }; })();
+addEventListener("resize",()=>{ try{ kenarOnizle(); }catch(e){} });
 /* dışa aktarma ve diğer tam çözünürlük çıktıları kenarlığı içerir */
 (function(){ if(typeof renderFull!=="function") return; const eski=renderFull;
   renderFull=async function(blob,state){ const c=await eski.apply(this,arguments); try{ if(state&&state.kenar&&state.kenar.id){ const k=kenarUygula(c,state.kenar); if(k!==c){ c.width=0; return k; } } }catch(e){ console.warn("kenarlık",e); } return c; }; })();
-/* önizleme: fotoğraf çevresinde aynı oranlarda kenar, gölge ve zemin (CSS ile; dışa aktarmadaki çizim tuvalde birebir) */
-function kenarOnizle(){ const v=document.getElementById("view"), st=document.getElementById("stage"); if(!v||!st) return;
-  const s=(typeof ED!=="undefined")&&ED.state, A=s&&!(typeof cropMode==="function"&&cropMode())?kenarAyar(s.kenar):null;
-  if(!A){ v.style.boxShadow=""; v.style.outline=""; v.classList.remove("st-ken"); st.style.background=""; return; }
-  const fw=v.offsetWidth, fh=v.offsetHeight, S=Math.max(fw,fh), b=A.kal*S, ba=(A.kal+A.alt)*S, a=A.aci*Math.PI/180, d=A.uz*S, bl=Math.max(1,A.yum/100*S*.06);
-  v.classList.add("st-ken"); v.style.setProperty("--kb",b+"px"); v.style.setProperty("--kba",ba+"px"); v.style.setProperty("--kr",A.renk);
-  v.style.boxShadow=`0 0 0 ${b}px ${A.renk}, 0 ${ba-b}px 0 ${b}px ${A.renk}, ${Math.cos(a)*d}px ${Math.sin(a)*d+(ba-b)/2}px ${bl+b}px ${b*.6}px rgba(0,0,0,${A.op})`;
-  st.style.background=A.zemin2?`radial-gradient(circle at 50% 42%, ${A.zemin}, ${A.zemin2})`:A.zemin; }
 (function(){ if(typeof renderNow!=="function") return; const eski=renderNow; renderNow=function(){ const r=eski.apply(this,arguments); try{ kenarOnizle(); }catch(e){} return r; }; })();
 function kenarKucuk(P){ const c=document.createElement("canvas"); c.width=120; c.height=86; const x=c.getContext("2d"); const g=x.createLinearGradient(0,0,120,86); g.addColorStop(0,"#7fa7c9"); g.addColorStop(1,"#c9a77f"); x.fillStyle=g; x.fillRect(0,0,120,86);
   x.fillStyle="rgba(255,255,255,.55)"; x.beginPath(); x.arc(60,40,16,0,7); x.fill(); return kenarUygula(c,{id:P.id}); }
@@ -13202,7 +13250,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     el("input",{type:"color",value:/^#[0-9a-f]{6}$/i.test(A.zemin)?A.zemin:"#ececec",style:"width:38px;height:30px;border:0;background:none;padding:0","aria-label":"Zemin rengi",onchange:e=>{ k.zemin=e.target.value; upd("Zemin rengi"); }})));
   add(el("div",{class:"btn-row"},el("label",{class:"toggle",style:"flex:1"},"Radyal degrade zemin",el("input",{type:"checkbox",checked:!!A.zemin2,onchange:e=>{ if(e.target.checked){ k.radyal=true; k.zemin2=k.zemin2||"#9a9a9a"; } else k.radyal=false; upd("Zemin degradesi",1); }}))));
   if(A.zemin2) add(el("div",{class:"btn-row yz-gr"},el("span",null,"Dış renk"),el("input",{type:"color",value:/^#[0-9a-f]{6}$/i.test(A.zemin2)?A.zemin2:"#9a9a9a",onchange:e=>{ k.zemin2=e.target.value; upd("Zemin degradesi"); }})));
-  add(el("p",{class:"note",style:"margin:0"},"Önizleme yaklaşık; dışa aktarılan dosyada kenar, gölge ve zemin tuvalde birebir çizilir. Yeni kenarlık örneği eklemek için KENAR_PRESET listesine bir kayıt eklemek yeter."));
+  add(el("p",{class:"note",style:"margin:0"},"Önizleme ve kaydedilen dosya aynı çizimle yapılır (birebir). Yeni kenarlık örneği eklemek için KENAR_PRESET listesine bir kayıt eklemek yeter."));
 }
 
 /* --- B2: küçük düğmeler için düzen seçeneği (tüm bölümlerde, kalıcı): Şerit (yan yana, önceki) · Liste (alt alta) · Izgara (ikili büyük düğme) --- */
@@ -13234,7 +13282,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     ".ken-sab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
     ".ken-k{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--text) 14%,transparent);background:none;color:var(--text)}",
     ".ken-k.on{border-color:var(--accent)}.ken-k canvas{width:100%;max-width:110px;height:auto;border-radius:6px}.ken-k small{font:600 11.5px/1.2 var(--f-ui);text-align:center}",
-    "#view.st-ken{transition:box-shadow .15s}"
+    "#kenOn{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}"
   ].join("\n"); document.head.appendChild(css);
   uyg();
   (function btn(n){ const h=document.querySelector(".st-pbas"); if(!h){ if(n<80) setTimeout(()=>btn(n+1),250); return; } if(document.getElementById("stDdz")) return;

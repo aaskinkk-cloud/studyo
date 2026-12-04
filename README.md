@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.49 · 04.12.2026 (Karanlık Oda 7.00, Kareden Videoya 9.15) · yerel Android uygulaması 4.71 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.50 · 04.12.2026 (Karanlık Oda 7.01, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.50 (04.12.2026): Kalkık kâğıt kenarlığı gerçekten kalkık · önizleme = kayıt (Karanlık Oda 7.01)
+- **Kök neden ("Kalkık kâğıt düz duruyor"):** (1) önizleme CSS gölgesiyle yaklaşıktı ve kalkık köşeyi hiç çizmiyordu; (2) dışa aktarmada kâğıt düz kalıyor, köşelerin altına yalnız silik bir gölge konuyordu.
+- Artık önizleme ve kayıt **aynı çizimle** (`kenarSahne`) yapılır. **Kalkık kâğıt** (referans 3: beyaz kenar, gri radyal zemin): kâğıt alt köşelerden gerçekten bükülür, köşeler yukarı kalkar, fotoğraf da kâğıtla birlikte eğilir. Kalkan köşelerin altına zemine düşen kavisli gölge, köşelerde hafif ışık var. **Polaroid** ve **İnce** de ekranda kayıttaki gibi görünür.
+- Kenarlık açıkken fotoğraf, kâğıt ve zemin boşluğu sahneye sığacak kadar küçülür. Dokunma ve çizim eşlemesi değişmez.
+- Masaüstü Chrome'da telefon genişliğinde (360 px) üç kenarlık için önizleme ve dışa aktarma karşılaştırıldı; telefonda denenmedi.
 
 ## 2.49 (04.12.2026): Mockup görünür — kendi düğmesi (Karanlık Oda 7.00)
 - Alt çubuk **Metin** › üstteki sıra: **Yazı · İmza · Mockup · Katman**. Mockup'a dokun = seçili yazı (yoksa son yazı; hiç yazı yoksa "Yazı" eklenir) seçilir, Yazı paneli doğrudan **Mockup** sekmesinde açılır.

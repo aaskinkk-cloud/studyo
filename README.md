@@ -2,9 +2,21 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.51 · 04.12.2026 (Karanlık Oda 7.02, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.52 · 04.12.2026 (Karanlık Oda 7.03, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.52 (04.12.2026): Yazı ayarları bölümlere ayrıldı · ekranda yazı tutamaçları, iki parmakla büyüt/döndür (Karanlık Oda 7.03)
+- **Kök neden ("ayarları nerede bulacağıma şaşırıyorum"):** Yazı panelinin her sekmesinde ayarlar başlıksız tek liste halinde alt alta diziliyordu (ör. Efekt: gölgenin 5 ayarı, kontur, arka plan kutusunun 4 ayarı peş peşe). Artık sekmelerin içi akordiyon bölümler: dokun = aç/kapa, ad değiştirme yok, açık bölümler hatırlanır, ilk açılışta her sekmenin ilk bölümü açık.
+  - **Metin:** Yazı · Hizalama ve harf
+  - **Stil:** Hazır stiller · Boyut ve aralık · Renk
+  - **Efekt:** Gölge · Kontur · Arka plan kutusu
+  - **Konum:** Döndür ve eğ · Nesnenin arkası
+  - Mockup ve Kaynaştır tek konulu; olduğu gibi. Eski tek liste yazı düzeni seçenek olarak duruyor.
+- **Ekrandaki yazı:** seçili yazının çevresinde kesikli çerçeve; dört köşede tutamaç (sürükle = büyüt/küçült), üstte ↻ tutamacı (sürükle = döndür; 0°, 90°, 180° yakınında oturur). Yazının içinden sürükleme taşımaya devam eder. Serbest mockup tutamaçları aynen.
+- **İki parmak:** Metin bölümünde bir yazı seçiliyken iki parmak yazıyı büyütür ve döndürür; fotoğraf yakınlaşmaz. Yazı seçili değilken iki parmak eskisi gibi fotoğrafı yakınlaştırır.
+- Paneldeki "paneli üste al" düğmesinin bölüm haplarıyla 7 px üst üste binmesi giderildi.
+- Masaüstü Chrome'da 360 px'de denendi: köşe ile boyut 0,08 → 0,14; ↻ ile 90°; iki parmak dokunuşuyla büyütme ve 16° döndürme, fotoğraf yakınlığı değişmedi. Pastel ve Klasik görünümde akordiyonlar denendi. Telefonda denenmedi.
 
 ## 2.51 (04.12.2026): Pastel görünüm, tüm bölümlerde tek tip menü düzeni (Karanlık Oda 7.02)
 Ahmet'in örnek kodu ve ekran görüntüleri referans alındı.

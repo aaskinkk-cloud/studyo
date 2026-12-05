@@ -6,7 +6,9 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
-## 2.57 (05.12.2026): Katmanlı alt menü · kayan bantlar artık geri sıçramıyor (Karanlık Oda 7.08)
+## 2.57 (05.12.2026): Katmanlı alt menü · gruplu üst çubuk · kayan bantlar artık geri sıçramıyor (Karanlık Oda 7.08)
+- **Üst çubuk (Gruplu, yeni, varsayılan):** solda ‹; ortada ↶ geri al · ↷ ileri al · ↻ orijinal tek ince kapsülde; sağda 👁 önizle · ⧉ karşılaştır · ⋯ · **Dışa Aktar**. "Basit" yazılı hap çubuktan kalktı, **⋯ › Basit mod**'a taşındı. Pasif düğmeler kapsülü bozmadan soluk görünür. Sistem çubuğu (telefonun saat/pil satırı) üst çubukla aynı renge boyanır, arada ayrı bant kalmaz. Önceki çubuk: ⚙ Ayarlar › Görünüm › Üst çubuk: **Önceki**.
+- **Yükleme notu:** 11:46'da elle yüklenen dosya `foto/index (7).html` adıyla gitmişti (telefon indirirken ada "(7)" ekledi); uygulama `foto/index.html` dosyasını açtığı için değişiklik görünmüyordu. O dosya silindi.
 - **Kaydırınca bant "mıknatıs gibi" geri dönüyordu, kök neden:** panel her yenilendiğinde (kaydırıcı, seçim, yazı değişikliği) bantlar yeniden kuruluyor ve seçili öğe zorla ortaya / görünür alana çekiliyordu (`hapOrtala`, alt çubuk `ciz`). Artık ortalama yalnız seçim **değişince** yapılır. Yeniden kurulurken kaydırma konumu korunur. Üç bantta da geçerli (sekmeler, bölümler, ana çubuk).
 - **Katmanlı menü (yeni, varsayılan):** üstte küçük çipler (sekmeler), ortada hap sekmeler (bölümler; seçili olan dolu adaçayı), altta simgeli ana çubuk. Bantlar arasında ince ayraç. Noktalar tek renk (adaçayı).
 - **Tekrar eden adlar:** üst banttaki bir sekme orta banttaki bir adla aynıysa farklı gösterilir: "Yazı" → "İçerik", "Mockup" → "Yüzey". Yalnız görünen ad değişir; kod içindeki adlar aynı.

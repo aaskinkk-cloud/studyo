@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.62 · 05.12.2026 (Karanlık Oda 7.13, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.63 · 05.12.2026 (Karanlık Oda 7.14, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.63 (05.12.2026): Düğmeler anında tepki verir · panel kendiliğinden kapanmaz · Kırp'ta fotoğraf tepede · filtreler büyük ikili (Karanlık Oda 7.14)
+- **Geç tepki / yanlış düğme, kök neden:** Pro araç çubuğu her panel yenilenişinde baştan kuruluyordu; dokunurken düğme silinince tıklama kayboluyor ya da yeni kurulan başka düğmeye düşüyordu. Artık çubuk bir kez kurulur, sonra yalnız seçili/nokta/görünürlük güncellenir. Ayrıca panelin otomatik yukarı gelmesi animasyonsuz yapılır; düğmeler dokunurken yer değiştirmez.
+- **Menüler aşağıda (kapalı) başlıyordu, kök neden:** açılışta ve araç geçişinde program içi tıklama, açık sekmeye denk gelince paneli kapatıyordu. Artık paneli yalnız sen kapatırsın (açık araca kendin dokununca ya da aşağı sürükleyince); program içi tıklama yalnız açar.
+- **Kırp'ta fotoğraf tepede sabit:** ortalanmıyor; köşe tutamaçları için üstte 28 px pay.
+- **Filtreler › büyük iki sütun:** başlıkta görünüm düğmesi (Şerit ↔ Büyük ikili); seçim saklanır.
+- Masaüstü Chrome'da 360 px'de denendi: açılışta panel açık; araç geçişlerinde aynı düğme nesnesi kalıyor; açık araca gerçek dokunuş kapatıp açıyor; Kırp'ta fotoğraf üstte; büyük ikili iki sütun. Telefonda denenmedi.
 
 ## 2.62 (05.12.2026): Pro düzende bozulmalar giderildi (Karanlık Oda 7.13)
 - **Kök neden:** önceki düzende seçilen kayıtlı görünüm (Liste / Izgara / Kart, düğme düzeni) Pro'ya sızıyordu. Telefonda Liste kayıtlı olduğu için imza karoları alt alta ve adları dışarıda, Detay'daki hazır ayarlar ortalı uzun bir sütun, filtre şeritleri bozuk görünüyordu. Pro kuralları artık kayıtlı görünümden bağımsız (daha güçlü seçici + yön açıkça satır). Kayıtlı görünüm silinmedi; Önceki düzene dönünce aynen geçerli.

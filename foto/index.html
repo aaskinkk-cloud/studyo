@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.06" data-ad="Karanlık Oda" data-tarih="04.12.2026">
+<meta name="surum" content="7.07" data-ad="Karanlık Oda" data-tarih="04.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.06 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.07 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -762,7 +762,9 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   /* ---------- 2.36 güncel sürüm güvencesi ----------
      KÖK NEDEN: telefonda eski sürüm kalıyordu (önbellek). Sayfa her açılışta küçük surum.json'u ağdan okur; kendi sürümü eskiyse
      önbelleği yeniletir ve ana ekrandaysa kendini yeniler (düzenleme açıksa "Yeni sürüm hazır · Yenile" çıkar). Sürüm başına bir kez denenir. */
-  function anaEkranda(){ var ed = document.querySelector('#editor'); return !ed || ed.hidden; }
+  /* 7.07 KÖK NEDEN ("yeni sürüm uygulanmadı"): APK'nın Fotoğraf kartı editörü doğrudan açar (?yerel=1&studyo=1) → sayfa "düzenleme açık" sanıp
+     kendini yenilemek yerine yalnız "Yenile" uyarısı gösteriyordu. Artık fotoğraf yüklenmemişse (yarım iş yoksa) da kendiliğinden yenilenir. */
+  function anaEkranda(){ var ed = document.querySelector('#editor'); var foto = false; try { foto = typeof ED !== 'undefined' && !!ED && !!ED.state; } catch(e){} return !ed || ed.hidden || !foto; }
   function yenilemeIste(){
     if (anaEkranda()) { location.reload(); return; }
     if (document.getElementById('koYeni')) return;

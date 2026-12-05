@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.55 · 05.12.2026 (Karanlık Oda 7.06, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.56 · 05.12.2026 (Karanlık Oda 7.07, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.56 (05.12.2026): Yeni sürüm kendiliğinden açılır (Karanlık Oda 7.07)
+- **Kök neden ("yeni sürüm uygulanmadı"):** APK'nın Fotoğraf kartı editörü doğrudan açıyor (`?yerel=1&studyo=1`). Sayfa sürüm farkını görünce "düzenleme açık" sanıyor, kendini yenilemek yerine yalnız "Yeni sürüm hazır · Yenile" uyarısı gösteriyordu. Artık fotoğraf yüklenmemişse de kendiliğinden yenilenir. Fotoğraf açıkken uyarı eskisi gibi (yarım iş kaybolmaz).
+- **Not:** APK ana ekranındaki **"Karanlık Oda"** geniş kartı ayrı `karanlik-oda` reposunu açar (6.70, 27.11.2026). Stüdyo'daki fotoğraf editörünün (7.x) değişiklikleri orada yoktur. Güncel editör: **Fotoğraf** kartı.
 
 ## 2.55 (05.12.2026): Seçili menü yalnız renkle (Karanlık Oda 7.06)
 - 2.54'teki konum noktaları kaldırıldı. Seçili menü üç seviyede de (sekmeler, bölümler, ana çubuk) yalnız adaçayı rengiyle gösterilir. Nokta ve alt çizgi yok; satır yüksekliği kaplanmaz; bantlar daha ince.

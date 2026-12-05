@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.15" data-ad="Karanlık Oda" data-tarih="05.12.2026">
+<meta name="surum" content="7.16" data-ad="Karanlık Oda" data-tarih="05.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.15 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.16 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13636,9 +13636,9 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     'html.st-pastel.st-pro #stFGrup .st-bol button i{position:absolute;top:8px;left:calc(50% + 10px);right:auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}',
     /* alt sekmeler (Oran · Hazır ölçüler · Piksel…) panelin içinde düz yazı */
     '#stProSek{display:none}',
-    'html.st-pastel.st-pro #stProSek{display:block;position:sticky;top:40px;z-index:6;background:var(--surface);padding:0 10px}',
+    'html.st-pastel.st-pro #stProSek{display:flex;align-items:center;gap:18px;position:sticky;top:40px;z-index:6;background:var(--surface);padding:0 10px}',
     'html.st-pastel.st-pro #stProSek:empty{display:none}',
-    'html.st-pastel.st-pro #stProSek .st-bsek{display:flex!important;gap:18px!important;padding:2px 6px 8px!important;margin:0!important;overflow-x:auto;scrollbar-width:none;border:0!important;background:none!important;justify-content:flex-start!important;-webkit-mask-image:none;mask-image:none}',
+    'html.st-pastel.st-pro #stProSek .st-bsek{flex:1 1 auto;min-width:0;display:flex!important;gap:18px!important;padding:2px 6px 8px!important;margin:0!important;overflow-x:auto;scrollbar-width:none;border:0!important;background:none!important;justify-content:flex-start!important;-webkit-mask-image:none;mask-image:none}',
     'html.st-pastel.st-pro #stProSek .st-bsek::-webkit-scrollbar{display:none}',
     'html.st-pastel.st-pro #stProSek .st-bsek button{flex:none!important;min-width:0!important;height:24px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#7d8696!important;font:400 12.5px/1 var(--f-ui)!important;display:flex!important;align-items:center!important;white-space:nowrap}',
     'html.st-pastel.st-pro #stProSek .st-bsek button.on{color:var(--accent)!important;font-weight:500!important}',
@@ -13679,7 +13679,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     'html.st-pastel.st-pro.st-pro.st-pf-ikili #panelIn .presets.presets{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;flex-wrap:wrap!important;overflow:visible!important;gap:12px 10px!important}',
     'html.st-pastel.st-pro.st-pro.st-pf-ikili #panelIn .presets.presets>.pz{width:auto!important;font-size:12px!important;gap:6px!important}',
     'html.st-pastel.st-pro.st-pro.st-pf-ikili #panelIn .presets.presets>.pz canvas,html.st-pastel.st-pro.st-pro.st-pf-ikili #panelIn .presets.presets>.pz .ph,html.st-pastel.st-pro.st-pro.st-pf-ikili #panelIn .presets.presets>.pz img{width:100%!important;height:auto!important;aspect-ratio:4/3!important;border-radius:8px!important}',
-    'html.st-pastel.st-pro #stProSek .st-pro-yazi{flex:none!important;height:24px!important;padding:0!important;border:0!important;background:none!important;color:var(--accent)!important;font:500 12.5px/1 var(--f-ui)!important;white-space:nowrap}',
+    'html.st-pastel.st-pro #stProSek .st-pro-yazi{flex:none!important;height:24px!important;padding:0 0 8px 6px!important;box-sizing:content-box!important;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;padding-right:14px!important;background:none!important;color:#c3cad4!important;font:500 12.5px/1 var(--f-ui)!important;white-space:nowrap}',   /* 7.16: eylem düğmesi; seçili sekme rengini (adaçayı) taşımaz, ince çizgiyle sekmelerden ayrılır */
     /* içerikteki çerçeveli/hap düğmeler: düğme görünümü yok — birincil adaçayı yazı, diğerleri soluk yazı */
     'html.st-pastel.st-pro.st-pro #panelIn .btn{min-height:0!important;height:auto!important;padding:8px 6px!important;border:0!important;border-radius:8px!important;background:none!important;box-shadow:none!important;color:#c3cad4!important;font:400 13px/1.2 var(--f-ui)!important;gap:6px!important}',
     'html.st-pastel.st-pro.st-pro #panelIn .btn.pri{color:var(--accent)!important;font-weight:500!important}',
@@ -13803,10 +13803,13 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     var duz = false; try { var T = (ED.state.texts || []).find(function(x){ return x.id === ED.yzSel; }); duz = !!T && !T.imza; } catch(e){}
     var gerek = R.classList.contains('st-pro') && typeof ED !== 'undefined' && ED.tab === 'text' && row && !duz;
     if (!gerek){ if (ek) ek.remove(); return; }
-    if (ek && ek.parentNode === row && row.firstChild === ek) return;
+    /* 7.16 KÖK NEDEN ("İmza'ya dokununca Yazı seçili görünüyor"): ＋ Yazı sekme satırının İÇİNE konuyordu; satır seçili sekmeyi sıra numarasıyla işaretlediği için
+       işaret bir kaydı (İmza → ＋ Yazı, İmza yazısı → İmza…). Artık ＋ Yazı satırın dışında, solunda ayrı düğme; sıra numaraları bozulmaz. */
+    var ps = row.parentNode;
+    if (ek && ek.parentNode === ps && ek.nextSibling === row) return;
     if (!ek){ ek = document.createElement('button'); ek.type = 'button'; ek.className = 'st-pro-yazi'; ek.textContent = '＋ Yazı'; ek.title = 'Kendi yazını ekle: sıfırdan yazı (boyut, renk, eğim…)';
       ek.addEventListener('click', function(e){ e.stopPropagation(); try { window.stYaziAc && window.stYaziAc(); } catch(_){} }); }
-    row.insertBefore(ek, row.firstChild); }
+    ps.insertBefore(ek, row); }
   /* 7.14/7.15 Pro görünüm düğmesi (başlıkta): Filtreler: Şerit ↔ Büyük ikili · Metin (imzalar, hazır yazılar): Şerit → Yan yana ikili → Alt alta. Seçim saklanır; simge, dokununca geçilecek görünümü gösterir. */
   var GOR_T = {filters: {k: 'studyo.proFiltre', s: ['serit', 'ikili'], c: 'st-pf-'}, text: {k: 'studyo.proMetin', s: ['serit', 'ikili', 'liste'], c: 'st-pm-'}};
   var GOR_AD = {serit: 'tek sıra şerit', ikili: 'yan yana iki sütun', liste: 'alt alta liste'};

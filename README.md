@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.65 · 05.12.2026 (Karanlık Oda 7.16, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.66 · 05.12.2026 (Karanlık Oda 7.17, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.66 (05.12.2026): Yeni kenarlık "Eğik baskı · renkli zemin" (Karanlık Oda 7.17)
+- Gönderilen örnek görseldeki çerçeve (önce/sonra bölmesi olmadan): kırık beyaz kenar, baskı -1,8° eğik, mercan rengi düz zemin, aşağı düşen yumuşak gölge. Kenarlık › Hazır kenarlıklar'da; zemin rengi, kalınlık, gölge diğer kenarlıklar gibi ayarlanır. Önizleme ve dışa aktarma aynı çiziciyle (kenarSahne). Gölge dönüşümden bağımsız hep aşağı düşer.
+- Masaüstü Chrome'da çizildi (1200×900 → 1502×1202) ve panelde görüldü. Telefonda denenmedi.
 
 ## 2.65 (05.12.2026): Metin sekmelerinde seçili işaret düzeldi (Karanlık Oda 7.16)
 - **"İmza'ya dokununca Yazı seçili görünüyor", kök neden:** ＋ Yazı sekme satırının içine konuyordu; satır seçili sekmeyi sıra numarasıyla işaretlediği için işaret bir kayıyordu (İmza → ＋ Yazı, İmza yazısı → İmza, Yazı şablonları → İmza yazısı). İçerik doğru açılıyor, yalnız işaret yanlıştı. Artık ＋ Yazı satırın dışında, solunda ayrı düğme; seçili sekme rengini taşımaz, ince çizgiyle ayrılır.

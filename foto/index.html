@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.16" data-ad="Karanlık Oda" data-tarih="05.12.2026">
+<meta name="surum" content="7.17" data-ad="Karanlık Oda" data-tarih="05.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.16 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.17 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13308,11 +13308,13 @@ function blurAc(){ const e=document.querySelector('#tabs .tab[data-t="blur"]'); 
 const KENAR_PRESET=[
   {id:"polaroid",ad:"Polaroid",kal:.045,alt:.15,renk:"#ffffff",g:{aci:45,uz:.014,yum:4,op:.42},zemin:"#e6e6e6",bos:.09},
   {id:"ince",ad:"İnce · yumuşak gölge",kal:.022,alt:0,renk:"#ffffff",g:{aci:90,uz:.012,yum:55,op:.32},zemin:"#ececec",bos:.08},
-  {id:"kalkik",ad:"Kalkık kâğıt",kal:.035,alt:0,renk:"#ffffff",g:{aci:90,uz:.006,yum:20,op:.30},zemin:{r1:"#f4f4f4",r2:"#9a9a9a"},kivrik:1,bos:.1}
+  {id:"kalkik",ad:"Kalkık kâğıt",kal:.035,alt:0,renk:"#ffffff",g:{aci:90,uz:.006,yum:20,op:.30},zemin:{r1:"#f4f4f4",r2:"#9a9a9a"},kivrik:1,bos:.1},
+  /* 7.17: eğik duran beyaz çerçeveli baskı, renkli düz zemin, yumuşak düşen gölge (gönderilen örnek görsel, 05.12.2026) */
+  {id:"egik",ad:"Eğik baskı · renkli zemin",kal:.026,alt:0,renk:"#fbfaf7",g:{aci:100,uz:.016,yum:45,op:.34},zemin:"#ec7d6a",egim:-1.8,bos:.1}
 ];
 function kenarAyar(k){ if(!k||!k.id) return null; const P=KENAR_PRESET.find(x=>x.id===k.id)||KENAR_PRESET[0];
   return {kal:k.kal!=null?k.kal:P.kal, alt:P.alt||0, renk:k.renk||P.renk, aci:k.aci!=null?k.aci:P.g.aci, uz:P.g.uz, yum:k.yum!=null?k.yum:P.g.yum, op:P.g.op,
-    zemin:k.zemin||(typeof P.zemin==="string"?P.zemin:P.zemin.r1), zemin2:k.radyal===false?"":(k.zemin2||(typeof P.zemin==="object"?P.zemin.r2:"")), kivrik:!!P.kivrik, bos:P.bos}; }
+    zemin:k.zemin||(typeof P.zemin==="string"?P.zemin:P.zemin.r1), zemin2:k.radyal===false?"":(k.zemin2||(typeof P.zemin==="object"?P.zemin.r2:"")), kivrik:!!P.kivrik, bos:P.bos, egim:k.egim!=null?k.egim:(P.egim||0)}; }
 /* 2.50 / Karanlık Oda 7.01 (04.12.2026) KENARLIK — TEK ÇİZİCİ. KÖK NEDEN ("Kalkık kâğıt düz duruyor, kalkık tarafı yok"): (1) önizleme CSS box-shadow ile
    yaklaşıktı, kalkık köşeyi hiç çizmiyordu; (2) dışa aktarmada kâğıt düz kalıyor, köşelerin altına yalnız silik gölge konuyordu.
    Artık önizleme ve dışa aktarma AYNI işlevle (kenarSahne) çizilir: kâğıt (kenar + fotoğraf) alt köşelerden gerçekten bükülür —
@@ -13328,6 +13330,10 @@ function kenarSahne(x,W,H,R,foto,A){
   const P=document.createElement("canvas"); P.width=Math.max(1,Math.round(F.w)); P.height=Math.max(1,Math.round(F.h)); const p=P.getContext("2d");
   p.fillStyle=A.renk; p.fillRect(0,0,P.width,P.height); if(foto) p.drawImage(foto,Math.round(b),Math.round(b),Math.round(R.w),Math.round(R.h));
   const a=A.aci*Math.PI/180, d=A.uz*S, bl=Math.max(.5,A.yum/100*S*.06);
+  if(!A.kivrik&&A.egim){ /* 7.17 eğik baskı: kâğıt merkezinden döndürülür; gölge sahneye göre aşağı düşer (dönmeden önce hesaplanır) */
+    const r=A.egim*Math.PI/180, ox=Math.cos(a)*d, oy=Math.sin(a)*d;
+    x.save(); x.translate(F.x+F.w/2,F.y+F.h/2); x.shadowColor=`rgba(0,0,0,${A.op})`; x.shadowBlur=bl;
+    x.shadowOffsetX=ox; x.shadowOffsetY=oy;   /* gölge kaydırması dönüşümden etkilenmez: hep aşağı düşer */ x.rotate(r); x.drawImage(P,-F.w/2,-F.h/2); x.restore(); return F; }
   if(!A.kivrik){ x.save(); x.shadowColor=`rgba(0,0,0,${A.op})`; x.shadowBlur=bl; x.shadowOffsetX=Math.cos(a)*d; x.shadowOffsetY=Math.sin(a)*d; x.drawImage(P,F.x,F.y); x.restore(); return F; }
   /* --- kalkık kâğıt --- */
   const L=Math.max(2,F.h*.038), alt=F.y+F.h;              // köşe kalkma yüksekliği

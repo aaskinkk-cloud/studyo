@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.60 · 05.12.2026 (Karanlık Oda 7.11, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.61 · 05.12.2026 (Karanlık Oda 7.12, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.61 (05.12.2026): Pro düzen tamamlandı · "＋ Yazı" geri geldi (Karanlık Oda 7.12)
+- **Kendi yazını ekleme (＋ Yazı):** 7.11'de Pro araç çubuğuna konmamıştı (önceki düzende Metin bölümündeki "Yazı" hapıydı). Artık Metin panelinde sekme satırının en başında adaçayı **＋ Yazı**: yeni yazı açar, yazı alanı odaklanır (klavye); ardından Metin · Stil · Efekt · Konum · Mockup · Kaynaştır sekmeleri. Yazı seçiliyken başlıktaki "Yeni yazı / imza" ile yenisine geçilir.
+- **İçerikteki çerçeveli/hap düğmeler** (Otomatik düzelt, Kırpmayı düzenle…): düğme görünümü yok; birincil adaçayı yazı, diğerleri soluk yazı, silme kırmızı.
+- **Büyük kart düğmeler** (Efektler › Bulanıklaştır, Filtreler › Ayarları birebir çıkar…): sade satır. Ayar grubu kartları çerçevesiz.
+- **Filtreler:** Lightroom ön ayar şeridi: 72 px kare görsel, altında ince ad, tek sıra kayar; seçili olan adaçayı çerçeve. Pro'da görünüm düğmesi gizli (tek görünüm).
+- **İmza ve yazı şablonları:** tek sıra kayan küçük karolar, çerçevesiz.
+- Masaüstü Chrome'da 360 px'de denendi (Filtreler, Efektler, Otomatik, Metin, ＋ Yazı → yeni yazı + klavye). Telefonda denenmedi.
 
 ## 2.60 (05.12.2026): Pro düzen (Lightroom) — iki katman, tek tasarım kuralı (Karanlık Oda 7.11)
 Onaylanan taslak (05.12.2026, 3 ekran) uygulandı. Yalnız görünüm değişti; işlevler aynı. Önceki düzen: ⚙ Ayarlar › Görünüm › Düzen: **Önceki**.

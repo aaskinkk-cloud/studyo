@@ -2,9 +2,24 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.52 · 04.12.2026 (Karanlık Oda 7.03, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.53 · 05.12.2026 (Karanlık Oda 7.04, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.53 (05.12.2026): Bütün menüler altta · tek satır başlık · zoom şeridi fotoğrafın altında · Yazı düğmesi (Karanlık Oda 7.04)
+Bu bölümdeki değişiklikler Pastel görünümde geçerli; Klasik görünüm aynen duruyor (⚙ Ayarlar › Görünüm).
+- **Panel geri itiyordu, kök neden:** 7.02'de eklenen "panel en çok ekranın yarısı" sınırı. Panel yukarı sürüklenince geri itiliyordu. Sınır kaldırıldı; panel %72'ye kadar serbest sürüklenir.
+- **Bütün menüler altta (alt menü sistemi):** ana çubuk → üstünde bölüm hapları (2. seviye) → üstünde sekmeler (3. seviye). Bantlar düğmesiz, küçük ve okunur yazılı; sağa-sola kayar. Seçili bölüm altı çizili, seçili sekme hafif adaçayı zeminli. Tek araçlı bölümde hap bandı görünmez.
+- **İki satır kazanıldı:**
+  - Panelin tutma çubuğu artık başlık satırı: ⌃ · başlık · Sıfırla · ⓘ · görünüm · ✓.
+  - İçeriğin başında tek başına satır kaplayan "Sıfırla" (ve Yazı'daki "Yeni yazı / imza", Kırp düğmeleri) küçülerek bu satıra taşındı.
+  - Tutma çubuğundaki düğmeye dokunmak paneli açıp kapatmaz.
+- **Tek görünüm düğmesi:** Görünüm (Izgara/Kart/Liste/Şerit) ve Düğme düzeni (şerit/liste/ikili) ayrı iki düğmeydi. Artık tek düğme sırayla dolaşır: Kart · ikili düğme → Izgara · yan yana → Liste · alt alta → Şerit.
+- **Zoom:** fotoğrafın altında ayrı, 26 px'lik ince şerit (solda tam ekran, sağda − 1× + Sığdır). Fotoğraf şeridin üstüne yerleşir; şerit fotoğrafı hiç örtmez. İki parmak, çift dokunuş ve tek dokunuşla tam ekran aynen çalışır.
+- **Metin › Yazı (en başta):** sıfırdan yazı penceresi. Seçili düz yazı varsa onu, yoksa yeni yazı açar; Metin sekmesi açılır, yazı alanı odaklanır (klavye). Boyut, renk, eğim vb. Stil · Efekt · Konum sekmelerinde. Hap vurgusu doğru: düz yazıda "Yazı", Mockup sekmesinde "Mockup", imza ve şablonlarda "Yazı · İmza".
+- **Fotoğraftaki yazıya dokun = düzenle:** herhangi bir bölümdeyken yazıya dokununca Metin açılır ve yazı seçilir. Seçili yazıya tekrar dokunup bırakınca yazı alanı odaklanır (klavye). Sürükleme taşır.
+- **Kök neden (küçük yazıda düzenleme açılmıyordu):** köşe tutamaçlarının dokunma alanı küçük yazının ortasını kapsıyordu; ortaya dokunuş "boyut değiştir" sayılıyordu. Köşe artık yalnız dokunuş köşeye ortadan yakınsa seçilir.
+- Masaüstü Chrome'da 360 px ve 277 px'de denendi: Yazı düğmesi, başka bölümden yazıya dokunma, ikinci dokunuşta klavye, tek görünüm düğmesinin 4 durumu, paneli %72'ye sürükleme, başlıktaki ⓘ'ye dokununca panelin açık kalması, tutamaçlar ve iki parmak, tek dokunuşla tam ekran, Klasik ↔ Pastel. Telefonda denenmedi.
 
 ## 2.52 (04.12.2026): Yazı ayarları bölümlere ayrıldı · ekranda yazı tutamaçları, iki parmakla büyüt/döndür (Karanlık Oda 7.03)
 - **Kök neden ("ayarları nerede bulacağıma şaşırıyorum"):** Yazı panelinin her sekmesinde ayarlar başlıksız tek liste halinde alt alta diziliyordu (ör. Efekt: gölgenin 5 ayarı, kontur, arka plan kutusunun 4 ayarı peş peşe). Artık sekmelerin içi akordiyon bölümler: dokun = aç/kapa, ad değiştirme yok, açık bölümler hatırlanır, ilk açılışta her sekmenin ilk bölümü açık.

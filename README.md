@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.64 · 05.12.2026 (Karanlık Oda 7.15, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.65 · 05.12.2026 (Karanlık Oda 7.16, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.65 (05.12.2026): Metin sekmelerinde seçili işaret düzeldi (Karanlık Oda 7.16)
+- **"İmza'ya dokununca Yazı seçili görünüyor", kök neden:** ＋ Yazı sekme satırının içine konuyordu; satır seçili sekmeyi sıra numarasıyla işaretlediği için işaret bir kayıyordu (İmza → ＋ Yazı, İmza yazısı → İmza, Yazı şablonları → İmza yazısı). İçerik doğru açılıyor, yalnız işaret yanlıştı. Artık ＋ Yazı satırın dışında, solunda ayrı düğme; seçili sekme rengini taşımaz, ince çizgiyle ayrılır.
+- Masaüstü Chrome'da 360 px'de denendi: İmza, İmza yazısı, Yazı şablonları sırayla seçildi, işaret her seferinde doğru sekmede. Telefonda denenmedi.
 
 ## 2.64 (05.12.2026): Alt çubukta simgeler geri · Metin'de görünüm seçeneği (Karanlık Oda 7.15)
 - **Alt çubukta yalnız yazı vardı, kök neden:** çubuk, sekmeler (simgelerin alındığı yer) kurulmadan oluşturulunca simgesiz kalıyordu; 7.14'te çubuk bir kez kurulduğu için hiç düzelmiyordu. Artık simge sonradan gelirse eklenir.

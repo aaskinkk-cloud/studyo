@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.61 · 05.12.2026 (Karanlık Oda 7.12, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.62 · 05.12.2026 (Karanlık Oda 7.13, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.62 (05.12.2026): Pro düzende bozulmalar giderildi (Karanlık Oda 7.13)
+- **Kök neden:** önceki düzende seçilen kayıtlı görünüm (Liste / Izgara / Kart, düğme düzeni) Pro'ya sızıyordu. Telefonda Liste kayıtlı olduğu için imza karoları alt alta ve adları dışarıda, Detay'daki hazır ayarlar ortalı uzun bir sütun, filtre şeritleri bozuk görünüyordu. Pro kuralları artık kayıtlı görünümden bağımsız (daha güçlü seçici + yön açıkça satır). Kayıtlı görünüm silinmedi; Önceki düzene dönünce aynen geçerli.
+- Masaüstü Chrome'da 360 px'de Liste, Kart, Izgara, Şerit görünümleri zorlanarak denendi: imza karoları, filtre şeridi, oranlar ve Detay hazır ayarları her birinde tek sıra. Telefonda denenmedi.
 
 ## 2.61 (05.12.2026): Pro düzen tamamlandı · "＋ Yazı" geri geldi (Karanlık Oda 7.12)
 - **Kendi yazını ekleme (＋ Yazı):** 7.11'de Pro araç çubuğuna konmamıştı (önceki düzende Metin bölümündeki "Yazı" hapıydı). Artık Metin panelinde sekme satırının en başında adaçayı **＋ Yazı**: yeni yazı açar, yazı alanı odaklanır (klavye); ardından Metin · Stil · Efekt · Konum · Mockup · Kaynaştır sekmeleri. Yazı seçiliyken başlıktaki "Yeni yazı / imza" ile yenisine geçilir.

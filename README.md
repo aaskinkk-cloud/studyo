@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.66 · 05.12.2026 (Karanlık Oda 7.17, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.67 · 05.12.2026 (Karanlık Oda 7.18, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.67 (05.12.2026): Kaydırınca panel yana kaymaz · Kenarlık Kırp'ın yanında (Karanlık Oda 7.18)
+- **"Menüyü kaydırınca sayfa da kayıyor", kök neden:** seçenek satırının (ör. Kırp oranları) taşması başka bir kuralca ezildiği için gizlenmiyordu; satır panelden geniş kalıyor (360 px ekranda 398 px), panel de yana kayıyordu. Satırın taşması gizlendi, panel yalnız dikey kayar, kayan şeritlerin sonuna gelince hareket panele/sayfaya geçmez.
+- **Kenarlık** alt çubukta Kırp'ın hemen yanına alındı (önce Katman'dan sonra, çok sağdaydı).
+- Önceki 3 katmanlı menü (ana menü › bölümler › sekmeler) silinmedi: ⚙ Ayarlar › Görünüm › Düzen: **Önceki**.
+- Masaüstü Chrome'da 360 px'de denendi: altı araçta panel genişliği 360/360; önceki denemeler (Kırp ✕/✓, aç/kapa, filtre ikili) geçiyor. Telefonda denenmedi.
 
 ## 2.66 (05.12.2026): Yeni kenarlık "Eğik baskı · renkli zemin" (Karanlık Oda 7.17)
 - Gönderilen örnek görseldeki çerçeve (önce/sonra bölmesi olmadan): kırık beyaz kenar, baskı -1,8° eğik, mercan rengi düz zemin, aşağı düşen yumuşak gölge. Kenarlık › Hazır kenarlıklar'da; zemin rengi, kalınlık, gölge diğer kenarlıklar gibi ayarlanır. Önizleme ve dışa aktarma aynı çiziciyle (kenarSahne). Gölge dönüşümden bağımsız hep aşağı düşer.

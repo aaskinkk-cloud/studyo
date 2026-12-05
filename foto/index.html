@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.17" data-ad="Karanlık Oda" data-tarih="05.12.2026">
+<meta name="surum" content="7.18" data-ad="Karanlık Oda" data-tarih="05.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.17 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.18 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13192,8 +13192,8 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   window.stHapCiz = function(){ try { ciz(); } catch(e){} };
   window.stKitaplik = function(){ return kitapligaKaydet(); };
   /* 7.11 PRO (Lightroom) — tek sıra araç çubuğu: onaylanan sıra, ardından kalan araçlar (hiçbir araç kaybolmaz), en sonda Kaydet */
-  var PRO = [['auto','Otomatik'],['filters','Filtreler'],['crop','Kırp'],['light','Işık'],['color','Renk'],['fx','Efektler'],['detail','Detay'],['blur','Bulanıklaştır'],['retouch','Rötuş'],['text','Metin'],['overlay','Katman'],
-    ['hsl','HSL'],['curves','Eğriler'],['hdr','HDR'],['kenar','Kenarlık'],['selfi','Selfi'],['brush','Fırça'],['#stKesTab','Kes'],['history','Geçmiş'],['haber','Kabataş Haber'],['export','Kaydet']];
+  var PRO = [['auto','Otomatik'],['filters','Filtreler'],['crop','Kırp'],['kenar','Kenarlık'],['light','Işık'],['color','Renk'],['fx','Efektler'],['detail','Detay'],['blur','Bulanıklaştır'],['retouch','Rötuş'],['text','Metin'],['overlay','Katman'],
+    ['hsl','HSL'],['curves','Eğriler'],['hdr','HDR'],['selfi','Selfi'],['brush','Fırça'],['#stKesTab','Kes'],['history','Geçmiş'],['haber','Kabataş Haber'],['export','Kaydet']];
   var proOnce = 'light', kirpGeo = null, kirpBar = null;
   function proSec(t){ var e = sekme(t); if (!e) return;
     if (t !== 'crop') proOnce = t;
@@ -13650,7 +13650,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     'html.st-pastel.st-pro #stProSek .st-bsek button.on{color:var(--accent)!important;font-weight:500!important}',
     'html.st-pastel.st-pro #stProSek .st-bsek button svg,html.st-pastel.st-pro #stProSek .st-bsek button::after{display:none!important}',
     /* seçenekler (oranlar, konumlar…) hap değil: tek sıra, küçük ince yazı; oranlarda küçük şekil */
-    'html.st-pastel.st-pro.st-pro #panelIn .chips{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:2px!important;grid-template-columns:none!important;padding:2px 0 6px!important}',
+    'html.st-pastel.st-pro.st-pro #panelIn .chips{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;gap:2px!important;grid-template-columns:none!important;padding:2px 0 6px!important}',
     'html.st-pastel.st-pro.st-pro #panelIn .chips::-webkit-scrollbar{display:none}',
     'html.st-pastel.st-pro.st-pro #panelIn .chips>button,html.st-pastel.st-pro.st-pro #panelIn .chips>.chip{flex:none!important;width:auto!important;min-width:44px!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;padding:6px 7px!important;border:0!important;border-radius:8px!important;background:none!important;box-shadow:none!important;color:#8a93a1!important;font:400 11px/1.15 var(--f-ui)!important;white-space:nowrap}',
     'html.st-pastel.st-pro.st-pro #panelIn .chips>button.on,html.st-pastel.st-pro.st-pro #panelIn .chips>.chip.on{color:var(--accent)!important;background:none!important}',
@@ -13669,6 +13669,10 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     '#stProKirp button:active{background:rgba(158,197,184,.12)}',
     'html.st-pastel.st-pro.st-kirpta #stUstDug .btn.pri{display:none!important}',
     /* 7.12 PRO — kalan yerler: */
+    /* 7.18 KÖK NEDEN ("menüyü kaydırınca sayfa da kayıyor"): seçenek satırının taşması gizlenmiyordu (overflow-x başka kuralca ezilmişti), satır panelden geniş
+       kalıyor, panel de yana kayıyordu. Panel artık yalnız dikey kayar; kayan şeritlerin sonuna gelince hareket panele/sayfaya geçmez. */
+    'html.st-pastel.st-pro #panel{overflow-x:hidden!important;overscroll-behavior-x:none}',
+    'html.st-pastel.st-pro #stFGrup .st-bol,html.st-pastel.st-pro #stProSek .st-bsek,html.st-pastel.st-pro #panelIn .chips,html.st-pastel.st-pro #panelIn .presets,html.st-pastel.st-pro #panelIn .im-sab,html.st-pastel.st-pro #panelIn .imz-sab,html.st-pastel.st-pro #panelIn .yz-sab{overscroll-behavior-x:contain;touch-action:pan-x pan-y}',
     'html.st-pastel.st-pro #stFGrup .st-bol button[hidden],html.st-pastel.st-pro #stFGrup .st-bol button i[hidden]{display:none!important}',
     /* 7.15 Metin: imzalar ve hazır yazılar — yan yana ikili / alt alta */
     'html.st-pastel.st-pro.st-pro.st-pm-ikili #panelIn .im-sab,html.st-pastel.st-pro.st-pro.st-pm-ikili #panelIn .imz-sab,html.st-pastel.st-pro.st-pro.st-pm-ikili #panelIn .yz-sab{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;flex-wrap:wrap!important;overflow:visible!important;gap:10px!important}',

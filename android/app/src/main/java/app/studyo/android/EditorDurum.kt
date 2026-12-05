@@ -17,6 +17,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,6 +80,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     private var kayitDosya: File? = null
 
     init {
+        muzikSureIzle()
         player.addListener(object : Player.Listener {
             // 3.80: düzenleme oynatıcısı kendi karesini çizdi → alttaki donmuş akıcı kare artık gerekmez (yüzey bırakılır, oynatıcı kalır)
             override fun onRenderedFirstFrame() { if (kompDurgun.value) kompDurgun.value = false }
@@ -1344,26 +1346,56 @@ class EditorDurum(private val ctx: Context, id: String) {
     val muzikUretiliyor = MutableStateFlow(false)
     fun hazirMuzik(anahtar: String) {
         if (muzikUretiliyor.value) return
-        kapsam.launch {
-            muzikUretiliyor.value = true
-            val t = MuzikSentez.tur(anahtar)
-            val sn = (proje.value.toplamMs / 1000 + 3).toInt()
-            val r = withContext(Dispatchers.Default) { runCatching { MuzikSentez.dosya(ctx, anahtar, sn) } }
-            muzikUretiliyor.value = false
-            r.onSuccess { f ->
-                val m = Muzik(uri = Uri.fromFile(f).toString(), ad = "Hazır müzik · ${t.ad}", ses = proje.value.muzik?.ses ?: 0.5f, dongu = !t.klasik,
-                    sureMs = Medya.retrieverSure(ctx, Uri.fromFile(f)))
-                guncelle { it.copy(muzik = m) }; muzikKur(); muzikHizala()
-                mesaj.value = "Müzik: ${t.ad}"
-            }.onFailure { Kayit.hata("müzik üret", it); uyari.value = "Müzik üretilemedi: ${it.message}" }
-        }
+        kapsam.launch { hazirMuzikUret(anahtar, bildir = true) }
+    }
+    /** 4.83: üretimin kendisi (bekletilebilir). Aynı tür yeniden üretilince (video uzadı) kullanıcının ses / tekrarla / oto kıs /
+     *  yumuşak giriş-çıkış ayarları korunur — önceden yeni Muzik varsayılanlarla kuruluyor, ayarlar sıfırlanıyordu. */
+    private suspend fun hazirMuzikUret(anahtar: String, bildir: Boolean): Boolean {
+        muzikUretiliyor.value = true
+        val t = MuzikSentez.tur(anahtar)
+        val sn = (proje.value.toplamMs / 1000 + 3).toInt()
+        val r = withContext(Dispatchers.Default) { runCatching { MuzikSentez.dosya(ctx, anahtar, sn) } }
+        muzikUretiliyor.value = false
+        r.onSuccess { f ->
+            val ad = "Hazır müzik · ${t.ad}"; val u = Uri.fromFile(f); val sure = Medya.retrieverSure(ctx, u); val eski = proje.value.muzik
+            val m = if (eski != null && eski.ad == ad) eski.copy(uri = u.toString(), sureMs = sure)
+                else Muzik(uri = u.toString(), ad = ad, ses = eski?.ses ?: 0.5f, dongu = !t.klasik, sureMs = sure)
+            guncelle { it.copy(muzik = m) }; muzikKur(); muzikHizala()
+            if (bildir) mesaj.value = "Müzik: ${t.ad}"
+            Kayit.yaz("Hazır müzik üretildi: ${t.ad}, ${sure} ms (video ${proje.value.toplamMs} ms)")
+        }.onFailure { Kayit.hata("müzik üret", it); uyari.value = "Müzik üretilemedi: ${it.message}" }
+        return r.isSuccess
+    }
+    /** 4.83: hazır müzik videodan kısaysa türünün anahtarı (değilse null). */
+    private fun hazirMuzikKisaAnahtar(): String? {
+        val p = proje.value; val m = p.muzik ?: return null
+        if (p.bos || m.sureMs <= 0) return null
+        val t = MuzikSentez.TURLER.firstOrNull { m.ad == "Hazır müzik · ${it.ad}" } ?: return null
+        return if (m.sureMs < p.toplamMs + 1000) t.anahtar else null
     }
     /** 3.61: hazır müzik video uzayınca yeniden üretilir (aynı tür). */
-    private fun hazirMuzikYenile() {
-        val m = proje.value.muzik ?: return
-        val anahtar = MuzikSentez.TURLER.firstOrNull { m.ad == "Hazır müzik · ${it.ad}" }?.anahtar ?: return
-        if (m.sureMs >= proje.value.toplamMs + 1000) return
-        hazirMuzik(anahtar)
+    private fun hazirMuzikYenile() { hazirMuzikKisaAnahtar()?.let { hazirMuzik(it) } }
+    /** 4.83 KÖK NEDEN ("6 dakikalık videonun sonlarına doğru müzik kesildi"): hazır müzik eklendiği andaki video süresi + 3 sn uzunlukta
+     *  üretiliyor, yeniden üretim YALNIZ klip eklenince tetikleniyordu. Fotoğraf süresi, giriş / abone / kapanış kartı, özet, geçiş, hız
+     *  değişince video uzuyor, müzik eski uzunlukta kalıyordu; klasik türler döngüsüz olduğundan müziğin bittiği yerden sona kadar sessizlik.
+     *  Artık: (1) video süresi NEDEN değişirse değişsin (1,5 sn sakinleşince) hazır müzik kısa kalmışsa arka planda yeniden üretilir;
+     *  (2) dışa aktarmadan hemen önce son denetim — kısaysa önce üretilir, kayıt sonra başlar. */
+    suspend fun disaOncesiMuzik() {
+        while (muzikUretiliyor.value) delay(100)
+        val a = hazirMuzikKisaAnahtar() ?: return
+        mesaj.value = "Müzik video süresine uzatılıyor…"
+        hazirMuzikUret(a, bildir = false)
+    }
+    private fun muzikSureIzle() {
+        kapsam.launch {
+            var son = -1L
+            proje.collectLatest { p ->
+                if (p.toplamMs == son) return@collectLatest
+                son = p.toplamMs
+                delay(1500)
+                if (!muzikUretiliyor.value) hazirMuzikKisaAnahtar()?.let { a -> kapsam.launch { hazirMuzikUret(a, bildir = false) } }
+            }
+        }
     }
 
     /** 3.61: konuya göre (ML Kit görüntü etiketleme) müzik türü seçip ekler. */

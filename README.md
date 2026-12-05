@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.82 (yerel, deneme; 04.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.83 (yerel, deneme; 05.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.83 (05.12.2026): Uzun videoda müziğin sonda kesilmesi (kök neden)
+- **Belirti:** 6 dakikayı aşan videonun sonlarına doğru müzik kesildi (kayıtta, YouTube'da).
+- **Kök neden:** hazır müzik eklendiği andaki video süresi + 3 sn uzunlukta üretiliyor; yeniden üretim yalnız **klip eklenince** tetikleniyordu. Fotoğraf süresi, giriş / abone / kapanış kartı, özet, geçiş ya da hız değişince video uzuyor, müzik eski uzunlukta kalıyordu. "Klasik" türler döngüsüz olduğundan müziğin bittiği yerden sona kadar sessizlik oluşuyordu.
+- **Çözüm:**
+  1. Video süresi hangi nedenle değişirse değişsin, 1,5 sn sakinleşince hazır müzik kısa kalmışsa arka planda yeniden üretilir.
+  2. Dışa aktarmadan hemen önce son denetim: kısaysa önce üretilir, kayıt sonra başlar ("Müzik video süresine uzatılıyor…").
+- **Ayarlar korunur:** yeniden üretimde ses, tekrarla, oto kıs, yumuşak giriş/çıkış artık sıfırlanmaz (önceden yeni müzik varsayılanlarla kuruluyordu).
+- **Kendi müziğin:** videodan kısa ve "Video boyunca tekrarla" kapalıysa, müzik ayarında "Müzik videodan X kısa: son X sessiz kalır" uyarısı görünür. Dışa aktarma kaydına da yazılır.
+- Kotlin sözdizimi denetlendi; derleme GitHub Actions'ta. **Telefonda denenmedi.**
 
 ## Yerel 4.82 (04.12.2026): Kayıtta geçiş parlaması (kök neden) · seçimde mesaj/çift dokunma engeli · seslendirmeyi uçtan kırpma
 - **Kayıtta geçiş parlaması: kök neden.** Belirti: önizlemede yok; kayıtta yumuşak geçişte ya da erimede gelen fotoğraf önce hafif parlak, el değiştirince gerçek rengine dönüyor. Media3'ün varsayılan SDR çalışma uzayı (`WORKING_COLOR_SPACE_DEFAULT`) fotoğrafları sRGB'den SMPTE 170M'e çevirir. Dışa aktarmada bu çeviri **koşula bağlı**, çünkü çıkış renk bilgisi ilk öğeden alınır (`VideoSampleExporter`: ilk öğe fotoğrafsa bir yol, videoysa başka yol). Geçiş kodu (`TekTuval`) fotoğrafı sabit bir varsayımla çizdiği için düzeltme bir projede tutuyor, öbüründe tutmuyordu. 3.38, 4.31 ve bugünkü sorun aynı kökten geliyor. **Çözüm:** çalışma uzayı açıkça `WORKING_COLOR_SPACE_ORIGINAL`, yani SDR girdiye hiçbir eğri uygulanmaz. Geçiş kodu da çevirmez, böylece her koşulda geçiş = gövde. Önizleme (`CompositionPlayer`) de aynı işleyiciyle kurulur, ekranda görülen = kayıt. HDR içerik etkilenmez. Media3 1.8.1 kaynağından doğrulandı (`DefaultShaderProgram`, `fragment_shader_transformation_sdr_internal_es2.glsl`). Kod: `Disa.renkIsleyici`, `EditorDurum`.

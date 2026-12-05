@@ -410,6 +410,7 @@ object Disa {
                 mib.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(toplam).build())
             val e = EditedMediaItem.Builder(mib.build()).setRemoveVideo(true).sureli(ctx, onizleme, m.uri, m.sureMs, if (!m.dongu && m.sureMs > toplam) toplam else 0L)
                 .setEffects(Effects(listOf<AudioProcessor>(muzikIsleyici(p, m, onizleme)), listOf<Effect>())).build()
+            if (!m.dongu && m.sureMs in 1 until toplam) Kayit.yaz("  UYARI: müzik ${m.sureMs} ms < video $toplam ms, tekrar kapalı → son ${toplam - m.sureMs} ms sessiz")
             val mb = EditedMediaItemSequence.Builder(listOf(e)).setIsLooping(m.dongu)
             if (!m.dongu && m.sureMs in 1 until toplam) mb.addGap((toplam - m.sureMs) * 1000)     // kısa müzik: sonu sessizlik (3.36)
             diziler += mb.build()

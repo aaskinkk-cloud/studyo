@@ -1725,6 +1725,10 @@ private fun PanelMuzik(vm: EditorDurum, p: Proje, alt: String? = null) {
                 onValueChangeFinished = { vm.muzikDegis { it.copy(ses = s) } },
                 colors = SliderDefaults.colors(thumbColor = Renk.turuncu, activeTrackColor = Renk.turuncu, inactiveTrackColor = Renk.cizgi))
             AnahtarSatiri("Video boyunca tekrarla", m.dongu) { v -> vm.muzikDegis { it.copy(dongu = v) } }
+            // 4.83: kendi müziğin videodan kısa ve tekrar kapalıysa sonu sessiz kalır — bunu önceden göster (hazır müzik kendiliğinden uzatılır)
+            if (!m.dongu && m.sureMs in 1 until p.toplamMs && !m.ad.startsWith("Hazır müzik"))
+                Text("Müzik videodan ${sureYaz(p.toplamMs - m.sureMs)} kısa: son ${sureYaz(p.toplamMs - m.sureMs)} sessiz kalır. Tekrarla'yı açarsan müzik baştan devam eder.",
+                    color = Renk.turuncu, fontSize = 12.sp, lineHeight = 16.sp)
             AnahtarSatiri("Videoda ses varken otomatik kıs", m.otoKis) { v -> vm.muzikDegis { it.copy(otoKis = v) } }
             // 3.70: yumuşak giriş / çıkış (başta yavaşça açılır, videonun sonunda yavaşça kısılır)
             TonKaydirici("Yumuşak giriş", m.girisMs / 1000f, 0f..6f, 0.5f, Renk.turuncu, { if (it < 0.05f) "yok" else String.format(TR, "%.1f sn", it) }) { v ->

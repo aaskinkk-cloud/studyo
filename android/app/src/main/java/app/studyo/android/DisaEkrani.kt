@@ -1,5 +1,6 @@
 package app.studyo.android
 
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -48,9 +49,17 @@ fun DisaEkrani(vm: EditorDurum, kapat: () -> Unit) {
     }
     BackHandler { kapat() }
 
+    val kapsamUI = rememberCoroutineScope()
+    var muzikHazirlaniyor by remember { mutableStateOf(false) }
     fun basla() {
-        vm.kaydetSimdi(false)
-        DisaServisi.baslat(ctx, p.id, kisa, kalite)
+        if (muzikHazirlaniyor) return
+        // 4.83: hazır müzik videodan kısaysa önce video süresine üretilir, kayıt sonra başlar (servis projeyi diskten okur → önce kaydedilir)
+        kapsamUI.launch {
+            muzikHazirlaniyor = true
+            try { vm.disaOncesiMuzik() } finally { muzikHazirlaniyor = false }
+            vm.kaydetSimdi(false)
+            DisaServisi.baslat(ctx, p.id, kisa, kalite)
+        }
     }
     val izinler = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { basla() }
     val baslatIstek = {

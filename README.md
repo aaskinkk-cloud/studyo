@@ -2,9 +2,20 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.53 · 05.12.2026 (Karanlık Oda 7.04, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.54 · 05.12.2026 (Karanlık Oda 7.05, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.54 (05.12.2026): Sade menü bantları ve konum noktası · kaydırma ve dokunma gecikmesi (kök neden) · fotoğraf tepede sabit · yazıyı ekrandan sil (Karanlık Oda 7.05)
+- **Kaydırma geç tepki veriyordu, kök neden:** kaydırıcı kolaylığı kodu belgenin tamamına pasif olmayan `touchmove` dinleyicisi koyuyordu. Tarayıcı her parmak hareketinde kaydırmadan önce JavaScript'i bekliyordu; fotoğraf çizilirken kaydırma takılıyordu. Artık dinleyici pasif. Kaydırıcı tutulunca panel kaydırması geçici kilitlenir, bırakınca açılır. Düğmelerde `touch-action: manipulation` ile çift dokunuş beklemesi yok; dokunuşa anında görsel tepki var.
+- **Menüler (Pastel):** üç seviye sade ve hiyerarşik. Üst bant (sekmeler) en küçük ve ince; orta bant bölümler; altta ana çubuk. Düğme görünümü yok (çerçeve, zemin yok). Seçili öğe renkle ve altındaki ince noktayla gösterilir; her seviyede nerede olduğun belli. Sığan bant ortalanır; sığmayan kayar, kenarları silikleşir; seçili öğe ortaya kayar.
+- **Başlık satırı:** Sıfırla, Yeni yazı / imza düğme görünümünde değil; küçük ince yazı.
+- **"Alt menülerin bir kısmı görünmüyor", kök neden:** Kırp gibi çok düğmeli başlık satırı dar başlık yuvasına sığmıyor, düğmeler kesiliyordu. Artık yalnız tek düğme başlığa taşınır; çok düğmeli satır içerikte tam genişlikte kalır.
+- **Fotoğraf en tepede sabit:** panel aşağı sürüklenince fotoğraf aşağı kaymaz. Zoom şeridi fotoğrafın hemen altında.
+- **Görünüm düğmesi** yalnız değiştireceği bir şey (küçük resimler, düğme sıraları) olan sayfalarda görünür.
+- **Tek satır etiketler:** "Kare olarak kilitle (genişlik = yükseklik)" → "Kare kilitle (1:1)"; "Kademeli alan derinliği…" → "Kademeli derinlik"; "Etkinin uygulanmadığı yeri…" → "Etkisiz yeri kırmızı göster"; "Seçim sınırını karınca çizgisiyle göster" → "Seçim sınırını göster"; "İçini bulanıklaştır (dışı net kalsın)" → "İçini bulanıklaştır". Tam metin basılı tutunca ipucunda.
+- **Ekrandaki yazıyı sil:** seçili yazının sol üstünde kırmızı ✕ tutamacı (döndürme tutamacıyla aynı yükseklikte).
+- Masaüstü Chrome'da 360 px ve 277 px'de denendi: kaydırıcıyı parmakla sürükleme (0 → 27; panel kilitlenip açıldı), ✕ ile silme (1 → 0), tutamaçlar ve iki parmak, Yazı düğmesi ve yazıya dokun = düzenle, tek görünüm düğmesi, panel sürükleme, Klasik ↔ Pastel. Telefonda denenmedi.
 
 ## 2.53 (05.12.2026): Bütün menüler altta · tek satır başlık · zoom şeridi fotoğrafın altında · Yazı düğmesi (Karanlık Oda 7.04)
 Bu bölümdeki değişiklikler Pastel görünümde geçerli; Klasik görünüm aynen duruyor (⚙ Ayarlar › Görünüm).

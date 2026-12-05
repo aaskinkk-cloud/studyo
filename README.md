@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.56 · 05.12.2026 (Karanlık Oda 7.07, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.57 · 05.12.2026 (Karanlık Oda 7.08, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.57 (05.12.2026): Katmanlı alt menü · kayan bantlar artık geri sıçramıyor (Karanlık Oda 7.08)
+- **Kaydırınca bant "mıknatıs gibi" geri dönüyordu, kök neden:** panel her yenilendiğinde (kaydırıcı, seçim, yazı değişikliği) bantlar yeniden kuruluyor ve seçili öğe zorla ortaya / görünür alana çekiliyordu (`hapOrtala`, alt çubuk `ciz`). Artık ortalama yalnız seçim **değişince** yapılır. Yeniden kurulurken kaydırma konumu korunur. Üç bantta da geçerli (sekmeler, bölümler, ana çubuk).
+- **Katmanlı menü (yeni, varsayılan):** üstte küçük çipler (sekmeler), ortada hap sekmeler (bölümler; seçili olan dolu adaçayı), altta simgeli ana çubuk. Bantlar arasında ince ayraç. Noktalar tek renk (adaçayı).
+- **Tekrar eden adlar:** üst banttaki bir sekme orta banttaki bir adla aynıysa farklı gösterilir: "Yazı" → "İçerik", "Mockup" → "Yüzey". Yalnız görünen ad değişir; kod içindeki adlar aynı.
+- **Önceki görünüm duruyor:** ⚙ Ayarlar › Görünüm › Menü (Pastel): **Katmanlı (yeni)** / **Düz (önceki)**.
+- Masaüstü Chrome'da 360 px'de denendi: ana çubuk başa kaydırılıp panel iki kez yenilendi, eski sürümde 0 → 103 geri sıçradı, yeni sürümde 0'da kaldı; seçim değişince seçili öğe yine görünür alana geliyor; Katmanlı ↔ Düz geçişi ve ad ayıklama doğru. Telefonda denenmedi.
 
 ## 2.56 (05.12.2026): Yeni sürüm kendiliğinden açılır (Karanlık Oda 7.07)
 - **Kök neden ("yeni sürüm uygulanmadı"):** APK'nın Fotoğraf kartı editörü doğrudan açıyor (`?yerel=1&studyo=1`). Sayfa sürüm farkını görünce "düzenleme açık" sanıyor, kendini yenilemek yerine yalnız "Yeni sürüm hazır · Yenile" uyarısı gösteriyordu. Artık fotoğraf yüklenmemişse de kendiliğinden yenilenir. Fotoğraf açıkken uyarı eskisi gibi (yarım iş kaybolmaz).

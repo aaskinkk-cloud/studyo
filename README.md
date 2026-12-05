@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.54 · 05.12.2026 (Karanlık Oda 7.05, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.55 · 05.12.2026 (Karanlık Oda 7.06, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.55 (05.12.2026): Seçili menü yalnız renkle (Karanlık Oda 7.06)
+- 2.54'teki konum noktaları kaldırıldı. Seçili menü üç seviyede de (sekmeler, bölümler, ana çubuk) yalnız adaçayı rengiyle gösterilir. Nokta ve alt çizgi yok; satır yüksekliği kaplanmaz; bantlar daha ince.
+- Masaüstü Chrome'da 360 px'de denendi; telefonda denenmedi.
 
 ## 2.54 (05.12.2026): Sade menü bantları ve konum noktası · kaydırma ve dokunma gecikmesi (kök neden) · fotoğraf tepede sabit · yazıyı ekrandan sil (Karanlık Oda 7.05)
 - **Kaydırma geç tepki veriyordu, kök neden:** kaydırıcı kolaylığı kodu belgenin tamamına pasif olmayan `touchmove` dinleyicisi koyuyordu. Tarayıcı her parmak hareketinde kaydırmadan önce JavaScript'i bekliyordu; fotoğraf çizilirken kaydırma takılıyordu. Artık dinleyici pasif. Kaydırıcı tutulunca panel kaydırması geçici kilitlenir, bırakınca açılır. Düğmelerde `touch-action: manipulation` ile çift dokunuş beklemesi yok; dokunuşa anında görsel tepki var.

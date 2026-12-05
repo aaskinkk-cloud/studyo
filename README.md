@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.57 · 05.12.2026 (Karanlık Oda 7.08, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.58 · 05.12.2026 (Karanlık Oda 7.09, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.58 (05.12.2026): Üst çubuk düğmesiz, küçük ince simgeler (Karanlık Oda 7.09)
+- 7.08'deki kapsül (zemin + çerçeve) ve hap şeklindeki "Dışa Aktar" kaldırıldı: üst çubukta düğme görünümü yok. Simgeler küçük (19 px) ve ince; **Dışa Aktar** düz adaçayı yazı. Diziliş aynı: ‹ · ↶ ↷ ↻ · 👁 ⧉ ⋯ · Dışa Aktar. Dokununca hafif adaçayı iz.
+- Önceki çubuk: ⚙ Ayarlar › Görünüm › Üst çubuk: **Önceki**.
+- Masaüstü Chrome'da 360 px'de denendi; telefonda denenmedi.
 
 ## 2.57 (05.12.2026): Katmanlı alt menü · gruplu üst çubuk · kayan bantlar artık geri sıçramıyor (Karanlık Oda 7.08)
 - **Üst çubuk (Gruplu, yeni, varsayılan):** solda ‹; ortada ↶ geri al · ↷ ileri al · ↻ orijinal tek ince kapsülde; sağda 👁 önizle · ⧉ karşılaştır · ⋯ · **Dışa Aktar**. "Basit" yazılı hap çubuktan kalktı, **⋯ › Basit mod**'a taşındı. Pasif düğmeler kapsülü bozmadan soluk görünür. Sistem çubuğu (telefonun saat/pil satırı) üst çubukla aynı renge boyanır, arada ayrı bant kalmaz. Önceki çubuk: ⚙ Ayarlar › Görünüm › Üst çubuk: **Önceki**.

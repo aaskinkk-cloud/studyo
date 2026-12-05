@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.10" data-ad="Karanlık Oda" data-tarih="05.12.2026">
+<meta name="surum" content="7.11" data-ad="Karanlık Oda" data-tarih="05.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.10 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.11 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -12064,14 +12064,14 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   window.stSayfala = function(o){
     var kok = o.kok || document;
     [].forEach.call(kok.querySelectorAll('.st-gz'), function(e){ e.classList.remove('st-gz'); });
-    var maxH = Math.max(120, o.maxH || 300), kaplar = [], birim = [];
+    var maxH = document.documentElement.classList.contains('st-pro') ? 1e6 : Math.max(120, o.maxH || 300), kaplar = [], birim = [];   /* 7.11 Pro: sayfalama yok, panel kayar */
     (function ac(list){ list.forEach(function(e){ if (!gor(e) || e.classList.contains('st-satir')) return;
       var k = [].filter.call(e.children, gor);
       var ks2 = kaydiriciSay(e), acilir = k.length >= 1 && ((!e.matches(ATOM) && (e.offsetHeight > maxH || ks2 >= 2)) || (e.matches('.two') && ks2 >= 2));   /* iki sütunlu kaydırıcı kabı da açılır */
       if (acilir){ kaplar.push(e); ac(k); } else birim.push(e); }); })(o.birimler || []);
     /* 1) kaydırıcılar: 3 ve üstü → tek tek */
     var sl = birim.filter(kaydiriciMi);
-    if (sl.length >= 3){
+    if (sl.length >= 3 && !document.documentElement.classList.contains('st-pro')){   /* 7.11 Pro: kaydırıcılar Lightroom gibi alt alta */
       if (!KS){ KS = document.createElement('div'); KS.className = 'st-satir st-ksat'; KS.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (!b) return; SEC[KS.dataset.anahtar] = +b.dataset.i; secKaydet(); if (KS._yenile) KS._yenile(); }); }
       var adK = benzersiz(sl.map(etiket)), kk = o.anahtar + '|k|' + adK.join(','), s = SEC[kk]; if (!(s >= 0 && s < sl.length)) s = 0;
       KS.dataset.anahtar = kk; KS._yenile = o.yenile;
@@ -12854,7 +12854,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     try {
       { var eskiKs = document.querySelector('#stAltSek .st-ksat'); if (eskiKs) eskiKs.remove(); }   /* 7.10 */
       var tab = ED.tab, list = ATLA[tab] ? [] : birimlerCikar(P_);
-      var row = document.querySelector('#stAltSek .st-bsek, .st-pbas .st-bsek'), ss = P_.querySelector(':scope > .st-ssat');
+      var row = document.querySelector('#stProSek .st-bsek, #stAltSek .st-bsek, .st-pbas .st-bsek'), ss = P_.querySelector(':scope > .st-ssat');
       if (!ss){ ss = document.createElement('div'); ss.className = 'st-ssat'; ss.hidden = true; P_.prepend(ss); }
       var cok = list.length >= 2;
       if (cok){
@@ -12888,7 +12888,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
         olcerek({anahtar: 'ko|' + tab + '|' + G.ad, birimler: els, satir: ss, kok: P_, maxH: panelBosluk(), yenile: function(){ uygula(document.getElementById('panelIn')); }});
       } else {
         var bas2 = document.querySelector('.st-pbas'); if (bas2) bas2.classList.remove('st-sekmeli', 'st-sar');
-        var r2 = document.querySelector('#stAltSek .st-bsek, .st-pbas .st-bsek'); if (r2) r2.remove();
+        var r2 = document.querySelector('#stProSek .st-bsek, #stAltSek .st-bsek, .st-pbas .st-bsek'); if (r2) r2.remove();
         var hepsi = list.length ? (list[0].g ? [list[0].g] : list[0].els) : [].filter.call(P_.children, function(n){ return !n.matches('.st-ssat,.st-bsek,.panel-title,.bmod'); });
         if (list.length && list[0].h) list[0].h.classList.add('st-bas-gz');
         olcerek({anahtar: 'ko|' + tab, birimler: hepsi, satir: ss, kok: P_, maxH: panelBosluk(), yenile: function(){ uygula(document.getElementById('panelIn')); }});
@@ -13186,7 +13186,46 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   kok.innerHTML = '<div class="st-hap" role="tablist"></div><div class="st-bol"></div>';
   var hapK = kok.firstChild, bolK = kok.lastChild;
   window.stHapCiz = function(){ try { ciz(); } catch(e){} };
+  window.stKitaplik = function(){ return kitapligaKaydet(); };
+  /* 7.11 PRO (Lightroom) — tek sıra araç çubuğu: onaylanan sıra, ardından kalan araçlar (hiçbir araç kaybolmaz), en sonda Kaydet */
+  var PRO = [['auto','Otomatik'],['filters','Filtreler'],['crop','Kırp'],['light','Işık'],['color','Renk'],['fx','Efektler'],['detail','Detay'],['blur','Bulanıklaştır'],['retouch','Rötuş'],['text','Metin'],['overlay','Katman'],
+    ['hsl','HSL'],['curves','Eğriler'],['hdr','HDR'],['kenar','Kenarlık'],['selfi','Selfi'],['brush','Fırça'],['#stKesTab','Kes'],['history','Geçmiş'],['haber','Kabataş Haber'],['export','Kaydet']];
+  var proOnce = 'light', kirpGeo = null, kirpBar = null;
+  function proSec(t){ var e = sekme(t); if (!e) return;
+    if (t !== 'crop') proOnce = t;
+    if (e.classList.contains('on')){ e.click(); return; }   /* açık araca dokun: panel kapanır / açılır */
+    if (t === 'crop'){ try { kirpGeo = JSON.parse(JSON.stringify(ED.state.geo)); } catch(_){ kirpGeo = null; } }
+    ac(t); }
+  function kirpCik(onay){ try {
+      if (onay){ if (ED.cropEdit && typeof applyCrop === 'function') applyCrop(); }
+      else if (kirpGeo){ ED.state.geo = kirpGeo; }
+    } catch(e){} kirpGeo = null; var h = proOnce && gorunur(proOnce) ? proOnce : 'light'; ac(h); }
+  function proCiz(){
+    var t = aktifT(); document.documentElement.classList.toggle('st-kirpta', t === 'crop');
+    if (t === 'crop' && !kirpGeo){ try { kirpGeo = JSON.parse(JSON.stringify(ED.state.geo)); } catch(_){} } else if (t !== 'crop') kirpGeo = null;
+    document.documentElement.classList.toggle('st-listeli', t === 'filters' || t === 'text');
+    hapK.innerHTML = '';
+    var x0 = bolK.scrollLeft; bolK.innerHTML = '';
+    PRO.forEach(function(p){ if (!gorunur(p[0])) return; var e = sekme(p[0]);
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.t = p[0];
+      var sv = e && e.querySelector('svg'); b.innerHTML = (sv ? sv.outerHTML : '') + '<span>' + p[1] + '</span>';
+      if (p[0] === t) b.classList.add('on');
+      if (e && e.querySelector && e.querySelector('.dot')) b.appendChild(document.createElement('i'));
+      b.onclick = function(){ proSec(p[0]); };
+      bolK.appendChild(b); });
+    bolK.scrollLeft = x0;
+    var onB = bolK.querySelector('button.on'); if (onB && bolK._stOrt !== t){ bolK._stOrt = t; var L = onB.offsetLeft, W = onB.offsetWidth; if (L < bolK.scrollLeft || L + W > bolK.scrollLeft + bolK.clientWidth) bolK.scrollLeft = Math.max(0, L - (bolK.clientWidth - W) / 2); }
+    if (!kirpBar){ kirpBar = document.createElement('div'); kirpBar.id = 'stProKirp';
+      kirpBar.innerHTML = '<button type="button" data-k="iptal" aria-label="İptal" title="İptal — kırpmayı bırak"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span>Kırp</span><button type="button" data-k="onay" aria-label="Onayla" title="Kırpmayı uygula"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>';
+      kirpBar.querySelector('[data-k=iptal]').onclick = function(){ kirpCik(false); };
+      kirpBar.querySelector('[data-k=onay]').onclick = function(){ kirpCik(true); }; }
+    if (kirpBar.parentNode !== kok) kok.appendChild(kirpBar);
+    var kenarSol = function(){ bolK.classList.toggle('son', bolK.scrollLeft + bolK.clientWidth >= bolK.scrollWidth - 4); bolK.classList.toggle('sol', bolK.scrollLeft > 4); };
+    kenarSol(); if (!bolK._stK){ bolK._stK = 1; bolK.addEventListener('scroll', kenarSol, {passive: true}); }
+  }
   function ciz(){
+    if (document.documentElement.classList.contains('st-pro')) return proCiz();
+    document.documentElement.classList.remove('st-kirpta');
     var t = aktifT(), g = grupBul(t); if (g) secG = g.id;
     document.documentElement.classList.toggle('st-listeli', t === 'filters' || t === 'text');
     var G0 = G.filter(function(x){ return x.id === secG; })[0] || G[0];
@@ -13577,6 +13616,44 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     'html.st-pastel.st-ub #editor .topbar>#saveBtn::after{font:500 13px/30px var(--f-ui)!important;letter-spacing:.1px}',
     'html.st-pastel.st-ub #editor .topbar>button:active{background:rgba(158,197,184,.12)!important}',
     '#stDahaBtn{display:none}',
+    /* 7.11 PRO (Lightroom) — iki katman: altta tek sıra araç çubuğu, araca dokununca paneli. Haplar/çipler/bantlar yok; tek vurgu rengi; çerçeveli düğme yok */
+    'html.st-pastel.st-pro #stFGrup .st-hap,html.st-pastel.st-pro #stAltSek{display:none!important}',
+    'html.st-pastel.st-pro .st-pbas>button[aria-label^="Tamam"]{display:none!important}',
+    'html.st-pastel.st-pro #stFGrup .st-bol{display:flex!important;gap:0!important;padding:6px 4px calc(env(safe-area-inset-bottom,0px) + 8px)!important;overflow-x:auto!important;scrollbar-width:none;border-top:1px solid rgba(255,255,255,.05)}',
+    'html.st-pastel.st-pro #stFGrup .st-bol::-webkit-scrollbar{display:none}',
+    'html.st-pastel.st-pro #stFGrup .st-bol button{flex:none!important;width:62px!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;padding:4px 0!important;border:0!important;background:none!important;box-shadow:none!important;color:#8a93a1!important;position:relative}',
+    'html.st-pastel.st-pro #stFGrup .st-bol button svg{width:22px!important;height:22px!important;fill:none;stroke:currentColor;stroke-width:1.6}',
+    'html.st-pastel.st-pro #stFGrup .st-bol button span{font:400 10.5px/1.1 var(--f-ui)!important;white-space:nowrap}',
+    'html.st-pastel.st-pro #stFGrup .st-bol button.on{color:var(--accent)!important}',
+    'html.st-pastel.st-pro #stFGrup .st-bol button i{position:absolute;top:2px;right:14px;width:5px;height:5px;border-radius:50%;background:var(--accent)}',
+    /* alt sekmeler (Oran · Hazır ölçüler · Piksel…) panelin içinde düz yazı */
+    '#stProSek{display:none}',
+    'html.st-pastel.st-pro #stProSek{display:block;position:sticky;top:40px;z-index:6;background:var(--surface);padding:0 10px}',
+    'html.st-pastel.st-pro #stProSek:empty{display:none}',
+    'html.st-pastel.st-pro #stProSek .st-bsek{display:flex!important;gap:18px!important;padding:2px 6px 8px!important;margin:0!important;overflow-x:auto;scrollbar-width:none;border:0!important;background:none!important;justify-content:flex-start!important;-webkit-mask-image:none;mask-image:none}',
+    'html.st-pastel.st-pro #stProSek .st-bsek::-webkit-scrollbar{display:none}',
+    'html.st-pastel.st-pro #stProSek .st-bsek button{flex:none!important;min-width:0!important;height:24px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#7d8696!important;font:400 12.5px/1 var(--f-ui)!important;display:flex!important;align-items:center!important;white-space:nowrap}',
+    'html.st-pastel.st-pro #stProSek .st-bsek button.on{color:var(--accent)!important;font-weight:500!important}',
+    'html.st-pastel.st-pro #stProSek .st-bsek button svg,html.st-pastel.st-pro #stProSek .st-bsek button::after{display:none!important}',
+    /* seçenekler (oranlar, konumlar…) hap değil: tek sıra, küçük ince yazı; oranlarda küçük şekil */
+    'html.st-pastel.st-pro #panelIn .chips{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:2px!important;grid-template-columns:none!important;padding:2px 0 6px!important}',
+    'html.st-pastel.st-pro #panelIn .chips::-webkit-scrollbar{display:none}',
+    'html.st-pastel.st-pro #panelIn .chips>button,html.st-pastel.st-pro #panelIn .chips>.chip{flex:none!important;width:auto!important;min-width:44px!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;padding:6px 7px!important;border:0!important;border-radius:8px!important;background:none!important;box-shadow:none!important;color:#8a93a1!important;font:400 11px/1.15 var(--f-ui)!important;white-space:nowrap}',
+    'html.st-pastel.st-pro #panelIn .chips>button.on,html.st-pastel.st-pro #panelIn .chips>.chip.on{color:var(--accent)!important;background:none!important}',
+    '.st-oran{display:block;border:1.5px solid currentColor;border-radius:2px;box-sizing:border-box}',
+    '.st-oran.ser{border-style:dashed}',
+    /* kaydırıcılar Lightroom satırı: ince iz, beyaz tutamaç */
+    'html.st-pastel.st-pro #panelIn .sl{padding:4px 0!important;margin:0!important;background:none!important;border:0!important}',
+    /* Kırp kendi ekranında: araç çubuğu yerine ✕ · Kırp · ✓ */
+    '#stProKirp{display:none}',
+    'html.st-pastel.st-pro.st-kirpta #stFGrup .st-bol{display:none!important}',
+    'html.st-pastel.st-pro.st-kirpta #stProKirp{display:flex;align-items:center;justify-content:space-between;padding:8px 14px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid rgba(255,255,255,.05)}',
+    '#stProKirp span{font:400 12px/1 var(--f-ui);color:#7d8696}',
+    '#stProKirp button{width:44px;height:36px;display:grid;place-items:center;border:0;background:none;color:#aeb6c2;border-radius:10px;padding:0}',
+    '#stProKirp button[data-k=onay]{color:var(--accent)}',
+    '#stProKirp button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
+    '#stProKirp button:active{background:rgba(158,197,184,.12)}',
+    'html.st-pastel.st-pro.st-kirpta #stUstDug .btn.pri{display:none!important}',
     '#stDahaMenu{position:fixed;z-index:60;min-width:190px;padding:6px;border-radius:14px;background:#1e232c;border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.45)}',
     '#stDahaMenu[hidden]{display:none}',
     '#stDahaMenu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:var(--text);font:500 14px/1.2 var(--f-ui);text-align:left}',
@@ -13603,7 +13680,12 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
 
   /* 7.04 yerleşim: haplar ve sekmeler alttaki bantlarda; başlık satırı tutma çubuğunda; içerik başlığındaki düğmeler (Sıfırla, Yeni yazı…) başlık satırında */
   function $i(x){ return document.getElementById(x); }
-  window.stSekYer = function(){ return g === 'pastel' ? $i('stAltSek') : null; };
+  window.stSekYer = function(){ if (g !== 'pastel') return null;
+    if (R.classList.contains('st-pro')){ var pn = $i('panel'), pin = $i('panelIn'), y = $i('stProSek');   /* 7.11 Pro: alt sekmeler panelin içinde, başlığın altında düz yazı */
+      if (!y){ y = document.createElement('div'); y.id = 'stProSek'; }
+      if (pn && pin && (y.parentNode !== pn || y.nextElementSibling !== pin)) pn.insertBefore(y, pin);
+      return y; }
+    return $i('stAltSek'); };
   function tutGorunur(t){ return !!t && getComputedStyle(t).display !== 'none'; }
   function dugTasi(){ var sl = $i('stUstDug'); if (!sl) return; var birlesik = R.classList.contains('st-tutbas');
     var pt = document.querySelector('#panelIn>.panel-title');
@@ -13646,11 +13728,20 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     b.onclick = function(){ gmUyg((gmSimdi() + 1) % GM.length, true); };
     var ok = bas.querySelector(':scope > button:last-child'); bas.insertBefore(b, ok || null); gmUyg(gmSimdi(), false); }
   /* seçili bölüm/sekme bandın ortasına kayar (sağda-solda kalıp görünmez olmasın) */
-  function hapOrtala(){ ['#stFGrup .st-hap', '#stAltSek .st-bsek'].forEach(function(q){ var k = document.querySelector(q), on = k && k.querySelector('button.on');
+  function hapOrtala(){ ['#stFGrup .st-hap', '#stAltSek .st-bsek', '#stProSek .st-bsek'].forEach(function(q){ var k = document.querySelector(q), on = k && k.querySelector('button.on');
     if (!on){ if (k) k._stOrt = ''; return; }
     var anah = on.dataset.ad || (on.firstChild && on.firstChild.nodeValue) || on.textContent; if (k._stOrt === anah) return; k._stOrt = anah;   /* 7.08: kullanıcı kaydırdıysa yerinde kalır */
     if (k.scrollWidth > k.clientWidth + 2){ var hedef = on.offsetLeft - k.clientWidth / 2 + on.offsetWidth / 2; if (Math.abs(k.scrollLeft - hedef) > 8) k.scrollLeft = Math.max(0, hedef); } }); }
   window.stHapOrtala = function(){ try { hapOrtala(); adAyikla(); } catch(e){} };
+  /* 7.11 Pro: oran seçeneklerinde küçük şekil (Serbest kesik çizgi, 1:1 kare, 16:9 yatay…) */
+  function oranSekil(){ if (!R.classList.contains('st-pro')) return;
+    [].forEach.call(document.querySelectorAll('#panelIn .chips>button'), function(b){ if (b.querySelector('.st-oran')) return;
+      var t = (b.textContent || '').trim(), m = /^(\d+):(\d+)$/.exec(t), w, h, ser = false;
+      if (m){ var a = +m[1], c = +m[2], k = 20 / Math.max(a, c); w = Math.max(8, Math.round(a * k)); h = Math.max(8, Math.round(c * k)); }
+      else if (t === 'Serbest'){ w = 22; h = 16; ser = true; } else if (t === 'Orijinal'){ w = 22; h = 16; } else return;
+      var sp = document.createElement('span'); sp.className = 'st-oran' + (ser ? ' ser' : ''); sp.style.width = w + 'px'; sp.style.height = h + 'px'; b.prepend(sp); }); }
+  /* 7.11 düzen: Pro (Lightroom: tek sıra araç çubuğu + panel) / Önceki (bölümler + haplar) */
+  function proEski(){ try { return localStorage.getItem('studyo.proEski') === '1'; } catch(e){ return false; } }
   /* 7.08 üst çubuk türü: Gruplu (yeni, varsayılan) / Önceki */
   function ustEski(){ try { return localStorage.getItem('studyo.ustEski') === '1'; } catch(e){ return false; } }
   /* ⋯ düğmesi ve menüsü (Basit mod buraya taşındı) */
@@ -13663,7 +13754,9 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     b.onclick = function(e){ e.stopPropagation(); if (!m.hidden){ kapat(); return; }
       var on = typeof basitMi === 'function' && basitMi();
       m.innerHTML = '<button type="button" role="menuitem" data-k="basit"><span>Basit mod<br><small style="color:var(--muted);font-size:11.5px">Yalnız temel araçlar</small></span><i>' + (on ? '✓' : '') + '</i></button>';
+      m.insertAdjacentHTML('beforeend', '<button type="button" role="menuitem" data-k="kit"><span>Kitaplığa kaydet<br><small style="color:var(--muted);font-size:11.5px">Düzenlemeyi kitaplıkta sakla</small></span><i></i></button>');
       m.querySelector('[data-k=basit]').onclick = function(){ kapat(); try { basitSec(!basitMi()); } catch(_){} };
+      m.querySelector('[data-k=kit]').onclick = function(){ kapat(); try { window.stKitaplik && window.stKitaplik(); } catch(_){} };
       var r = b.getBoundingClientRect(); m.hidden = false; m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px'; m.style.left = 'auto'; };
     document.addEventListener('pointerdown', function(e){ if (!m.hidden && !m.contains(e.target) && e.target !== b && !b.contains(e.target)) kapat(); }, true);
     addEventListener('resize', kapat); }
@@ -13679,7 +13772,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
      Yalnız görünen yazı değişir; data-ad (kodun kullandığı ad) aynen kalır. Düz görünümde eski adlar geri gelir. */
   var AD_ESLE = {'Yazı': 'İçerik', 'Mockup': 'Yüzey'};
   function adAyikla(){ var row = document.querySelector('#stAltSek .st-bsek'); if (!row) return;
-    var km = R.classList.contains('st-km'), hap = {};
+    var km = R.classList.contains('st-km') && !R.classList.contains('st-pro'), hap = {};
     if (km) [].forEach.call(document.querySelectorAll('#stFGrup .st-hap button'), function(b){ hap[(b.firstChild && b.firstChild.nodeValue || '').trim()] = 1; });
     [].forEach.call(row.querySelectorAll('button[data-ad] span'), function(sp){ var b = sp.parentNode, as = b.dataset.asil || sp.textContent; b.dataset.asil = as;
       var yeni = km && hap[as] && AD_ESLE[as] ? AD_ESLE[as] : as; if (sp.textContent !== yeni) sp.textContent = yeni; }); }
@@ -13702,6 +13795,9 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     R.classList.toggle('st-pastel', g === 'pastel');
     R.classList.toggle('st-km', g === 'pastel' && !menuDuz());
     R.classList.toggle('st-ub', g === 'pastel' && !ustEski());
+    R.classList.toggle('st-pro', g === 'pastel' && !proEski());
+    if (!R.classList.contains('st-pro')){ var ps = $i('stProSek'); if (ps){ var rw = ps.querySelector('.st-bsek'); if (rw && $i('stAltSek')) $i('stAltSek').appendChild(rw); ps.remove(); } }
+    if (window.stHapCiz) window.stHapCiz();
     adAyikla(); dahaKur(); sistemRengi();
     yerlestir();
     document.querySelectorAll('[data-gorunum]').forEach(function(b){ b.classList.toggle('on', b.dataset.gorunum === g); });
@@ -13709,7 +13805,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   uyg();
   (function izle(n){ var pn = $i('panel'), pin = $i('panelIn'); if (!pn || !pin || !document.querySelector('.st-hap') || !document.querySelector('.st-pbas')){ if (n < 80) setTimeout(function(){ izle(n + 1); }, 250); return; }
     new MutationObserver(function(){ yerlestir(); }).observe(pn, {childList: true});
-    new MutationObserver(function(){ dugTasi(); if (window.stHapCiz) window.stHapCiz(); hapOrtala(); adAyikla(); setTimeout(gorKontrol, 0); }).observe(pin, {childList: true});
+    new MutationObserver(function(){ dugTasi(); if (window.stHapCiz) window.stHapCiz(); hapOrtala(); adAyikla(); oranSekil(); setTimeout(gorKontrol, 0); }).observe(pin, {childList: true});
     addEventListener('resize', function(){ yerlestir(); });
     yerlestir(); })(0);
   /* 7.05: fotoğraf EN TEPEDE SABİT (panel sürüklenince aşağı kaymaz); zoom şeridi fotoğrafın hemen altında, fotoğrafı örtmez */
@@ -13729,7 +13825,10 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   /* Ayarlar › Görünüm */
   (function ayar(n){ var k = document.getElementById('ayarKutu'); if (!k){ if (n < 60) setTimeout(function(){ ayar(n + 1); }, 250); return; } if (document.getElementById('stGorAyar')) return;
     var w = document.createElement('div'); w.className = 'duzen-st'; w.id = 'stGorAyar';
-    w.innerHTML = '<b>Görünüm</b><div class="seg"><button type="button" data-gorunum="pastel">Pastel (yeni)</button><button type="button" data-gorunum="klasik">Klasik</button></div><small>Pastel: bütün menüler altta (ana çubuk, bölümler, sekmeler), tek satır başlık, iki sütun filtre kartları, fotoğrafın altında ince zoom şeridi. Klasik: önceki görünüm.</small><b style="margin-top:10px">Menü (Pastel)</b><div class="seg"><button type="button" data-menu="km">Katmanlı (yeni)</button><button type="button" data-menu="duz">Düz (önceki)</button></div><small>Katmanlı: üstte küçük çipler, ortada hap sekmeler, altta simgeli ana çubuk. Düz: 7.07\'deki yalnız yazılı bantlar.</small><b style="margin-top:10px">Üst çubuk (Pastel)</b><div class="seg"><button type="button" data-ust="grup">Gruplu (yeni)</button><button type="button" data-ust="eski">Önceki</button></div><small>Gruplu: solda geri, ortada geri al · ileri al · orijinal tek kapsülde, sağda önizle · karşılaştır · ⋯ · Dışa Aktar. Basit mod ⋯ menüsünde.</small>';
+    w.innerHTML = '<b>Görünüm</b><div class="seg"><button type="button" data-gorunum="pastel">Pastel (yeni)</button><button type="button" data-gorunum="klasik">Klasik</button></div><small>Pastel: bütün menüler altta (ana çubuk, bölümler, sekmeler), tek satır başlık, iki sütun filtre kartları, fotoğrafın altında ince zoom şeridi. Klasik: önceki görünüm.</small><b style="margin-top:10px">Menü (Pastel)</b><div class="seg"><button type="button" data-menu="km">Katmanlı (yeni)</button><button type="button" data-menu="duz">Düz (önceki)</button></div><small>Katmanlı: üstte küçük çipler, ortada hap sekmeler, altta simgeli ana çubuk. Düz: 7.07\'deki yalnız yazılı bantlar.</small><b style="margin-top:10px">Üst çubuk (Pastel)</b><div class="seg"><button type="button" data-ust="grup">Gruplu (yeni)</button><button type="button" data-ust="eski">Önceki</button></div><small>Gruplu: solda geri, ortada geri al · ileri al · orijinal tek kapsülde, sağda önizle · karşılaştır · ⋯ · Dışa Aktar. Basit mod ⋯ menüsünde.</small><b style="margin-top:10px">Düzen (Pastel)</b><div class="seg"><button type="button" data-pro="pro">Pro · Lightroom (yeni)</button><button type="button" data-pro="eski">Önceki</button></div><small>Pro: altta tek sıra araç çubuğu, araca dokununca paneli açılır; kaydırıcılar alt alta; Kırp kendi ekranında (✕ iptal · ✓ onay). Önceki: bölümler ve bölüm hapları.</small>';
+    var proIsle = function(){ w.querySelectorAll('[data-pro]').forEach(function(b){ b.classList.toggle('on', (b.dataset.pro === 'eski') === proEski()); }); };
+    w.querySelectorAll('[data-pro]').forEach(function(b){ b.onclick = function(){ try { localStorage.setItem('studyo.proEski', b.dataset.pro === 'eski' ? '1' : '0'); } catch(e){} uyg(); proIsle(); try { renderPanel(); layoutView(); requestRender(); } catch(e){} try { toast('Düzen: ' + (proEski() ? 'Önceki' : 'Pro')); } catch(e){} }; });
+    proIsle();
     var ustIsle = function(){ w.querySelectorAll('[data-ust]').forEach(function(b){ b.classList.toggle('on', (b.dataset.ust === 'eski') === ustEski()); }); };
     w.querySelectorAll('[data-ust]').forEach(function(b){ b.onclick = function(){ try { localStorage.setItem('studyo.ustEski', b.dataset.ust === 'eski' ? '1' : '0'); } catch(e){} uyg(); ustIsle(); try { toast('Üst çubuk: ' + (ustEski() ? 'Önceki' : 'Gruplu')); } catch(e){} }; });
     ustIsle();

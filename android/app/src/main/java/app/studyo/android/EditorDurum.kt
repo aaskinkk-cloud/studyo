@@ -1354,12 +1354,16 @@ class EditorDurum(private val ctx: Context, id: String) {
         muzikUretiliyor.value = true
         val t = MuzikSentez.tur(anahtar)
         val sn = (proje.value.toplamMs / 1000 + 3).toInt()
+        // 4.84 KÖK NEDEN ("klasik piyano 5. dakikadan sonra kesiliyor"): üretim en çok ENFAZLA_SN (300 sn) — klasik türler döngüsüz olduğundan
+        // 5 dakikadan uzun videoda müziğin bittiği yerden sona kadar sessizlik. Artık video daha uzunsa müzik tekrara alınır.
+        val uzun = sn > MuzikSentez.ENFAZLA_SN
         val r = withContext(Dispatchers.Default) { runCatching { MuzikSentez.dosya(ctx, anahtar, sn) } }
         muzikUretiliyor.value = false
         r.onSuccess { f ->
             val ad = "Hazır müzik · ${t.ad}"; val u = Uri.fromFile(f); val sure = Medya.retrieverSure(ctx, u); val eski = proje.value.muzik
-            val m = if (eski != null && eski.ad == ad) eski.copy(uri = u.toString(), sureMs = sure)
-                else Muzik(uri = u.toString(), ad = ad, ses = eski?.ses ?: 0.5f, dongu = !t.klasik, sureMs = sure)
+            val m = if (eski != null && eski.ad == ad) eski.copy(uri = u.toString(), sureMs = sure, dongu = eski.dongu || uzun)
+                else Muzik(uri = u.toString(), ad = ad, ses = eski?.ses ?: 0.5f, dongu = !t.klasik || uzun, sureMs = sure)
+            if (uzun && t.klasik && bildir) mesaj.value = "Video 5 dakikadan uzun: ${t.ad} tekrarlanacak"
             guncelle { it.copy(muzik = m) }; muzikKur(); muzikHizala()
             if (bildir) mesaj.value = "Müzik: ${t.ad}"
             Kayit.yaz("Hazır müzik üretildi: ${t.ad}, ${sure} ms (video ${proje.value.toplamMs} ms)")
@@ -1371,6 +1375,11 @@ class EditorDurum(private val ctx: Context, id: String) {
         val p = proje.value; val m = p.muzik ?: return null
         if (p.bos || m.sureMs <= 0) return null
         val t = MuzikSentez.TURLER.firstOrNull { m.ad == "Hazır müzik · ${it.ad}" } ?: return null
+        if (m.sureMs < p.toplamMs + 1000 && m.sureMs >= MuzikSentez.ENFAZLA_SN * 1000L - 1500) {
+            // en uzun üretim zaten var: yeniden üretmek uzatmaz → tekrara al (sessiz kalmasın; sonsuz yeniden üretim de olmasın)
+            if (!m.dongu) guncelle { it.copy(muzik = it.muzik?.copy(dongu = true)) }
+            return null
+        }
         return if (m.sureMs < p.toplamMs + 1000) t.anahtar else null
     }
     /** 3.61: hazır müzik video uzayınca yeniden üretilir (aynı tür). */

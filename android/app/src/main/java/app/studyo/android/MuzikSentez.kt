@@ -36,11 +36,14 @@ object MuzikSentez {
     private const val SR = 32000
     private fun mtof(m: Float) = 440f * 2f.pow((m - 69f) / 12f)
 
+    /** 4.84: en uzun üretim (sn). Üretim bellekte yapılır (~10 tam uzunluk FloatArray); 300 sn ≈ telefonda güvenli üst sınır.
+     *  Video daha uzunsa çağıran müziği TEKRARLA'ya alır (klasik parça doğal kapanışıyla biter, baştan başlar) — sessiz kalmaz. */
+    const val ENFAZLA_SN = 300
     /** Üretilmiş müzik dosyası (önbellekte varsa onu verir). */
     fun dosya(ctx: Context, anahtar: String, saniye: Int): File {
-        val sn = saniye.coerceIn(30, 300)
+        val sn = saniye.coerceIn(30, ENFAZLA_SN)
         val dz = File(ctx.filesDir, "muzik").apply { mkdirs() }
-        val f = File(dz, "hazir2_${anahtar}_$sn.wav")   // 3.71: temiz üretim (tık/hırıltı düzeltmesi) — eski önbellek kullanılmaz
+        val f = File(dz, "hazir3_${anahtar}_$sn.wav")   // 4.84: uğultusuz üretim (alçak ped/bas düzeltmesi) — eski önbellek (hazir2_) kullanılmaz
         if (f.exists() && f.length() > 1000) return f
         val (L, R) = if (tur(anahtar).klasik) klasik(anahtar, sn.toFloat()) else mod(anahtar, sn.toFloat())
         wavYaz(f, L, R)
@@ -118,17 +121,20 @@ object MuzikSentez {
         for (b in 0 until nb) {
             val ch = M.prog[b % M.prog.size]; val t0 = b * bar
             ch.forEachIndexed { vi, m ->
-                for (o in intArrayOf(-12, 0)) {
+                // 4.84 KÖK NEDEN ("arkadaki uğultu"): pedler bir oktav AŞAĞISIYLA (ana sesten yüksek, 0,05) bütün ölçü boyunca kesintisiz çalıyordu
+                // + iki oktav aşağıda sinüs bas (33–55 Hz) → telefon/TV hoparlöründe nota değil uğultu. Artık: alt oktav yok, çok hafif üst oktav;
+                // ped ölçü boyunca %55'e söner (nefes alır, sabit zemin olmaz); bas bir oktav yukarıda ve kısık; karışım 100 Hz altında kesilir.
+                for (o in intArrayOf(0, 12)) {
                     val osc = Osc(M.dalga); val f = mtof((m + o).toFloat()) * 2f.pow((vi - 1) * 6f / 1200f)
-                    val v = (if (o != 0) 0.05f else 0.035f) * (if (M.dalga == 2) 0.6f else 1f)
+                    val v = (if (o != 0) 0.010f else 0.030f) * (if (M.dalga == 2) 0.6f else 1f)
                     val at = min(0.8f, bar * 0.3f); val sus = bar - 0.25f
                     yaz(ped, t0, bar + 0.2f, (vi - 1) * 0.4f, 1f, { _, t ->
-                        val e = when { t < at -> v * t / at; t < sus -> v; t < bar + 0.15f -> v * (1f - (t - sus) / (bar + 0.15f - sus)); else -> 0f }
+                        val e = when { t < at -> v * t / at; t < sus -> v * (1f - 0.45f * (t - at) / (sus - at)); t < bar + 0.15f -> v * 0.55f * (1f - (t - sus) / (bar + 0.15f - sus)); else -> 0f }
                         osc.sonraki(f) * e })
                 }
             }
-            val bs = Osc(0); val fb = mtof((ch[0] - 24).toFloat())
-            yaz(ana, t0, bar + 0.1f, 0f, 1f, { _, t ->
+            val bs = Osc(0); val fb = mtof((ch[0] - 12).toFloat())
+            yaz(ana, t0, bar + 0.1f, 0f, 0.4f, { _, t ->
                 val e = when { t < 0.05f -> 0.16f * t / 0.05f; t < bar -> 0.16f * (0.05f / 0.16f).pow((t - 0.05f) / (bar - 0.05f)); t < bar + 0.05f -> 0.05f * (1f - (t - bar) / 0.05f); else -> 0f }
                 bs.sonraki(fb) * e })
             val adim = if (M.bpm > 100) 8 else 4; val st = bar / adim
@@ -136,7 +142,7 @@ object MuzikSentez {
             for (k in 0 until adim) {
                 val tt = t0 + k * st; val o = Osc(0); val f = mtof(notalar[(k + b) % notalar.size].toFloat()); val d = min(0.9f, st * 1.8f)
                 // 3.71 KÖK DÜZELTME: zarf 0,001'de kalıp pencere sonunda kesiliyordu (her notada yankıyla çoğalan tık) → sonda 20 ms'de sıfıra iner
-                yaz(ana, tt, d + 0.02f, 0f, 1f, { _, t -> val e = when { t < 0.01f -> 0.07f * t / 0.01f; t < d -> 0.07f * (0.001f / 0.07f).pow((t - 0.01f) / (d - 0.01f))
+                yaz(ana, tt, d + 0.02f, 0f, 1.4f, { _, t -> val e = when { t < 0.01f -> 0.07f * t / 0.01f; t < d -> 0.07f * (0.001f / 0.07f).pow((t - 0.01f) / (d - 0.01f))
                     else -> 0.001f * (1f - (t - d) / 0.02f).coerceAtLeast(0f) }; o.sonraki(f) * e }, gec, 1f)
             }
             if (M.kick) for (k in 0 until 4) {
@@ -158,9 +164,11 @@ object MuzikSentez {
             dlL[i] = gec.L[i] + gl * 0.28f; dlR[i] = gec.R[i] + gr * 0.28f
             ana.L[i] += gl * 0.25f; ana.R[i] += gr * 0.25f
         }
-        for (i in 0 until n) { ana.L[i] *= 0.5f; ana.R[i] *= 0.5f }
+        // 4.84: 110 Hz altını kes (hoparlörde uğultu yapan alçak enerji); ardından ses düzeyi
+        val hpL = Biquad(1, 110f, 0.707f); val hpR = Biquad(1, 110f, 0.707f)
+        for (i in 0 until n) { ana.L[i] = hpL.isle(ana.L[i]) * 0.5f; ana.R[i] = hpR.isle(ana.R[i]) * 0.5f }
         val m = (len * SR).toInt()
-        return normalle(ana.L.copyOf(m), ana.R.copyOf(m), 0.89f, 0.2f, 0f)
+        return normalle(ana.L.copyOf(m), ana.R.copyOf(m), 0.89f, 0.18f, 0f)
     }
 
     // ===================== Klasik (klasikUret) =====================

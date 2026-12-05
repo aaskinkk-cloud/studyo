@@ -2,9 +2,33 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.83 (yerel, deneme; 05.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.84 (yerel, deneme; 06.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.84 (06.12.2026): Klasik müziğin 5. dakikada kesilmesi (asıl kök neden) · hazır müziklerde uğultu
+- **Klasik piyano 5. dakikadan sonra kesiliyordu.** Asıl kök neden: müzik üreticisi en çok 300 sn (5 dk) üretiyor (`MuzikSentez.dosya`: `coerceIn(30, 300)`). Klasik türler döngüsüz olduğundan sonrası sessiz kalıyordu. 4.83'teki düzeltme bunu yakalamadı; üstelik müzik boşuna yeniden 5 dk üretilirdi.
+  - Sınır kaldırılmadı: üretim bellekte yapılıyor; 6 dk ≈ 100 MB+, 10 dk ≈ 150 MB+ ve telefonda çökme riski.
+  - Video 5 dakikadan uzunsa müzik **tekrara alınır**: klasik parça doğal kapanışıyla biter, baştan başlar. Hiçbir koşulda sessiz kalmaz. En uzun üretim zaten varsa yeniden üretilmez (sonsuz üretim yok).
+  - Kendi müziğin videodan kısa ve tekrar kapalıysa müzik ayarındaki uyarı artık hazır müzikte de görünür.
+- **Huzur, Neşeli, Duygusal, Tempolu'da arkadaki uğultu.** Kök neden: pedler bir oktav aşağısıyla, ana sesten yüksek düzeyde ve ölçü boyunca kesintisiz çalıyordu; bas iki oktav aşağıda sinüstü (33–55 Hz). Çözüm:
+  - Alt oktav pedi çıkarıldı; çok hafif üst oktav eklendi.
+  - Ped ölçü boyunca %55'e söner, sabit zemin oluşturmaz.
+  - Bas bir oktav yukarıda ve kısık.
+  - Tüm karışım 110 Hz altında kesilir.
+  - Arpej (ezgi) notaları öne çıkarıldı.
+  - Eski önbellekteki müzikler (`hazir2_`) kullanılmaz, yeniden üretilir.
+- **Ölçüm** (bilgisayarda üretici çalıştırıldı, 30 sn, enerji payı):
+
+| Tür | 60 Hz altı (uğultu) | Ezgi bandı (250 Hz–2 kHz) |
+|---|---|---|
+| Huzur | %51 → %0 | %6 → %52 |
+| Neşeli | %37 → %0 | %9 → %46 |
+| Duygusal | %46 → %0 | %9 → %57 |
+| Tempolu | %54 → %0 | %9 → %47 |
+
+  Neşeli ve Tempolu'da 60–120 Hz'teki pay davul vuruşudur (ritmik, sürekli değil).
+- Kotlin sözdizimi denetlendi; derleme GitHub Actions'ta. **Telefonda denenmedi.**
 
 ## Yerel 4.83 (05.12.2026): Uzun videoda müziğin sonda kesilmesi (kök neden)
 - **Belirti:** 6 dakikayı aşan videonun sonlarına doğru müzik kesildi (kayıtta, YouTube'da).

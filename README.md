@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.63 · 05.12.2026 (Karanlık Oda 7.14, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.64 · 05.12.2026 (Karanlık Oda 7.15, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.64 (05.12.2026): Alt çubukta simgeler geri · Metin'de görünüm seçeneği (Karanlık Oda 7.15)
+- **Alt çubukta yalnız yazı vardı, kök neden:** çubuk, sekmeler (simgelerin alındığı yer) kurulmadan oluşturulunca simgesiz kalıyordu; 7.14'te çubuk bir kez kurulduğu için hiç düzelmiyordu. Artık simge sonradan gelirse eklenir.
+- **Çubuk stili önceki ana menü gibi:** 24 px simge, altında 11 px yazı, seçili adaçayı, nokta simgenin sağ üstünde.
+- **Metin › imzalar ve hazır yazılar:** başlıktaki görünüm düğmesiyle Şerit → Yan yana ikili → Alt alta; seçim saklanır (Filtreler'deki düğmenin aynısı).
+- Masaüstü Chrome'da 360 px'de denendi (simgeler silinip yeniden çizildi: 21/21 geri geldi; üç görünüm). Telefonda denenmedi.
 
 ## 2.63 (05.12.2026): Düğmeler anında tepki verir · panel kendiliğinden kapanmaz · Kırp'ta fotoğraf tepede · filtreler büyük ikili (Karanlık Oda 7.14)
 - **Geç tepki / yanlış düğme, kök neden:** Pro araç çubuğu her panel yenilenişinde baştan kuruluyordu; dokunurken düğme silinince tıklama kayboluyor ya da yeni kurulan başka düğmeye düşüyordu. Artık çubuk bir kez kurulur, sonra yalnız seçili/nokta/görünürlük güncellenir. Ayrıca panelin otomatik yukarı gelmesi animasyonsuz yapılır; düğmeler dokunurken yer değiştirmez.

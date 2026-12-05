@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.58 · 05.12.2026 (Karanlık Oda 7.09, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.59 · 05.12.2026 (Karanlık Oda 7.10, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.59 (05.12.2026): Panel fotoğrafın bittiği yerden başlar · başlık düğmeleri üst satırda · Efektler sırası altta (Karanlık Oda 7.10)
+- **Panel fotoğrafın bittiği yerden başlar:** fotoğraf genişliğe sığdığında altında boş şerit kalıyordu; panel artık kendiliğinden yukarı gelir, tutma satırı zoom şeridinin hemen altında durur (kırpmada tutamaç payı kadar boşluk kalır). Boşluk ölçülmez, fotoğrafın en-boy oranından hesaplanır; panel geçişi bitmeden hesaplanmaz (döngü yok). Sürüklediğin yükseklik taban kalır: fotoğraf sığmazsa panel o yüksekliğe kadar geri iner. Panel üstte modunda ve klavye açıkken çalışmaz.
+- **Tutma satırına dokunmak paneli kapatmaz.** Panel kapalıyken dokununca açılır. Sürükleme aynen çalışır.
+- **Başlık satırına çoklu düğme:** yalnız düğmelerden oluşan satırlar (en çok 3 düğme; ör. Kırp: Sıfırla + Kırpmayı uygula) de içerikten başlık satırına çıktı; bir satır kazanıldı. Dar başlıkta "Kırpmayı uygula" → "Uygula" (tam adı ipucunda). Birincil düğme adaçayı, diğerleri soluk; başlık "K…" diye kesilmez. Seçim/giriş kutusu olan satırlar içerikte kalır.
+- **Kaydırıcı sırası altta:** Efektler (Solukluk · Vinyet · Grain), Işık (Pozlama · Parlaklık · …) gibi bölümlerde içerik başındaki seçim satırı alt menü bandına, ana menünün üstüne taşındı; panel yukarı çekilmeden görünür. Katmanlı/Düz menü biçimine uyar.
+- Masaüstü Chrome'da 360 px'de denendi (Işık, Efektler, Kırp; Uygula çalışıyor; dokun = aç, kapatmıyor; önceki menü/üst çubuk denemeleri geçiyor). Telefonda denenmedi.
 
 ## 2.58 (05.12.2026): Üst çubuk düğmesiz, küçük ince simgeler (Karanlık Oda 7.09)
 - 7.08'deki kapsül (zemin + çerçeve) ve hap şeklindeki "Dışa Aktar" kaldırıldı: üst çubukta düğme görünümü yok. Simgeler küçük (19 px) ve ince; **Dışa Aktar** düz adaçayı yazı. Diziliş aynı: ‹ · ↶ ↷ ↻ · 👁 ⧉ ⋯ · Dışa Aktar. Dokununca hafif adaçayı iz.

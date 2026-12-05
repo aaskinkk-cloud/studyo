@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.09" data-ad="Karanlık Oda" data-tarih="05.12.2026">
+<meta name="surum" content="7.10" data-ad="Karanlık Oda" data-tarih="05.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.09 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.10 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -11417,9 +11417,10 @@ try{const a=document.querySelector('#home .actions');if(a&&!document.getElementB
   const UST = () => document.documentElement.classList.contains('ko-ust'), LIM = () => UST() ? .95 : .72;
   document.documentElement.classList.toggle('ko-ust', LSg('ko.panUst', false) === true);
   let oran = Math.min(LIM(), Math.max(.2, +LSg('ko.panOran', .4) || .4)); let kapali = false; const enH = {};
-  const uygula = () => { ed.style.setProperty('--panH', Math.round(oran*100) + 'vh'); B.classList.toggle('ed-kapali', kapali && tel()); };
-  const tut = document.createElement('div'); tut.className = 'ed-tut'; tut.setAttribute('role', 'separator'); tut.setAttribute('aria-label', 'Panel boyutu: sürükle; dokun: aç / kapat'); tut.title = 'Sürükle: paneli büyüt / küçült · Dokun: aç / kapat'; tut.innerHTML = '<button type="button" class="ed-ust" aria-label="Panel fotoğrafın üstüne açılsın (fotoğraf küçülmez)" title="Panel fotoğrafın üstüne açılsın: fotoğraf küçülmez, panel ekranın tamamına kadar çekilir"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 13.5h16"/><path d="M9 10l3-3 3 3"/></svg></button><i></i><small></small>';
-  window.koPanUst = v => { document.documentElement.classList.toggle('ko-ust', !!v); LSs('ko.panUst', !!v); oran = Math.min(LIM(), oran); if (!v) LSs('ko.panOran', oran); uygula(); setTimeout(yenile, 200);
+  let taban = oran;   /* 7.10: kullanıcının seçtiği yükseklik; otomatik yukarı gelme bunun altına inmez */
+  const uygula = () => { ed.style.setProperty('--panH', (oran*100).toFixed(2) + 'vh'); B.classList.toggle('ed-kapali', kapali && tel()); };
+  const tut = document.createElement('div'); tut.className = 'ed-tut'; tut.setAttribute('role', 'separator'); tut.setAttribute('aria-label', 'Panel boyutu: sürükle; kapalıyken dokun: aç'); tut.title = 'Sürükle: paneli büyüt / küçült · Kapalıyken dokun: aç'; tut.innerHTML = '<button type="button" class="ed-ust" aria-label="Panel fotoğrafın üstüne açılsın (fotoğraf küçülmez)" title="Panel fotoğrafın üstüne açılsın: fotoğraf küçülmez, panel ekranın tamamına kadar çekilir"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 13.5h16"/><path d="M9 10l3-3 3 3"/></svg></button><i></i><small></small>';
+  window.koPanUst = v => { document.documentElement.classList.toggle('ko-ust', !!v); LSs('ko.panUst', !!v); oran = taban = Math.min(LIM(), oran); if (!v) LSs('ko.panOran', oran); uygula(); setTimeout(yenile, 200);
     try { toast(v ? 'Panel fotoğrafın üstüne açılır · fotoğraf küçülmez' : 'Panel fotoğrafı yukarı iter (önceki)'); } catch(e){}
     document.querySelectorAll('.ko-ust-ayar input').forEach(c => { c.checked = !!v; }); };
   tut.querySelector('.ed-ust').addEventListener('click', e => { e.stopPropagation(); window.koPanUst(!UST()); });
@@ -11430,9 +11431,9 @@ try{const a=document.querySelector('#home .actions');if(a&&!document.getElementB
   tut.addEventListener('pointermove', e => { if (!dr) return; const dy = e.clientY - dr.y0; if (Math.abs(dy) > 6) dr.oynadi = true; if (!dr.oynadi) return;
     ed.classList.add('ed-surukle'); const yeni = dr.o0 - dy/dr.H; if (yeni < .1){ kapali = true; } else { kapali = false; oran = Math.min(LIM(), Math.max(.18, yeni)); } uygula(); ipucu(); if (!UST()) yenile(); else { try { layoutView(); } catch(_){} } });
   const bit = () => { if (!dr) return; const d = dr; dr = null; ed.classList.remove('ed-surukle');
-    if (!d.oynadi){ kapali = !kapali; } else if (!kapali) LSs('ko.panOran', oran); uygula(); ipucu(); setTimeout(yenile, 200); };
+    if (!d.oynadi){ if (!kapali) return; kapali = false; } else if (!kapali){ taban = oran; LSs('ko.panOran', oran); } uygula(); ipucu(); setTimeout(yenile, 200); };   /* 7.10: dokunuş yalnız açar, kapatmaz */
   tut.addEventListener('pointerup', bit); tut.addEventListener('pointercancel', bit);
-  tut.addEventListener('dblclick', () => { oran = .4; kapali = false; LSs('ko.panOran', oran); uygula(); ipucu(); setTimeout(yenile, 200); });
+  tut.addEventListener('dblclick', () => { oran = taban = .4; kapali = false; LSs('ko.panOran', oran); uygula(); ipucu(); setTimeout(yenile, 200); });
   /* aynı sekmeye tekrar dokununca panel kapanır / açılır; başka sekme paneli açar */
   tabs.addEventListener('click', e => { if (!tel()) return; const b = e.target.closest('.tab'); if (!b) return;
     if (b.classList.contains('on') && b.dataset.t !== 'haber'){ e.stopImmediatePropagation(); e.preventDefault(); kapali = !kapali; uygula(); ipucu(); setTimeout(yenile, 200); return; }
@@ -11447,6 +11448,19 @@ try{const a=document.querySelector('#home .actions');if(a&&!document.getElementB
   pan.addEventListener('focusin', () => setTimeout(klavye, 250)); pan.addEventListener('focusout', () => setTimeout(klavye, 250));
   if (window.visualViewport) visualViewport.addEventListener('resize', klavye);
   addEventListener('resize', () => { uygula(); setTimeout(klavye, 80); });
+  /* 7.10: tutma satırı daima fotoğrafın bittiği yerden (zoom şeridinin altından) başlar; panel aşağıda kalmışsa kendiliğinden yukarı gelir.
+     Fotoğraf genişliğe sığıyorsa altında boş şerit kalıyordu: aradaki boşluk kadar panel büyür (kaydedilen oran değişmez). Sürüklerken, panel kapalıyken ve "panel üstte" modunda çalışmaz. */
+  /* boşluk ölçülmez, hesaplanır (döngü olmaz): layoutView fotoğrafın genişliğe sığdığı durumda sahnede kalan fazlalığı (px) verir */
+  let sigBekle = 0, sigDene = 0;
+  const sigdir = hesap => { if (dr || kapali || !tel() || UST() || ed.hidden || B.classList.contains('ed-kapali') || B.classList.contains('ed-klv') || B.classList.contains('ed-tam')) return;
+    /* panel yerine oturmadan (açılış/geçiş sürerken) ölçme: panelin gerçek yüksekliği hedefe eşit olmalı */
+    const hedef = Math.round(oran * innerHeight), gercek = Math.round(pan.getBoundingClientRect().height);
+    if (Math.abs(gercek - hedef) > 3){ if (++sigDene < 8) sigBekle = setTimeout(() => sigdir(hesap), 90); return; }
+    sigDene = 0; const bos = hesap(); if (!isFinite(bos) || Math.abs(bos) <= 2) return;
+    /* boşluk varsa panel yukarı gelir; fotoğraf sığmıyorsa (önceki otomatik büyütme fazla kaldıysa) kullanıcının yüksekliğine kadar geri iner */
+    const yeni = Math.min(LIM(), Math.max(taban, oran + bos / innerHeight)); if (Math.abs(yeni - oran) < .002) return;
+    oran = yeni; uygula(); try { layoutView(); requestRender(); } catch(e){} };
+  window.koPanSigdir = hesap => { clearTimeout(sigBekle); sigDene = 0; sigBekle = setTimeout(() => sigdir(hesap), 30); };
   uygula(); ipucu();
 })();
 </script>
@@ -12061,13 +12075,15 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
       if (!KS){ KS = document.createElement('div'); KS.className = 'st-satir st-ksat'; KS.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (!b) return; SEC[KS.dataset.anahtar] = +b.dataset.i; secKaydet(); if (KS._yenile) KS._yenile(); }); }
       var adK = benzersiz(sl.map(etiket)), kk = o.anahtar + '|k|' + adK.join(','), s = SEC[kk]; if (!(s >= 0 && s < sl.length)) s = 0;
       KS.dataset.anahtar = kk; KS._yenile = o.yenile;
-      if (KS.nextElementSibling !== sl[0] || !KS.isConnected) sl[0].parentNode.insertBefore(KS, sl[0]);
+      var ksYer = window.stSekYer ? window.stSekYer() : null;   /* 7.10: Pastel'de alt menü bandına (ana menünün üstü) */
+      if (ksYer){ if (KS.parentNode !== ksYer) ksYer.appendChild(KS); }
+      else if (KS.nextElementSibling !== sl[0] || !KS.isConnected) sl[0].parentNode.insertBefore(KS, sl[0]);
       var isaret = sl.map(function(x){ return !!x.querySelector('.val.ch,.rst.show'); });
       satirCiz(KS, adK, s, isaret);
       sl.forEach(function(x, i){ if (i !== s) x.classList.add('st-gz'); });
       birim = birim.filter(function(x){ return !x.classList.contains('st-gz'); });
-      var i0 = birim.indexOf(sl[s]); KS._yapis = true; birim.splice(i0, 0, KS);
-    } else if (KS && KS.isConnected && (!o.kok || o.kok.contains(KS))) KS.remove();
+      if (!ksYer){ var i0 = birim.indexOf(sl[s]); KS._yapis = true; birim.splice(i0, 0, KS); }
+    } else if (KS && KS.isConnected && (!o.kok || o.kok.contains(KS) || (window.stSekYer && window.stSekYer() && window.stSekYer().contains(KS)))) KS.remove();
     /* içeriğin başladığı yer (her şey görünürken, seçimden bağımsız) — çağıran sınırı buna göre hesaplar */
     o._ilkUst = birim.length ? birim[0].getBoundingClientRect().top : null; o._satirOnce = !!(o.satir && !o.satir.hidden);
     /* 2) sığmıyorsa sayfalara böl */
@@ -12836,6 +12852,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   function uygula(P_, yeniSecim){
     if (meşgul || !P_ || !P_.isConnected) return; meşgul = true;
     try {
+      { var eskiKs = document.querySelector('#stAltSek .st-ksat'); if (eskiKs) eskiKs.remove(); }   /* 7.10 */
       var tab = ED.tab, list = ATLA[tab] ? [] : birimlerCikar(P_);
       var row = document.querySelector('#stAltSek .st-bsek, .st-pbas .st-bsek'), ss = P_.querySelector(':scope > .st-ssat');
       if (!ss){ ss = document.createElement('div'); ss.className = 'st-ssat'; ss.hidden = true; P_.prepend(ss); }
@@ -13464,6 +13481,22 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     'html.st-tutbas #stUstDug::-webkit-scrollbar{display:none}',
     'html.st-tutbas #stUstDug .btn{flex:none;min-height:0!important;height:28px!important;padding:0 6px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--accent)!important;font:400 12px/1 var(--f-ui)!important;border-radius:6px!important;gap:3px!important;white-space:nowrap}',
     'html.st-tutbas #stUstDug .btn.danger{color:#e5484d!important}',
+    'html.st-tutbas #stUstDug .btn:not(.pri):not(.danger){color:#aeb6c2!important}',
+    'html.st-tutbas #panel .ed-tut>.st-pbas>b{min-width:3.4em!important}',   /* 7.10: başlık (Kırp…) kısalıp "K…" olmasın; sığmazsa düğmeler kayar */
+    'html.st-tutbas #stUstDug .btn.pri{font-weight:600!important}',
+    /* 7.10: kaydırıcı sırası (Solukluk · Vinyet · Grain…) alt menü bandında — sekmelerle aynı biçim */
+    'html.st-pastel #stAltSek .st-ksat{display:flex!important;gap:0;margin:0!important;padding:0 6px!important;overflow-x:auto;scrollbar-width:none;border:0!important;background:none!important;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%)}',
+    'html.st-pastel #stAltSek .st-ksat::-webkit-scrollbar{display:none}',
+    'html.st-pastel #stAltSek .st-ksat>button:first-child{margin-left:auto!important}',
+    'html.st-pastel #stAltSek .st-ksat>button:last-child{margin-right:auto!important}',
+    'html.st-pastel #stAltSek .st-ksat button{flex:none!important;position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;height:24px!important;min-height:0!important;min-width:0!important;margin:0!important;padding:0 9px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#7d8696!important;font:400 11.5px/1 var(--f-ui)!important;white-space:nowrap}',
+    'html.st-pastel #stAltSek .st-ksat button.on{color:var(--accent)!important;font-weight:500!important}',
+    'html.st-pastel #stAltSek .st-ksat button svg,html.st-pastel #stAltSek .st-ksat button::after{display:none!important}',
+    'html.st-pastel #stAltSek .st-ksat button i{position:absolute;top:3px;right:2px;width:4px;height:4px;border-radius:50%;background:var(--accent)}',
+    'html.st-pastel.st-km #stAltSek .st-ksat{gap:6px!important;padding:8px 12px 2px!important}',
+    'html.st-pastel.st-km #stAltSek .st-ksat button{height:26px!important;padding:0 11px!important;border-radius:13px!important;border:1px solid rgba(255,255,255,.08)!important;background:rgba(255,255,255,.035)!important;color:#9aa3b0!important;font:500 11.5px/1 var(--f-ui)!important}',
+    'html.st-pastel.st-km #stAltSek .st-ksat button.on{background:rgba(158,197,184,.16)!important;border-color:rgba(158,197,184,.5)!important;color:var(--accent)!important;font-weight:600!important}',
+    'html.st-pastel #stAltSek .st-bsek+.st-ksat{border-top:1px solid rgba(255,255,255,.04)}',
     'html.st-tutbas #stUstDug .btn svg,html.st-tutbas #stUstDug .btn .icon{width:14px!important;height:14px!important}',
     'html.st-tutbas #stUstDug .btn-row{flex-wrap:nowrap!important;gap:4px!important;margin:0!important;display:flex}',
     /* 7.04 tek görünüm düğmesi (filtre görünümü + düğme düzeni birlikte dolaşır) */
@@ -13581,8 +13614,13 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
        Yalnız tek düğme (Sıfırla, Yeni yazı / imza…) taşınır; çok düğmeli satır içerikte, tam genişlikte kalır. */
     var n = 0; ek.forEach(function(c){ n += c.matches('button') ? 1 : c.querySelectorAll('button,select,input').length; });
     sl.innerHTML = ''; sl._pt = pt;
-    if (n > 1){ pt.classList.remove('st-pt-tasindi'); return; }
-    ek.forEach(function(c){ sl.appendChild(c); }); pt.classList.add('st-pt-tasindi'); }
+    /* 7.10: yalnız düğmelerden oluşan satır (en çok 3 düğme: Sıfırla + Kırpmayı uygula…) da başlık satırına çıkar; seçim/giriş kutusu olan satır içerikte kalır */
+    var salt = ek.every(function(c){ return c.matches('button') || !c.querySelector('select,input,textarea'); });
+    if (n > 1 && !(salt && n <= 3)){ pt.classList.remove('st-pt-tasindi'); return; }
+    ek.forEach(function(c){ sl.appendChild(c); }); pt.classList.add('st-pt-tasindi');
+    /* 7.10: dar başlıkta uzun etiket kısalır ("Kırpmayı uygula" → "Uygula"); tam adı basılı tutunca ipucunda */
+    if (n > 1) [].forEach.call(sl.querySelectorAll('button'), function(b){ var t = (b.textContent || '').trim();
+      if (b.children.length === 0 && t.length > 9 && /\suygula$/i.test(t)){ b.title = b.title || t; b.textContent = 'Uygula'; } }); }
   /* 7.05: görünüm düğmesi yalnız görünümün değiştirdiği bir şey varken (küçük resimler, düğme sıraları) görünür */
   function gorKontrol(){ var b = $i('stGor'); if (!b) return; var pin = $i('panelIn'); var var_ = false;
     if (pin){ var g_ = function(q){ return [].some.call(pin.querySelectorAll(q), function(e){ return e.offsetParent !== null; }); };
@@ -13683,7 +13721,11 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
         var f = Math.min(1, (alan - UST - 2) / fh), nw = fw * f, nh = fh * f;
         v.style.width = nw + 'px'; v.style.height = nh + 'px'; v.style.left = (sw - nw) / 2 + 'px'; v.style.top = UST + 'px';
         if (zt){ zt.style.top = Math.min(sh - 26, UST + nh + 1) + 'px'; zt.style.bottom = 'auto'; }
-        return {fw: nw, fh: nh, ow: r.ow, oh: r.oh}; } catch(e){ return r; } }; })(0);
+        return {fw: nw, fh: nh, ow: r.ow, oh: r.oh}; } catch(e){ return r; }
+      finally { try { if (g === 'pastel' && window.koPanSigdir){   /* 7.10: fotoğraf genişliğe sığıyorsa altında kalan boşluk = panelin yukarı geleceği miktar */
+        window.koPanSigdir(function(){ var st2 = $i('stage'), sw2 = st2.clientWidth, sh2 = st2.clientHeight, od = outDims(), ow2 = od[0], oh2 = od[1], kr = cropMode();   /* ölçüm uygulama anında */
+          if (!sw2 || !sh2 || !ow2 || !oh2) return 0;
+          return sh2 - (kr ? oh2 * (sw2 - 56) / ow2 + 56 : 4 + oh2 * (sw2 - 24) / ow2 + 2 + 26); }); } } catch(e){} } }; })(0);
   /* Ayarlar › Görünüm */
   (function ayar(n){ var k = document.getElementById('ayarKutu'); if (!k){ if (n < 60) setTimeout(function(){ ayar(n + 1); }, 250); return; } if (document.getElementById('stGorAyar')) return;
     var w = document.createElement('div'); w.className = 'duzen-st'; w.id = 'stGorAyar';

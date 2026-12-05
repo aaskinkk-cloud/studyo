@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.59 · 05.12.2026 (Karanlık Oda 7.10, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.60 · 05.12.2026 (Karanlık Oda 7.11, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.60 (05.12.2026): Pro düzen (Lightroom) — iki katman, tek tasarım kuralı (Karanlık Oda 7.11)
+Onaylanan taslak (05.12.2026, 3 ekran) uygulandı. Yalnız görünüm değişti; işlevler aynı. Önceki düzen: ⚙ Ayarlar › Görünüm › Düzen: **Önceki**.
+- **En fazla iki katman:** altta tek sıra kayan araç çubuğu (simge + ince yazı), araca dokununca üstünde paneli. Bölümler, bölüm hapları ve alt bantlar (sekmeler, kaydırıcı sırası) Pro'da yok.
+- **Araç sırası (onaylı):** Otomatik · Filtreler · Kırp · Işık · Renk · Efektler · Detay · Bulanıklaştır · Rötuş · Metin · Katman; ardından hiçbir araç kaybolmasın diye HSL · Eğriler · HDR · Kenarlık · Selfi · Fırça · Kes · Geçmiş · Kabataş Haber; en sonda Kaydet. Kitaplığa kaydet: üst çubuk ⋯ menüsünde.
+- **Panel:** kaydırıcılar Lightroom gibi alt alta (seçim satırı ve sayfalama yok, panel kayar). Başlıkta yalnız ad ve küçük simgeler; ✓ yok (değişiklik anında uygulanır). Açık araca tekrar dokununca panel kapanır, yine dokununca açılır.
+- **Alt sekmeler** (ör. Kırp: Oran · Hazır ölçüler · Özel piksel ölçüsü; Metin: İmza · İmza yazısı · Yazı şablonları) panelin içinde, başlığın altında düz yazı.
+- **Seçenekler hap değil:** tek sıra küçük ince yazı; oranlarda küçük şekil (Serbest kesik çizgi, 1:1 kare, 16:9 yatay…).
+- **Kırp kendi ekranında:** araç çubuğu yerine ✕ · Kırp · ✓. ✕ kırpmaya girmeden önceki hâline döner; ✓ kırpmayı uygular; ikisi de önceki araca döner. Sıfırla başlıkta.
+- Masaüstü Chrome'da 360 px'de denendi: araç çubuğu, aç/kapa, Işık listesi, Kırp ✕ (geri döndü) ve ✓ (900×900 uygulandı), Metin sekmeleri, Pro ↔ Önceki geçişi. Telefonda denenmedi.
 
 ## 2.59 (05.12.2026): Panel fotoğrafın bittiği yerden başlar · başlık düğmeleri üst satırda · Efektler sırası altta (Karanlık Oda 7.10)
 - **Panel fotoğrafın bittiği yerden başlar:** fotoğraf genişliğe sığdığında altında boş şerit kalıyordu; panel artık kendiliğinden yukarı gelir, tutma satırı zoom şeridinin hemen altında durur (kırpmada tutamaç payı kadar boşluk kalır). Boşluk ölçülmez, fotoğrafın en-boy oranından hesaplanır; panel geçişi bitmeden hesaplanmaz (döngü yok). Sürüklediğin yükseklik taban kalır: fotoğraf sığmazsa panel o yüksekliğe kadar geri iner. Panel üstte modunda ve klavye açıkken çalışmaz.

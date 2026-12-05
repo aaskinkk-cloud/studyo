@@ -61,7 +61,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.18" data-ad="Karanlık Oda" data-tarih="05.12.2026">
+<meta name="surum" content="7.19" data-ad="Karanlık Oda" data-tarih="05.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -423,7 +423,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.18 · 05.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.19 · 05.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13378,7 +13378,14 @@ function kenarOnizle(){ const v=document.getElementById("view"), st=document.get
   if(c.width!==Math.round(sw*dpr)||c.height!==Math.round(sh*dpr)){ c.width=Math.round(sw*dpr); c.height=Math.round(sh*dpr); }
   c.style.display="block";
   const sr=st.getBoundingClientRect(), vr=v.getBoundingClientRect(), x=c.getContext("2d"); x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height);
-  kenarSahne(x,c.width,c.height,{x:(vr.left-sr.left)*dpr,y:(vr.top-sr.top)*dpr,w:vr.width*dpr,h:vr.height*dpr},document.getElementById("gl"),A); }
+  /* 7.19 KÖK NEDEN ("kenarlık açıkken imza/yazı görünmüyor, kaydedince görünüyor"): yazılar fotoğrafın üstündeki ayrı tuvalde (#txCv) çiziliyor;
+     kenarlık önizlemesi yalnız fotoğrafı (#gl) alıp ikisinin üstünü örtüyordu. Artık fotoğraf + yazılar birlikte kâğıda basılır (dışa aktarmadaki gibi). */
+  const gl=document.getElementById("gl"), tc=document.getElementById("txCv"); let foto=gl;
+  if(gl&&tc&&!tc.hidden&&tc.width&&gl.width){ let K=kenarOnizle._k||(kenarOnizle._k=document.createElement("canvas")); if(K.width!==gl.width||K.height!==gl.height){ K.width=gl.width; K.height=gl.height; }
+    const kx=K.getContext("2d"); kx.clearRect(0,0,K.width,K.height); kx.drawImage(gl,0,0); kx.drawImage(tc,0,0,K.width,K.height); foto=K; }
+  kenarSahne(x,c.width,c.height,{x:(vr.left-sr.left)*dpr,y:(vr.top-sr.top)*dpr,w:vr.width*dpr,h:vr.height*dpr},foto,A); }
+/* yazı tuvali yeniden çizilince (yazı sürüklenince, değişince) kenarlık önizlemesi de tazelenir */
+(function(){ if(typeof yaziOnizle!=="function") return; const eski=yaziOnizle; yaziOnizle=function(){ const r=eski.apply(this,arguments); try{ if(document.getElementById("kenOn")&&document.getElementById("kenOn").style.display==="block") kenarOnizle(); }catch(e){} return r; }; })();
 /* yerleşim: kenarlık açıkken fotoğraf, kâğıt + zemin boşluğu sahneye sığacak kadar küçülür (dokunma/çizim eşlemesi #view'da kalır) */
 (function(){ if(typeof layoutView!=="function") return; const eski=layoutView;
   layoutView=function(){ const r=eski.apply(this,arguments);

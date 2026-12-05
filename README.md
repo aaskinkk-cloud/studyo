@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.67 · 05.12.2026 (Karanlık Oda 7.18, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.68 · 05.12.2026 (Karanlık Oda 7.19, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.68 (05.12.2026): Kenarlık açıkken yazılar ve imzalar görünür (Karanlık Oda 7.19)
+- **"İmza yazısı eklediğimde fotoğrafta görünmüyor, kaydedince görünüyor", kök neden:** yazılar fotoğrafın üstündeki ayrı tuvalde (#txCv) çiziliyor; kenarlık önizlemesi yalnız fotoğrafı (#gl) alıp ikisinin üstünü örtüyordu. Dışa aktarmada yazılar fotoğrafa önceden basıldığı için orada görünüyordu. Artık önizlemede de fotoğraf + yazılar birlikte kâğıda basılır; yazı taşınınca/değişince önizleme tazelenir.
+- Masaüstü Chrome'da 360 px'de denendi: Polaroid kenarlıkta imza yazısı görünüyor, yazı taşınınca önizleme değişiyor. Telefonda denenmedi.
 
 ## 2.67 (05.12.2026): Kaydırınca panel yana kaymaz · Kenarlık Kırp'ın yanında (Karanlık Oda 7.18)
 - **"Menüyü kaydırınca sayfa da kayıyor", kök neden:** seçenek satırının (ör. Kırp oranları) taşması başka bir kuralca ezildiği için gizlenmiyordu; satır panelden geniş kalıyor (360 px ekranda 398 px), panel de yana kayıyordu. Satırın taşması gizlendi, panel yalnız dikey kayar, kayan şeritlerin sonuna gelince hareket panele/sayfaya geçmez.

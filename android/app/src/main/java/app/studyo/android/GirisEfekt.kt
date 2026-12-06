@@ -59,7 +59,9 @@ object GirisEfekt {
     const val IRIS_KAPA = 350L      // fragmanın son anlarında ortadan büyüyen siyah nokta ekranı kapatır
     const val IRIS_AC = 750L        // ardından nokta ortadan halka gibi açılıp videoyu gösterir
     const val BASLA_GEC = 450L      // açılış yazısı irisin açılmasından bu kadar sonra
-    const val BASLA_SURE = 2300L    // açılış yazısı + büyük logo birlikte
+    const val BASLA_SURE = 2300L    // açılış yazısı + büyük logo birlikte (varsayılan)
+    /** 4.89: açılış yazısının süresi elle ayarlanır (1–6 sn) */
+    fun baslaSure(f: Fragman): Long = f.baslaMs.coerceIn(1000L, 6000L)
     /** Fragman kesitlerinin zaman çizelgesindeki aralığı (bitişik kesitler). */
     fun fragmanAralik(p: Proje): Pair<Long, Long>? {
         val i0 = p.klipler.indexOfFirst { it.fragman }; if (i0 < 0) return null
@@ -74,7 +76,7 @@ object GirisEfekt {
         return listOfNotNull(
             if (f.yaziAcik && f.yazi.isNotBlank()) a to b else null,
             if (f.iris) (b - IRIS_KAPA).coerceAtLeast(a) to (b + IRIS_AC).coerceAtMost(top) else null,
-            if (f.baslaAcik && f.basla.isNotBlank()) (b + BASLA_GEC).coerceAtMost(top) to (b + BASLA_GEC + BASLA_SURE).coerceAtMost(top) else null,
+            if (f.baslaAcik && f.basla.isNotBlank()) (b + BASLA_GEC).coerceAtMost(top) to (b + BASLA_GEC + baslaSure(f)).coerceAtMost(top) else null,
         ).filter { it.second > it.first }
     }
     /** Bu anda nokta, özet ya da fragman süsü çiziliyor mu (önizlemede Canvas'ı boşuna kurmamak için). */
@@ -86,7 +88,7 @@ object GirisEfekt {
             val f = p.fragman
             if (f.yaziAcik && f.yazi.isNotBlank() && ms in a..b) { fragmanBantCiz(c, w, h, f, ms - a, b - a); d = true }
             if (f.iris && ms in (b - IRIS_KAPA)..(b + IRIS_AC)) { irisCiz(c, w, h, ms - b); d = true }
-            if (f.baslaAcik && f.basla.isNotBlank() && ms in (b + BASLA_GEC)..(b + BASLA_GEC + BASLA_SURE)) {
+            if (f.baslaAcik && f.basla.isNotBlank() && ms in (b + BASLA_GEC)..(b + BASLA_GEC + baslaSure(f))) {
                 baslaCiz(c, w, h, f, ms - b - BASLA_GEC, if (f.logo) buyukLogo(p, w, h) else null); d = true }
         }
         ozetAralik(p)?.let { (a, b) -> if (ms in a..b) { ozetCiz(c, w, h, p.ozet, ms - a, b - a); d = true } }
@@ -204,8 +206,9 @@ object GirisEfekt {
      *  renginde ince halka yayılır), altında açılış yazısı ("Başlıyoruz") aşağıdan süzülür, vurgu çizgisi uzar; sonda logo hafif
      *  büyüyerek, yazıyla birlikte videoya karışıp kaybolur. Logo yoksa yalnız yazı ortada. */
     fun baslaCiz(c: Canvas, w: Float, h: Float, f: Fragman, y: Long, logo: Bitmap? = null) {
-        if (y < 0 || y > BASLA_SURE) return
-        val gir = (y / 380f).coerceIn(0f, 1f); val cik = ((BASLA_SURE - y) / 520f).coerceIn(0f, 1f); val a = min(gir, cik)
+        val S = baslaSure(f)
+        if (y < 0 || y > S) return
+        val gir = (y / 380f).coerceIn(0f, 1f); val cik = ((S - y) / 520f).coerceIn(0f, 1f); val a = min(gir, cik)
         if (a <= 0f) return
         val e = 1f - (1f - gir) * (1f - gir) * (1f - gir)
         val kisa = min(w, h); var ts = kisa * (if (logo != null) 0.085f else 0.11f) * (0.86f + 0.14f * e)

@@ -6,6 +6,10 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.89 (06.12.2026): Fragmanın ayrı geçişi, açılış yazısı süresi
+- **Fragman geçişi:** Kesme · Erime · Yumuşak · Akış · Kaydır · Siyahtan · Parlama · Büyüyerek + süre (0,2–1,5 sn). Projenin geçişlerinden ve "Tümüne"den bağımsız (`Proje.gecisAt` fragman kesitlerinde `Fragman.gecis/gecisMs` kullanır). Kısa kesitlerde geçiş kesitin yarısına kadar uzayabilir (diğer kliplerde üçte bir).
+- **Açılış süresi:** "Başlıyoruz" + büyük logonun ekranda kalma süresi 1–6 sn (varsayılan 2,3 sn).
+
 ## Yerel 4.88 (06.12.2026): Fragman rengi — canlılık, kontrast, vinyet (seçenek)
 - **Fragman rengi:** Doğal · Hafif canlı (varsayılan) · Orta canlı. Canlılık (vibrance) soluk renkleri artırır, zaten canlı renklere ve ten tonlarına az dokunur; yanında hafif kontrast. Fotoğraf ve video kesitlerine birlikte.
 - **Vinyet:** "Kenarları hafif karart" anahtarı (varsayılan açık).

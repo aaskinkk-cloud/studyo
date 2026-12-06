@@ -227,7 +227,9 @@ data class Fragman(val acik: Boolean = false, val sureSn: Int = 15,
     /** 4.87: fotoğraf kesiti süresi (ms; 0 = otomatik) · bant stili: "hap" renkli hap · "sade" arka plansız gölgeli yazı */
     val fotoKesitMs: Long = 0, val bantStil: String = "hap",
     /** 4.88: fragman kesitlerine canlı renk ("yok" · "hafif" · "orta") ve hafif vinyet — klibin kendi renk/filtresinin üstüne eklenir */
-    val canli: String = "hafif", val vinyet: Boolean = true)
+    val canli: String = "hafif", val vinyet: Boolean = true,
+    /** 4.89: fragmanın kendi geçişi ve süresi (projenin geçişinden bağımsız) · açılış yazısının ekranda kalma süresi */
+    val gecis: String = "erime", val gecisMs: Long = 600, val baslaMs: Long = 2300)
 
 /** 4.42: "Bu videoda izleyecekleriniz" özeti — giriş başlığından sonra; maddeler (her satır bir madde) sırayla gelir. */
 @Serializable
@@ -375,7 +377,7 @@ data class Proje(
     /** Üst üste binen (yumuşak) geçişte klip i ile sonraki arasındaki örtüşme (ms). Videoyu bu kadar kısaltır. */
     /** Klip i ile sonraki (ya da kapanış) arasındaki geçiş: klibe seçilmişse o, yoksa projenin geçişi. */
     fun gecisAt(i: Int): Gecis = if (i in logoGecisAralari()) gecis.copy(tur = "yok")   // 3.73: logo geçişinde kesme (logo örter)
-        else klipler.getOrNull(i)?.gecis?.let { gecis.copy(tur = it) } ?: gecis
+        else klipler.getOrNull(i)?.let { k -> if (k.fragman) gecis.copy(tur = fragman.gecis, sureMs = fragman.gecisMs) else k.gecis?.let { gecis.copy(tur = it) } } ?: gecis   // 4.89: fragmanın ayrı geçişi
 
     /** 3.82: geçiş logosunun dosyası: kendi seçilen logo, yoksa köşe logosu. */
     val gecisLogoYol: String get() = gecis.logoYol.ifEmpty { logo?.yol ?: "" }
@@ -433,7 +435,8 @@ data class Proje(
         val g = gecisAt(i)
         if (!g.cakisma || i !in klipler.indices) return 0
         val sonraki = if (i + 1 < klipler.size) klipler[i + 1].sureMs else if (kapanis.acik) kapanis.sureMs else return 0
-        val t = minOf(g.sureMs, klipler[i].sureMs / 3, sonraki / 3)
+        val bA = if (klipler[i].fragman) 2 else 3; val bS = if (klipler.getOrNull(i + 1)?.fragman == true) 2 else 3   // 4.89: kısa fragman kesitlerinde geçiş yarıya kadar uzayabilir
+        val t = minOf(g.sureMs, klipler[i].sureMs / bA, sonraki / bS)
         return if (t >= 150) t else 0
     }
 

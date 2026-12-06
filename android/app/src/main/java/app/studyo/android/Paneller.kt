@@ -61,6 +61,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private val kaydiriciRenk: SliderColors @Composable get() = SliderDefaults.colors(thumbColor = Renk.turuncu, activeTrackColor = Renk.turuncu, inactiveTrackColor = Renk.cizgi)
 
@@ -1396,6 +1397,14 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             }
             TonSecici(listOf(Triple("10", "10 sn", "klip"), Triple("15", "15 sn", "klip"), Triple("20", "20 sn", "klip")), p.fragman.sureSn.toString()) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(sureSn = v.toInt())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            // 4.89: fragmanın kendi geçişi ve süresi (projenin geçişlerinden bağımsız)
+            Text("Fragman geçişi", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            val frG = p.fragman.gecis
+            val gSec: (String) -> Unit = { v -> vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecis = v)) }; if (frKes.isNotEmpty()) vm.sablonGoster("fragman") }
+            TonSecici(listOf(Triple("yok", "Kesme", "g_yok"), Triple("erime", "Erime", "g_erime"), Triple("capraz", "Yumuşak", "g_capraz"), Triple("akis", "Akış", "g_akis")), frG, onSec = gSec)
+            TonSecici(listOf(Triple("kaydir", "Kaydır", "g_kaydir"), Triple("siyah", "Siyahtan", "g_siyah"), Triple("beyaz", "Parlama", "g_beyaz"), Triple("yakincapraz", "Büyüyerek", "g_buyu")), frG, ilkSira = 4, onSec = gSec)
+            if (frG != "yok") TonKaydirici("Geçiş süresi", p.fragman.gecisMs / 1000f, 0.2f..1.5f, 0.1f, turkuaz, { String.format(TR, "%.1f sn", it) }) { v ->
+                vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecisMs = (v * 1000).roundToLong())) } }
             // 4.87: fotoğraf kesiti süresi (otomatik ya da elle)
             Text("Fotoğraf kesiti (sn)", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             TonSecici(listOf(Triple("0", "Oto", "sihir"), Triple("1000", "1", "klip"), Triple("1500", "1,5", "klip"), Triple("2000", "2", "klip"), Triple("2500", "2,5", "klip"), Triple("3000", "3", "klip")),
@@ -1421,6 +1430,8 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             AnahtarSatiri("Bitince siyah nokta açılışı", fr.iris) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(iris = v)) } }
             AnahtarSatiri("Ardından açılış yazısı", fr.baslaAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(baslaAcik = v)) } }
             if (fr.baslaAcik) {
+                TonKaydirici("Açılış süresi", fr.baslaMs / 1000f, 1f..6f, 0.5f, turkuaz, { String.format(TR, "%.1f sn", it) }) { v ->
+                    vm.guncelle { it.copy(fragman = it.fragman.copy(baslaMs = (v * 1000).roundToLong())) } }
                 AnahtarSatiri("Büyük logo da gelsin", fr.logo) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(logo = v)) } }
                 if (fr.logo && p.gecisLogoYol.isEmpty()) Text("Logo seçili değil — Logo panelinden bir logo seç.", color = Renk.soluk, fontSize = 12.sp)
                 var bz by remember(p.id) { mutableStateOf(fr.basla) }

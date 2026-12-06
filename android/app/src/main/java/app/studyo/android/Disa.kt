@@ -213,7 +213,7 @@ object Disa {
      *  Dışa aktarma (false) 3.x'teki gibi kalır. */
     fun kompozisyon(ctx: Context, p: Proje, W: Int, H: Int, hdrKip: Int = HDR_COZUCU, onizleme: Boolean = false): Composition {
         ZamanKipi.onizleme = onizleme
-        try { return kompozisyonKur(ctx, p, W, H, hdrKip, onizleme) } finally { ZamanKipi.onizleme = false }
+        try { return kompozisyonKur(ctx, FragmanSecici.renklendir(p), W, H, hdrKip, onizleme) } finally { ZamanKipi.onizleme = false }   // 4.88: fragman canlı renk/vinyet
     }
 
     /** Üst dizideki boşluk. Dışa aktarmada eskisi gibi "gap". Akıcı önizlemede gap kare üretmez; çok girişli birleştirici

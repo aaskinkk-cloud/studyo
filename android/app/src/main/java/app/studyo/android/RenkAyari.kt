@@ -13,10 +13,11 @@ import kotlin.math.pow
 data class RenkAyar(
     val parlaklik: Float = 0f, val kontrast: Float = 0f, val doygunluk: Float = 0f, val sicaklik: Float = 0f,
     val vurgular: Float = 0f, val golgeler: Float = 0f, val ton: Float = 0f,
+    val canlilik: Float = 0f,   // 4.88: canlılık (vibrance) — soluk renkleri artırır, zaten canlı olanlara az dokunur
     val beyazlar: Float = 0f, val keskinlik: Float = 0f,   // 3.53: beyaz alanlar (eksi = azalt) · keskinlik 0…1 (GL keskinleştirme, LUT dışı)
     val hslTon: List<Float> = List(8) { 0f }, val hslDoy: List<Float> = List(8) { 0f }, val hslIsik: List<Float> = List(8) { 0f },
 ) {
-    val bos: Boolean get() = listOf(parlaklik, kontrast, doygunluk, sicaklik, vurgular, golgeler, ton, beyazlar, keskinlik).all { abs(it) < 0.005f } &&
+    val bos: Boolean get() = listOf(parlaklik, kontrast, doygunluk, sicaklik, vurgular, golgeler, ton, beyazlar, keskinlik, canlilik).all { abs(it) < 0.005f } &&
         (hslTon + hslDoy + hslIsik).all { abs(it) < 0.005f }
 }
 
@@ -72,6 +73,14 @@ object RenkLut {
         r = kanal(r); g = kanal(g); b = kanal(b)
         if (abs(a.doygunluk) > 0.005f) {
             val y = 0.299f * r + 0.587f * g + 0.114f * b; val k = 1f + a.doygunluk
+            r = y + (r - y) * k; g = y + (g - y) * k; b = y + (b - y) * k
+        }
+        if (abs(a.canlilik) > 0.005f) {   // 4.88: canlılık — doygunluğu düşük piksel daha çok artar; ten tonları (turuncu) yarım etkilenir
+            r = r.coerceIn(0f, 1f); g = g.coerceIn(0f, 1f); b = b.coerceIn(0f, 1f)
+            val mx = max(r, max(g, b)); val mn = min(r, min(g, b)); val s = mx - mn
+            val ten = r >= g && g >= b && s > 0.04f && (g - b) / s in 0.25f..0.75f
+            val k = 1f + a.canlilik * (1f - s) * (if (ten) 0.5f else 1f)
+            val y = 0.299f * r + 0.587f * g + 0.114f * b
             r = y + (r - y) * k; g = y + (g - y) * k; b = y + (b - y) * k
         }
         o[0] = r.coerceIn(0f, 1f); o[1] = g.coerceIn(0f, 1f); o[2] = b.coerceIn(0f, 1f)

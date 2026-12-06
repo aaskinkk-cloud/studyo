@@ -1402,6 +1402,11 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
                 p.fragman.fotoKesitMs.toString()) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(fotoKesitMs = v.toLong())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
             // 4.86: alt bant yazısı · siyah nokta (iris) · açılış yazısı — önizleme ve dışa aktarmada aynı
             val fr = p.fragman
+            // 4.88: canlı renk + vinyet (kesitlerin kendi rengine eklenir; kapatınca iz kalmaz)
+            Text("Fragman rengi", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            TonSecici(listOf(Triple("yok", "Doğal", "gozkapali"), Triple("hafif", "Hafif canlı", "palet"), Triple("orta", "Orta canlı", "palet")), fr.canli) { v ->
+                vm.guncelle { it.copy(fragman = it.fragman.copy(canli = v)) } }
+            AnahtarSatiri("Kenarları hafif karart (vinyet)", fr.vinyet) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(vinyet = v)) } }
             Text("Fragman süsleri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             AnahtarSatiri("Altta bant yazısı", fr.yaziAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(yaziAcik = v)) } }
             if (fr.yaziAcik) {

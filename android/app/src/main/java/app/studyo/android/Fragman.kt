@@ -144,6 +144,22 @@ object FragmanSecici {
 
     /** Seçilen adaydan fragman klibi: video → sessiz kısa kesit; fotoğraf → kısa süre, yavaş yakınlaşma. Yazı yok; aralarda erime geçişi.
      *  Yüz turu ve kadraj yolu kapatılır (1–2 sn'ye sıkışmasın); yüz gizleme (mahremiyet) ve renk/filtre korunur. */
+    /** 4.88: önizleme ve dışa aktarma kompozisyonu kurulurken fragman kesitlerine canlı renk + hafif vinyet eklenir (kayıtlı klibe
+     *  dokunulmaz; ayar kapatılınca iz kalmaz). Klibin kendi renk ayarı/filtresi korunur, üstüne eklenir; kendi efekti varsa vinyet eklenmez. */
+    fun renklendir(p: Proje): Proje {
+        val f = p.fragman
+        val (cn, kt) = when (f.canli) { "hafif" -> 0.25f to 0.06f; "orta" -> 0.45f to 0.10f; else -> 0f to 0f }
+        if ((cn == 0f && !f.vinyet) || p.klipler.none { it.fragman }) return p
+        return p.copy(klipler = p.klipler.map { k ->
+            if (!k.fragman) k else {
+                var y = k
+                if (cn > 0f) { val r = k.renk ?: RenkAyar(); y = y.copy(renk = r.copy(canlilik = r.canlilik + cn, kontrast = r.kontrast + kt)) }
+                if (f.vinyet && (k.efekt == "yok" || k.efektGuc <= 0.001f)) y = y.copy(efekt = "vinyet", efektGuc = 0.35f)
+                y
+            }
+        })
+    }
+
     fun kesit(a: Aday, L: Long, fotoL: Long = L): Klip {
         val k = a.klip
         val ortak = k.copy(id = yeniId(), yazi = null, gecis = "erime", fragman = true, fragmanKaynak = k.id, fragmanSecim = 0,

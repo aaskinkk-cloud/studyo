@@ -225,7 +225,9 @@ data class Fragman(val acik: Boolean = false, val sureSn: Int = 15,
     val yaziAcik: Boolean = true, val yazi: String = "Bu videoda izleyecekleriniz", val renk: Int = 0xFFE53935.toInt(),
     val iris: Boolean = true, val baslaAcik: Boolean = true, val basla: String = "Başlıyoruz", val logo: Boolean = true,
     /** 4.87: fotoğraf kesiti süresi (ms; 0 = otomatik) · bant stili: "hap" renkli hap · "sade" arka plansız gölgeli yazı */
-    val fotoKesitMs: Long = 0, val bantStil: String = "hap")
+    val fotoKesitMs: Long = 0, val bantStil: String = "hap",
+    /** 4.88: fragman kesitlerine canlı renk ("yok" · "hafif" · "orta") ve hafif vinyet — klibin kendi renk/filtresinin üstüne eklenir */
+    val canli: String = "hafif", val vinyet: Boolean = true)
 
 /** 4.42: "Bu videoda izleyecekleriniz" özeti — giriş başlığından sonra; maddeler (her satır bir madde) sırayla gelir. */
 @Serializable

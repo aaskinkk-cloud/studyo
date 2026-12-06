@@ -6,6 +6,12 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.88 (06.12.2026): Fragman rengi — canlılık, kontrast, vinyet (seçenek)
+- **Fragman rengi:** Doğal · Hafif canlı (varsayılan) · Orta canlı. Canlılık (vibrance) soluk renkleri artırır, zaten canlı renklere ve ten tonlarına az dokunur; yanında hafif kontrast. Fotoğraf ve video kesitlerine birlikte.
+- **Vinyet:** "Kenarları hafif karart" anahtarı (varsayılan açık).
+- Kesitin kendi renk ayarı/filtresi korunur, bu ayar üstüne eklenir; kendi efekti olan kesite vinyet eklenmez. Kayıtlı kliplere yazılmaz — kompozisyon kurulurken uygulanır, kapatınca iz kalmaz. Önizleme ve dışa aktarma aynı yoldan.
+- RenkAyar'a `canlilik` alanı eklendi (RenkLut).
+
 ## Yerel 4.87 (06.12.2026): Fragman — fotoğraf kesiti süresi, sade bant
 - **Fotoğraf kesiti (sn):** Oto · 1 · 1,5 · 2 · 2,5 · 3. Elle seçilince fragmandaki her fotoğraf o süre kalır; kesit sayısı fragman süresine göre ayarlanır, varsa video kesitleri kalan süreyi doldurur. Değiştirince fragman yeniden kurulur.
 - **Bant stili:** "Renkli hap" (önceki) · "Sade" — arka plansız, gölgeli beyaz yazı, vurgu renginde küçük ▶ ve ince ilerleyiş çizgisi.

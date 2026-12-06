@@ -11,6 +11,7 @@ import androidx.media3.common.OverlaySettings
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.StaticOverlaySettings
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /** 4.42: açılış efektleri — büyük nokta açılışı, logonun büyüyerek gelip gitmesi, "Bu videoda izleyecekleriniz" özeti.
@@ -54,10 +55,40 @@ object GirisEfekt {
         val b = (a + p.ozet.sureMs).coerceAtMost(p.toplamMs)
         return if (b > a) a to b else null
     }
-    /** Bu anda nokta ya da özet çiziliyor mu (önizlemede Canvas'ı boşuna kurmamak için). */
-    fun gorunur(p: Proje, ms: Long): Boolean = (p.giris.nokta && ms in 0..NOKTA_MS) || ozetAralik(p)?.let { ms in it.first..it.second } == true
+    // ---------- 4.86: FRAGMAN süsleri (önizleme ve dışa aktarma aynı katmanda) ----------
+    const val IRIS_KAPA = 350L      // fragmanın son anlarında ortadan büyüyen siyah nokta ekranı kapatır
+    const val IRIS_AC = 750L        // ardından nokta ortadan halka gibi açılıp videoyu gösterir
+    const val BASLA_GEC = 450L      // açılış yazısı irisin açılmasından bu kadar sonra
+    const val BASLA_SURE = 2300L    // açılış yazısı + büyük logo birlikte
+    /** Fragman kesitlerinin zaman çizelgesindeki aralığı (bitişik kesitler). */
+    fun fragmanAralik(p: Proje): Pair<Long, Long>? {
+        val i0 = p.klipler.indexOfFirst { it.fragman }; if (i0 < 0) return null
+        var a = 0L; for (i in 0 until i0) a += p.zKlip(i).sureMs
+        var b = a; var i = i0
+        while (i < p.klipler.size && p.klipler[i].fragman) { b += p.zKlip(i).sureMs; i++ }
+        return if (b > a) a to b else null
+    }
+    /** Fragman süslerinin çizildiği aralıklar (bant · iris · açılış yazısı) — dışa aktarmada bindirmenin hangi kliplere ekleneceği. */
+    fun fragmanEfAraliklari(p: Proje): List<Pair<Long, Long>> {
+        val (a, b) = fragmanAralik(p) ?: return emptyList(); val f = p.fragman; val top = p.toplamMs
+        return listOfNotNull(
+            if (f.yaziAcik && f.yazi.isNotBlank()) a to b else null,
+            if (f.iris) (b - IRIS_KAPA).coerceAtLeast(a) to (b + IRIS_AC).coerceAtMost(top) else null,
+            if (f.baslaAcik && f.basla.isNotBlank()) (b + BASLA_GEC).coerceAtMost(top) to (b + BASLA_GEC + BASLA_SURE).coerceAtMost(top) else null,
+        ).filter { it.second > it.first }
+    }
+    /** Bu anda nokta, özet ya da fragman süsü çiziliyor mu (önizlemede Canvas'ı boşuna kurmamak için). */
+    fun gorunur(p: Proje, ms: Long): Boolean = (p.giris.nokta && ms in 0..NOKTA_MS) || ozetAralik(p)?.let { ms in it.first..it.second } == true ||
+        fragmanEfAraliklari(p).any { ms in it.first..it.second }
     fun ciz(c: Canvas, w: Float, h: Float, p: Proje, ms: Long): Boolean {
         var d = false
+        fragmanAralik(p)?.let { (a, b) ->
+            val f = p.fragman
+            if (f.yaziAcik && f.yazi.isNotBlank() && ms in a..b) { fragmanBantCiz(c, w, h, f, ms - a, b - a); d = true }
+            if (f.iris && ms in (b - IRIS_KAPA)..(b + IRIS_AC)) { irisCiz(c, w, h, ms - b); d = true }
+            if (f.baslaAcik && f.basla.isNotBlank() && ms in (b + BASLA_GEC)..(b + BASLA_GEC + BASLA_SURE)) {
+                baslaCiz(c, w, h, f, ms - b - BASLA_GEC, if (f.logo) buyukLogo(p, w, h) else null); d = true }
+        }
         ozetAralik(p)?.let { (a, b) -> if (ms in a..b) { ozetCiz(c, w, h, p.ozet, ms - a, b - a); d = true } }
         if (p.giris.nokta && ms in 0..NOKTA_MS) { noktaCiz(c, w, h, ms, p.giris.noktaRenk); d = true }
         return d
@@ -84,6 +115,112 @@ object GirisEfekt {
                 c.drawCircle(cx, cy, r, boya); boya.style = Paint.Style.FILL
             }
         }
+    }
+
+    private val bantB = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); color = Color.WHITE; letterSpacing = 0.04f }
+    private val baslaB = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); color = Color.WHITE; textAlign = Paint.Align.CENTER }
+
+    /** 4.86: fragman boyunca sol altta popüler bant: renkli hap içinde ▶ + BÜYÜK HARF yazı (soldan kayarak gelir), altında fragmanın
+     *  ilerleyişini gösteren ince çizgi; sonda yumuşak kaybolur. */
+    fun fragmanBantCiz(c: Canvas, w: Float, h: Float, f: Fragman, y: Long, sure: Long) {
+        if (y < 0 || y > sure) return
+        val gir = (y / 450f).coerceIn(0f, 1f); val cik = ((sure - y) / 300f).coerceIn(0f, 1f); val a = min(gir, cik)
+        if (a <= 0f) return
+        val e = 1f - (1f - gir) * (1f - gir) * (1f - gir)
+        val kisa = min(w, h); val ts = kisa * 0.042f
+        bantB.textSize = ts
+        val metin = f.yazi.trim().uppercase(TR)
+        var tw = bantB.measureText(metin)
+        val enCok = w * 0.78f; if (tw > enCok) { bantB.textSize = ts * enCok / tw; tw = enCok }
+        val t = bantB.textSize; val bh = t * 2.0f; val pad = t * 0.75f; val ucgen = t * 0.62f
+        val genis = pad + ucgen + t * 0.55f + tw + pad
+        val x0 = kisa * 0.05f - (1f - e) * (genis + kisa * 0.06f); val y1 = h - kisa * 0.08f; val y0 = y1 - bh
+        boya.style = Paint.Style.FILL
+        boya.color = Color.BLACK; boya.alpha = (70 * a).toInt(); kutu.set(x0 + t * 0.12f, y0 + t * 0.18f, x0 + genis + t * 0.12f, y1 + t * 0.18f); c.drawRoundRect(kutu, bh / 2, bh / 2, boya)
+        boya.color = f.renk; boya.alpha = (240 * a).toInt(); kutu.set(x0, y0, x0 + genis, y1); c.drawRoundRect(kutu, bh / 2, bh / 2, boya)
+        val cy = (y0 + y1) / 2f; val tx = x0 + pad
+        yol.reset(); yol.fillType = Path.FillType.WINDING
+        yol.moveTo(tx, cy - ucgen * 0.58f); yol.lineTo(tx + ucgen, cy); yol.lineTo(tx, cy + ucgen * 0.58f); yol.close()
+        boya.color = Color.WHITE; boya.alpha = (255 * a).toInt(); c.drawPath(yol, boya)
+        bantB.alpha = (255 * a).toInt(); c.drawText(metin, tx + ucgen + t * 0.55f, cy + t * 0.36f, bantB)
+        val cizY = y1 + t * 0.45f; val cizH = (kisa * 0.0045f).coerceAtLeast(2f); val pr = (y.toFloat() / sure).coerceIn(0f, 1f)
+        boya.color = Color.WHITE; boya.alpha = (90 * a).toInt(); c.drawRect(x0 + bh * 0.35f, cizY, x0 + genis - bh * 0.35f, cizY + cizH, boya)
+        boya.color = f.renk; boya.alpha = (255 * a).toInt(); c.drawRect(x0 + bh * 0.35f, cizY, x0 + bh * 0.35f + (genis - bh * 0.7f) * pr, cizY + cizH, boya)
+    }
+
+    /** 4.86: siyah nokta (iris) — y < 0: ortadan büyüyen siyah nokta ekranı kapatır (fragmanın son anları); y ≥ 0: siyah ekran ortadan
+     *  halka gibi açılıp videoyu gösterir (ince beyaz halka ile). */
+    fun irisCiz(c: Canvas, w: Float, h: Float, y: Long) {
+        if (y < -IRIS_KAPA || y > IRIS_AC) return
+        val kisa = min(w, h); val cx = w / 2f; val cy = h / 2f; val R = hypot(w, h) / 2f + 4f
+        boya.style = Paint.Style.FILL; boya.color = Color.BLACK; boya.alpha = 255
+        if (y < 0) {
+            val k = ((y + IRIS_KAPA) / IRIS_KAPA.toFloat()).coerceIn(0f, 1f); val e = k * k * (3f - 2f * k)
+            c.drawCircle(cx, cy, R * e, boya)
+        } else {
+            val k = (y / IRIS_AC.toFloat()).coerceIn(0f, 1f); val e = 1f - (1f - k) * (1f - k) * (1f - k); val r = R * e
+            yol.reset(); yol.fillType = Path.FillType.EVEN_ODD
+            yol.addRect(0f, 0f, w, h, Path.Direction.CW); yol.addCircle(cx, cy, r, Path.Direction.CW)
+            c.drawPath(yol, boya)
+            boya.style = Paint.Style.STROKE; boya.strokeWidth = kisa * 0.012f; boya.color = Color.WHITE; boya.alpha = (210 * (1f - k)).toInt()
+            c.drawCircle(cx, cy, r, boya); boya.style = Paint.Style.FILL; boya.alpha = 255
+            yol.fillType = Path.FillType.WINDING
+        }
+    }
+
+    // büyük logo (giriş "logo büyüt" ile aynı kaynak ve şekil) — yol/boyut değişmedikçe bir kez çözülür
+    private var lgAnahtar = ""; private var lgBmp: Bitmap? = null
+    @Synchronized fun buyukLogo(p: Proje, w: Float, h: Float): Bitmap? {
+        val yol = p.gecisLogoYol; if (yol.isEmpty()) return null
+        val an = "$yol|${p.gecis.logoSekil}|${w.toInt()}x${h.toInt()}"
+        if (an != lgAnahtar) { lgAnahtar = an; lgBmp = runCatching<Bitmap?> { LogoGecis.bitmap(yol, p.gecis.logoSekil, w.toInt(), h.toInt()) }.getOrNull() }
+        return lgBmp
+    }
+    private val logoB = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val haleB = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** 4.86: açılış — siyah nokta açılırken ortada büyük logo yumuşakça büyüyerek belirir (arkasında koyu hale, çevresinde vurgu
+     *  renginde ince halka yayılır), altında açılış yazısı ("Başlıyoruz") aşağıdan süzülür, vurgu çizgisi uzar; sonda logo hafif
+     *  büyüyerek, yazıyla birlikte videoya karışıp kaybolur. Logo yoksa yalnız yazı ortada. */
+    fun baslaCiz(c: Canvas, w: Float, h: Float, f: Fragman, y: Long, logo: Bitmap? = null) {
+        if (y < 0 || y > BASLA_SURE) return
+        val gir = (y / 380f).coerceIn(0f, 1f); val cik = ((BASLA_SURE - y) / 520f).coerceIn(0f, 1f); val a = min(gir, cik)
+        if (a <= 0f) return
+        val e = 1f - (1f - gir) * (1f - gir) * (1f - gir)
+        val kisa = min(w, h); var ts = kisa * (if (logo != null) 0.085f else 0.11f) * (0.86f + 0.14f * e)
+        baslaB.textSize = ts
+        val metin = f.basla.trim(); var tw = baslaB.measureText(metin)
+        if (tw > w * 0.86f) { ts *= w * 0.86f / tw; baslaB.textSize = ts; tw = w * 0.86f }
+        val cx = w / 2f; var cy = h / 2f
+        if (logo != null) {
+            val L = kisa * 0.34f                                   // logonun ekrandaki büyüklüğü
+            val lGir = ((y - 60) / 520f).coerceIn(0f, 1f)          // irisle birlikte biraz önde başlar
+            val lE = 1f - (1f - lGir) * (1f - lGir) * (1f - lGir)
+            val lA = min(lGir, cik); val sonBuyu = 1f + 0.08f * (1f - cik)
+            val olc = (0.72f + 0.28f * lE) * sonBuyu
+            val lcy = h / 2f - ts * 0.9f
+            // koyu yumuşak hale: logo ve yazı her videonun üstünde okunsun
+            haleB.shader = android.graphics.RadialGradient(cx, h / 2f, L * 1.25f, intArrayOf(Color.argb((150 * lA).toInt(), 0, 0, 0), Color.argb(0, 0, 0, 0)), null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawCircle(cx, h / 2f, L * 1.25f, haleB); haleB.shader = null
+            // vurgu renginde dışa yayılan ince halka (bir kez)
+            val hk = ((y - 120) / 900f).coerceIn(0f, 1f)
+            if (hk in 0.001f..0.999f) {
+                boya.style = Paint.Style.STROKE; boya.strokeWidth = kisa * 0.008f * (1f - hk); boya.color = f.renk; boya.alpha = (200 * (1f - hk) * lA).toInt()
+                c.drawCircle(cx, lcy, L * 0.5f * (1f + 0.55f * hk), boya); boya.style = Paint.Style.FILL; boya.alpha = 255
+            }
+            val s = L * olc / max(logo.width, logo.height)
+            val lw = logo.width * s; val lh = logo.height * s
+            kutu.set(cx - lw / 2f, lcy - lh / 2f, cx + lw / 2f, lcy + lh / 2f)
+            logoB.alpha = (255 * lA).toInt(); c.drawBitmap(logo, null, kutu, logoB)
+            cy = lcy + L * 0.5f + ts * 0.9f + (1f - e) * ts * 0.6f   // yazı logonun altından süzülerek yerine oturur
+        }
+        baslaB.setShadowLayer(ts * 0.12f, 0f, ts * 0.05f, Color.argb((170 * a).toInt(), 0, 0, 0))
+        baslaB.alpha = (255 * a).toInt(); c.drawText(metin, cx, cy + ts * 0.35f, baslaB)
+        baslaB.clearShadowLayer()
+        val cz = ((y - 200) / 500f).coerceIn(0f, 1f); val cizE = 1f - (1f - cz) * (1f - cz)
+        val yari = tw * 0.32f * cizE; val cizY = cy + ts * 0.62f
+        boya.style = Paint.Style.FILL; boya.color = f.renk; boya.alpha = (255 * a).toInt()
+        kutu.set(cx - yari, cizY, cx + yari, cizY + kisa * 0.009f); c.drawRoundRect(kutu, kisa * 0.005f, kisa * 0.005f, boya)
     }
 
     private val baslikB = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }

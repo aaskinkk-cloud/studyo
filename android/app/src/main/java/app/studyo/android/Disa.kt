@@ -269,7 +269,7 @@ object Disa {
         val girisLogoBmp = if (p.giris.logoBuyu) runCatching { LogoGecis.bitmap(p.gecisLogoYol, p.gecis.logoSekil, W, H) }.getOrNull() else null
         val girisHale = if (girisLogoBmp != null) (logoHale ?: LogoGecis.hale()) else null
         val glA = GirisEfekt.logoAralik(p)
-        val efA = listOfNotNull(if (p.giris.nokta) 0L to GirisEfekt.NOKTA_MS else null, GirisEfekt.ozetAralik(p))
+        val efA = listOfNotNull(if (p.giris.nokta) 0L to GirisEfekt.NOKTA_MS else null, GirisEfekt.ozetAralik(p)) + GirisEfekt.fragmanEfAraliklari(p)   // 4.86: fragman bandı · iris · açılış yazısı
         if (logoGecisBmp != null) Kayit.yaz("  Logo geçişi: ${logoAnlar.size} yer ${logoAnlar.joinToString { (it / 1000).toString() + " sn" }}")
 
         /** [bas, bas+sure) aralığındaki klibe eklenecek zamanlı bindirmeler (klip içi saatle). */

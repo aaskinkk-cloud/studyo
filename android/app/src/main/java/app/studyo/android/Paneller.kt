@@ -1374,6 +1374,12 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         val secK by vm.secili.collectAsState()
         Kart("Fragman", ton = turkuaz, anahtar = frKes.isNotEmpty(), anahtarDegis = { v -> if (v) vm.fragmanKur() else vm.fragmanKaldir() }) {
             if (uretiyor) { Text("Fragman hazırlanıyor… klipler taranıyor", color = turkuaz, fontSize = 13.sp); return@Kart }
+            // 4.86: üstte Uygula — uygulanınca "Uygulandı · videoda" durumu (fragmanın yayında olduğu açıkça görünsün)
+            if (frKes.isEmpty()) TonHap("✓ Uygula", "uygula", true, turkuaz, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { vm.fragmanKur() }
+            else Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("✓ Uygulandı · videoda", color = turkuaz, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TonHap("Kaldır", "sil", false, turkuaz) { vm.fragmanKaldir() }
+            }
             if (frKes.isEmpty()) {
                 Text("Kapalı. Açınca videodaki en çarpıcı anlardan ${p.fragman.sureSn} saniyelik, yazısız bir fragman giriş başlığından hemen sonra eklenir.",
                     color = Renk.soluk, fontSize = 13.sp, lineHeight = 18.sp)
@@ -1390,6 +1396,26 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             }
             TonSecici(listOf(Triple("10", "10 sn", "klip"), Triple("15", "15 sn", "klip"), Triple("20", "20 sn", "klip")), p.fragman.sureSn.toString()) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(sureSn = v.toInt())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            // 4.86: alt bant yazısı · siyah nokta (iris) · açılış yazısı — önizleme ve dışa aktarmada aynı
+            val fr = p.fragman
+            Text("Fragman süsleri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            AnahtarSatiri("Altta bant yazısı", fr.yaziAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(yaziAcik = v)) } }
+            if (fr.yaziAcik) {
+                var fy by remember(p.id) { mutableStateOf(fr.yazi) }
+                LaunchedEffect(fr.yazi) { if (fr.yazi != fy) fy = fr.yazi }
+                OutlinedTextField(fy, { fy = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(yazi = it)) } }, Modifier.fillMaxWidth(), label = { Text("Bant yazısı") }, singleLine = true)
+                TonSecici(listOf(Triple("-1754827", "Kırmızı", "palet"), Triple("-16121", "Sarı", "palet"), Triple("-11549705", "Mavi", "palet")), fr.renk.toString()) { v ->
+                    vm.guncelle { it.copy(fragman = it.fragman.copy(renk = v.toInt())) } }
+            }
+            AnahtarSatiri("Bitince siyah nokta açılışı", fr.iris) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(iris = v)) } }
+            AnahtarSatiri("Ardından açılış yazısı", fr.baslaAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(baslaAcik = v)) } }
+            if (fr.baslaAcik) {
+                AnahtarSatiri("Büyük logo da gelsin", fr.logo) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(logo = v)) } }
+                if (fr.logo && p.gecisLogoYol.isEmpty()) Text("Logo seçili değil — Logo panelinden bir logo seç.", color = Renk.soluk, fontSize = 12.sp)
+                var bz by remember(p.id) { mutableStateOf(fr.basla) }
+                LaunchedEffect(fr.basla) { if (fr.basla != bz) bz = fr.basla }
+                OutlinedTextField(bz, { bz = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(basla = it)) } }, Modifier.fillMaxWidth(), label = { Text("Açılış yazısı") }, singleLine = true)
+            }
             // seçili klip: fragmana otomatik / her zaman al / alma
             p.klipler.getOrNull(secK)?.takeIf { !it.fragman }?.let { sk ->
                 Text("Seçili klip (${secK + 1}) fragmanda", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))

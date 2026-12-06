@@ -220,7 +220,10 @@ data class Hatirlatici(val acik: Boolean = false, val anOran: Float = 0.5f, val 
 
 /** 4.85: görüntülü fragman ayarı — açıkken kesitler klipler arasında (klip.fragman = true) durur. sureSn: hedef toplam süre. */
 @Serializable
-data class Fragman(val acik: Boolean = false, val sureSn: Int = 15)
+data class Fragman(val acik: Boolean = false, val sureSn: Int = 15,
+    /** 4.86: fragman boyunca altta popüler bant yazısı · fragman bitince siyah nokta (iris) açılışı · ardından ortada açılış yazısı */
+    val yaziAcik: Boolean = true, val yazi: String = "Bu videoda izleyecekleriniz", val renk: Int = 0xFFE53935.toInt(),
+    val iris: Boolean = true, val baslaAcik: Boolean = true, val basla: String = "Başlıyoruz", val logo: Boolean = true)
 
 /** 4.42: "Bu videoda izleyecekleriniz" özeti — giriş başlığından sonra; maddeler (her satır bir madde) sırayla gelir. */
 @Serializable

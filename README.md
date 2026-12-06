@@ -6,6 +6,13 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.86 (06.12.2026): Fragman süsleri — alt bant, siyah nokta, "Başlıyoruz" + büyük logo
+- **Uygula düğmesi:** Fragman kartının en üstünde "✓ Uygula"; uygulanınca "✓ Uygulandı · videoda" durumu ve "Kaldır".
+- **Alt bant yazısı:** fragman boyunca sol altta popüler tarzda renkli hap (▶ BU VIDEODA İZLEYECEKLERİNİZ), soldan kayarak gelir; altında fragmanın ilerleyiş çizgisi. Yazı ve renk (kırmızı/sarı/mavi) değiştirilebilir, kapatılabilir.
+- **Siyah nokta (iris):** fragmanın son anında ortadan büyüyen siyah nokta ekranı kapatır, sonra halka gibi açılıp videoyu gösterir.
+- **Açılış:** iris açılırken büyük logo (giriş logosu ile aynı kaynak/şekil) koyu hale ve vurgu halkasıyla büyüyerek gelir, altında "Başlıyoruz" süzülür; sonra birlikte videoya karışıp kaybolur. Logo ve yazı ayrı ayrı açılıp kapatılabilir.
+- Önizleme ile dışa aktarma aynı çizimi kullanır (GirisEfekt).
+
 ## Yerel 4.85 (06.12.2026): Fragman — görüntülü "Bu videoda izleyecekleriniz"
 - **Ne:** Videodaki en çarpıcı anlardan kısa kesitlerle hızlı, yazısız bir kurgu (varsayılan 15 sn, 8 kesit). Giriş başlığından (yoksa logo / nokta açılışından) hemen sonra gelir. Yazılı Özet ayrı sayfada ve isteğe bağlı olarak kalır.
 - **Yer:** Şablon › **Fragman** (Özet'in yanında, ayrı kart). Anahtar = aç/kapa. Kartta:

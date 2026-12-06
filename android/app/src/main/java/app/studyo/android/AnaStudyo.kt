@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -180,10 +181,12 @@ private fun AnaSekme(projeler: List<Proje>, disa: DisaDurum, ac: (String) -> Uni
                 KucukKart("vid", AS.vurgu, "Video", "Düzenlemeye başla · kes, müzik, metin, geçiş", Modifier.weight(1f).fillMaxHeight(), yeni)
             }
         }
-        item {
+        item { Column {
             GenisKart("kam", "Karanlık Oda", "Fotoğraf stüdyosu · kitaplık, hazır ayarlar, haber",
-                Brush.linearGradient(listOf(Color(0xFF3D7BE8), Color(0xFF24467F))), Color(0xFFEEF4FF), Color(0xFF3D7BE8), 0.18f) { webUrl(KO_ADRES) }
-        }
+                Brush.linearGradient(listOf(Color(0xFF3D7BE8), Color(0xFF24467F))), Color(0xFFEEF4FF), Color(0xFF3D7BE8), 0.18f) { webAc() }   // 4.90: güncel editör (studyo/foto)
+            Text("Eski sürüm ›", color = AS.soluk, fontSize = 13.sp, textAlign = TextAlign.End,   // 4.90: önceki Karanlık Oda (karanlik-oda reposu) seçenek olarak kalır
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { webUrl(KO_ADRES) }.padding(horizontal = 6.dp, vertical = 4.dp))
+        } }
         item {
             GenisKart("klaket", "Kareden Videoya", "Fotoğraflarından YouTube videosu · video türleri",
                 Brush.linearGradient(listOf(AS.vurgu2, AS.vurgu)), Color(0xFF1B0F05), AS.vurgu, 0.3f, kv)
@@ -219,6 +222,7 @@ private fun AnaSekme(projeler: List<Proje>, disa: DisaDurum, ac: (String) -> Uni
     }
 }
 
+/** 4.90: eski Karanlık Oda (karanlik-oda reposu) — kart artık güncel editörü (studyo/foto) açar; bu adres "Eski sürüm" bağlantısında. */
 const val KO_ADRES = "https://aaskinkk-cloud.github.io/karanlik-oda/"
 
 @Composable

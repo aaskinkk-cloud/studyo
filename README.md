@@ -6,6 +6,10 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.90 (06.12.2026): Karanlık Oda kartı güncel editörü açar
+- Ana ekrandaki "Karanlık Oda" kartı artık güncel editörü (studyo/foto, Karanlık Oda 7.20) açar. Eski sürüm (karanlik-oda reposu) kartın altındaki "Eski sürüm ›" bağlantısında kalır.
+- Web 2.69 ile birlikte: eski Karanlık Oda'nın "Cloudflare'e geç" tercihi studyo/foto'yu artık eski adrese yönlendirmez.
+
 ## Yerel 4.89 (06.12.2026): Fragmanın ayrı geçişi, açılış yazısı süresi
 - **Fragman geçişi:** Kesme · Erime · Yumuşak · Akış · Kaydır · Siyahtan · Parlama · Büyüyerek + süre (0,2–1,5 sn). Projenin geçişlerinden ve "Tümüne"den bağımsız (`Proje.gecisAt` fragman kesitlerinde `Fragman.gecis/gecisMs` kullanır). Kısa kesitlerde geçiş kesitin yarısına kadar uzayabilir (diğer kliplerde üçte bir).
 - **Açılış süresi:** "Başlıyoruz" + büyük logonun ekranda kalma süresi 1–6 sn (varsayılan 2,3 sn).

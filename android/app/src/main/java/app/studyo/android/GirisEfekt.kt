@@ -128,6 +128,7 @@ object GirisEfekt {
         if (a <= 0f) return
         val e = 1f - (1f - gir) * (1f - gir) * (1f - gir)
         val kisa = min(w, h); val ts = kisa * 0.042f
+        if (f.bantStil == "sade") { bantSadeCiz(c, w, h, f, y, sure, a, e); return }
         bantB.textSize = ts
         val metin = f.yazi.trim().uppercase(TR)
         var tw = bantB.measureText(metin)
@@ -146,6 +147,26 @@ object GirisEfekt {
         val cizY = y1 + t * 0.45f; val cizH = (kisa * 0.0045f).coerceAtLeast(2f); val pr = (y.toFloat() / sure).coerceIn(0f, 1f)
         boya.color = Color.WHITE; boya.alpha = (90 * a).toInt(); c.drawRect(x0 + bh * 0.35f, cizY, x0 + genis - bh * 0.35f, cizY + cizH, boya)
         boya.color = f.renk; boya.alpha = (255 * a).toInt(); c.drawRect(x0 + bh * 0.35f, cizY, x0 + bh * 0.35f + (genis - bh * 0.7f) * pr, cizY + cizH, boya)
+    }
+
+    /** 4.87: sade bant — arka plan yok: vurgu renginde küçük ▶, gölgeli beyaz yazı, altında ince ilerleyiş çizgisi; soldan süzülür. */
+    private fun bantSadeCiz(c: Canvas, w: Float, h: Float, f: Fragman, y: Long, sure: Long, a: Float, e: Float) {
+        val kisa = min(w, h); val ts = kisa * 0.046f
+        bantB.textSize = ts
+        val metin = f.yazi.trim().uppercase(TR)
+        var tw = bantB.measureText(metin)
+        val enCok = w * 0.8f; if (tw > enCok) { bantB.textSize = ts * enCok / tw; tw = enCok }
+        val t = bantB.textSize; val ucgen = t * 0.6f; val genis = ucgen + t * 0.5f + tw
+        val x0 = kisa * 0.06f - (1f - e) * kisa * 0.08f; val taban = h - kisa * 0.1f; val cy = taban - t * 0.36f
+        yol.reset(); yol.fillType = Path.FillType.WINDING
+        yol.moveTo(x0, cy - ucgen * 0.58f); yol.lineTo(x0 + ucgen, cy); yol.lineTo(x0, cy + ucgen * 0.58f); yol.close()
+        boya.style = Paint.Style.FILL; boya.color = f.renk; boya.alpha = (255 * a).toInt()
+        boya.setShadowLayer(t * 0.18f, 0f, t * 0.06f, Color.argb((160 * a).toInt(), 0, 0, 0)); c.drawPath(yol, boya); boya.clearShadowLayer()
+        bantB.setShadowLayer(t * 0.2f, 0f, t * 0.07f, Color.argb((190 * a).toInt(), 0, 0, 0))
+        bantB.alpha = (255 * a).toInt(); c.drawText(metin, x0 + ucgen + t * 0.5f, taban, bantB); bantB.clearShadowLayer()
+        val cizY = taban + t * 0.5f; val cizH = (kisa * 0.004f).coerceAtLeast(2f); val pr = (y.toFloat() / sure).coerceIn(0f, 1f)
+        boya.color = Color.WHITE; boya.alpha = (70 * a).toInt(); c.drawRect(x0, cizY, x0 + genis, cizY + cizH, boya)
+        boya.color = f.renk; boya.alpha = (255 * a).toInt(); c.drawRect(x0, cizY, x0 + genis * pr, cizY + cizH, boya); boya.alpha = 255
     }
 
     /** 4.86: siyah nokta (iris) — y < 0: ortadan büyüyen siyah nokta ekranı kapatır (fragmanın son anları); y ≥ 0: siyah ekran ortadan

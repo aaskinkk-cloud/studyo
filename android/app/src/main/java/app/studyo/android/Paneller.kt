@@ -1396,6 +1396,10 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             }
             TonSecici(listOf(Triple("10", "10 sn", "klip"), Triple("15", "15 sn", "klip"), Triple("20", "20 sn", "klip")), p.fragman.sureSn.toString()) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(sureSn = v.toInt())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            // 4.87: fotoğraf kesiti süresi (otomatik ya da elle)
+            Text("Fotoğraf kesiti (sn)", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            TonSecici(listOf(Triple("0", "Oto", "sihir"), Triple("1000", "1", "klip"), Triple("1500", "1,5", "klip"), Triple("2000", "2", "klip"), Triple("2500", "2,5", "klip"), Triple("3000", "3", "klip")),
+                p.fragman.fotoKesitMs.toString()) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(fotoKesitMs = v.toLong())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
             // 4.86: alt bant yazısı · siyah nokta (iris) · açılış yazısı — önizleme ve dışa aktarmada aynı
             val fr = p.fragman
             Text("Fragman süsleri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
@@ -1404,6 +1408,8 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
                 var fy by remember(p.id) { mutableStateOf(fr.yazi) }
                 LaunchedEffect(fr.yazi) { if (fr.yazi != fy) fy = fr.yazi }
                 OutlinedTextField(fy, { fy = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(yazi = it)) } }, Modifier.fillMaxWidth(), label = { Text("Bant yazısı") }, singleLine = true)
+                TonSecici(listOf(Triple("hap", "Renkli hap", "palet"), Triple("sade", "Sade", "metin")), fr.bantStil) { v ->
+                    vm.guncelle { it.copy(fragman = it.fragman.copy(bantStil = v)) }; if (frKes.isNotEmpty()) vm.sablonGoster("fragman") }
                 TonSecici(listOf(Triple("-1754827", "Kırmızı", "palet"), Triple("-16121", "Sarı", "palet"), Triple("-11549705", "Mavi", "palet")), fr.renk.toString()) { v ->
                     vm.guncelle { it.copy(fragman = it.fragman.copy(renk = v.toInt())) } }
             }

@@ -223,7 +223,9 @@ data class Hatirlatici(val acik: Boolean = false, val anOran: Float = 0.5f, val 
 data class Fragman(val acik: Boolean = false, val sureSn: Int = 15,
     /** 4.86: fragman boyunca altta popüler bant yazısı · fragman bitince siyah nokta (iris) açılışı · ardından ortada açılış yazısı */
     val yaziAcik: Boolean = true, val yazi: String = "Bu videoda izleyecekleriniz", val renk: Int = 0xFFE53935.toInt(),
-    val iris: Boolean = true, val baslaAcik: Boolean = true, val basla: String = "Başlıyoruz", val logo: Boolean = true)
+    val iris: Boolean = true, val baslaAcik: Boolean = true, val basla: String = "Başlıyoruz", val logo: Boolean = true,
+    /** 4.87: fotoğraf kesiti süresi (ms; 0 = otomatik) · bant stili: "hap" renkli hap · "sade" arka plansız gölgeli yazı */
+    val fotoKesitMs: Long = 0, val bantStil: String = "hap")
 
 /** 4.42: "Bu videoda izleyecekleriniz" özeti — giriş başlığından sonra; maddeler (her satır bir madde) sırayla gelir. */
 @Serializable

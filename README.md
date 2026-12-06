@@ -6,6 +6,10 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.87 (06.12.2026): Fragman — fotoğraf kesiti süresi, sade bant
+- **Fotoğraf kesiti (sn):** Oto · 1 · 1,5 · 2 · 2,5 · 3. Elle seçilince fragmandaki her fotoğraf o süre kalır; kesit sayısı fragman süresine göre ayarlanır, varsa video kesitleri kalan süreyi doldurur. Değiştirince fragman yeniden kurulur.
+- **Bant stili:** "Renkli hap" (önceki) · "Sade" — arka plansız, gölgeli beyaz yazı, vurgu renginde küçük ▶ ve ince ilerleyiş çizgisi.
+
 ## Yerel 4.86 (06.12.2026): Fragman süsleri — alt bant, siyah nokta, "Başlıyoruz" + büyük logo
 - **Uygula düğmesi:** Fragman kartının en üstünde "✓ Uygula"; uygulanınca "✓ Uygulandı · videoda" durumu ve "Kaldır".
 - **Alt bant yazısı:** fragman boyunca sol altta popüler tarzda renkli hap (▶ BU VIDEODA İZLEYECEKLERİNİZ), soldan kayarak gelir; altında fragmanın ilerleyiş çizgisi. Yazı ve renk (kırmızı/sarı/mavi) değiştirilebilir, kapatılabilir.

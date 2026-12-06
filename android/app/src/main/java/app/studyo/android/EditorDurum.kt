@@ -2015,14 +2015,16 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val q = fragmansiz(proje.value)
                 val aday = FragmanSecici.adaylar(ctx, q) { f -> mesgul.value = "Fragman hazırlanıyor… %${(f * 100).toInt()}" }
                 val hedef = q.fragman.sureSn.coerceIn(5, 60) * 1000L
-                val n = (hedef / FragmanSecici.KESIT_MS).toInt().coerceIn(3, 16)
+                val fL = q.fragman.fotoKesitMs.takeIf { it > 0 }?.coerceIn(500L, 6000L)   // 4.87: kullanıcının fotoğraf kesiti süresi
+                val n = (hedef / (fL ?: FragmanSecici.KESIT_MS)).toInt().coerceIn(3, 24)
                 val secim = FragmanSecici.sec(aday, n)
                 if (secim.isEmpty()) { uyari.value = "Fragman için uygun kesit bulunamadı (klipler okunamadı)."; return@launch }
                 val idx = fragmanYeri(q)
-                fun kur(L: Long) = q.copy(klipler = q.klipler.toMutableList().apply { addAll(idx, secim.map { FragmanSecici.kesit(it, L) }) })
+                fun kur(L: Long) = q.copy(klipler = q.klipler.toMutableList().apply { addAll(idx, secim.map { FragmanSecici.kesit(it, L, fL ?: L) }) })
                 var L = FragmanSecici.KESIT_MS; var y = kur(L)
                 val d0 = y.toplamMs - q.toplamMs
-                if (d0 > 0) { L = (L * hedef / d0).coerceIn(1200L, 3200L); y = kur(L) }
+                if (fL == null) { if (d0 > 0) { L = (L * hedef / d0).coerceIn(1200L, 3200L); y = kur(L) } }
+                else { val v = secim.count { !it.klip.foto }; if (v > 0) { L = (L + (hedef - d0) / v).coerceIn(1200L, 3200L); y = kur(L) } }   // fotoğraflar sabit, videolar hedefi doldurur
                 val T = (0 until idx).sumOf { q.zKlip(it).sureMs }
                 val D = y.toplamMs - q.toplamMs
                 val son = zamanKaydir(y, T, D).let { it.copy(fragman = it.fragman.copy(acik = true)) }

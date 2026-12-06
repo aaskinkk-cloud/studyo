@@ -144,11 +144,11 @@ object FragmanSecici {
 
     /** Seçilen adaydan fragman klibi: video → sessiz kısa kesit; fotoğraf → kısa süre, yavaş yakınlaşma. Yazı yok; aralarda erime geçişi.
      *  Yüz turu ve kadraj yolu kapatılır (1–2 sn'ye sıkışmasın); yüz gizleme (mahremiyet) ve renk/filtre korunur. */
-    fun kesit(a: Aday, L: Long): Klip {
+    fun kesit(a: Aday, L: Long, fotoL: Long = L): Klip {
         val k = a.klip
         val ortak = k.copy(id = yeniId(), yazi = null, gecis = "erime", fragman = true, fragmanKaynak = k.id, fragmanSecim = 0,
             yuzTur = null, yol = emptyList(), ad = "Fragman · " + k.ad.ifBlank { if (k.foto) "fotoğraf" else "video" })
-        return if (k.foto) ortak.copy(fotoSureMs = L, kenBurns = true)
+        return if (k.foto) ortak.copy(fotoSureMs = fotoL, kenBurns = true)
         else { val bas = a.basMs.coerceIn(k.basMs, max(k.basMs, k.sonMs - L)); ortak.copy(basMs = bas, sonMs = min(k.sonMs, bas + L), sessiz = true) }
     }
 }

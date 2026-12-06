@@ -34,7 +34,7 @@ val ALT_SAYFALAR: Map<String, List<AltSayfa>> get() = mapOf(   // 4.48: getter (
     "yuz" to listOf(AltSayfa("yuzler", "Yüz turu", "yuz"), AltSayfa("gizle", "Yüz gizle", "gozkapali"), AltSayfa("ayri", "Ayrı video", "disa")),
     "nesne" to listOf(AltSayfa("foto", "Fotoğraftan", "kapak"), AltSayfa("video", "Videodan", "klip"), AltSayfa("kesilen", "Kesilenler", "katman")),
     "sablon" to (if (Duzen.hazirEski) listOf(AltSayfa("giris", "Giriş", "baslik")) else emptyList()) +   // 4.48: Giriş Hazır bölümüne taşındı
-        listOf(AltSayfa("ozet", "Özet", "altyazi"), AltSayfa("abone", "Abone", "zil"), AltSayfa("kapanis", "Kapanış", "kalp")),
+        listOf(AltSayfa("ozet", "Özet", "altyazi"), AltSayfa("fragman", "Fragman", "klip"), AltSayfa("abone", "Abone", "zil"), AltSayfa("kapanis", "Kapanış", "kalp")),   // 4.85: Fragman (görüntülü özet)
     // 4.13: Katman › Nesne kes / Hareketli — Düzenle › Nesne sayfasının kendisi (alt menü Katman'da kalır)
     "knesne" to listOf(AltSayfa("foto", "Fotoğraftan", "kapak"), AltSayfa("kesilen", "Kesilenler", "katman")),
     "hazir" to listOf(AltSayfa("varsayilan", "Varsayılan", "uygula"), AltSayfa("kayitli", "Kayıtlı ayarlarım", "kaydet")),

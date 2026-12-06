@@ -1962,6 +1962,93 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun gecisHepsine(tur: String) = guncelle(true) { p -> p.copy(gecis = p.gecis.copy(tur = tur), klipler = p.klipler.map { it.copy(gecis = null) }) }
     fun girisDegis(f: (Giris) -> Giris) = guncelle { it.copy(giris = f(it.giris)) }
     fun ozetDegis(f: (Ozet) -> Ozet) = guncelle { it.copy(ozet = f(it.ozet)) }   // 4.42
+
+    // ---------- 4.85: FRAGMAN (görüntülü "Bu videoda izleyecekleriniz") ----------
+    val fragmanHazirlaniyor = MutableStateFlow(false)
+
+    /** Mutlak zamanlı öğeleri kaydırır: T'den sonrakiler D kadar (D < 0 → geri; aralığın içinde kalanlar T'ye yaslanır).
+     *  Klibe bağlı katman/nesneler burada kaydırılmaz — guncelle()'deki bagliKatmanlar/bagliNesneler klipleriyle birlikte kaydırır. */
+    private fun zamanKaydir(p: Proje, T: Long, D: Long): Proje {
+        if (D == 0L) return p
+        fun k(t: Long) = if (t >= T) (t + D).coerceAtLeast(T) else t
+        return p.copy(
+            katmanlar = p.katmanlar.map { o -> if (o.klipId.isEmpty() && o.basMs >= T) { val b = k(o.basMs); o.copy(basMs = b, sonMs = maxOf(k(o.sonMs), b + 300)) } else o },
+            nesneler = p.nesneler.map { n -> if (n.klipId.isEmpty() && n.basMs >= T) { val b = k(n.basMs); n.copy(basMs = b, sonMs = maxOf(k(n.sonMs), b + 300)) } else n },
+            altyazilar = p.altyazilar.map { a -> if (a.basMs >= T) { val b = k(a.basMs); a.copy(basMs = b, sonMs = maxOf(k(a.sonMs), b + 200)) } else a },
+            sesler = p.sesler.map { v -> if (v.basMs >= T) v.copy(basMs = k(v.basMs)) else v },
+        )
+    }
+
+    /** Fragman kesitleri çıkarılmış proje (mutlak zamanlı öğeler geri kaydırılmış). */
+    private fun fragmansiz(p: Proje): Proje {
+        val i0 = p.klipler.indexOfFirst { it.fragman }
+        if (i0 < 0) return p
+        val T = (0 until i0).sumOf { p.zKlip(it).sureMs }
+        val q = p.copy(klipler = p.klipler.filter { !it.fragman })
+        return zamanKaydir(q, T, q.toplamMs - p.toplamMs)
+    }
+
+    /** Fragmanın gireceği klip sırası: giriş başlığının (yoksa logo / nokta açılışının) bittiği klipten hemen sonra; açılış yoksa en başa. */
+    private fun fragmanYeri(q: Proje): Int {
+        val g = q.giris
+        val son = when {
+            g.acik -> Zaman.girisAralik(q).second
+            g.logoBuyu -> GirisEfekt.logoAralik(q)?.second ?: 0L
+            g.nokta -> GirisEfekt.NOKTA_MS
+            else -> 0L
+        }
+        if (son <= 0L) return 0
+        var t = 0L; var i = 0
+        while (i < q.klipler.size) { t += q.zKlip(i).sureMs; i++; if (t >= son) break }
+        return i
+    }
+
+    /** Fragmanı (yeniden) kurar: kesitleri puanlar, en çarpıcı olanları seçer, giriş başlığından sonra ekler; hedef süreye göre kesit
+     *  uzunluğunu geçiş örtüşmesini de hesaba katarak ayarlar. Tek geri alma adımı. */
+    fun fragmanKur() {
+        if (fragmanHazirlaniyor.value) return
+        if (proje.value.klipler.none { !it.fragman }) { mesaj.value = "Önce klip ekle"; return }
+        kapsam.launch {
+            fragmanHazirlaniyor.value = true
+            mesgul.value = "Fragman hazırlanıyor…"
+            try {
+                val q = fragmansiz(proje.value)
+                val aday = FragmanSecici.adaylar(ctx, q) { f -> mesgul.value = "Fragman hazırlanıyor… %${(f * 100).toInt()}" }
+                val hedef = q.fragman.sureSn.coerceIn(5, 60) * 1000L
+                val n = (hedef / FragmanSecici.KESIT_MS).toInt().coerceIn(3, 16)
+                val secim = FragmanSecici.sec(aday, n)
+                if (secim.isEmpty()) { uyari.value = "Fragman için uygun kesit bulunamadı (klipler okunamadı)."; return@launch }
+                val idx = fragmanYeri(q)
+                fun kur(L: Long) = q.copy(klipler = q.klipler.toMutableList().apply { addAll(idx, secim.map { FragmanSecici.kesit(it, L) }) })
+                var L = FragmanSecici.KESIT_MS; var y = kur(L)
+                val d0 = y.toplamMs - q.toplamMs
+                if (d0 > 0) { L = (L * hedef / d0).coerceIn(1200L, 3200L); y = kur(L) }
+                val T = (0 until idx).sumOf { q.zKlip(it).sureMs }
+                val D = y.toplamMs - q.toplamMs
+                val son = zamanKaydir(y, T, D).let { it.copy(fragman = it.fragman.copy(acik = true)) }
+                guncelle(true) { son }
+                sec(idx.coerceAtMost((son.klipler.size - 1).coerceAtLeast(0)))
+                Kayit.yaz("Fragman: ${secim.size} kesit, kesit ${L} ms, toplam ${D} ms, yer klip ${idx + 1}")
+                mesaj.value = "Fragman: ${secim.size} kesit · ${sureYaz(D)}"
+            } catch (e: Exception) {
+                Kayit.hata("fragman", e); uyari.value = "Fragman hazırlanamadı: ${e.message}"
+            } finally { fragmanHazirlaniyor.value = false; mesgul.value = null }
+        }
+    }
+
+    /** Fragmanı kaldırır (kesitler çıkar, sonraki öğeler geri kayar). */
+    fun fragmanKaldir() {
+        if (proje.value.klipler.none { it.fragman }) { guncelle { it.copy(fragman = it.fragman.copy(acik = false)) }; return }
+        guncelle(true) { p -> fragmansiz(p).let { it.copy(fragman = it.fragman.copy(acik = false)) } }
+        sec(0)
+        mesaj.value = "Fragman kaldırıldı"
+    }
+
+    /** Fragmanın başlangıç anı (önizlemede "Fragmanı izle"). */
+    fun fragmanBas(p: Proje = proje.value): Long? {
+        val i0 = p.klipler.indexOfFirst { it.fragman }
+        return if (i0 < 0) null else (0 until i0).sumOf { p.zKlip(it).sureMs }
+    }
     /** 3.69: Görünüm › Şablon'un açık alt sayfası (klip kartındaki Giriş simgesine çift dokununca "giris" açılır). */
     val sablonSekme = MutableStateFlow("paket")
     /** 4.08: panellerin içinden başka bölüme gitme isteği (bölüm, alt menü, alt sayfa) — Editor karşılar. */
@@ -2006,6 +2093,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             "nokta" -> 300L   // 4.42
             "glogo" -> GirisEfekt.logoAralik(p)?.let { (a, b) -> a + p.giris.logoGelMs + p.giris.logoKalMs / 2 } ?: return
             "ozet" -> GirisEfekt.ozetAralik(p)?.let { (a, b) -> (a + 500L + 350L * p.ozet.maddeListe.size.coerceAtMost(6) + 300L).coerceAtMost(b - 450L).coerceAtLeast(a) } ?: return
+            "fragman" -> fragmanBas(p) ?: return   // 4.85
             else -> return
         }
         if (player.isPlaying) player.pause()

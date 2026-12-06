@@ -1209,6 +1209,19 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
     Not("Her zaman: YouTube 16:9, fotoğraf 5 sn, bir yaklaş bir uzaklaş, 0,8 sn yumuşak geçiş, kadraj yüze/ana nesneye göre. Fotoğraf ve video seçince kendiliğinden uygulanır. Kapattığın madde projeden de kalkar (müzik: yalnız uygulamanın eklediği hazır müzik).")
 }
 
+/** 4.85: fragman kesitinin küçük resmi (dokun = önizlemede o kesite git). */
+@Composable
+private fun FragmanKare(k: Klip, no: Int, tik: () -> Unit) {
+    val ctx = LocalContext.current
+    val b by produceState<android.graphics.Bitmap?>(null, k.id) { value = Medya.kucukResim(ctx, k, 160) }
+    Box(Modifier.size(78.dp, 50.dp).clip(RoundedCornerShape(8.dp)).background(Renk.kart).clickable { tik() }) {
+        b?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        Text("$no", color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart).background(Color(0x99000000)).padding(horizontal = 4.dp))
+        if (!k.foto) Text(String.format(TR, "%.1f", k.sureMs / 1000f), color = Color.White, fontSize = 9.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).background(Color(0x99000000)).padding(horizontal = 3.dp))
+    }
+}
+
 @Composable
 fun PanelSablon(vm: EditorDurum, p: Proje, alt: String? = null) {
     if (Duzen.yaziliMenu) PanelSablonEski(vm, p) else PanelSablonYeni(vm, p, alt)
@@ -1239,7 +1252,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
     // 3.72: sayfa açılınca o öğe ekrana gelir (tam göründüğü ana gidilir); giriş başlığı boşsa konuya uygun örnek yazı yazılır
     LaunchedEffect(sekme) {
         val pp = vm.proje.value
-        val acik = when (sekme) { "giris", "girisb" -> pp.giris.acik; "ozet" -> pp.ozet.acik; "abone" -> pp.hatirlatici.acik; "kapanis" -> pp.kapanis.acik; else -> false }
+        val acik = when (sekme) { "giris", "girisb" -> pp.giris.acik; "ozet" -> pp.ozet.acik; "fragman" -> pp.klipler.any { it.fragman }; "abone" -> pp.hatirlatici.acik; "kapanis" -> pp.kapanis.acik; else -> false }
         if (acik) { val t = if (sekme == "girisb") "giris" else sekme; vm.sablonGoster(t); if (t == "giris") vm.girisOneri() }
     }
     if (sekme == "bicim") Kart("Video biçimi", ton = turuncu) { BicimSatiri(vm, p) }
@@ -1353,6 +1366,40 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         }
         TonHap("Önizlemede göster", "oynat", false, yesil) { vm.sablonGoster("ozet") }
         Not("Giriş başlığından hemen sonra çıkar; maddeler sırayla gelir. Önizleme ve dışa aktarma aynı.")
+    }
+    // 4.85: FRAGMAN — videodaki en çarpıcı anlardan 15 sn'lik yazısız görüntü kurgusu (giriş başlığından hemen sonra)
+    if (sekme == "fragman") {
+        val frKes = p.klipler.withIndex().filter { it.value.fragman }
+        val uretiyor by vm.fragmanHazirlaniyor.collectAsState()
+        val secK by vm.secili.collectAsState()
+        Kart("Fragman", ton = turkuaz, anahtar = frKes.isNotEmpty(), anahtarDegis = { v -> if (v) vm.fragmanKur() else vm.fragmanKaldir() }) {
+            if (uretiyor) { Text("Fragman hazırlanıyor… klipler taranıyor", color = turkuaz, fontSize = 13.sp); return@Kart }
+            if (frKes.isEmpty()) {
+                Text("Kapalı. Açınca videodaki en çarpıcı anlardan ${p.fragman.sureSn} saniyelik, yazısız bir fragman giriş başlığından hemen sonra eklenir.",
+                    color = Renk.soluk, fontSize = 13.sp, lineHeight = 18.sp)
+            } else {
+                val top = frKes.sumOf { p.zKlip(it.index).sureMs }
+                Text("${frKes.size} kesit · ${sureYaz(top)} · giriş başlığından sonra", color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    frKes.forEachIndexed { no, iv -> FragmanKare(iv.value, no + 1) { vm.git((0 until iv.index).sumOf { p.zKlip(it).sureMs }) } }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TonHap("Fragmanı izle", "oynat", false, turkuaz, Modifier.weight(1f)) { vm.sablonGoster("fragman") }
+                    TonHap("Yeniden seç", "sihir", false, turkuaz, Modifier.weight(1f)) { vm.fragmanKur() }
+                }
+            }
+            TonSecici(listOf(Triple("10", "10 sn", "klip"), Triple("15", "15 sn", "klip"), Triple("20", "20 sn", "klip")), p.fragman.sureSn.toString()) { v ->
+                vm.guncelle { it.copy(fragman = it.fragman.copy(sureSn = v.toInt())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            // seçili klip: fragmana otomatik / her zaman al / alma
+            p.klipler.getOrNull(secK)?.takeIf { !it.fragman }?.let { sk ->
+                Text("Seçili klip (${secK + 1}) fragmanda", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                TonSecici(listOf(Triple("0", "Otomatik", "sihir"), Triple("1", "Al", "uygula"), Triple("-1", "Alma", "gozkapali")), sk.fragmanSecim.toString()) { v ->
+                    vm.klipGuncelleId(sk.id) { it.copy(fragmanSecim = v.toInt()) }
+                    if (frKes.isNotEmpty()) { vm.fragmanKur() } else { vm.mesaj.value = if (v == "1") "Bu klip fragmana alınacak" else if (v == "-1") "Bu klip fragmana alınmayacak" else "Otomatik seçim" }
+                }
+            }
+            Not("Kesitler: videolarda netliği, rengi ve hareketi en güçlü ~2 saniye; fotoğraflarda en net, en canlı ve yüzlü olanlar. Klip başına bir kesit, videodaki sırayla; aralarda erime geçişi. Videoların sesi kapalı, müzik kesintisiz akar. Kesitler zaman çizelgesinde \"Fragman ·\" adıyla görünür, tek tek kısaltılıp silinebilir. Sonradan klip eklersen \"Yeniden seç\". Yazılı Özet ayrı sayfada, isteğe bağlı.")
+        }
     }
     val h = p.hatirlatici
     if (sekme == "abone") Kart("Abone hatırlatıcı", ton = pembe, anahtar = h.acik, anahtarDegis = { v -> vm.hatirlaticiDegis { it.copy(acik = v) }; if (v) vm.sablonGoster("abone") }, yildiz = yd("abone"), yildizDegis = yt("abone")) {

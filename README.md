@@ -2,9 +2,30 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.84 (yerel, deneme; 06.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.85 (yerel, deneme; 06.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.85 (06.12.2026): Fragman — görüntülü "Bu videoda izleyecekleriniz"
+- **Ne:** Videodaki en çarpıcı anlardan kısa kesitlerle hızlı, yazısız bir kurgu (varsayılan 15 sn, 8 kesit). Giriş başlığından (yoksa logo / nokta açılışından) hemen sonra gelir. Yazılı Özet ayrı sayfada ve isteğe bağlı olarak kalır.
+- **Yer:** Şablon › **Fragman** (Özet'in yanında, ayrı kart). Anahtar = aç/kapa. Kartta:
+  - kesitlerin küçük resimleri (dokun = o kesite git)
+  - Fragmanı izle · Yeniden seç
+  - süre 10 / 15 / 20 sn
+  - seçili klip için **Otomatik · Al · Alma**
+- **Seçim (cihazda, ücretsiz, model yok):**
+  - Videolarda saniyede bir kare okunur; netlik (Laplace), renk canlılığı (Hasler–Süsstrunk), hareket (komşu kare farkı) ve parlaklık dengesi puanlanır, en güçlü ~1,9 sn'lik pencere alınır.
+  - Fotoğraflarda netlik, renk ve yüz değerlendirilir.
+  - Ölçüler bütün adaylar içinde 90. yüzdeliğe göre ölçeklenir.
+  - Önce "Al" denen klipler, sonra en yüksek puanlılar seçilir; klip başına bir kesit. Yetmezse uzun videolardan ikinci kesit alınır. Kesitler videodaki sırayla dizilir.
+- **Kurgu:**
+  - Kesitler gerçek klipler olarak eklenir (`Klip.fragman`, ad "Fragman · …"); zaman çizelgesinde tek tek kısaltılıp silinebilir.
+  - Aralarda erime geçişi; fotoğraflarda yavaş yakınlaşma.
+  - Videoların sesi kapalı, müzik kesintisiz akar. Hazır müzik yeni süreye kendiliğinden uzar.
+  - Yüz turu ve kadraj yolu kesitte kapalı (1–2 sn'ye sıkışmasın); yüz gizleme ve renk/filtre korunur.
+  - Kesit uzunluğu, geçiş örtüşmesi hesaba katılarak hedef süreye ayarlanır (1,2–3,2 sn).
+- **Zamanlama kaymaz:** fragman eklenince ya da kaldırılınca bağsız yazı katmanları, nesneler, altyazılar ve seslendirmeler fragman süresi kadar kaydırılır. Klibe bağlı olanlar klipleriyle birlikte kayar. Tek geri alma adımı.
+- Kotlin sözdizimi denetlendi; derleme GitHub Actions'ta. **Telefonda denenmedi.**
 
 ## Yerel 4.84 (06.12.2026): Klasik müziğin 5. dakikada kesilmesi (asıl kök neden) · hazır müziklerde uğultu
 - **Klasik piyano 5. dakikadan sonra kesiliyordu.** Asıl kök neden: müzik üreticisi en çok 300 sn (5 dk) üretiyor (`MuzikSentez.dosya`: `coerceIn(30, 300)`). Klasik türler döngüsüz olduğundan sonrası sessiz kalıyordu. 4.83'teki düzeltme bunu yakalamadı; üstelik müzik boşuna yeniden 5 dk üretilirdi.

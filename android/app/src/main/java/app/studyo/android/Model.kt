@@ -88,6 +88,9 @@ data class Klip(
     /** 4.75: KADRAJ YOLU — dikey video/fotoğrafta kadraj dışında kalan yerleri göstermek için elle seçilen noktalar (dokunulan an + yer).
      *  Kamera noktalar arasında yumuşak kayar (KadrajYolu.kt). yolGecis: akici (iki nokta arasının tamamı) | yavas | orta | hizli. */
     val yol: List<YolNoktasi> = emptyList(), val yolGecis: String = "akici",
+    /** 4.85: FRAGMAN — fragman: bu klip videonun başındaki fragmanın bir kesiti (FragmanSecici üretir); fragmanKaynak: alındığı klibin kimliği.
+     *  fragmanSecim (kaynak klipte): 0 otomatik · 1 her zaman al · -1 hiç alma. */
+    val fragman: Boolean = false, val fragmanKaynak: String = "", val fragmanSecim: Int = 0,
 ) {
     /** 4.75: kadraj yolu etkin mi (hareket açık, en az bir nokta). Etkinken yüz turu ve otomatik hareket uygulanmaz. */
     val yolEtkin: Boolean get() = kenBurns && yol.isNotEmpty()
@@ -215,6 +218,10 @@ data class Hatirlatici(val acik: Boolean = false, val anOran: Float = 0.5f, val 
                        /** 4.43: ekranda parmakla taşıma (karenin oranı, sağ/aşağı +) ve iki parmakla boyut (0,6…1,6) */
                        val ofsX: Float = 0f, val ofsY: Float = 0f, val olcek: Float = 1f)
 
+/** 4.85: görüntülü fragman ayarı — açıkken kesitler klipler arasında (klip.fragman = true) durur. sureSn: hedef toplam süre. */
+@Serializable
+data class Fragman(val acik: Boolean = false, val sureSn: Int = 15)
+
 /** 4.42: "Bu videoda izleyecekleriniz" özeti — giriş başlığından sonra; maddeler (her satır bir madde) sırayla gelir. */
 @Serializable
 data class Ozet(val acik: Boolean = false, val baslik: String = "Bu videoda izleyecekleriniz", val maddeler: String = "",
@@ -341,6 +348,7 @@ data class Proje(
     val hatirlatici: Hatirlatici = Hatirlatici(),
     val kapanis: Kapanis = Kapanis(),
     val ozet: Ozet = Ozet(),   // 4.42
+    val fragman: Fragman = Fragman(),   // 4.85
     val altyazilar: List<Altyazi> = emptyList(),
     val altyaziStil: AltyaziStil = AltyaziStil(),
     val kapak: Kapak = Kapak(),

@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.68 · 05.12.2026 (Karanlık Oda 7.19, Kareden Videoya 9.15) · yerel Android uygulaması 4.82 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.69 · 06.12.2026 (Karanlık Oda 7.20, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.69 (06.12.2026): Stüdyo'nun Karanlık Oda'sı eski adrese yönlenmez (Karanlık Oda 7.20)
+- **Kök neden:** eski Karanlık Oda'nın "Cloudflare'e geç" tercihi (`ko:tercih=cf`) aynı github.io kökünde paylaşılıyor; bu kopya açılışta onu görüp eski karanlik-oda adresine gidiyordu. Yönlendirme ve "Cloudflare'e geç" düğmesi artık yalnız `/karanlik-oda/` yolunda çalışır.
+- APK 4.90'dan itibaren ana ekrandaki "Karanlık Oda" kartı bu editörü (studyo/foto) açar.
 
 ## 2.68 (05.12.2026): Kenarlık açıkken yazılar ve imzalar görünür (Karanlık Oda 7.19)
 - **"İmza yazısı eklediğimde fotoğrafta görünmüyor, kaydedince görünüyor", kök neden:** yazılar fotoğrafın üstündeki ayrı tuvalde (#txCv) çiziliyor; kenarlık önizlemesi yalnız fotoğrafı (#gl) alıp ikisinin üstünü örtüyordu. Dışa aktarmada yazılar fotoğrafa önceden basıldığı için orada görünüyordu. Artık önizlemede de fotoğraf + yazılar birlikte kâğıda basılır; yazı taşınınca/değişince önizleme tazelenir.

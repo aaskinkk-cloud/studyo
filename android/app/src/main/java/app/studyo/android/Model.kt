@@ -91,6 +91,9 @@ data class Klip(
     /** 4.85: FRAGMAN — fragman: bu klip videonun başındaki fragmanın bir kesiti (FragmanSecici üretir); fragmanKaynak: alındığı klibin kimliği.
      *  fragmanSecim (kaynak klipte): 0 otomatik · 1 her zaman al · -1 hiç alma. */
     val fragman: Boolean = false, val fragmanKaynak: String = "", val fragmanSecim: Int = 0,
+    /** 4.91: giriş bir klibin ortasında bitince klip orada ikiye bölünür, fragman araya girer; bu, ikinci parçanın taşıdığı ilk parçanın
+     *  kimliği. Fragman kaldırılınca / yeniden kurulunca iki parça kendiliğinden birleşir. */
+    val fragmanBolum: String = "",
 ) {
     /** 4.75: kadraj yolu etkin mi (hareket açık, en az bir nokta). Etkinken yüz turu ve otomatik hareket uygulanmaz. */
     val yolEtkin: Boolean get() = kenBurns && yol.isNotEmpty()

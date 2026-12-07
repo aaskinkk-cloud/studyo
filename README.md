@@ -6,6 +6,11 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.91 (07.12.2026): Fragman sona düşmez · titreyen video kesitleri elenir
+- **"Fragman sonda", kök neden:** fragman girişin bittiği klipten *sonra* giriyordu; proje tek uzun videoysa (ya da giriş uzun bir videonun ortasında bitiyorsa) fragman videonun sonuna düşüyordu. Artık giriş bir klibin ortasında bitiyorsa klip tam o anda ikiye bölünür (Böl ile aynı yol), fragman araya girer. İlk parçaya bağlı olup bölme anından sonra başlayan katman/nesneler ikinci parçaya geçer. Fragman kaldırılınca ya da yeniden kurulunca iki parça kendiliğinden birleşir (`Klip.fragmanBolum`).
+- **"Video kesitleri titreyerek geçiyor", kök neden:** hareket puanı uzak örnek kareler arasındaki farka bakıyordu; elde çekilmiş sarsıntılı bölüm de "hareketli" sayılıp seçiliyordu. Artık en iyi video adaylarında kesit penceresinden 4 gerçek kare alınır, ardışık karelerin genel kayması bulunur; kayma kare kare yön/hız değiştiriyorsa (el titremesi) puan düşer. Düzgün kaydırma (pan) cezalanmaz.
+- Uzun videolarda aday örneği sıklaştı (3 sn'de bir, en çok 30; önce en çok 10).
+
 ## Yerel 4.90 (06.12.2026): Karanlık Oda kartı güncel editörü açar
 - Ana ekrandaki "Karanlık Oda" kartı artık güncel editörü (studyo/foto, Karanlık Oda 7.20) açar. Eski sürüm (karanlik-oda reposu) kartın altındaki "Eski sürüm ›" bağlantısında kalır.
 - Web 2.69 ile birlikte: eski Karanlık Oda'nın "Cloudflare'e geç" tercihi studyo/foto'yu artık eski adrese yönlendirmez.

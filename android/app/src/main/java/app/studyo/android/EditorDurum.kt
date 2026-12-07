@@ -1979,17 +1979,33 @@ class EditorDurum(private val ctx: Context, id: String) {
         )
     }
 
-    /** Fragman kesitleri çıkarılmış proje (mutlak zamanlı öğeler geri kaydırılmış). */
+    /** Fragman kesitleri çıkarılmış proje (mutlak zamanlı öğeler geri kaydırılmış). 4.91: fragman için bölünmüş klip yeniden birleşir. */
     private fun fragmansiz(p: Proje): Proje {
         val i0 = p.klipler.indexOfFirst { it.fragman }
-        if (i0 < 0) return p
-        val T = (0 until i0).sumOf { p.zKlip(it).sureMs }
-        val q = p.copy(klipler = p.klipler.filter { !it.fragman })
-        return zamanKaydir(q, T, q.toplamMs - p.toplamMs)
+        var q = p; var dlt = 0L
+        if (i0 >= 0) {
+            val T = (0 until i0).sumOf { p.zKlip(it).sureMs }
+            val r = p.copy(klipler = p.klipler.filter { !it.fragman })
+            dlt = r.toplamMs - p.toplamMs
+            q = zamanKaydir(r, T, dlt)
+        }
+        val j = q.klipler.indexOfFirst { it.fragmanBolum.isNotEmpty() }
+        if (j > 0 && q.klipler[j - 1].id == q.klipler[j].fragmanBolum) {
+            val a = q.klipler[j - 1]; val b = q.klipler[j]
+            val ab = if (a.foto) a.copy(fotoSureMs = a.fotoSureMs + b.fotoSureMs, gecis = b.gecis) else a.copy(sonMs = b.sonMs, gecis = b.gecis)
+            q = q.copy(klipler = q.klipler.toMutableList().apply { set(j - 1, ab); removeAt(j) },
+                katmanlar = q.katmanlar.map { o -> if (o.klipId == b.id) o.copy(klipId = a.id, basMs = (o.basMs + dlt).coerceAtLeast(0), sonMs = (o.sonMs + dlt).coerceAtLeast(300)) else o },
+                nesneler = q.nesneler.map { n -> if (n.klipId == b.id) n.copy(klipId = a.id, basMs = (n.basMs + dlt).coerceAtLeast(0), sonMs = (n.sonMs + dlt).coerceAtLeast(300)) else n })
+        } else if (j >= 0) q = q.copy(klipler = q.klipler.toMutableList().apply { set(j, get(j).copy(fragmanBolum = "")) })
+        return q
     }
 
     /** Fragmanın gireceği klip sırası: giriş başlığının (yoksa logo / nokta açılışının) bittiği klipten hemen sonra; açılış yoksa en başa. */
-    private fun fragmanYeri(q: Proje): Int {
+    /** 4.91 KÖK NEDEN ("fragman sonda"): fragman, girişin bittiği klipten SONRA giriyordu; proje tek uzun videoysa (ya da giriş uzun bir
+     *  videonun ortasında bitiyorsa) fragman o videonun sonuna düşüyordu. Artık giriş bir klibin ortasında bitiyorsa klip tam o anda ikiye
+     *  bölünür (Böl ile aynı yol) ve fragman araya girer. İlk parçaya bağlı olup bölme anından sonra başlayan katman/nesneler ikinci parçaya
+     *  bağlanır. Dönen: (bölünmüş proje, fragmanın gireceği sıra). */
+    private fun fragmanYeri(q: Proje): Pair<Proje, Int> {
         val g = q.giris
         val son = when {
             g.acik -> Zaman.girisAralik(q).second
@@ -1997,10 +2013,19 @@ class EditorDurum(private val ctx: Context, id: String) {
             g.nokta -> GirisEfekt.NOKTA_MS
             else -> 0L
         }
-        if (son <= 0L) return 0
+        if (son <= 0L) return q to 0
         var t = 0L; var i = 0
-        while (i < q.klipler.size) { t += q.zKlip(i).sureMs; i++; if (t >= son) break }
-        return i
+        while (i < q.klipler.size) { val d = q.zKlip(i).sureMs; if (t + d > son) break; t += d; i++ }
+        if (i >= q.klipler.size) return q to q.klipler.size
+        val ofs = son - t; val k = q.klipler[i]
+        if (ofs <= 300) return q to i                      // giriş bu klibin hemen başında bitiyor → klipten önce
+        if (k.sureMs - ofs < 1500) return q to i + 1       // klibin sonuna az kalmış → klipten sonra
+        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to k.copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs, yazi = null, fragmanBolum = k.id)
+            else k.copy(sonMs = k.basMs + ofs) to k.copy(id = yeniId(), basMs = k.basMs + ofs, yazi = null, fragmanBolum = k.id)
+        val ts = t + ofs
+        return q.copy(klipler = q.klipler.toMutableList().apply { set(i, a); add(i + 1, b) },
+            katmanlar = q.katmanlar.map { o -> if (o.klipId == k.id && o.basMs >= ts) o.copy(klipId = b.id) else o },
+            nesneler = q.nesneler.map { n -> if (n.klipId == k.id && n.basMs >= ts) n.copy(klipId = b.id) else n }) to i + 1
     }
 
     /** Fragmanı (yeniden) kurar: kesitleri puanlar, en çarpıcı olanları seçer, giriş başlığından sonra ekler; hedef süreye göre kesit
@@ -2019,15 +2044,19 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val n = (hedef / (fL ?: FragmanSecici.KESIT_MS)).toInt().coerceIn(3, 24)
                 val secim = FragmanSecici.sec(aday, n)
                 if (secim.isEmpty()) { uyari.value = "Fragman için uygun kesit bulunamadı (klipler okunamadı)."; return@launch }
-                val idx = fragmanYeri(q)
-                fun kur(L: Long) = q.copy(klipler = q.klipler.toMutableList().apply { addAll(idx, secim.map { FragmanSecici.kesit(it, L, fL ?: L) }) })
+                val (qb, idx) = fragmanYeri(q)
+                fun kur(L: Long) = qb.copy(klipler = qb.klipler.toMutableList().apply { addAll(idx, secim.map { FragmanSecici.kesit(it, L, fL ?: L) }) })
                 var L = FragmanSecici.KESIT_MS; var y = kur(L)
-                val d0 = y.toplamMs - q.toplamMs
+                val d0 = y.toplamMs - qb.toplamMs
                 if (fL == null) { if (d0 > 0) { L = (L * hedef / d0).coerceIn(1200L, 3200L); y = kur(L) } }
                 else { val v = secim.count { !it.klip.foto }; if (v > 0) { L = (L + (hedef - d0) / v).coerceIn(1200L, 3200L); y = kur(L) } }   // fotoğraflar sabit, videolar hedefi doldurur
-                val T = (0 until idx).sumOf { q.zKlip(it).sureMs }
-                val D = y.toplamMs - q.toplamMs
-                val son = zamanKaydir(y, T, D).let { it.copy(fragman = it.fragman.copy(acik = true)) }
+                val T = (0 until idx).sumOf { qb.zKlip(it).sureMs }
+                val D = y.toplamMs - qb.toplamMs
+                val bId = qb.klipler.getOrNull(idx)?.takeIf { it.fragmanBolum.isNotEmpty() }?.id   // 4.91: bölünmüş klibin ikinci parçası
+                val son = zamanKaydir(y, T, D).let { z -> if (bId == null) z else z.copy(
+                    katmanlar = z.katmanlar.map { o -> if (o.klipId == bId) o.copy(basMs = o.basMs + D, sonMs = o.sonMs + D) else o },
+                    nesneler = z.nesneler.map { n -> if (n.klipId == bId) n.copy(basMs = n.basMs + D, sonMs = n.sonMs + D) else n }) }
+                    .let { it.copy(fragman = it.fragman.copy(acik = true)) }
                 guncelle(true) { son }
                 sec(idx.coerceAtMost((son.klipler.size - 1).coerceAtLeast(0)))
                 Kayit.yaz("Fragman: ${secim.size} kesit, kesit ${L} ms, toplam ${D} ms, yer klip ${idx + 1}")

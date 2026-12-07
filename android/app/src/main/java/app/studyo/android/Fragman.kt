@@ -28,7 +28,7 @@ object FragmanSecici {
     const val KESIT_MS = 1900L
     private const val BOY = 96
 
-    class Kare(val netlik: Float, val renk: Float, val parlak: Float, val gri: FloatArray)
+    class Kare(val netlik: Float, val renk: Float, val parlak: Float, val gri: FloatArray, val w: Int = 0)
     /** ham: netlik, renk, hareket, parlaklık çarpanı, yüz (0/1) */
     class Aday(val ix: Int, val klip: Klip, val basMs: Long, val ham: FloatArray) { var puan = 0f }
 
@@ -53,7 +53,7 @@ object FragmanSecici {
             val i = y * w + x; lap += abs(4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]); m++
         }
         val ort = (sg / n).toFloat()
-        return Kare((lap / max(1, m)).toFloat(), renk, (1f - abs(ort - 0.5f) * 1.4f).coerceIn(0.25f, 1f), g)
+        return Kare((lap / max(1, m)).toFloat(), renk, (1f - abs(ort - 0.5f) * 1.4f).coerceIn(0.25f, 1f), g, w)
     }
 
     private fun fark(a: Kare, b: Kare): Float {
@@ -62,9 +62,25 @@ object FragmanSecici {
         return (s / a.gri.size).toFloat()
     }
 
-    private fun kareAl(r: MediaMetadataRetriever, ms: Long): Bitmap? = try {
-        if (Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, BOY, BOY)
-        else r.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { b ->
+    /** iki kare arasındaki genel kayma (kamera hareketi), küçük karenin pikseli cinsinden: ±4 piksel içinde en iyi örtüşen kaydırma. */
+    private fun kayma(a: Kare, b: Kare): Pair<Float, Float> {
+        val w = a.w; if (w <= 12 || a.gri.size != b.gri.size) return 0f to 0f
+        val h = a.gri.size / w; if (h <= 12) return 0f to 0f
+        val R = 4; var enIyi = Double.MAX_VALUE; var bx = 0; var by = 0
+        for (dy in -R..R) for (dx in -R..R) {
+            var s = 0.0; var y = R
+            while (y < h - R) { var x = R; val o = y * w; val o2 = (y + dy) * w + dx
+                while (x < w - R) { s += abs(a.gri[o + x] - b.gri[o2 + x]); x += 2 }
+                y += 2 }
+            if (s < enIyi) { enIyi = s; bx = dx; by = dy }
+        }
+        return bx.toFloat() to by.toFloat()
+    }
+
+    private fun kareAl(r: MediaMetadataRetriever, ms: Long, tam: Boolean = false): Bitmap? = try {
+        val sec = if (tam) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+        if (Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(ms * 1000, sec, BOY, BOY)
+        else r.getFrameAtTime(ms * 1000, sec)?.let { b ->
             val s = BOY.toFloat() / max(b.width, b.height); Bitmap.createScaledBitmap(b, max(1, (b.width * s).toInt()), max(1, (b.height * s).toInt()), true) }
     } catch (e: Exception) { null }
 
@@ -86,7 +102,7 @@ object FragmanSecici {
                     val r = MediaMetadataRetriever()
                     try {
                         r.setDataSource(ctx, Uri.parse(k.uri))
-                        val adet = (dur / 1000).toInt().coerceIn(2, 10)
+                        val adet = (dur / 3000).toInt().coerceIn(2, 30)   // 4.91: uzun videoda daha sık örnek (önce en çok 10)
                         val kareler = ArrayList<Pair<Long, Kare>>()
                         for (j in 0 until adet) {
                             val t = k.basMs + dur * (2 * j + 1) / (2 * adet)
@@ -108,8 +124,37 @@ object FragmanSecici {
             } catch (e: Exception) { Kayit.hata("fragman ölçüm", e) }
         }
         puanla(l)
+        titremeCezasi(ctx, l, ilerleme)
         ilerleme(1f)
         l
+    }
+
+    /** 4.91 KÖK NEDEN ("fragmandaki videolar titreyerek geçiyor"): hareket puanı yalnız uzak örnek kareler arasındaki farka bakıyordu;
+     *  elde çekilmiş sarsıntılı bölüm de "hareketli" sayılıp seçiliyordu. Artık en iyi video adaylarında kesit penceresinden 4 gerçek kare
+     *  (anahtar kare değil) alınır; ardışık karelerin genel kayması bulunur. Kayma kare kare yön/hız değiştiriyorsa (el titremesi) puan
+     *  düşer; düzgün kaydırma (pan) cezalanmaz, çok hızlı savrulma az cezalanır. */
+    private fun titremeCezasi(ctx: Context, l: List<Aday>, ilerleme: (Float) -> Unit) {
+        val vid = l.filter { !it.klip.foto }.sortedByDescending { it.puan }.take(36)
+        if (vid.isEmpty()) return
+        var say = 0
+        for ((uri, grup) in vid.groupBy { it.klip.uri }) {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(ctx, Uri.parse(uri))
+                for (a in grup) {
+                    ilerleme(0.85f + 0.15f * say++ / vid.size)
+                    val k = a.klip; val L = min(KESIT_MS, k.sonMs - k.basMs); val c = a.basMs + L / 2
+                    val kr = listOf(-600L, -200L, 200L, 600L).mapNotNull { o -> kareAl(r, (c + o).coerceIn(k.basMs, k.sonMs), true)?.let { olc(it) } }
+                    if (kr.size < 3) continue
+                    val s = (0 until kr.size - 1).map { kayma(kr[it], kr[it + 1]) }
+                    var deg = 0f; for (i in 0 until s.size - 1) deg += abs(s[i + 1].first - s[i].first) + abs(s[i + 1].second - s[i].second)
+                    deg /= max(1, s.size - 1)
+                    val ort = s.map { abs(it.first) + abs(it.second) }.average().toFloat()
+                    val titreme = deg + 0.25f * ort
+                    a.puan *= (1f - titreme / 5f).coerceIn(0.35f, 1f)
+                }
+            } catch (e: Exception) { Kayit.hata("fragman titreme", e) } finally { try { r.release() } catch (_: Exception) {} }
+        }
     }
 
     private fun p90(v: List<Float>): Float {
@@ -162,7 +207,7 @@ object FragmanSecici {
 
     fun kesit(a: Aday, L: Long, fotoL: Long = L): Klip {
         val k = a.klip
-        val ortak = k.copy(id = yeniId(), yazi = null, gecis = "erime", fragman = true, fragmanKaynak = k.id, fragmanSecim = 0,
+        val ortak = k.copy(id = yeniId(), yazi = null, gecis = "erime", fragman = true, fragmanKaynak = k.id, fragmanSecim = 0, fragmanBolum = "",
             yuzTur = null, yol = emptyList(), ad = "Fragman · " + k.ad.ifBlank { if (k.foto) "fotoğraf" else "video" })
         return if (k.foto) ortak.copy(fotoSureMs = fotoL, kenBurns = true)
         else { val bas = a.basMs.coerceIn(k.basMs, max(k.basMs, k.sonMs - L)); ortak.copy(basMs = bas, sonMs = min(k.sonMs, bas + L), sessiz = true) }

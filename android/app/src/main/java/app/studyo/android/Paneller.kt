@@ -197,13 +197,17 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             // 3.56: Renk bölümünde ayarın sonucu doğrudan ana önizlemede (durağanken). Önceden durağan oynatıcı ham görüntüyü gösterdiği için
             // Renk sayfasında ayrı bir önce/sonra kutusu gerekiyordu; o kutu kaldırıldı. Oynarken akıcı önizleme rengi zaten uygular.
             // Aynı yerleşim (requiredSize + graphicsLayer) → kare oynatıcı görüntüsünün tam üstüne oturur. Basılı tut = önce.
-            val goruntuAyari = k != null && (k.renk?.bos == false || k.filtreAcik || (k.efekt != "yok" && k.efektGuc > 0.001f) || k.arkaBulanik > 0.01f || k.gizleVar)
+            // 4.93: fragman rengi / "tümüne" gibi kompozisyonda eklenen ayarlar da durağan görüntüde (dışa aktarmayla aynı klip)
+            val kE = remember(p, k?.id) { k?.let { kk -> FragmanSecici.renklendir(p).klipler.firstOrNull { it.id == kk.id } ?: kk } }
+            val goruntuAyari = k != null && kE != null && (kE.renk?.bos == false || kE.filtreAcik || (kE.efekt != "yok" && kE.efektGuc > 0.001f) || k.arkaBulanik > 0.01f || k.gizleVar)
             // 3.61: arka planı bulanık klip durağanken her bölümde bulanık görünür (kesilen nesne önünde)
             // 3.87 KÖK DÜZELTME (fotoğrafı sürükleyince / düzenleyince ekranın kararması): duraklatılmışken fotoğraf klibi oynatıcının yüzeyine
             // bağlı kalmadan, fotoğrafın kendisinden (aynı yerleşim + aynı kaydırma/yaklaşma) çizilir. Oynatıcı sarma, akıcı oynatıcıyı bırakma,
             // yüzey yeniden kurma gibi anlarda kareyi bir an boşaltıyordu (perde saydam → siyah zemin). Fotoğraf durağan olduğu için görüntü aynıdır.
             val fotoSabit = k != null && k.foto && !(kompA && kompG)
-            val ayarGoster = (renkPaneli || (k?.arkaBulanik ?: 0f) > 0.01f || k?.gizleVar == true) && goruntuAyari
+            // 4.93 KÖK NEDEN ("efekt ekranda görünmüyor, kaydedince görünüyor"): durağan VİDEO karesinde renk/filtre/efekt yalnız Efekt/Renk
+            // paneli açıkken uygulanıyordu; panel kapanınca oynatıcının ham karesi görünüyordu. Artık ayar varsa durağanken her zaman.
+            val ayarGoster = goruntuAyari
             if ((ayarGoster || fotoSabit || videoDondur) && !oynuyorAkis && k != null && !gizlePaneli) {
                 val ctxR = LocalContext.current
                 val kaynakMs = if (k.foto) 0L else k.basMs + vm.player.currentPosition.coerceAtLeast(0)
@@ -218,12 +222,13 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 // 3.72: Android 12+ arka plan bulanıklığı gerçek Gauss (RenderEffect, dışa aktarmadaki 4 geçişli GL Gauss'un karşılığı) + %10 karartma;
                 // eski sürümlerde yazılım bulanıklığı
                 val gpuBulanik = android.os.Build.VERSION.SDK_INT >= 31 && k.arkaBulanik > 0.01f
-                val ayarli by produceState<Bitmap?>(null, ham, k.renk, k.filtreKod, k.efekt, k.efektGuc, k.arkaBulanik, k.yuzGizle, goruntuAyari) {
+                val kR = kE ?: k
+                val ayarli by produceState<Bitmap?>(null, ham, kR.renk, kR.filtreKod, kR.efekt, kR.efektGuc, k.arkaBulanik, k.yuzGizle, goruntuAyari) {
                     value = if (!goruntuAyari) ham else ham?.let { b -> withContext(Dispatchers.Default) {
-                        val r0 = RenkLut.uygula(b, k.renk ?: RenkAyar(), k.filtreKod, 1f)
+                        val r0 = RenkLut.uygula(b, kR.renk ?: RenkAyar(), kR.filtreKod, 1f)
                         // 3.83: yüz gizleme (dışa aktarmadaki ovallerin aynısı)
                         val r = k.yuzGizle?.takeIf { k.gizleVar }?.let { g -> YuzGizleme.uygula(r0, YuzGizleme.anlik(g, kaynakMs, k.foto), g.guc) } ?: r0
-                        Efektler.uygula(if (gpuBulanik) r else Efektler.bulaniklastir(r, k.arkaBulanik), k.efekt, k.efektGuc) } }
+                        Efektler.uygula(if (gpuBulanik) r else Efektler.bulaniklastir(r, k.arkaBulanik), kR.efekt, kR.efektGuc) } }
                 }
                 val bulanikDp = with(yog) { (k.arkaBulanik.coerceIn(0f, 1f) * 0.035f * minOf(constraints.maxWidth, constraints.maxHeight)).toDp() }
                 var onceGoster by remember { mutableStateOf(false) }

@@ -6,6 +6,10 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.93 (07.12.2026): Efekt/filtre durağan görüntüde de görünür
+- **"Efekt uyguluyorum, ekranda görünmüyor, kaydedince görünüyor", kök neden:** durağan VİDEO karesinde renk/filtre/efekt yalnız Efekt ya da Renk paneli açıkken uygulanıyordu; panel kapanınca oynatıcının ham karesi görünüyordu (fotoğrafta sorun yoktu). Artık klipte ayar varsa durağanken her zaman ayarlı kare gösterilir.
+- Fragman rengi ve "Tüm fotoğraf ve videolara da uygula" da durağan görüntüye yansır (dışa aktarmadaki klibin aynısı: `FragmanSecici.renklendir`).
+
 ## Yerel 4.92 (07.12.2026): Fragmanın yeri · rengi tüm kliplere · kesit sonunda duraksama
 - **Fragmanın yeri:** Başta (açılıştan hemen sonra, varsayılan) · Ortada (videonun ortası; gerekirse klip bölünür) · Sonda (kapanıştan önce). Değiştirince fragman yeniden kurulur.
 - **"✓✓ Tüm fotoğraf ve videolara da uygula":** fragman rengi (canlılık, kontrast, vinyet) bütün kliplere de uygulanır. Kayda yazılmaz; anahtar kapatılınca iz kalmaz.

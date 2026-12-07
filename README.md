@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.72 · 07.12.2026 (Karanlık Oda 7.23, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.73 · 07.12.2026 (Karanlık Oda 7.24, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.73 (07.12.2026): Yeni filtre "Çay · bal kırmızısı" (Karanlık Oda 7.24)
+- Filtreler › Senin fotoğraflarından, Kar · turuncu'nun hemen yanında. Çay rengini turuncu ile kırmızı arasına (18°) toplar; koyu çayı açar (çok siyah değil), parlak yerleri hafif bastırır (çok açık değil), aşırı doygun rengi yumuşatır, soluk sıcak tonları zenginleştirir. Yeşil/mavi tonlara dokunmaz.
+- Beyazlar Kar · turuncu ile aynı işlenir: kar fotoğraflarına da uygulanır, kar ve çay fotoğrafları birlikte paylaşıldığında aynı aileden görünür.
+- Kendi ayarları (seçiliyken şeridin altında): Yoğunluk · Beyaz (kar) · Bal kırmızısı · Siyahlar (varsayılan 20) · Ayrıntı (varsayılan 30). Önizleme, kayıt ve hazır ayar Kar · turuncu ile aynı yoldan.
+- Örnek renkler: koyu çay (40,12,8) → (66,25,13); orta çay (90,25,10) → (99,34,13); turuncu (230,120,30) → (223,102,32).
+- Masaüstü Chrome'da 412 px'de karlı fotoğrafla denendi; çay fotoğrafıyla denenmedi (örnek yok). Telefonda denenmedi.
 
 ## 2.72 (07.12.2026): Kar · turuncu önizlemesi · kendi ayarları (Karanlık Oda 7.23)
 - **"Fotoğrafa uyguluyor ama önizlemede siyah":** filtre küçük resmi, renk dönüşümünü artık grafik kartı yerine işlemcide aynı formülle uygular (telefonda grafik kartındaki tablo küçük resimde siyah çıkıyordu). Filtreler sekme kutuları, küçük resim çizildikçe tazelenir; henüz çizilmemiş (siyah) resmi kopyalamaz.

@@ -63,7 +63,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.23" data-ad="Karanlık Oda" data-tarih="07.12.2026">
+<meta name="surum" content="7.24" data-ad="Karanlık Oda" data-tarih="07.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -425,7 +425,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.23 · 07.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.24 · 07.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13960,78 +13960,92 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
 (function(){
   if (typeof LOOKS === 'undefined' || typeof DB === 'undefined') return;
   /* 7.23: Kar · turuncu ayarlanabilir — Beyaz (kar) · Turuncu · Siyahlar · Ayrıntı (state.look.kt). Varsayılanda siyahlar biraz derin, hafif ayrıntı.
-     Küçük resim (önizleme) LUT'u grafik kartında değil işlemcide uygular: telefonda küçük resim siyah çıkıyordu. */
-  var KT = 'st-kar-turuncu', LID = 'ah_kar_turuncu', N = 33, cache = {}, cpuKucuk = false;
-  var DEF = {b: 100, t: 100, s: 40, d: 40};
+     Küçük resim (önizleme) LUT'u grafik kartında değil işlemcide uygular: telefonda küçük resim siyah çıkıyordu.
+     7.24: aynı aileden "Çay · bal kırmızısı" — çay rengini turuncu ile kırmızı arasına (18°) toplar, koyu çayı açar (çok siyah değil),
+     parlak yerleri hafif bastırır (çok açık değil), aşırı doygunu yumuşatır; beyazlar Kar · turuncu ile aynı işlenir → kar ve çay fotoğrafları birlikte paylaşılabilir. */
+  var N = 33, cache = {}, cpuKucuk = false;
   var KIM = new Uint8Array([0,0,0,255,255,0,0,255,0,255,0,255,255,255,0,255,0,0,255,255,255,0,255,255,0,255,255,255,255,255,255,255]);   /* birim LUT */
-  function ktAl(look){ var k = Object.assign({}, DEF, (look && look.kt) || {}); ['b','t','s','d'].forEach(function(x){ k[x] = +k[x] || 0; }); return k; }
-  function ktP(k){ return {blacks: -k.s * 0.5, contrast: k.s * 0.15, clarity: k.d * 0.4, texture: k.d * 0.35, sharpen: k.d * 0.3}; }
-  function lutId(k){ return KT + '|' + k.b + '|' + k.t; }
-  function ayr(id){ var p = String(id).split('|'); return {b: p[1] != null ? +p[1] : 100, t: p[2] != null ? +p[2] : 100}; }
-  /* 07.12.2026 sohbetteki düzenleme (HSV): turuncu (25–42°) doygunluk ×(1+0,45·T) parlaklık ×(1+0,10·T); beyaz: gri/mavi ton −%85·B, parlaklık beyaza doğru %45·B */
-  function donustur(r, g, b, B, T, o){
-    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn, h = 0;
+  function cl(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function hsv(r, g, b){ var mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn, h = 0;
     if (c > 0){ h = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4; h *= 60; if (h < 0) h += 360; }
-    var v = mx, s = mx > 0 ? c / mx : 0;
-    var om = Math.min(1, Math.max(0, 1 - (Math.abs(h - 30) - 12) / 10)) * Math.min(1, Math.max(0, (s - 0.25) / 0.15)) * T;
-    var s2 = Math.min(1, s * (1 + 0.45 * om)), v2 = Math.min(1, v * (1 + 0.10 * om));
-    var wm = Math.min(1, Math.max(0, (v - 0.55) / 0.25)) * Math.min(1, Math.max(0, (0.22 - s) / 0.12)) * B;
-    s2 = Math.max(0, s2 * (1 - 0.85 * wm)); v2 = Math.min(1, v2 + (1 - v2) * 0.45 * wm);
-    var hh = h / 60, i = Math.floor(hh) % 6, f = hh - Math.floor(hh), p = v2 * (1 - s2), q = v2 * (1 - s2 * f), t = v2 * (1 - s2 * (1 - f));
+    return [h, mx > 0 ? c / mx : 0, mx]; }
+  function rgb(h, s2, v2, o){ var hh = h / 60, i = Math.floor(hh) % 6, f = hh - Math.floor(hh), p = v2 * (1 - s2), q = v2 * (1 - s2 * f), t = v2 * (1 - s2 * (1 - f));
     switch (i){ case 0: o[0] = v2; o[1] = t; o[2] = p; break; case 1: o[0] = q; o[1] = v2; o[2] = p; break; case 2: o[0] = p; o[1] = v2; o[2] = t; break;
       case 3: o[0] = p; o[1] = q; o[2] = v2; break; case 4: o[0] = t; o[1] = p; o[2] = v2; break; default: o[0] = v2; o[1] = p; o[2] = q; }
     return o; }
-  function uret(id){ if (cache[id]) return cache[id];
+  function beyaz(s, v, s2, v2, B){ var wm = cl((v - 0.55) / 0.25) * cl((0.22 - s) / 0.12) * B; return [Math.max(0, s2 * (1 - 0.85 * wm)), Math.min(1, v2 + (1 - v2) * 0.45 * wm)]; }
+  /* 07.12.2026 sohbetteki düzenleme (HSV): turuncu (25–42°) doygunluk ×(1+0,45·T) parlaklık ×(1+0,10·T); beyaz: gri/mavi ton −%85·B, parlaklık beyaza doğru %45·B */
+  function kar(r, g, b, B, T, o){ var x = hsv(r, g, b), h = x[0], s = x[1], v = x[2];
+    var om = cl(1 - (Math.abs(h - 30) - 12) / 10) * cl((s - 0.25) / 0.15) * T;
+    var w = beyaz(s, v, Math.min(1, s * (1 + 0.45 * om)), Math.min(1, v * (1 + 0.10 * om)), B); return rgb(h, w[0], w[1], o); }
+  /* Çay · bal kırmızısı: sıcak tonlar (−20…55°) 18°'ye %55·T yaklaşır, doygunluk 0,82'ye %30·T çekilir, koyular 0,45'e %35·T açılır, 0,82 üstü %35·T bastırılır */
+  function cay(r, g, b, B, T, o){ var x = hsv(r, g, b), h = x[0], s = x[1], v = x[2], hh = h >= 300 ? h - 360 : h;
+    var mh = hh < -20 || hh > 55 ? 0 : hh < -8 ? (hh + 20) / 12 : hh <= 42 ? 1 : (55 - hh) / 13;
+    var m = mh * cl((s - 0.18) / 0.15) * T;
+    var h2 = hh + (18 - hh) * 0.55 * m; h2 = ((h2 % 360) + 360) % 360;
+    var s2 = cl(s + (0.82 - s) * 0.3 * m), v2 = v;
+    if (v < 0.45) v2 = v + (0.45 - v) * 0.35 * m; if (v > 0.82) v2 = v - (v - 0.82) * 0.35 * m;
+    var w = beyaz(s, v, s2, cl(v2), B); return rgb(h2, w[0], w[1], o); }
+  function ayrP(k){ return {blacks: -k.s * 0.5, contrast: k.s * 0.15, clarity: k.d * 0.4, texture: k.d * 0.35, sharpen: k.d * 0.3}; }
+  var FT = {
+    ah_kar_turuncu: {lut: 'st-kar-turuncu', n: 'Kar · turuncu', fn: kar, def: {b: 100, t: 100, s: 40, d: 40}, tAd: 'Turuncu'},
+    ah_cay_bal: {lut: 'st-cay-bal', n: 'Çay · bal kırmızısı', fn: cay, def: {b: 100, t: 100, s: 20, d: 30}, tAd: 'Bal kırmızısı'}
+  };
+  function ftLut(id){ id = String(id || ''); for (var k in FT) if (id.indexOf(FT[k].lut) === 0) return FT[k]; return null; }
+  function ktAl(f, look){ var k = Object.assign({}, f.def, (look && look.kt) || {}); ['b','t','s','d'].forEach(function(x){ k[x] = +k[x] || 0; }); return k; }
+  function lutId(f, k){ return f.lut + '|' + k.b + '|' + k.t; }
+  function ayr(id){ var p = String(id).split('|'); return {b: p[1] != null ? +p[1] : 100, t: p[2] != null ? +p[2] : 100}; }
+  function uret(id){ if (cache[id]) return cache[id]; var f = ftLut(id);
     var a = ayr(id), B = a.b / 100, T = a.t / 100, d = new Uint8Array(N * N * N * 4), j = 0, k = 1 / (N - 1), o = [0, 0, 0];
     for (var bi = 0; bi < N; bi++) for (var gi = 0; gi < N; gi++) for (var ri = 0; ri < N; ri++){
-      donustur(ri * k, gi * k, bi * k, B, T, o); d[j++] = Math.round(o[0] * 255); d[j++] = Math.round(o[1] * 255); d[j++] = Math.round(o[2] * 255); d[j++] = 255; }
-    var ks = Object.keys(cache); if (ks.length > 6) delete cache[ks[0]];
-    return cache[id] = {id: id, name: 'Kar · turuncu', N: N, data: d}; }
-  /* "Senin fotoğraflarından" şeridinin başına */
-  if (!LOOKS.some(function(l){ return l.id === LID; })){
-    var ix = LOOKS.findIndex(function(l){ return l.cat === 'ahmet'; }); var yeni = {id: LID, cat: 'ahmet', n: 'Kar · turuncu', p: {}, h: {}};
-    if (ix < 0) LOOKS.push(yeni); else LOOKS.splice(ix, 0, yeni); }
+      f.fn(ri * k, gi * k, bi * k, B, T, o); d[j++] = Math.round(o[0] * 255); d[j++] = Math.round(o[1] * 255); d[j++] = Math.round(o[2] * 255); d[j++] = 255; }
+    var ks = Object.keys(cache); if (ks.length > 8) delete cache[ks[0]];
+    return cache[id] = {id: id, name: f.n, N: N, data: d}; }
+  /* "Senin fotoğraflarından" şeridinin başına: Kar · turuncu, Çay · bal kırmızısı */
+  (function(){ var ix = LOOKS.findIndex(function(l){ return l.cat === 'ahmet'; }), ek = [];
+    Object.keys(FT).forEach(function(id){ if (!LOOKS.some(function(l){ return l.id === id; })) ek.push({id: id, cat: 'ahmet', n: FT[id].n, p: {}, h: {}}); });
+    if (ix < 0) LOOKS.push.apply(LOOKS, ek); else LOOKS.splice.apply(LOOKS, [ix, 0].concat(ek)); })();
   var eskiRL = window.resolveLook;
-  window.resolveLook = function(look){ var r = eskiRL.apply(this, arguments); if (!r || !look) return r; var id = String(look.id || ''), k, a;
-    if (id === LID){ k = ktAl(look); r.lut = {id: lutId(k), amt: 100}; r.p = Object.assign({}, r.p || {}, ktP(k)); }
-    else if (id.indexOf('u:') === 0 && !r.lut && typeof Presets !== 'undefined'){ var pr = Presets.byId(id.slice(2));
-      if (pr && pr.look && pr.look.id === LID){ k = ktAl(pr.look); a = (pr.look.amt || 100) / 100; r.lut = {id: lutId(k), amt: pr.look.amt || 100};
-        var kp = ktP(k), p = Object.assign({}, r.p || {}); for (var q in kp) p[q] = (p[q] || 0) + kp[q] * a; r.p = p; } }
+  window.resolveLook = function(look){ var r = eskiRL.apply(this, arguments); if (!r || !look) return r; var id = String(look.id || ''), k, a, f = FT[id];
+    if (f){ k = ktAl(f, look); r.lut = {id: lutId(f, k), amt: 100}; r.p = Object.assign({}, r.p || {}, ayrP(k)); }
+    else if (id.indexOf('u:') === 0 && !r.lut && typeof Presets !== 'undefined'){ var pr = Presets.byId(id.slice(2)); f = pr && pr.look && FT[pr.look.id];
+      if (f){ k = ktAl(f, pr.look); a = (pr.look.amt || 100) / 100; r.lut = {id: lutId(f, k), amt: pr.look.amt || 100};
+        var kp = ayrP(k), p = Object.assign({}, r.p || {}); for (var q in kp) p[q] = (p[q] || 0) + kp[q] * a; r.p = p; } }
     return r; };
   var eskiGet = DB.lutGet;
-  DB.lutGet = function(id){ return String(id).indexOf(KT) === 0 ? Promise.resolve(uret(id)) : eskiGet.apply(DB, arguments); };
+  DB.lutGet = function(id){ return ftLut(id) ? Promise.resolve(uret(id)) : eskiGet.apply(DB, arguments); };
   var eskiPrep = window.prepPipe;
   window.prepPipe = function(eff){ var id = eff && !eff.style && eff.lut3 && String(eff.lut3.id || '');
-    if (!id || id.indexOf(KT) !== 0) return eskiPrep.apply(this, arguments);
+    if (!id || !ftLut(id)) return eskiPrep.apply(this, arguments);
     if (cpuKucuk) return eskiPrep.call(this, Object.assign({}, eff, {lut3: null}));      /* küçük resim: LUT işlemcide uygulanacak */
     try { if (typeof ED !== 'undefined' && ED.pipe && ED.lut3Id !== id){
         var y = uret(id), gl = ED.pipe.gl; while (gl.getError()); ED.pipe.setLut3(y.data, y.N);
-        if (gl.getError()){ cache[id] = {id: id, name: 'Kar · turuncu', N: 2, data: KIM}; ED.pipe.setLut3(KIM, 2); console.warn('Kar · turuncu LUT yüklenemedi');   /* hata: birim LUT → asla siyah değil */
-          try { toast('Kar · turuncu bu cihazda yüklenemedi'); } catch(_){} }
+        if (gl.getError()){ cache[id] = {id: id, name: ftLut(id).n, N: 2, data: KIM}; ED.pipe.setLut3(KIM, 2); console.warn('LUT yüklenemedi', id);   /* hata: birim LUT → asla siyah değil */
+          try { toast(ftLut(id).n + ' bu cihazda yüklenemedi'); } catch(_){} }
         ED.lut3Id = id; ED.lut3Loading = null; } } catch(e){ console.warn('Kar · turuncu LUT', e); }
     return eskiPrep.apply(this, arguments); };
   /* küçük resim: siyahlar/ayrıntı grafik kartında, renk dönüşümü işlemcide (tam formül) */
   var eskiTC = window.thumbCiz;
   if (typeof eskiTC === 'function') window.thumbCiz = function(id, w, h){
-    if (id !== LID) return eskiTC.apply(this, arguments);
+    var f = FT[id]; if (!f) return eskiTC.apply(this, arguments);
     var t; cpuKucuk = true; try { t = eskiTC.apply(this, arguments); } finally { cpuKucuk = false; }
-    try { var x = t.getContext('2d'), im = x.getImageData(0, 0, t.width, t.height), d = im.data, o = [0, 0, 0], k = ktAl(null), B = k.b / 100, T = k.t / 100;
-      for (var i = 0; i < d.length; i += 4){ donustur(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, B, T, o); d[i] = o[0] * 255 + 0.5; d[i + 1] = o[1] * 255 + 0.5; d[i + 2] = o[2] * 255 + 0.5; }
-      x.putImageData(im, 0, 0); } catch(e){ console.warn('Kar · turuncu küçük resim', e); }
+    try { var x = t.getContext('2d'), im = x.getImageData(0, 0, t.width, t.height), d = im.data, o = [0, 0, 0], k = ktAl(f, null), B = k.b / 100, T = k.t / 100;
+      for (var i = 0; i < d.length; i += 4){ f.fn(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, B, T, o); d[i] = o[0] * 255 + 0.5; d[i + 1] = o[1] * 255 + 0.5; d[i + 2] = o[2] * 255 + 0.5; }
+      x.putImageData(im, 0, 0); } catch(e){ console.warn('Filtre küçük resim', e); }
     return t; };
   /* Filtreler › Senin fotoğraflarından: Kar · turuncu seçiliyken şeridin hemen altında kendi ayarları */
-  function ayarKur(){ if (typeof ED === 'undefined' || ED.tab !== 'filters') return; var s = ED.state, var_ = document.getElementById('ktAyar');
-    if (!s.look || s.look.id !== LID){ if (var_) var_.remove(); return; }
-    if (var_ && var_.isConnected) return;
-    var btn = [].find.call(document.querySelectorAll('#panelIn .presets .pz'), function(b){ return b._id === LID; }); if (!btn) return;
-    var strip = btn.parentNode, kt = function(){ return s.look.kt || (s.look.kt = Object.assign({}, DEF)); };
-    var w = el('div', {id: 'ktAyar', class: 'kt-ayar'}, el('div', {class: 'kt-bas'}, 'Kar · turuncu ayarları'));
-    var sl = function(o){ w.appendChild(slider(o)); };
-    sl({id: 'ktAmt', label: 'Yoğunluk', min: 0, max: 150, get: function(){ return s.look.amt; }, set: function(v){ s.look.amt = v; }, def: 100, fmt: function(v){ return v + '%'; }});
-    sl({id: 'ktB', label: 'Beyaz (kar)', min: 0, max: 200, get: function(){ return kt().b; }, set: function(v){ kt().b = v; }, def: 100, fmt: function(v){ return v + '%'; }});
-    sl({id: 'ktT', label: 'Turuncu', min: 0, max: 200, get: function(){ return kt().t; }, set: function(v){ kt().t = v; }, def: 100, fmt: function(v){ return v + '%'; }});
-    sl({id: 'ktS', label: 'Siyahlar (derinlik)', min: 0, max: 100, get: function(){ return kt().s; }, set: function(v){ kt().s = v; }, def: 40});
-    sl({id: 'ktD', label: 'Ayrıntı', min: 0, max: 100, get: function(){ return kt().d; }, set: function(v){ kt().d = v; }, def: 40});
+  function ayarKur(){ if (typeof ED === 'undefined' || ED.tab !== 'filters') return; var s = ED.state, var_ = document.getElementById('ktAyar'), lid = s.look && s.look.id, f = FT[lid];
+    if (!f){ if (var_) var_.remove(); return; }
+    if (var_ && var_.isConnected && var_.dataset.id === lid) return; if (var_) var_.remove();
+    var btn = [].find.call(document.querySelectorAll('#panelIn .presets .pz'), function(b){ return b._id === lid; }); if (!btn) return;
+    var strip = btn.parentNode, kt = function(){ return s.look.kt || (s.look.kt = Object.assign({}, f.def)); };
+    var w = el('div', {id: 'ktAyar', class: 'kt-ayar', 'data-id': lid}, el('div', {class: 'kt-bas'}, f.n + ' ayarları'));
+    var sl = function(o){ w.appendChild(slider(o)); }, yuz = function(v){ return v + '%'; };
+    sl({id: 'ktAmt', label: 'Yoğunluk', min: 0, max: 150, get: function(){ return s.look.amt; }, set: function(v){ s.look.amt = v; }, def: 100, fmt: yuz});
+    sl({id: 'ktB', label: 'Beyaz (kar)', min: 0, max: 200, get: function(){ return kt().b; }, set: function(v){ kt().b = v; }, def: f.def.b, fmt: yuz});
+    sl({id: 'ktT', label: f.tAd, min: 0, max: 200, get: function(){ return kt().t; }, set: function(v){ kt().t = v; }, def: f.def.t, fmt: yuz});
+    sl({id: 'ktS', label: 'Siyahlar (derinlik)', min: 0, max: 100, get: function(){ return kt().s; }, set: function(v){ kt().s = v; }, def: f.def.s});
+    sl({id: 'ktD', label: 'Ayrıntı', min: 0, max: 100, get: function(){ return kt().d; }, set: function(v){ kt().d = v; }, def: f.def.d});
     w.appendChild(el('p', {class: 'note'}, 'Beğendiğin ayarı "Hazır ayarlarım › Mevcut düzenlemeyi kaydet" ile saklayabilirsin; başka fotoğraflara tek dokunuşla uygulanır.'));
     strip.parentNode.insertBefore(w, strip.nextSibling); }
   var st = document.createElement('style');

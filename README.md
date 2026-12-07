@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.71 · 07.12.2026 (Karanlık Oda 7.22, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.72 · 07.12.2026 (Karanlık Oda 7.23, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.72 (07.12.2026): Kar · turuncu önizlemesi · kendi ayarları (Karanlık Oda 7.23)
+- **"Fotoğrafa uyguluyor ama önizlemede siyah":** filtre küçük resmi, renk dönüşümünü artık grafik kartı yerine işlemcide aynı formülle uygular (telefonda grafik kartındaki tablo küçük resimde siyah çıkıyordu). Filtreler sekme kutuları, küçük resim çizildikçe tazelenir; henüz çizilmemiş (siyah) resmi kopyalamaz.
+- **Siyahlar daha derin, hafif ayrıntı (varsayılan):** Siyahlar −20, Kontrast +6, Netlik +16, Yapı +14, Keskinlik +12 (Yoğunluk ile birlikte ölçeklenir). Aynı fotoğrafta koyu bölgelerin ortalaması 24,8 → 18,9.
+- **Kendi ayarların:** Kar · turuncu seçiliyken şeridin hemen altında kart: Yoğunluk · Beyaz (kar) %0–200 · Turuncu %0–200 · Siyahlar 0–100 · Ayrıntı 0–100. Ayarlar düzenlemeyle ve "Mevcut düzenlemeyi kaydet" ile hazır ayara saklanır. Siyahlar 0 + Ayrıntı 0 = sohbetteki düzenlemenin birebiri (fark 0,89/255).
+- Masaüstü Chrome'da 412 px'de denendi. Telefonda denenmedi.
 
 ## 2.71 (07.12.2026): Kar · turuncu telefonda siyah görünmez (Karanlık Oda 7.22)
 - **"Kar · turuncu simsiyah görünüyor":** filtrenin renk tablosu 65³ boyuttaydı; telefonda bu tablo yüklenemeyince grafik kartı boş tabloyu siyah okuyor (olası neden; masaüstünde sorun çıkmıyordu). Tablo, telefonda çalıştığı bilinen Sarı Sonbahar ile aynı boya (33³) indirildi; sonuç farkı yine gözle ayırt edilmez (0,89/255).

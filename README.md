@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.70 · 07.12.2026 (Karanlık Oda 7.21, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.71 · 07.12.2026 (Karanlık Oda 7.22, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.71 (07.12.2026): Kar · turuncu telefonda siyah görünmez (Karanlık Oda 7.22)
+- **"Kar · turuncu simsiyah görünüyor":** filtrenin renk tablosu 65³ boyuttaydı; telefonda bu tablo yüklenemeyince grafik kartı boş tabloyu siyah okuyor (olası neden; masaüstünde sorun çıkmıyordu). Tablo, telefonda çalıştığı bilinen Sarı Sonbahar ile aynı boya (33³) indirildi; sonuç farkı yine gözle ayırt edilmez (0,89/255).
+- Güvenlik: tablo yine yüklenemezse fotoğraf siyaha dönmez, değişmeden kalır ve "bu cihazda yüklenemedi" uyarısı çıkar.
+- Masaüstü Chrome'da denendi. Telefonda denenmedi.
 
 ## 2.70 (07.12.2026): "Kar · turuncu" filtresi · Filtreler'de görsel sekmeler (Karanlık Oda 7.21)
 - **Kar · turuncu** (Filtreler › Senin fotoğraflarından, ilk sırada): sohbette karlı Trabzon hurması fotoğrafına yapılan düzenlemenin birebir aynısı. Turuncu tonlarda doygunluk ×1,45 ve parlaklık ×1,10; beyazlarda gri/mavi ton giderilir, kar parlatılır (patlatmadan). Uzamsal işlem olmadığı için 65³ 3B LUT olarak sayfada üretilir; Yoğunluk ve "Nerede uygulansın" çalışır.

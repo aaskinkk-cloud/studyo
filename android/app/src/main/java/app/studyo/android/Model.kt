@@ -282,6 +282,10 @@ data class Takip(
     val yer: String = "oto",
     /** 4.94: true = uzun satır kendiliğinden bölünür (Enter da böler); false = yalnız Enter böler. */
     val satirOto: Boolean = true,
+    /** 4.95: yer = "elle" iken yazı bloğunun merkezi, noktaya göre kaydırma (kare genişliği / yüksekliği oranı). Parmakla taşınır. */
+    val ofsX: Float = 0f, val ofsY: Float = 0f,
+    /** 4.95: yazı tipi: standart | kalem | el | defter | daktilo | sade | zarif | manset */
+    val yaziTipi: String = "standart",
 )
 
 /** Nesne katmanı: fotoğraftan kesilmiş saydam PNG; konum kare içinde 0…1 (merkez), genişlik karenin oranı, zaman çizelgesinde aralık. */

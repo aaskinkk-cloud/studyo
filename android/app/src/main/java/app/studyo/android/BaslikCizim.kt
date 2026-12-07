@@ -37,6 +37,17 @@ object Yazilar {
     val bebas by lazy { yukle(R.font.bebas_neue, YEDEK_DAR) }
     val playfair by lazy { yukle(R.font.playfair_700, Typeface.create(Typeface.SERIF, Typeface.BOLD)) }
     val tirnak: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+    // 4.95: takip yazısı stilleri (Okur Bütçe › Notlarım'daki yazı tipleri + başlık yazıları; hepsi SIL OFL)
+    val caveat by lazy { yukle(R.font.caveat_700, Typeface.create("cursive", Typeface.BOLD)) }
+    val patrick by lazy { yukle(R.font.patrick_hand, Typeface.create("casual", Typeface.NORMAL)) }
+    val kalam by lazy { yukle(R.font.kalam_700, Typeface.create("cursive", Typeface.BOLD)) }
+    val courier by lazy { yukle(R.font.courier_prime_700, Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)) }
+    val nunito by lazy { yukle(R.font.nunito_800, Typeface.DEFAULT_BOLD) }
+    /** Takip yazısının yazı tipi; null = eski görünüm (sistem yazısı). */
+    fun takip(ad: String): Typeface? = when (ad) {
+        "kalem" -> caveat; "el" -> patrick; "defter" -> kalam; "daktilo" -> courier
+        "sade" -> nunito; "zarif" -> playfair; "manset" -> bebas; else -> null
+    }
 
     /** Web'deki aile + ağırlık eşlemesi: COND = Barlow Condensed, GEO = Montserrat, ANTON. */
     fun cond(w: Int) = when { w >= 800 -> barlow800; w >= 700 -> barlow700; else -> barlow600 }

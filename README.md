@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.94 (yerel, deneme; 07.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.95 (yerel, deneme; 07.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.95 (07.12.2026): Takip yazısı parmakla taşınır · yazı stilleri · profesyonel takip motoru
+- **Yazıyı parmakla taşı:** Takip yazısı paneli açıkken önizlemede yazıyı tut, istediğin yere sürükle, bırak. Yazı o konumda kalarak noktayı izler (noktaya göre sabit kaydırma; yer "elle" olur). Çizgi noktadan yazıya kendiliğinden uzanır (Köşe stilinde dik açılı). Yazının dışında sürüklemek eskisi gibi klibi kadrajda kaydırır. Oto/Solda/Üstte/Sağda seçilince elle konumdan çıkılır.
+- **Yazı stilleri:** Standart (eski görünüm) · Kalem (Caveat) · El yazısı (Patrick Hand) · Defter (Kalam) · Daktilo (Courier Prime) · Sade (Nunito) · Zarif (Playfair) · Manşet (Bebas Neue). İlk beşi Okur Bütçe › Notlarım'daki yazı tipleridir; uygulamaya gömülü, internet gerekmez. Her hap kendi yazı tipiyle görünür. El yazısı tipleri gözle aynı boyda görünsün diye büyütülür.
+- **Takip motoru (After Effects Track Point mantığı):** normalize çapraz korelasyon + güven değeri (ışık değişimine dayanıklı), son hızla hareket tahmini, yarım çözünürlükte geniş → tam çözünürlükte ince arama, alt piksel konum, güven yüksekken şablon uyarlama, ilk şablonla kayma (drift) düzeltme, dokusuz yere dokunulursa özellik bölgesini büyütme. Çözünürlük 400 → 480 piksel. Kısa örtülmede nokta azalan hızla sürer. Var olan takipler değişmez; yeni seçimde yeni motor çalışır.
 
 ## Yerel 4.94 (07.12.2026): Takip eden yazı — alt alta satırlar ve yazının yeri
 - **"Alt alta yazamıyorum, geniş yazıyor", kök neden:** çizgili stillerde (Zarif/Köşe/İğne) yazı tek `drawText` ile çiziliyordu: Enter yok sayılıyor, uzun yazı bölünmüyordu. Artık Enter her zaman alt satıra geçer.

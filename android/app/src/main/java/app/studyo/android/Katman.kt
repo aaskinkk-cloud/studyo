@@ -113,9 +113,12 @@ object Katman {
     /** 4.94: satır genişliği sınırı — yanlara (sol/sağ, otomatik çizgili) dar, üste geniş. */
     private fun takipEnGen(t: Takip, W: Int): Float = when {
         !t.satirOto -> W * 0.95f
-        t.yer == "ust" || (t.yer == "oto" && (t.stil == "igne" || t.stil == "kutu")) -> W * 0.6f
+        t.yer == "ust" || t.yer == "elle" || (t.yer == "oto" && (t.stil == "igne" || t.stil == "kutu")) -> W * 0.6f
         else -> W * 0.42f
     }
+
+    /** 4.95: el yazısı tipleri aynı punto ile küçük görünür — gözle eşit boyuta getirir. */
+    fun takipBoyCarpani(t: Takip): Float = when (t.yaziTipi) { "kalem" -> 1.3f; "el" -> 1.12f; "defter" -> 1.08f; "manset" -> 1.18f; else -> 1f }
 
     /** 4.94: Enter her zaman böler; satirOto açıksa uzun satır kelime sınırından dengeli bölünür. */
     fun takipSatirlar(s: String, p: Paint, enGen: Float, oto: Boolean): List<String> {
@@ -144,24 +147,25 @@ object Katman {
     fun takipYazisi(t: Takip, W: Int, H: Int): Bitmap? {
         if (t.metin.isBlank()) return null
         val k = min(W, H).toFloat()
-        val boy = t.boyut * k
+        val boy = t.boyut * k * takipBoyCarpani(t)
         val enGen = takipEnGen(t, W)
+        val tip = Yazilar.takip(t.yaziTipi)
         // Enter'lar korunur; satirOto kapalıysa StaticLayout yalnız çok uzun satırı (kare kenarında) böler
         return Cizim.bloklar(listOf(
-            Blok(t.metin.trim(), boy, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kontur = if (t.kutu) 0f else boy * 0.14f, golge = if (t.kutu) null else 0xAA000000.toInt()),
-            Blok(t.alt.trim(), boy * 0.62f, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kalin = false, kontur = if (t.kutu) 0f else boy * 0.1f),
+            Blok(t.metin.trim(), boy, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kontur = if (t.kutu) 0f else boy * 0.14f, golge = if (t.kutu) null else 0xAA000000.toInt(), tip = tip),
+            Blok(t.alt.trim(), boy * 0.62f, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kalin = false, kontur = if (t.kutu) 0f else boy * 0.1f, tip = tip),
         ), enGen.toInt(), bosluk = 0.1f)
     }
 
     /** Çizgili takip yazısı: iki yön (sağa / sola açılan) bitmap ve her birinde noktanın piksel yeri.
      *  sabit = kullanıcı yeri seçti (sol/üst/sağ): yalnız [sag] kullanılır. yer: kutulu stilde yerleşim. */
     class TakipGorsel(val sag: Bitmap, val sagX: Float, val sagY: Float, val sol: Bitmap, val solX: Float, val solY: Float, val kutu: Boolean = false,
-                      val sabit: Boolean = false, val yer: String = "oto")
+                      val sabit: Boolean = false, val yer: String = "oto", val ofsX: Float = 0f, val ofsY: Float = 0f)
 
     fun takipGorsel(t: Takip, W: Int, H: Int): TakipGorsel? {
         if (t.metin.isBlank()) return null
-        if (t.stil == "kutu") { val b = takipYazisi(t, W, H) ?: return null; return TakipGorsel(b, 0f, 0f, b, 0f, 0f, kutu = true, yer = t.yer) }
-        val yon = when (t.yer) { "sag" -> 1; "sol" -> -1; "ust" -> 0; else -> null }
+        if (t.stil == "kutu") { val b = takipYazisi(t, W, H) ?: return null; return TakipGorsel(b, 0f, 0f, b, 0f, 0f, kutu = true, yer = t.yer, ofsX = t.ofsX, ofsY = t.ofsY) }
+        val yon = when (t.yer) { "sag" -> 1; "sol" -> -1; "ust" -> 0; "elle" -> 2; else -> null }
         if (yon != null) { val (a, ax, ay) = cizgili(t, W, H, yon); return TakipGorsel(a, ax, ay, a, ax, ay, sabit = true, yer = t.yer) }
         if (t.stil == "igne") { val (a, ax, ay) = cizgili(t, W, H, 0); return TakipGorsel(a, ax, ay, a, ax, ay) }
         val (a, ax, ay) = cizgili(t, W, H, 1)
@@ -171,7 +175,7 @@ object Katman {
 
     /** Otomatik: nokta sağ kenara yakınsa çizgi sola açılır. Bitmap'in nokta pikseli tam takip noktasına oturur. */
     fun takipYerlesimG(g: TakipGorsel, px: Float, py: Float, W: Int, H: Int): Yerlesim {
-        if (g.kutu) return takipYerlesim(g.sag, px, py, W, H, g.yer)
+        if (g.kutu) return takipYerlesim(g.sag, px, py, W, H, g.yer, g.ofsX, g.ofsY)
         val sol = !g.sabit && px > W * 0.6f
         val b = if (sol) g.sol else g.sag; val dx = if (sol) g.solX else g.sagX; val dy = if (sol) g.solY else g.sagY
         val kx = (dx / b.width) * 2f - 1f; val ky = 1f - (dy / b.height) * 2f
@@ -181,13 +185,14 @@ object Katman {
     /** yon: 1 = sağda, -1 = solda, 0 = üstte (dikey iğne). */
     private fun cizgili(t: Takip, W: Int, H: Int, yon: Int): Triple<Bitmap, Float, Float> {
         val k = min(W, H).toFloat()
-        val boy = t.boyut * k
+        val boy = t.boyut * k * takipBoyCarpani(t)
+        val tip = Yazilar.takip(t.yaziTipi)
         val baslik = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = t.renk.toInt(); textSize = boy; typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            color = t.renk.toInt(); textSize = boy; typeface = tip ?: android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
             setShadowLayer(boy * 0.12f, 0f, boy * 0.04f, 0x99000000.toInt())
         }
         val altP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = t.renk.toInt(); textSize = boy * 0.6f; typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+            color = t.renk.toInt(); textSize = boy * 0.6f; typeface = tip ?: android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
             setShadowLayer(boy * 0.1f, 0f, boy * 0.03f, 0x99000000.toInt())
         }
         val cr = t.cizgiRenk.toInt()
@@ -196,7 +201,7 @@ object Katman {
         val halka = Paint(cizgi).apply { strokeWidth = (k * 0.0028f).coerceAtLeast(1.5f); color = (cr and 0x00FFFFFF) or 0xCC000000.toInt() }
         val nokta = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(k * 0.004f, 0f, 0f, 0x88000000.toInt()) }
         val m = k * 0.02f; val R = k * 0.024f; val r0 = k * 0.0065f
-        val enGen = takipEnGen(t.copy(yer = when (yon) { 0 -> "ust"; else -> if (t.yer == "oto") "sag" else t.yer }), W)
+        val enGen = takipEnGen(t.copy(yer = when (yon) { 0, 2 -> "ust"; else -> if (t.yer == "oto") "sag" else t.yer }), W)
         val bS = takipSatirlar(t.metin, baslik, enGen, t.satirOto)
         val aS = takipSatirlar(t.alt, altP, enGen, t.satirOto)
         val BA = boy * 1.1f; val AA = boy * 0.78f        // satır aralıkları (başlık / alt)
@@ -210,6 +215,41 @@ object Katman {
             for (s in bS.asReversed()) { c.drawText(s, x, y, baslik); y -= BA }
         }
         return when {
+            yon == 2 -> {
+                // 4.95: elle taşınan yazı — blok merkezi noktadan (ofsX·W, ofsY·H) uzakta; çizgi noktadan bloğa uzanır.
+                // Kaydırma kare pikselinde sabit olduğundan bitmap tek: nokta hareket ettikçe her şey birlikte kayar.
+                val ox = t.ofsX * W; val oy = t.ofsY * H
+                val bl = ox - metinW / 2f; val br = ox + metinW / 2f; val bt = oy - metinH / 2f; val bb = oy + metinH / 2f
+                val minX = min(-R, bl - bosluk) - m; val maxX = max(R, br + bosluk) + m
+                val minY = min(-R, bt - bosluk) - m; val maxY = max(R, bb + bosluk) + m
+                val bm = Bitmap.createBitmap((maxX - minX).toInt() + 1, (maxY - minY).toInt() + 1, Bitmap.Config.ARGB_8888); val c = Canvas(bm)
+                val nx = -minX; val ny = -minY
+                c.drawCircle(nx, ny, R, halka); c.drawCircle(nx, ny, r0, nokta)
+                // bloğun (bosluk kadar genişletilmiş) noktaya en yakın kenar noktası
+                val el = bl - bosluk; val er = br + bosluk; val et = bt - bosluk; val eb = bb + bosluk
+                val tx = 0f.coerceIn(el, er); val ty = 0f.coerceIn(et, eb)
+                val ic = tx == 0f && ty == 0f
+                if (!ic && kotlin.math.hypot(tx, ty) > R * 1.5f) {
+                    val yanda = (tx == el || tx == er) && ty > et && ty < eb
+                    if (t.stil == "kose") {
+                        // dik açı: önce kenara dik olmayan yönde, sonra kenara dik
+                        val (kx, ky) = if (yanda) 0f to ty else tx to 0f
+                        val ul = kotlin.math.hypot(kx, ky).coerceAtLeast(1f)
+                        if (ul > R) c.drawLine(nx + kx / ul * R, ny + ky / ul * R, nx + kx, ny + ky, cizgi)
+                        c.drawLine(nx + kx, ny + ky, nx + tx, ny + ty, cizgi)
+                    } else {
+                        val ul = kotlin.math.hypot(tx, ty)
+                        c.drawLine(nx + tx / ul * R, ny + ty / ul * R, nx + tx, ny + ty, cizgi)
+                    }
+                    // kenar çizgisi: üst/alt kenarda yatay (yazı genişliğinde), yanda dikey kısa çizgi
+                    if (yanda) { val cap = min(metinH / 2f, k * 0.05f); c.drawLine(nx + tx, ny + ty - cap, nx + tx, ny + ty + cap, cizgi) }
+                    else if (t.stil != "igne") c.drawLine(nx + bl, ny + ty, nx + br, ny + ty, cizgi)
+                    else { val cap = min(metinW / 2f, k * 0.06f); c.drawLine(nx + tx - cap, ny + ty, nx + tx + cap, ny + ty, cizgi) }
+                }
+                baslik.textAlign = Paint.Align.CENTER; altP.textAlign = Paint.Align.CENTER
+                blokAlttan(c, nx + ox, ny + bt + boy * 0.95f + (bS.size - 1).coerceAtLeast(0) * BA + aS.size * AA)
+                Triple(bm, nx, ny)
+            }
             yon == 0 -> {
                 val L = k * 0.10f
                 val gw = max(metinW, R * 2) + m * 2; val gh = metinH + bosluk + L + R + m * 2
@@ -269,8 +309,9 @@ object Katman {
     }
 
     /** Kutulu stil. üst/oto: yazının alt ortası noktanın biraz üstünde (noktayı kapatmaz); sol/sağ: noktanın yanında, dikeyde ortalı. */
-    fun takipYerlesim(bmp: Bitmap, px: Float, py: Float, W: Int, H: Int, yer: String = "oto"): Yerlesim {
+    fun takipYerlesim(bmp: Bitmap, px: Float, py: Float, W: Int, H: Int, yer: String = "oto", ofsX: Float = 0f, ofsY: Float = 0f): Yerlesim {
         val ara = min(W, H) * 0.03f
+        if (yer == "elle") return Yerlesim(bmp, ((px + ofsX * W) / W) * 2f - 1f, 1f - ((py + ofsY * H) / H) * 2f, 0f, 0f)
         if (yer == "sol" || yer == "sag") {
             val cx0 = if (yer == "sol") px - ara - bmp.width / 2f else px + ara + bmp.width / 2f
             val cx = cx0.coerceIn(bmp.width / 2f, (W - bmp.width / 2f).coerceAtLeast(bmp.width / 2f))

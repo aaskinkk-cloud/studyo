@@ -6,3 +6,8 @@ Stüdyo'nun giriş başlıklarında kullanılan yazı tipleri (android/app/src/m
 - Bebas Neue — Dharma Type, SIL Open Font License 1.1
 - Playfair Display (700) — Claus Eggers Sørensen, SIL Open Font License 1.1
 Kaynak: Google Fonts (@expo-google-fonts paketleri). Ücretsiz; uygulama içinde gömülü, internet gerekmez.
+
+4.95 — Takip yazısı stilleri (SIL Open Font License 1.1; lisans metinleri bu klasörde OFL-*.txt):
+- Caveat (caveat_700.ttf, Kalem) · Patrick Hand (patrick_hand.ttf, El yazısı) · Kalam (kalam_700.ttf, Defter)
+- Courier Prime (courier_prime_700.ttf, Daktilo) · Nunito (nunito_800.ttf, Sade)
+Kaynak: github.com/google/fonts; değişken yazılar sabit ağırlığa çevrildi, Latin + Latin Genişletilmiş (Türkçe) alt kümesi alındı.

@@ -2651,6 +2651,8 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     // ---------- takip eden yazı ----------
     val takipSecimde = MutableStateFlow(false)
+    /** 4.95: takip yazısı paneli açık — önizlemede yazı parmakla taşınabilir. */
+    val takipPaneli = MutableStateFlow(false)
     val takipIlerleme = MutableStateFlow<Float?>(null)
     private var takipIs: Job? = null
 

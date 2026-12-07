@@ -34,6 +34,8 @@ class Blok(
     val metin: CharSequence, val boy: Float, val renk: Int, val zemin: Int? = null,
     val kalin: Boolean = true, val kontur: Float = 0f, val golge: Int? = 0xAA000000.toInt(),
     val aralik: Float = 0f, val agir: Boolean = false, val parilti: Int? = null,
+    /** 4.95: verilirse kalın/ağır yerine bu yazı tipi kullanılır (takip yazısı stilleri). */
+    val tip: Typeface? = null,
 )
 
 object Cizim {
@@ -42,7 +44,7 @@ object Cizim {
 
     private fun boya(b: Blok): TextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = b.renk; textSize = b.boy; letterSpacing = b.aralik
-        typeface = if (b.agir) AGIR else if (b.kalin) Yazilar.archivo800 else Typeface.DEFAULT
+        typeface = if (b.tip != null) b.tip else if (b.agir) AGIR else if (b.kalin) Yazilar.archivo800 else Typeface.DEFAULT
         when {
             b.parilti != null -> setShadowLayer(b.boy * 0.35f, 0f, 0f, b.parilti)
             b.golge != null && b.zemin == null -> setShadowLayer(b.boy * 0.10f, 0f, b.boy * 0.05f, b.golge)

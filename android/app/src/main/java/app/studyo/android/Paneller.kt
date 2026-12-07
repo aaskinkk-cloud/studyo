@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import kotlin.math.abs
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.calculatePan
@@ -50,6 +51,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -130,6 +133,9 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     }
     val konum = if (oynuyorAkis) kareMs else konumAkis
     val takipSecim by vm.takipSecimde.collectAsState()
+    val takipPanel by vm.takipPaneli.collectAsState()
+    var takipOfs by remember { mutableStateOf<Offset?>(null) }      // 4.95: parmakla taşınırken geçici kaydırma (kare oranı)
+    val takipKutu = remember { FloatArray(6) { Float.NaN } }        // yazının ekrandaki kutusu (sol, üst, sağ, alt) + nokta (x, y), önizleme pikseli
     val seciliNesne by vm.seciliNesne.collectAsState()
     val k = p.klipler.getOrNull(sira)
     // kare dışı koyu gri, kare sınırı ince açık çizgi: videonun nerede bittiği görünür
@@ -464,14 +470,19 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 }
             }
             // takip eden yazı
-            val t = k?.takip
-            if (k != null && t != null && !k.foto && sira < p.klipler.size) {
-                val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, t.yer, t.satirOto, ref) { Katman.takipGorsel(t, RW, RH) }
+            val t0 = k?.takip
+            takipKutu.fill(Float.NaN)
+            if (k != null && t0 != null && !k.foto && sira < p.klipler.size) {
+                val t = takipOfs?.let { o -> t0.copy(yer = "elle", ofsX = o.x, ofsY = o.y) } ?: t0
+                val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, t.yer, t.satirOto, t.ofsX, t.ofsY, t.yaziTipi, ref) { Katman.takipGorsel(t, RW, RH) }
                 val src = k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
                 val nk = Katman.takipKonum(t, src)
                 if (tb != null && nk != null) {
                     val (px, py) = Geometri.ciktiya(k, nk.first, nk.second, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))
-                    Ciz(Katman.takipYerlesimG(tb, px, py, RW, RH), 1f)
+                    val y = Katman.takipYerlesimG(tb, px, py, RW, RH)
+                    Ciz(y, 1f)
+                    val (x0, y0) = y.solUst(RW, RH)
+                    takipKutu[0] = x0; takipKutu[1] = y0; takipKutu[2] = x0 + y.bmp.width; takipKutu[3] = y0 + y.bmp.height; takipKutu[4] = px; takipKutu[5] = py
                 }
             }
             // giriş başlığı (klasik ya da reels şeritleri), ışıklı boncuklar
@@ -668,6 +679,44 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                     Text("Takip edilecek yere dokun", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.TopCenter).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp))
                 }
+            } else if (takipPanel && k != null && k.takip != null && !k.foto) {
+                // 4.95: takip yazısı paneli açıkken yazıyı parmakla tut ve taşı; bırakınca o konumda noktayı izlemeye devam eder.
+                // Yazının dışında sürükle = klibi kadrajda kaydır (öbür ekranlardaki gibi).
+                val payT = with(yog) { 24.dp.toPx() }
+                val kG by rememberUpdatedState(k)
+                Box(Modifier.fillMaxSize().pointerInput(k.id, olcek) {
+                    awaitEachGesture {
+                        val ilk = awaitFirstDown(requireUnconsumed = false)
+                        val bx = ilk.position.x / olcek; val by = ilk.position.y / olcek
+                        val kt = takipKutu.copyOf(); val pay = payT / olcek
+                        val tut = !kt[0].isNaN() && bx >= kt[0] - pay && bx <= kt[2] + pay && by >= kt[1] - pay && by <= kt[3] + pay
+                        if (tut) {
+                            ilk.consume(); vm.player.pause()
+                            val tk = kG.takip ?: return@awaitEachGesture
+                            // başlangıç: elle ise kayıtlı kaydırma; değilse yazının o anki merkezi (nokta dahil kutunun ortası)
+                            var o = if (tk.yer == "elle") Offset(tk.ofsX, tk.ofsY)
+                                    else Offset(((kt[0] + kt[2]) / 2f - kt[4]) / RW, ((kt[1] + kt[3]) / 2f - kt[5]) / RH)
+                            takipOfs = o
+                            while (true) {
+                                val e = awaitPointerEvent(); val ch = e.changes.firstOrNull { it.id == ilk.id } ?: break
+                                if (!ch.pressed) break
+                                val d = ch.positionChange(); ch.consume()
+                                o = Offset((o.x + d.x / olcek / RW).coerceIn(-1f, 1f), (o.y + d.y / olcek / RH).coerceIn(-1f, 1f))
+                                takipOfs = o
+                            }
+                            val son = takipOfs; takipOfs = null
+                            if (son != null) { vm.takipDegis { it.copy(yer = "elle", ofsX = son.x, ofsY = son.y) }; vm.mesaj.value = "Yazı burada noktayı izleyecek" }
+                        } else {
+                            kayBas(); var oynadi = false
+                            while (true) {
+                                val e = awaitPointerEvent(); val ch = e.changes.firstOrNull { it.id == ilk.id } ?: break
+                                if (!ch.pressed) break
+                                val d = ch.positionChange(); if (d != Offset.Zero) { oynadi = true; ch.consume(); kay(d) }
+                            }
+                            if (oynadi) kayBit() else surKay = null
+                        }
+                    }
+                })
             } else if (nesnePaneli && katmanPaneli && seciliNesne != null) {
                 // 3.45: Katman bölümünde kesilen nesne seçiliyse sürükle = nesneyi taşı · 3.72: iki parmak = büyüt/küçült
                 NesneDokunma(vm, p, konum, olcek, RW, RH, nesBoyut, { nesGecici }, { nesGecici = it }, Modifier, ekranN, geriYaz, ::kayBas, ::kay, ::kayBit)   // 3.72: klip kaydırma eklenmez (alttaki bulanık arka plan nesneyle birlikte kayıyordu)
@@ -2039,6 +2088,7 @@ private val YAZI_RENK = listOf(0xFFFFFFFF, 0xFFFFD54F, 0xFFF5A524, 0xFF2EC5D3, 0
 fun PanelTakip(vm: EditorDurum, k: Klip) {
     val ilerleme by vm.takipIlerleme.collectAsState()
     val secimde by vm.takipSecimde.collectAsState()
+    DisposableEffect(Unit) { vm.takipPaneli.value = true; onDispose { vm.takipPaneli.value = false } }
     Kart("Takip eden yazı (bu klipte)") {
         if (k.foto) { Not("Takip eden yazı yalnız videolarda çalışır. Bir video klibi seç."); return@Kart }
         val t = k.takip
@@ -2072,6 +2122,10 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 // 4.94: yazının noktaya göre yeri ve satır bölme
                 Text("Yazının yeri (noktaya göre)", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 Secenekler(listOf("oto" to "Oto", "sol" to "Solda", "ust" to "Üstte", "sag" to "Sağda"), t.yer, sutun = 4) { y -> vm.takipDegis { it.copy(yer = y) } }
+                Text(if (t.yer == "elle") "✋ Yer elle seçildi · ekranda yazıyı tutup yeniden taşıyabilirsin" else "✋ Ekranda yazıyı parmakla tutup istediğin yere taşı",
+                    color = if (t.yer == "elle") Renk.turkuaz else Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                Text("Yazı stili", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                TakipYaziTipleri(t.yaziTipi) { ad -> vm.takipDegis { it.copy(yaziTipi = ad) } }
                 Text("Satır bölme", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Secenekler(listOf("oto" to "Otomatik", "enter" to "Yalnız Enter"), if (t.satirOto) "oto" else "enter", sutun = 2) { v -> vm.takipDegis { it.copy(satirOto = v == "oto") } }
                 Kaydirici("Boyut", t.boyut, 0.03f..0.1f, { "%${(it * 100).roundToInt()}" }) { v -> vm.takipDegis { it.copy(boyut = v) } }
@@ -2111,6 +2165,32 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                     )
                 }
                 DugmeSirasi("Noktayı yeniden seç" to { vm.player.pause(); vm.takipSecimde.value = true }, "Kaldır" to { vm.takipKaldir() })
+            }
+        }
+    }
+}
+
+/** 4.95: takip yazısı stilleri — her hap kendi yazı tipiyle görünür; 4'erli iki hizalı sıra (boş hücre yok). */
+private val TAKIP_TIPLER = listOf(
+    Triple("standart", "Standart", null), Triple("kalem", "Kalem", R.font.caveat_700), Triple("el", "El yazısı", R.font.patrick_hand), Triple("defter", "Defter", R.font.kalam_700),
+    Triple("daktilo", "Daktilo", R.font.courier_prime_700), Triple("sade", "Sade", R.font.nunito_800), Triple("zarif", "Zarif", R.font.playfair_700), Triple("manset", "Manşet", R.font.bebas_neue),
+)
+
+@Composable
+private fun TakipYaziTipleri(secili: String, sec: (String) -> Unit) {
+    TAKIP_TIPLER.chunked(4).forEach { sira ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            sira.forEach { (ad, etiket, font) ->
+                val on = ad == secili
+                val sekil = RoundedCornerShape(10.dp)
+                val aile = remember(font) { font?.let { FontFamily(Font(it)) } ?: FontFamily.SansSerif }
+                Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(sekil).background(if (on) Renk.turuncu.copy(alpha = 0.18f) else Renk.kart2)
+                    .border(1.5.dp, if (on) Renk.turuncu else Color.Transparent, sekil).clickable { sec(ad) }.padding(horizontal = 4.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text(etiket, color = if (on) Renk.turuncu else Renk.yazi, fontFamily = aile, fontSize = if (ad == "kalem") 17.sp else 14.sp,
+                        fontWeight = if (font == null) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
             }
         }
     }

@@ -1397,14 +1397,18 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             }
             TonSecici(listOf(Triple("10", "10 sn", "klip"), Triple("15", "15 sn", "klip"), Triple("20", "20 sn", "klip")), p.fragman.sureSn.toString()) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(sureSn = v.toInt())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            // 4.92: fragmanın yeri — varsayılan başta (açılıştan hemen sonra)
+            Text("Fragmanın yeri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            TonSecici(listOf(Triple("bas", "Başta", "klip"), Triple("orta", "Ortada", "klip"), Triple("son", "Sonda", "klip")), p.fragman.konum) { v ->
+                vm.guncelle { it.copy(fragman = it.fragman.copy(konum = v)) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
             // 4.89: fragmanın kendi geçişi ve süresi (projenin geçişlerinden bağımsız)
             Text("Fragman geçişi", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             val frG = p.fragman.gecis
-            val gSec: (String) -> Unit = { v -> vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecis = v)) }; if (frKes.isNotEmpty()) vm.sablonGoster("fragman") }
+            val gSec: (String) -> Unit = { v -> vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecis = v)) }; vm.fragmanHizala(); if (frKes.isNotEmpty()) vm.sablonGoster("fragman") }
             TonSecici(listOf(Triple("yok", "Kesme", "g_yok"), Triple("erime", "Erime", "g_erime"), Triple("capraz", "Yumuşak", "g_capraz"), Triple("akis", "Akış", "g_akis")), frG, onSec = gSec)
             TonSecici(listOf(Triple("kaydir", "Kaydır", "g_kaydir"), Triple("siyah", "Siyahtan", "g_siyah"), Triple("beyaz", "Parlama", "g_beyaz"), Triple("yakincapraz", "Büyüyerek", "g_buyu")), frG, ilkSira = 4, onSec = gSec)
             if (frG != "yok") TonKaydirici("Geçiş süresi", p.fragman.gecisMs / 1000f, 0.2f..1.5f, 0.1f, turkuaz, { String.format(TR, "%.1f sn", it) }) { v ->
-                vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecisMs = (v * 1000).roundToLong())) } }
+                vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecisMs = (v * 1000).roundToLong())) }; vm.fragmanHizala() }
             // 4.87: fotoğraf kesiti süresi (otomatik ya da elle)
             Text("Fotoğraf kesiti (sn)", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             TonSecici(listOf(Triple("0", "Oto", "sihir"), Triple("1000", "1", "klip"), Triple("1500", "1,5", "klip"), Triple("2000", "2", "klip"), Triple("2500", "2,5", "klip"), Triple("3000", "3", "klip")),
@@ -1416,6 +1420,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             TonSecici(listOf(Triple("yok", "Doğal", "gozkapali"), Triple("hafif", "Hafif canlı", "palet"), Triple("orta", "Orta canlı", "palet")), fr.canli) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(canli = v)) } }
             AnahtarSatiri("Kenarları hafif karart (vinyet)", fr.vinyet) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(vinyet = v)) } }
+            AnahtarSatiri("✓✓ Tüm fotoğraf ve videolara da uygula", fr.tumune) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(tumune = v)) } }   // 4.92 (kapatınca iz kalmaz)
             Text("Fragman süsleri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             AnahtarSatiri("Altta bant yazısı", fr.yaziAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(yaziAcik = v)) } }
             if (fr.yaziAcik) {

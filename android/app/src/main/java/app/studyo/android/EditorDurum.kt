@@ -2007,7 +2007,8 @@ class EditorDurum(private val ctx: Context, id: String) {
      *  bağlanır. Dönen: (bölünmüş proje, fragmanın gireceği sıra). */
     private fun fragmanYeri(q: Proje): Pair<Proje, Int> {
         val g = q.giris
-        val son = when {
+        if (q.fragman.konum == "son") return q to q.klipler.size          // 4.92: videonun sonu (kapanış kartından önce)
+        val son = if (q.fragman.konum == "orta") q.klipMs / 2 else when {   // 4.92: videonun ortası (gerekirse klip bölünür)
             g.acik -> Zaman.girisAralik(q).second
             g.logoBuyu -> GirisEfekt.logoAralik(q)?.second ?: 0L
             g.nokta -> GirisEfekt.NOKTA_MS
@@ -2052,6 +2053,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 else { val v = secim.count { !it.klip.foto }; if (v > 0) { L = (L + (hedef - d0) / v).coerceIn(1200L, 3200L); y = kur(L) } }   // fotoğraflar sabit, videolar hedefi doldurur
                 val T = (0 until idx).sumOf { qb.zKlip(it).sureMs }
                 val D = y.toplamMs - qb.toplamMs
+                y = FragmanSecici.anahtaraHizala(ctx, y)   // 4.92: video kesitleri anahtar karede başlasın (süre aynı)
                 val bId = qb.klipler.getOrNull(idx)?.takeIf { it.fragmanBolum.isNotEmpty() }?.id   // 4.91: bölünmüş klibin ikinci parçası
                 val son = zamanKaydir(y, T, D).let { z -> if (bId == null) z else z.copy(
                     katmanlar = z.katmanlar.map { o -> if (o.klipId == bId) o.copy(basMs = o.basMs + D, sonMs = o.sonMs + D) else o },
@@ -2064,6 +2066,20 @@ class EditorDurum(private val ctx: Context, id: String) {
             } catch (e: Exception) {
                 Kayit.hata("fragman", e); uyari.value = "Fragman hazırlanamadı: ${e.message}"
             } finally { fragmanHazirlaniyor.value = false; mesgul.value = null }
+        }
+    }
+
+    /** 4.92: fragman geçişi/süresi değişince video kesitleri yeniden anahtar kareye hizalanır (geçiş süresi kesitin başladığı anı
+     *  değiştirir). Kaydırıcı sürüklenirken her adımda değil, bırakıldıktan kısa süre sonra bir kez. Süreler değişmez. */
+    private var hizalaIs: Job? = null
+    fun fragmanHizala() {
+        if (proje.value.klipler.none { it.fragman && !it.foto }) return
+        hizalaIs?.cancel()
+        hizalaIs = kapsam.launch {
+            delay(450)
+            val once = proje.value
+            val y = runCatching { FragmanSecici.anahtaraHizala(ctx, once) }.getOrNull() ?: return@launch
+            if (proje.value === once && y.klipler != once.klipler) guncelle(true) { y }
         }
     }
 

@@ -2,6 +2,7 @@ package app.studyo.android
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -194,15 +195,45 @@ object FragmanSecici {
     fun renklendir(p: Proje): Proje {
         val f = p.fragman
         val (cn, kt) = when (f.canli) { "hafif" -> 0.25f to 0.06f; "orta" -> 0.45f to 0.10f; else -> 0f to 0f }
-        if ((cn == 0f && !f.vinyet) || p.klipler.none { it.fragman }) return p
+        if ((cn == 0f && !f.vinyet) || (!f.tumune && p.klipler.none { it.fragman })) return p
         return p.copy(klipler = p.klipler.map { k ->
-            if (!k.fragman) k else {
+            if (!k.fragman && !f.tumune) k else {   // 4.92: "tüm fotoğraf ve videolara da" açıksa her klibe
                 var y = k
                 if (cn > 0f) { val r = k.renk ?: RenkAyar(); y = y.copy(renk = r.copy(canlilik = r.canlilik + cn, kontrast = r.kontrast + kt)) }
                 if (f.vinyet && (k.efekt == "yok" || k.efektGuc <= 0.001f)) y = y.copy(efekt = "vinyet", efektGuc = 0.35f)
                 y
             }
         })
+    }
+
+    /** 4.92 KÖK NEDEN ("kesitlerin sonuna doğru duraksayıp devam ediyor", ▶ önizleme): her video kesitinin kendi öğesi, geçişten sonra
+     *  kaynakta basMs + geçiş süresinden başlar. O an anahtar kare değilse çözücü önceki anahtar kareden başlayıp aradakileri atmak
+     *  zorunda — oynatırken kısa duraksama. Kesit penceresi (süresi aynı kalarak) en yakın anahtar kareye kaydırılır: öğe tam anahtar
+     *  karede başlar. En çok ±1,2 sn kayar; zaman çizelgesi değişmez. */
+    suspend fun anahtaraHizala(ctx: Context, p: Proje): Proje = withContext(Dispatchers.IO) {
+        val exler = HashMap<String, MediaExtractor?>()
+        fun ex(uri: String): MediaExtractor? = exler.getOrPut(uri) {
+            runCatching { MediaExtractor().apply {
+                setDataSource(ctx, Uri.parse(uri), null)
+                val v = (0 until trackCount).firstOrNull { getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                if (v == null) { release(); throw IllegalStateException("video izi yok") }
+                selectTrack(v)
+            } }.getOrNull()
+        }
+        fun anahtar(e: MediaExtractor, ms: Long, kip: Int): Long? { e.seekTo(ms * 1000, kip); val t = e.sampleTime; return if (t >= 0) t / 1000 else null }
+        try {
+            p.copy(klipler = p.klipler.mapIndexed { i, k ->
+                if (!k.fragman || k.foto) return@mapIndexed k
+                val e = ex(k.uri) ?: return@mapIndexed k
+                val tIn = if (i > 0) p.ortusme(i - 1) else 0L
+                val s = k.basMs + tIn; val L = k.sonMs - k.basMs
+                val ust = if (k.kaynakSureMs > 0) k.kaynakSureMs else Long.MAX_VALUE
+                val aday = listOfNotNull(anahtar(e, s, MediaExtractor.SEEK_TO_PREVIOUS_SYNC), anahtar(e, s, MediaExtractor.SEEK_TO_NEXT_SYNC))
+                    .map { it - s }.filter { d -> abs(d) <= 1200 && k.basMs + d >= 0 && k.sonMs + d <= ust }
+                val d = aday.minByOrNull { abs(it) } ?: return@mapIndexed k
+                if (d == 0L) k else k.copy(basMs = k.basMs + d, sonMs = k.basMs + d + L)
+            })
+        } finally { exler.values.forEach { runCatching { it?.release() } } }
     }
 
     fun kesit(a: Aday, L: Long, fotoL: Long = L): Klip {

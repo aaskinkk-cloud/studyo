@@ -6,6 +6,11 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 4.92 (07.12.2026): Fragmanın yeri · rengi tüm kliplere · kesit sonunda duraksama
+- **Fragmanın yeri:** Başta (açılıştan hemen sonra, varsayılan) · Ortada (videonun ortası; gerekirse klip bölünür) · Sonda (kapanıştan önce). Değiştirince fragman yeniden kurulur.
+- **"✓✓ Tüm fotoğraf ve videolara da uygula":** fragman rengi (canlılık, kontrast, vinyet) bütün kliplere de uygulanır. Kayda yazılmaz; anahtar kapatılınca iz kalmaz.
+- **"Kesitin sonuna doğru duraksayıp devam ediyor" (▶ önizleme), kök neden:** her video kesitinin kendi öğesi geçişten sonra kaynakta basMs + geçiş süresinden başlıyor; o an anahtar kare değilse çözücü önceki anahtar kareden başlayıp aradaki kareleri atmak zorunda kalıyordu. Kesit penceresi (süresi aynı) en yakın anahtar kareye kaydırılır (en çok ±1,2 sn); fragman geçişi ya da süresi değişince yeniden hizalanır.
+
 ## Yerel 4.91 (07.12.2026): Fragman sona düşmez · titreyen video kesitleri elenir
 - **"Fragman sonda", kök neden:** fragman girişin bittiği klipten *sonra* giriyordu; proje tek uzun videoysa (ya da giriş uzun bir videonun ortasında bitiyorsa) fragman videonun sonuna düşüyordu. Artık giriş bir klibin ortasında bitiyorsa klip tam o anda ikiye bölünür (Böl ile aynı yol), fragman araya girer. İlk parçaya bağlı olup bölme anından sonra başlayan katman/nesneler ikinci parçaya geçer. Fragman kaldırılınca ya da yeniden kurulunca iki parça kendiliğinden birleşir (`Klip.fragmanBolum`).
 - **"Video kesitleri titreyerek geçiyor", kök neden:** hareket puanı uzak örnek kareler arasındaki farka bakıyordu; elde çekilmiş sarsıntılı bölüm de "hareketli" sayılıp seçiliyordu. Artık en iyi video adaylarında kesit penceresinden 4 gerçek kare alınır, ardışık karelerin genel kayması bulunur; kayma kare kare yön/hız değiştiriyorsa (el titremesi) puan düşer. Düzgün kaydırma (pan) cezalanmaz.

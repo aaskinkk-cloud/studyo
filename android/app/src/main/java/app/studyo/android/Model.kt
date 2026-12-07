@@ -232,7 +232,10 @@ data class Fragman(val acik: Boolean = false, val sureSn: Int = 15,
     /** 4.88: fragman kesitlerine canlı renk ("yok" · "hafif" · "orta") ve hafif vinyet — klibin kendi renk/filtresinin üstüne eklenir */
     val canli: String = "hafif", val vinyet: Boolean = true,
     /** 4.89: fragmanın kendi geçişi ve süresi (projenin geçişinden bağımsız) · açılış yazısının ekranda kalma süresi */
-    val gecis: String = "erime", val gecisMs: Long = 600, val baslaMs: Long = 2300)
+    val gecis: String = "erime", val gecisMs: Long = 600, val baslaMs: Long = 2300,
+    /** 4.92: fragmanın yeri: "bas" açılıştan hemen sonra (varsayılan) · "orta" videonun ortası · "son" videonun sonu (kapanıştan önce)
+     *  · tumune: fragman rengi (canlılık/kontrast/vinyet) bütün fotoğraf ve videolara da (kayda yazılmaz, kapatınca iz kalmaz) */
+    val konum: String = "bas", val tumune: Boolean = false)
 
 /** 4.42: "Bu videoda izleyecekleriniz" özeti — giriş başlığından sonra; maddeler (her satır bir madde) sırayla gelir. */
 @Serializable

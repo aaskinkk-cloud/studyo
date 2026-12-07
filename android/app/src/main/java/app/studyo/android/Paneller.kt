@@ -466,7 +466,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             // takip eden yazı
             val t = k?.takip
             if (k != null && t != null && !k.foto && sira < p.klipler.size) {
-                val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, ref) { Katman.takipGorsel(t, RW, RH) }
+                val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, t.yer, t.satirOto, ref) { Katman.takipGorsel(t, RW, RH) }
                 val src = k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
                 val nk = Katman.takipKonum(t, src)
                 if (tb != null && nk != null) {
@@ -2061,7 +2061,7 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
             else -> {
                 Text(if (t.noktalar.isEmpty()) "Nokta seçildi, izleme yok" else "${t.noktalar.size} karede izlendi · ${sureOndalik(t.basMs - k.basMs)} anından", color = Renk.soluk, fontSize = 12.5.sp)
                 var m by remember(k.id) { mutableStateOf(t.metin) }
-                OutlinedTextField(m, { m = it; vm.takipDegis { tt -> tt.copy(metin = it) } }, Modifier.fillMaxWidth().padding(top = 6.dp), label = { Text("Yazı") }, maxLines = 2)
+                OutlinedTextField(m, { m = it; vm.takipDegis { tt -> tt.copy(metin = it) } }, Modifier.fillMaxWidth().padding(top = 6.dp), label = { Text("Yazı (Enter = alt satır)") }, minLines = 1, maxLines = 5)
                 var a by remember(k.id) { mutableStateOf(t.alt) }
                 OutlinedTextField(a, { a = it; vm.takipDegis { tt -> tt.copy(alt = it) } }, Modifier.fillMaxWidth().padding(top = 4.dp), label = { Text("Alt satır (isteğe bağlı)") }, singleLine = true)
                 // görünüm: yan yana, çizgi simgeli
@@ -2069,6 +2069,11 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                     listOf(Triple("cagri", "Zarif", "t_cagri"), Triple("kose", "Köşe", "t_kose"), Triple("igne", "İğne", "t_igne"), Triple("kutu", "Kutulu", "t_kutu"))
                         .forEachIndexed { i, (s, ad, sm) -> SecimKarti(ad, "", t.stil == s, Modifier.weight(1f), sira = i, simge = sm) { vm.takipDegis { it.copy(stil = s) } } }
                 }
+                // 4.94: yazının noktaya göre yeri ve satır bölme
+                Text("Yazının yeri (noktaya göre)", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                Secenekler(listOf("oto" to "Oto", "sol" to "Solda", "ust" to "Üstte", "sag" to "Sağda"), t.yer, sutun = 4) { y -> vm.takipDegis { it.copy(yer = y) } }
+                Text("Satır bölme", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                Secenekler(listOf("oto" to "Otomatik", "enter" to "Yalnız Enter"), if (t.satirOto) "oto" else "enter", sutun = 2) { v -> vm.takipDegis { it.copy(satirOto = v == "oto") } }
                 Kaydirici("Boyut", t.boyut, 0.03f..0.1f, { "%${(it * 100).roundToInt()}" }) { v -> vm.takipDegis { it.copy(boyut = v) } }
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     YAZI_RENK.forEach { r ->

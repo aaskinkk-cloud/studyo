@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.85 (yerel, deneme; 06.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.94 (yerel, deneme; 07.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.94 (07.12.2026): Takip eden yazı — alt alta satırlar ve yazının yeri
+- **"Alt alta yazamıyorum, geniş yazıyor", kök neden:** çizgili stillerde (Zarif/Köşe/İğne) yazı tek `drawText` ile çiziliyordu: Enter yok sayılıyor, uzun yazı bölünmüyordu. Artık Enter her zaman alt satıra geçer.
+- **Satır bölme:** Otomatik (uzun satır kelime sınırından dengeli bölünür; yanlarda kare genişliğinin %42'si, üstte %60'ı) · Yalnız Enter.
+- **Yazının yeri (noktaya göre):** Oto (eski davranış: nokta sağ kenara yakınsa sola açılır) · Solda · Üstte · Sağda. İğne stilinde Solda/Sağda yatay iğnedir (yazı noktanın tam yanında, dikeyde ortalı); Kutulu stilde kutu noktanın yanında ortalanır. Önizleme ve kayıt aynı çizimi kullanır (`Katman.takipGorsel`).
+- Eski projeler değişmeden açılır (yeni alanların varsayılanı: Oto, Otomatik).
 
 ## Yerel 4.93 (07.12.2026): Efekt/filtre durağan görüntüde de görünür
 - **"Efekt uyguluyorum, ekranda görünmüyor, kaydedince görünüyor", kök neden:** durağan VİDEO karesinde renk/filtre/efekt yalnız Efekt ya da Renk paneli açıkken uygulanıyordu; panel kapanınca oynatıcının ham karesi görünüyordu (fotoğrafta sorun yoktu). Artık klipte ayar varsa durağanken her zaman ayarlı kare gösterilir.

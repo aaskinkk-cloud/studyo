@@ -278,6 +278,10 @@ data class Takip(
     val stil: String = "cagri", val cizgiRenk: Long = 0xFFF2C94C,
     /** Bitiş anı (kaynak ms). -1 = otomatik: izlemenin bittiği yer (nesne kaybolunca) ya da klip sonu. */
     val sonMs: Long = -1,
+    /** 4.94: yazının noktaya göre yeri: oto (eski davranış) | sol | ust | sag. */
+    val yer: String = "oto",
+    /** 4.94: true = uzun satır kendiliğinden bölünür (Enter da böler); false = yalnız Enter böler. */
+    val satirOto: Boolean = true,
 )
 
 /** Nesne katmanı: fotoğraftan kesilmiş saydam PNG; konum kare içinde 0…1 (merkez), genişlik karenin oranı, zaman çizelgesinde aralık. */

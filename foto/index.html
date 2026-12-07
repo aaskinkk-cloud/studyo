@@ -63,7 +63,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.20" data-ad="Karanlık Oda" data-tarih="06.12.2026">
+<meta name="surum" content="7.21" data-ad="Karanlık Oda" data-tarih="07.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -425,7 +425,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.20 · 06.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.21 · 07.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -13946,6 +13946,115 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     menuIsle();
     w.querySelectorAll('[data-gorunum]').forEach(function(b){ b.onclick = function(){ g = b.dataset.gorunum; try { localStorage.setItem('studyo.gorunum', g); } catch(e){} uyg(); try { renderPanel(); layoutView(); requestRender(); } catch(e){} try { toast('Görünüm: ' + (g === 'pastel' ? 'Pastel' : 'Klasik')); } catch(e){} }; });
     k.insertBefore(w, k.firstChild); uyg(); })(0);
+})();
+</script>
+<script>
+/* ===== 7.21 · STÜDYO · "Kar · turuncu" filtresi + Filtreler sayfasında görsel sekmeler =====
+   1) Kar · turuncu: 07.12.2026'da sohbette karlı Trabzon hurması fotoğrafına yapılan düzenlemenin birebir aynısı.
+      Formül (HSV): turuncu tonlarda (25–42°, doygunluk > %25) doygunluk ×1,45 · parlaklık ×1,10;
+      beyazlarda (parlaklık > %55, doygunluk < %22) gri/mavi ton %85 alınır, parlaklık beyaza doğru %45 kaldırılır.
+      Uzamsal işlem yok → 65³ 3B LUT ile birebir (ortalama sapma 0,24/255). Veri sayfada üretilir, kitaplığa yazılmaz.
+   2) Filtreler › üst sekmeler yazı gibi değil: her kategori küçük görsel kutu (kategorinin ilk filtresi bu fotoğrafta) + altında ad.
+      Üstteki "Ayarları birebir çıkar / Stili kopyala / Orman hüznü" düğmeleri kart görünümünde.
+      Önceki (yazılı) görünüm silinmedi: ⚙ Ayarlar › Görünüm › Filtre sekmeleri: Yazı (önceki). */
+(function(){
+  if (typeof LOOKS === 'undefined' || typeof DB === 'undefined') return;
+  var KT = 'st-kar-turuncu', LID = 'ah_kar_turuncu', N = 65, veri = null;
+  function uret(){ if (veri) return veri;
+    var d = new Uint8Array(N * N * N * 4), j = 0, k = 1 / (N - 1);
+    for (var bi = 0; bi < N; bi++) for (var gi = 0; gi < N; gi++) for (var ri = 0; ri < N; ri++){
+      var r = ri * k, g = gi * k, b = bi * k, mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn, h = 0;
+      if (c > 0){ h = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4; h *= 60; if (h < 0) h += 360; }
+      var v = mx, s = mx > 0 ? c / mx : 0;
+      var om = Math.min(1, Math.max(0, 1 - (Math.abs(h - 30) - 12) / 10)) * Math.min(1, Math.max(0, (s - 0.25) / 0.15));
+      var s2 = Math.min(1, s * (1 + 0.45 * om)), v2 = Math.min(1, v * (1 + 0.10 * om));
+      var wm = Math.min(1, Math.max(0, (v - 0.55) / 0.25)) * Math.min(1, Math.max(0, (0.22 - s) / 0.12));
+      s2 *= 1 - 0.85 * wm; v2 = v2 + (1 - v2) * 0.45 * wm;
+      var hh = h / 60, i = Math.floor(hh) % 6, f = hh - Math.floor(hh), p = v2 * (1 - s2), q = v2 * (1 - s2 * f), t = v2 * (1 - s2 * (1 - f)), R, G, B;
+      switch (i){ case 0: R = v2; G = t; B = p; break; case 1: R = q; G = v2; B = p; break; case 2: R = p; G = v2; B = t; break;
+        case 3: R = p; G = q; B = v2; break; case 4: R = t; G = p; B = v2; break; default: R = v2; G = p; B = q; }
+      d[j++] = Math.round(R * 255); d[j++] = Math.round(G * 255); d[j++] = Math.round(B * 255); d[j++] = 255; }
+    return veri = {id: KT, name: 'Kar · turuncu', N: N, data: d}; }
+  /* "Senin fotoğraflarından" şeridinin başına */
+  if (!LOOKS.some(function(l){ return l.id === LID; })){
+    var ix = LOOKS.findIndex(function(l){ return l.cat === 'ahmet'; }); var yeni = {id: LID, cat: 'ahmet', n: 'Kar · turuncu', p: {}, h: {}};
+    if (ix < 0) LOOKS.push(yeni); else LOOKS.splice(ix, 0, yeni); }
+  var eskiRL = window.resolveLook;
+  window.resolveLook = function(look){ var r = eskiRL.apply(this, arguments); if (!r || !look) return r; var id = String(look.id || '');
+    if (id === LID) r.lut = {id: KT, amt: 100};
+    else if (id.indexOf('u:') === 0 && !r.lut && typeof Presets !== 'undefined'){ var pr = Presets.byId(id.slice(2)); if (pr && pr.look && pr.look.id === LID) r.lut = {id: KT, amt: pr.look.amt || 100}; }
+    return r; };
+  var eskiGet = DB.lutGet;
+  DB.lutGet = function(id){ return id === KT ? Promise.resolve(uret()) : eskiGet.apply(DB, arguments); };
+  var eskiPrep = window.prepPipe;
+  window.prepPipe = function(eff){ try { if (eff && !eff.style && eff.lut3 && eff.lut3.id === KT && typeof ED !== 'undefined' && ED.pipe && ED.lut3Id !== KT){
+        var y = uret(); ED.pipe.setLut3(y.data, y.N); ED.lut3Id = KT; ED.lut3Loading = null; } } catch(e){ console.warn('Kar · turuncu LUT', e); }
+    return eskiPrep.apply(this, arguments); };
+})();
+
+(function(){
+  var R = document.documentElement;
+  function eski(){ try { return localStorage.getItem('studyo.fSekEski') === '1'; } catch(e){ return false; } }
+  var P2 = 'html.st-pastel.st-pro.st-pro.st-fsek-gorsel.st-tab-filters #stProSek .st-bsek', P3 = 'html.st-pastel.st-pro.st-pro.st-fsek-gorsel.st-tab-filters #panelIn .big-one';
+  var css = [
+    P2 + '{gap:10px!important;padding:6px 10px 10px!important;align-items:flex-start!important}',
+    P2 + ' button{height:auto!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;min-width:56px!important;color:#8a93a1!important;font:400 10.5px/1.15 var(--f-ui)!important}',
+    P2 + ' button>span:not(.st-ft){display:block;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    P2 + ' .st-ft{width:50px;height:50px;border-radius:12px;background:#252b35;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:box-shadow .15s}',
+    P2 + ' .st-ft svg{display:block!important;width:22px!important;height:22px!important;color:#b3bbc6;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important}',
+    P2 + ' .st-ft canvas{width:100%;height:100%;display:block}',
+    P2 + ' .st-ft.img svg{display:none!important}',
+    P2 + ' .st-ft:not(.img) canvas{display:none}',
+    P2 + ' button.on{color:var(--accent)!important;font-weight:500!important}',
+    P2 + ' button.on .st-ft{box-shadow:0 0 0 2px var(--accent)!important}',
+    P2 + ' button.on .st-ft svg{color:var(--accent)!important}',
+    P3 + '{background:#20252e!important;border-radius:14px!important;padding:12px 12px 12px 12px!important;gap:12px!important;margin:0 0 10px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)!important;align-items:center!important}',
+    P3 + '>svg{flex:none;width:40px!important;height:40px!important;padding:9px;box-sizing:border-box;border-radius:11px;background:rgba(158,197,184,.15);color:var(--accent)}',
+    P3 + '>img{flex:none;width:46px!important;height:46px!important;border-radius:11px!important;object-fit:cover}',
+    P3 + ' b{display:block;font:500 14px/1.25 var(--f-ui)!important;color:#e7eaef!important;margin-bottom:3px}',
+    P3 + ' span{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px!important;line-height:1.35!important;color:#8a93a1!important}',
+    P3 + '::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 0 2px;border-top:1.6px solid #6f7884;border-right:1.6px solid #6f7884;transform:rotate(45deg)}',
+    P3 + '.on{box-shadow:inset 0 0 0 1.5px var(--accent)!important;background:rgba(158,197,184,.08)!important}'
+  ].join('\n');
+  var st = document.createElement('style'); st.id = 'stFSekGorsel'; st.textContent = css; document.head.appendChild(st);
+
+  function kisa(t){ try { return window.stKisa ? window.stKisa(t) : t; } catch(e){ return t; } }
+  function kaynak(ad){ var pin = document.getElementById('panelIn'); if (!pin) return null;
+    var hs = pin.querySelectorAll('.subhead.bhead'), grp = null;
+    for (var i = 0; i < hs.length; i++){ if (kisa(hs[i].textContent) === ad){ var n = hs[i].nextElementSibling; while (n && !n.classList.contains('bgrp') && !n.classList.contains('bhead')) n = n.nextElementSibling; grp = n && n.classList.contains('bgrp') ? n : null; break; } }
+    if (!grp) return null;
+    var pz = grp.querySelectorAll('.presets .pz');
+    for (var j = 0; j < pz.length; j++){ var c = pz[j].querySelector('canvas'); if (!c || !c.width || (pz[j].textContent || '').trim() === 'Yok') continue;
+      try { var a = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; if (a[3] > 0) return c; } catch(e){ return c; } }
+    return null; }
+  function resimle(){ if (eski() || !R.classList.contains('st-tab-filters')) return;
+    var row = document.querySelector('#stProSek .st-bsek'); if (!row) return;
+    [].forEach.call(row.querySelectorAll('button[data-ad]'), function(b){
+      var ft = b.querySelector(':scope>.st-ft');
+      if (!ft){ ft = document.createElement('span'); ft.className = 'st-ft'; var sv = b.querySelector(':scope>svg'); if (sv) ft.appendChild(sv); ft.appendChild(document.createElement('canvas')); b.insertBefore(ft, b.firstChild); }
+      var src = kaynak(b.dataset.ad), cv = ft.querySelector('canvas');
+      if (!src){ ft.classList.remove('img'); return; }
+      var S = 100; if (cv.width !== S){ cv.width = S; cv.height = S; }
+      var sw = src.width, sh = src.height, m = Math.min(sw, sh), x = cv.getContext('2d');
+      x.clearRect(0, 0, S, S); x.drawImage(src, (sw - m) / 2, (sh - m) / 2, m, m, 0, 0, S, S); ft.classList.add('img'); }); }
+  var zam = 0;
+  function isaretle(){ var f = typeof ED !== 'undefined' && ED.tab === 'filters';
+    R.classList.toggle('st-fsek-gorsel', !eski()); R.classList.toggle('st-tab-filters', !!f);
+    if (!f) return; clearTimeout(zam); resimle(); [250, 900, 2200, 4500].forEach(function(t){ setTimeout(resimle, t); }); }
+  window.stFSekIsle = isaretle;
+  (function bagla(n){ var pin = document.getElementById('panelIn'); if (!pin || typeof ED === 'undefined'){ if (n < 80) setTimeout(function(){ bagla(n + 1); }, 250); return; }
+    new MutationObserver(function(){ clearTimeout(zam); zam = setTimeout(isaretle, 60); }).observe(pin, {childList: true});
+    var ps = null; (function sekGozle(m){ var y = document.getElementById('stProSek');
+      if (y && y !== ps){ ps = y; new MutationObserver(function(){ clearTimeout(zam); zam = setTimeout(isaretle, 60); }).observe(y, {childList: true}); }
+      setTimeout(function(){ sekGozle(m + 1); }, 1500); })(0);
+    isaretle(); })(0);
+  /* ⚙ Ayarlar › Görünüm › Filtre sekmeleri */
+  (function ayar(n){ var w = document.getElementById('stGorAyar'); if (!w){ if (n < 120) setTimeout(function(){ ayar(n + 1); }, 300); return; } if (w.querySelector('[data-fsek]')) return;
+    var k = document.createElement('div'); k.innerHTML = '<b style="margin-top:10px;display:block">Filtre sekmeleri</b><div class="seg"><button type="button" data-fsek="gorsel">Görsel (yeni)</button><button type="button" data-fsek="eski">Yazı (önceki)</button></div><small>Görsel: Filtreler sayfasının üst sekmeleri küçük resimli kutular, üstteki düğmeler kart. Yazı: önceki düz yazı sekmeler.</small>';
+    w.appendChild(k);
+    var isle = function(){ k.querySelectorAll('[data-fsek]').forEach(function(b){ b.classList.toggle('on', (b.dataset.fsek === 'eski') === eski()); }); };
+    k.querySelectorAll('[data-fsek]').forEach(function(b){ b.onclick = function(){ try { localStorage.setItem('studyo.fSekEski', b.dataset.fsek === 'eski' ? '1' : '0'); } catch(e){} isle(); isaretle(); try { toast('Filtre sekmeleri: ' + (eski() ? 'Yazı' : 'Görsel')); } catch(e){} }; });
+    isle(); })(0);
 })();
 </script>
 </body>

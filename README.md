@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.69 · 06.12.2026 (Karanlık Oda 7.20, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.70 · 07.12.2026 (Karanlık Oda 7.21, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.70 (07.12.2026): "Kar · turuncu" filtresi · Filtreler'de görsel sekmeler (Karanlık Oda 7.21)
+- **Kar · turuncu** (Filtreler › Senin fotoğraflarından, ilk sırada): sohbette karlı Trabzon hurması fotoğrafına yapılan düzenlemenin birebir aynısı. Turuncu tonlarda doygunluk ×1,45 ve parlaklık ×1,10; beyazlarda gri/mavi ton giderilir, kar parlatılır (patlatmadan). Uzamsal işlem olmadığı için 65³ 3B LUT olarak sayfada üretilir; Yoğunluk ve "Nerede uygulansın" çalışır.
+- Aynı fotoğrafla denendi: uygulamanın dışa aktarımı ile sohbetteki sonuç arasındaki ortalama fark 0,86/255 (gözle ayırt edilmez; farkın çoğu JPEG sıkıştırması).
+- **Filtreler sayfasının üst sekmeleri** düz yazı yerine küçük resimli kutular (kategorinin ilk filtresi o fotoğrafta), altında ad; seçili kutu adaçayı çerçeveli. Resmi olmayan sekmeler (Stil kopyala, Hazır ayarlarım…) simgeli kutu.
+- Üstteki **Ayarları birebir çıkar / Başka fotoğrafın stilini kopyala / Orman hüznü** düğmeleri kart görünümünde (simge kutusu, başlık, iki satır açıklama, ›).
+- Önceki yazılı sekmeler silinmedi: ⚙ Ayarlar › Görünüm › Filtre sekmeleri: **Yazı (önceki)**.
+- Masaüstü Chrome'da 412 px'de denendi. Telefonda denenmedi.
 
 ## 2.69 (06.12.2026): Stüdyo'nun Karanlık Oda'sı eski adrese yönlenmez (Karanlık Oda 7.20)
 - **Kök neden:** eski Karanlık Oda'nın "Cloudflare'e geç" tercihi (`ko:tercih=cf`) aynı github.io kökünde paylaşılıyor; bu kopya açılışta onu görüp eski karanlik-oda adresine gidiyordu. Yönlendirme ve "Cloudflare'e geç" düğmesi artık yalnız `/karanlik-oda/` yolunda çalışır.

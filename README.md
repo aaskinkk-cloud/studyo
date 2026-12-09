@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.74 · 09.12.2026 (Karanlık Oda 7.25, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.75 · 09.12.2026 (Karanlık Oda 7.26, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.75 (09.12.2026): Gömülü yazı · "Parmak" stili — karda parmakla yazılmış gibi (Karanlık Oda 7.26)
+- Gömülü yazının yeni varsayılan stili **Parmak**: harfin orta çizgisi çıkarılır, üstünden sabit kalınlıkta yuvarlak oluk açılır; iki yanda itilen kardan kabarık dudak oluşur. Işık sol üstten alçak açıyla: oluğun ışığa bakan duvarı bembeyaz, dudakların düşürdüğü gölge karda mavi (Kum/Duvar/Ahşap'ta yüzeye uygun renk). Kenarlar hafif düzensiz.
+- Metin sekmesinde Yüzey seçiminin hemen altında: **Parmak / Baskı (önceki)** ve **Parmak kalınlığı** (%40–220). Önceki 7.25 görünümü "Baskı (önceki)" olarak duruyor. ✓✓ stili ve kalınlığı da tüm gömülü yazılara uygular.
+- Kırmızı ♥ kalp önceki yolla (renkli baskı) çizilmeye devam eder.
+- Masaüstü Chrome'da (headless) karlı zeminde Dancing Script ve Montserrat ile denendi; 1200×800'de ≈0,3 sn. Telefonda denenmedi.
 
 ## 2.74 (09.12.2026): Gömülü yazı — "Kara gömülü" şablonu (Karanlık Oda 7.25)
 - Metin › Yazı şablonları › **Kara gömülü**: "Ahmet Aşkın" (Dancing Script, kalın) yüzeye bastırılmış/oyulmuş gibi; t harfinin üstüne küçük kırmızı ♥ (ayrı katman, sürüklenir).

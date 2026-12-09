@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.77 · 09.12.2026 (Karanlık Oda 7.28, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.78 · 09.12.2026 (Karanlık Oda 7.28, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.78 (09.12.2026): Altyazı · "Pembe vurgu" — kelime kelime okuma (Kareden Videoya 9.16)
+- Altyazı › Görünüm'e yeni stil **Pembe vurgu** (kelime kelime): satırın bütün kelimeleri beyaz, kalın yumuşak serifli yazı tipiyle; o an okunan kelimenin arkasında renkli yuvarlak kutu. Kutu bir kelimeden ötekine kayarak geçer, kayarken hafif saydamlaşır; satır değişince yerinde belirir. Satır açılışında hafif büyüme.
+- Yazı tipi **Fraunces Yumuşak**: Fraunces (SIL OFL) 900 kalınlık, SOFT 100, opsz 9 sabitlenip latin + latin-ext olarak dosyaya gömüldü (≈33 KB; internetsiz çalışır, Türkçe harfler tam).
+- Kelime zamanları: altyazı sesle hizalanmışsa kelimelerin gerçek başlangıcı, değilse hece sayısına göre bölüştürülür (Kısa video stiliyle aynı mantık). Pembe vurguda altyazılar da kısa parçalara (en çok 4 kelime) bölünür.
+- Renk satırına **Fuşya** eklendi; Pembe vurgu seçilince renk sarıdaysa fuşyaya geçer. Diğer renkler de seçilebilir; açık renk kutuda kelime koyu yazılır.
+- Masaüstü Chrome'da kare kare denendi. Telefonda ve dışa aktarılan videoda denenmedi.
 
 ## 2.77 (09.12.2026): Parmak yazısı daha geniş ve derin (Karanlık Oda 7.28)
 - Parmak yazısı (Patrick Hand) seçiliyken oluk varsayılanı daha geniş (parmak genişliği ≈ harf yüksekliğinin 1/7'si); diğer yazı tiplerinde aynı kaldı.

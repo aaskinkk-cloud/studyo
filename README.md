@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.75 · 09.12.2026 (Karanlık Oda 7.26, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.76 · 09.12.2026 (Karanlık Oda 7.27, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.76 (09.12.2026): Parmak yazısı yazı tipi · bulutlu ışık (Karanlık Oda 7.27)
+- Yeni yazı tipi **Patrick Hand** (yuvarlak, tek kalınlıkta el yazısı; SIL OFL, dosyaya gömülü, Türkçe harfler tam). Gömülü yazı panelinde **Parmak yazısı** düğmesi (El yazısı / Düz'ün önünde); yazı tipi listesinde de var. "Kara gömülü" şablonu artık bununla açılır.
+- Parmak stilinde **Işık: Otomatik · Güneşli · Bulutlu**. Otomatik: yazının çevresindeki kar düz ve donuksa bulutlu sayılır; bulutlu ışıkta gölge yumuşak ve açık, oluk tabanı hafif koyu (güneşli fotoğraftaki keskin mavi gölge bulutlu karda lacivert çizgi gibi duruyordu).
+- Gerçek bir bulutlu kar fotoğrafında (çatı) denendi, masaüstü Chrome. Telefonda denenmedi.
 
 ## 2.75 (09.12.2026): Gömülü yazı · "Parmak" stili — karda parmakla yazılmış gibi (Karanlık Oda 7.26)
 - Gömülü yazının yeni varsayılan stili **Parmak**: harfin orta çizgisi çıkarılır, üstünden sabit kalınlıkta yuvarlak oluk açılır; iki yanda itilen kardan kabarık dudak oluşur. Işık sol üstten alçak açıyla: oluğun ışığa bakan duvarı bembeyaz, dudakların düşürdüğü gölge karda mavi (Kum/Duvar/Ahşap'ta yüzeye uygun renk). Kenarlar hafif düzensiz.

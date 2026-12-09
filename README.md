@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.76 · 09.12.2026 (Karanlık Oda 7.27, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.77 · 09.12.2026 (Karanlık Oda 7.28, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.77 (09.12.2026): Parmak yazısı daha geniş ve derin (Karanlık Oda 7.28)
+- Parmak yazısı (Patrick Hand) seçiliyken oluk varsayılanı daha geniş (parmak genişliği ≈ harf yüksekliğinin 1/7'si); diğer yazı tiplerinde aynı kaldı.
+- Kenardaki kabarık kar daha belirgin ve düzensiz; oluğun tabanında fotoğrafın dokusu yumuşar (sıkışmış kar).
+- Bulutlu ışıkta oluk daha koyu ve derin (önceki sürümde soluk kalıyordu).
+- Bulutlu çatı fotoğrafında ve yapay güneşli karda denendi, masaüstü Chrome. Telefonda denenmedi.
 
 ## 2.76 (09.12.2026): Parmak yazısı yazı tipi · bulutlu ışık (Karanlık Oda 7.27)
 - Yeni yazı tipi **Patrick Hand** (yuvarlak, tek kalınlıkta el yazısı; SIL OFL, dosyaya gömülü, Türkçe harfler tam). Gömülü yazı panelinde **Parmak yazısı** düğmesi (El yazısı / Düz'ün önünde); yazı tipi listesinde de var. "Kara gömülü" şablonu artık bununla açılır.

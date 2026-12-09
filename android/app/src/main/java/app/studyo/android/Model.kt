@@ -257,7 +257,7 @@ data class Kelime(val basMs: Long, val sonMs: Long, val metin: String)
 data class Altyazi(val id: String = yeniId(), val basMs: Long, val sonMs: Long, val metin: String = "", val kelimeler: List<Kelime> = emptyList())
 
 @Serializable
-data class AltyaziStil(val acik: Boolean = true, val stil: String = "bant", val boyut: Float = 0.05f, val konum: String = "alt", val vurgu: Long = 0xFFFFD400)   // kutu | kenarli | sari | kisa (o anki kelime renkli)
+data class AltyaziStil(val acik: Boolean = true, val stil: String = "bant", val boyut: Float = 0.05f, val konum: String = "alt", val vurgu: Long = 0xFFFFD400)   // kutu | kenarli | sari | kisa (o anki kelime renkli) | pembe (4.96: kayan kutu)
 
 @Serializable
 data class Kapak(

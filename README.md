@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.95 (yerel, deneme; 07.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.96 (yerel, deneme; 09.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.96 (09.12.2026): Altyazı · "Pembe vurgu" (kelime kelime okuma)
+- Altyazı › Görünüm'e yeni stil **Pembe vurgu** ("Kelime vurgulu"nun yanında): satırın bütün kelimeleri beyaz, kalın yumuşak serifli yazı tipiyle; o an okunan kelimenin arkasında renkli yuvarlak kutu. Kutu kelimeden kelimeye 160 ms'de kayarak geçer (kayarken hafif saydam); satır değişince yerinde belirir.
+- Yazı tipi **Fraunces Yumuşak** (`res/font/fraunces_yumusak.ttf`; Fraunces, SIL OFL; 900, SOFT 100, opsz 9 sabitlenmiş; latin + latin-ext, Türkçe harfler tam).
+- Kelime zamanları: konuşmadan çıkarılan altyazıda kelimelerin kendi zamanı; elle yazılan satırda süre hece sayısına göre bölüştürülür. Önizleme ve dışa aktarma aynı çizimi kullanır (kayma 6 adım, her adım ayrı bitmap, önbellekli).
+- Renk satırına **Fuşya** eklendi; Pembe vurgu seçilince renk sarıdaysa fuşyaya geçer. Açık renk kutuda kelime koyu yazılır.
+- Web Stüdyo 2.78 ve Kareden Videoya 9.16'daki aynı stil.
 
 ## Yerel 4.95 (07.12.2026): Takip yazısı parmakla taşınır · yazı stilleri · profesyonel takip motoru
 - **Yazıyı parmakla taşı:** Takip yazısı paneli açıkken önizlemede yazıyı tut, istediğin yere sürükle, bırak. Yazı o konumda kalarak noktayı izler (noktaya göre sabit kaydırma; yer "elle" olur). Çizgi noktadan yazıya kendiliğinden uzanır (Köşe stilinde dik açılı). Yazının dışında sürüklemek eskisi gibi klibi kadrajda kaydırır. Oto/Solda/Üstte/Sağda seçilince elle konumdan çıkılır.

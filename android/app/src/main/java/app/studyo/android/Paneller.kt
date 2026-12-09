@@ -595,7 +595,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             }
             if (p.altyaziStil.acik) {
                 val sa = Cizim.altyaziAn(p.altyazilar, konum)
-                val ay = remember(sa?.first?.id, sa?.first?.metin, sa?.second, p.altyaziStil, ref) { sa?.let { Cizim.altyaziCiz(it.first, it.second, p.altyaziStil, RW, RH) } }
+                val pAn = if (p.altyaziStil.stil == "pembe") sa?.first?.let { Cizim.pembeAnahtar(it, konum) } else null
+                val ay = remember(sa?.first?.id, sa?.first?.metin, sa?.second, pAn, p.altyaziStil, ref) { sa?.let { Cizim.altyaziCiz(it.first, it.second, p.altyaziStil, RW, RH, konum) } }
                 ay?.let { Ciz(it, 1f) }
             }
             // logo: sürüklenirken aynı bitmap parmağı izler (yeniden çizilmez); bırakınca kaydedilir
@@ -1968,9 +1969,10 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
     val st = p.altyaziStil
     if (sekme == "gorunum") Kart("Altyazı görünümü") {
         AnahtarSatiri("Altyazıları videoya yaz", st.acik) { v -> vm.altyaziStilDegis { it.copy(acik = v) } }
-        Secenekler(listOf("bant" to "İnce siyah bant", "kutu" to "Koyu kutu", "kenarli" to "Kenarlı", "sari" to "Sarı kenarlı", "kisa" to "Kelime vurgulu"), st.stil, sutun = 2) { s -> vm.altyaziStilDegis { it.copy(stil = s) } }
-        if (st.stil == "kisa") Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(0xFFFFD400, 0xFF35E06B, 0xFF27D3FF, 0xFFFF5FA2, 0xFFFFFFFF).forEach { r ->
+        Secenekler(listOf("bant" to "İnce siyah bant", "kutu" to "Koyu kutu", "kenarli" to "Kenarlı", "sari" to "Sarı kenarlı", "kisa" to "Kelime vurgulu", "pembe" to "Pembe vurgu"), st.stil, sutun = 2) { s ->
+            vm.altyaziStilDegis { it.copy(stil = s, vurgu = if (s == "pembe" && it.vurgu == 0xFFFFD400) 0xFFEC1763 else it.vurgu) } }
+        if (st.stil == "kisa" || st.stil == "pembe") Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(0xFFFFD400, 0xFF35E06B, 0xFF27D3FF, 0xFFFF5FA2, 0xFFEC1763, 0xFFFFFFFF).forEach { r ->
                 Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
                     .border(if (st.vurgu == r) 2.dp else 0.5.dp, if (st.vurgu == r) Color.White else Renk.cizgi, RoundedCornerShape(9.dp))
                     .clickable { vm.altyaziStilDegis { it.copy(vurgu = r) } })

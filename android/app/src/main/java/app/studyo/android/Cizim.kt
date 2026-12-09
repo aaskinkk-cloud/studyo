@@ -287,8 +287,91 @@ object Cizim {
         return s to idx
     }
 
-    fun altyaziCiz(s: Altyazi, idx: Int, st: AltyaziStil, W: Int, H: Int): Yerlesim? =
-        if (st.stil == "kisa" && s.kelimeler.isNotEmpty()) altyaziKelimeli(s.kelimeler, idx, st, W, H) else altyazi(s.metin, st, W, H)
+    fun altyaziCiz(s: Altyazi, idx: Int, st: AltyaziStil, W: Int, H: Int, ms: Long = -1L): Yerlesim? =
+        if (st.stil == "pembe") altyaziPembe(s, if (ms >= 0L) ms else s.sonMs, st, W, H)
+        else if (st.stil == "kisa" && s.kelimeler.isNotEmpty()) altyaziKelimeli(s.kelimeler, idx, st, W, H) else altyazi(s.metin, st, W, H)
+
+    // ---------------- 4.96: Pembe vurgu (kelime kelime okuma) ----------------
+    // Bütün kelimeler beyaz (Fraunces Yumuşak); o an okunan kelimenin arkasında renkli yuvarlak kutu. Kutu kelimeden kelimeye
+    // kayar (kayarken hafif saydam); satır değişince yerinde belirir. Kelime zamanı yoksa süre hece sayısına göre bölüştürülür.
+    // Kayma 160 ms, 6 adım: her adım ayrı bitmap (önbellek anahtarı pembeAnahtar), önizleme ve çıktı aynı fonksiyonu kullanır.
+    private const val KAY_MS = 160L
+    private const val KAY_ADIM = 6
+    private fun hece(w: String): Float = max(1f, w.count { it in "aeıioöuüâîûAEIİOÖUÜÂÎÛ" } + w.count { it.isDigit() } * 1.5f)
+
+    /** Kelimeler ve başlangıç anları (ms): konuşmadan hizalıysa kendi zamanları, değilse hece oranı. */
+    fun pembeZaman(s: Altyazi): Pair<List<String>, List<Long>> {
+        if (s.kelimeler.isNotEmpty()) return s.kelimeler.map { it.metin } to s.kelimeler.map { it.basMs }
+        val ws = s.metin.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (ws.isEmpty()) return ws to emptyList()
+        val ag = ws.map { hece(it) + 0.3f }; val top = ag.sum().coerceAtLeast(0.01f); val dur = (s.sonMs - s.basMs).coerceAtLeast(1L)
+        var ak = 0f
+        return ws to ag.map { a -> val t = s.basMs + (dur * ak / top).toLong(); ak += a; t }
+    }
+    private fun pembeAn(bas: List<Long>, ms: Long): Pair<Int, Int> {
+        val i = bas.indexOfLast { it <= ms + 30L }.coerceAtLeast(0)
+        val q = (((ms - bas[i]).coerceIn(0L, KAY_MS) * KAY_ADIM) / KAY_MS).toInt()
+        return i to q
+    }
+    /** Önbellek anahtarı: satır + etkin kelime + kayma adımı. */
+    fun pembeAnahtar(s: Altyazi, ms: Long): String {
+        val bas = pembeZaman(s).second; if (bas.isEmpty()) return s.id
+        val (i, q) = pembeAn(bas, ms); return "${s.id}#$i#$q"
+    }
+
+    fun altyaziPembe(s: Altyazi, ms: Long, st: AltyaziStil, W: Int, H: Int): Yerlesim? {
+        val (ws, bas) = pembeZaman(s); if (ws.isEmpty() || bas.size != ws.size) return null
+        val boy = st.boyut * 1.22f * min(W, H).toFloat()
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = boy; color = 0xFFFFFFFF.toInt(); typeface = Yazilar.fraunces }
+        val gw = ws.map { p.measureText(it) }
+        val bos = p.measureText(" ") * 1.05f; val enGen = W * 0.86f
+        val satir = ArrayList<ArrayList<Int>>(); satir.add(ArrayList()); var gen = 0f
+        ws.indices.forEach { i ->
+            if (gen > 0f && gen + bos + gw[i] > enGen) { satir.add(ArrayList()); gen = 0f }
+            satir.last().add(i); gen += (if (gen > 0f) bos else 0f) + gw[i]
+        }
+        val lh = boy * 1.3f; val pad = boy * 0.5f
+        val bmpW = (W * 0.92f).toInt().coerceAtLeast(2); val bmpH = (satir.size * lh + pad * 2f).toInt().coerceAtLeast(2)
+        val xs = FloatArray(ws.size); val ys = FloatArray(ws.size); val li = IntArray(ws.size)
+        satir.forEachIndexed { l, L ->
+            val sw = L.sumOf { gw[it].toDouble() }.toFloat() + bos * (L.size - 1)
+            var x = (bmpW - sw) / 2f; val b = pad + lh * l + lh * 0.5f + boy * 0.3f
+            L.forEach { i -> xs[i] = x; ys[i] = b; li[i] = l; x += gw[i] + bos }
+        }
+        val (aktif, q) = pembeAn(bas, ms)
+        val kq = q.toFloat() / KAY_ADIM
+        val e = 1f - (1f - kq) * (1f - kq) * (1f - kq)
+        val px = boy * 0.16f; val ust = boy * 0.86f; val alt = boy * 0.34f; val rad = boy * 0.14f
+        fun kut(i: Int) = RectF(xs[i] - px, ys[i] - ust, xs[i] + gw[i] + px, ys[i] + alt)
+        val hedef = kut(aktif); var kutu = hedef; var ka = 1f
+        if (kq < 1f) {
+            if (aktif > 0 && li[aktif - 1] == li[aktif]) {
+                val o = kut(aktif - 1)
+                kutu = RectF(o.left + (hedef.left - o.left) * e, hedef.top, o.right + (hedef.right - o.right) * e, hedef.bottom); ka = 0.72f + 0.28f * e
+            } else {
+                val s1 = 0.86f + 0.14f * e; val cx = hedef.centerX(); val cy = hedef.centerY(); val hw = hedef.width() * s1 / 2f; val hh = hedef.height() * s1 / 2f
+                kutu = RectF(cx - hw, cy - hh, cx + hw, cy + hh); ka = 0.4f + 0.6f * e
+            }
+        }
+        val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        val renk = st.vurgu.toInt()
+        val kp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = renk; alpha = (255f * ka).toInt().coerceIn(0, 255); setShadowLayer(boy * 0.1f, 0f, boy * 0.03f, 0x40000000) }
+        c.drawRoundRect(kutu, rad, rad, kp)
+        val r = (renk shr 16) and 255; val g = (renk shr 8) and 255; val bb = renk and 255
+        val acik = (0.2126f * r + 0.7152f * g + 0.0722f * bb) / 255f > 0.72f
+        ws.indices.forEach { i ->
+            val ustte = i == aktif && kq > 0.5f && acik
+            p.color = if (ustte) 0xFF16171A.toInt() else 0xFFFFFFFF.toInt()
+            if (ustte) p.clearShadowLayer() else p.setShadowLayer(boy * 0.14f, 0f, boy * 0.045f, 0x80000000.toInt())
+            c.drawText(ws[i], xs[i], ys[i], p)
+        }
+        val m = 0.12f
+        return when (st.konum) {
+            "ust" -> Yerlesim(bmp, 0f, 1f - 2f * m, 0f, 1f)
+            "orta" -> Yerlesim(bmp, 0f, 0f, 0f, 0f)
+            else -> Yerlesim(bmp, 0f, -1f + 2f * m, 0f, -1f)
+        }
+    }
 
     private fun yuvarlakLogo(l: Logo?, cap: Int): Bitmap? {
         if (l == null || l.yol.isEmpty()) return null
@@ -549,9 +632,9 @@ class AltyaziBindirme(private val klipBasMs: Long, private val satirlar: List<Al
         val ms = klipBasMs + saat.yerelMs(t)
         val an = Cizim.altyaziAn(satirlar, ms)
         simdiki = an?.let { (s, i) ->
-            val anahtar = if (st.stil == "kisa") "${s.id}#$i" else s.id
+            val anahtar = when (st.stil) { "kisa" -> "${s.id}#$i"; "pembe" -> Cizim.pembeAnahtar(s, ms); else -> s.id }
             if (onbellek.size > 40) onbellek.clear()
-            onbellek.getOrPut(anahtar) { Cizim.altyaziCiz(s, i, st, W, H) }
+            onbellek.getOrPut(anahtar) { Cizim.altyaziCiz(s, i, st, W, H, ms) }
         }
     }
     override fun getBitmap(presentationTimeUs: Long): Bitmap { guncelle(presentationTimeUs); return simdiki?.bmp ?: bos }

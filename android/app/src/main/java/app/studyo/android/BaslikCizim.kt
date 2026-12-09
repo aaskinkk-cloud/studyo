@@ -43,6 +43,8 @@ object Yazilar {
     val kalam by lazy { yukle(R.font.kalam_700, Typeface.create("cursive", Typeface.BOLD)) }
     val courier by lazy { yukle(R.font.courier_prime_700, Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)) }
     val nunito by lazy { yukle(R.font.nunito_800, Typeface.DEFAULT_BOLD) }
+    // 4.96: Pembe vurgu altyazısı — Fraunces (SIL OFL) 900, SOFT 100, opsz 9 sabitlenmiş kopya
+    val fraunces by lazy { yukle(R.font.fraunces_yumusak, Typeface.create(Typeface.SERIF, Typeface.BOLD)) }
     /** Takip yazısının yazı tipi; null = eski görünüm (sistem yazısı). */
     fun takip(ad: String): Typeface? = when (ad) {
         "kalem" -> caveat; "el" -> patrick; "defter" -> kalam; "daktilo" -> courier

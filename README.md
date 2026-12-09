@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.73 · 07.12.2026 (Karanlık Oda 7.24, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.74 · 09.12.2026 (Karanlık Oda 7.25, Kareden Videoya 9.15) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.74 (09.12.2026): Gömülü yazı — "Kara gömülü" şablonu (Karanlık Oda 7.25)
+- Metin › Yazı şablonları › **Kara gömülü**: "Ahmet Aşkın" (Dancing Script, kalın) yüzeye bastırılmış/oyulmuş gibi; t harfinin üstüne küçük kırmızı ♥ (ayrı katman, sürüklenir).
+- Yazı çizilmez, alttaki fotoğrafın kendi pikselleri gölgelenir: ışık sol üstten (oyuğun üst kenarı gölge, alt kenarı ışık), tabanda yüzeye göre gölge rengi, kenarlar dokuyla hafif bozulur, oyuğa yer yer tane serpilir.
+- Gömülü yazı seçiliyken Metin sekmesinin başında: **Yüzey** Kar · Duvar · Kum · Ahşap · **Opaklık** · **Derinlik** · **Eğim** (kalp yazıyla birlikte döner) · **El yazısı / Düz** (Montserrat) · **♥ Kalp** aç/kapat · ✓✓ tüm gömülü yazılara uygula · ✓ uygula.
+- Renkli gömülü katman (kalp) oyuğu kendi rengiyle doldurur; doku ve gölge üstünde görünür.
+- Masaüstü Chrome'da 412 px'de karlı fotoğrafla denendi (önizleme ve tam boy dışa aktarım). Telefonda denenmedi.
 
 ## 2.73 (07.12.2026): Yeni filtre "Çay · bal kırmızısı" (Karanlık Oda 7.24)
 - Filtreler › Senin fotoğraflarından, Kar · turuncu'nun hemen yanında. Çay rengini turuncu ile kırmızı arasına (18°) toplar; koyu çayı açar (çok siyah değil), parlak yerleri hafif bastırır (çok açık değil), aşırı doygun rengi yumuşatır, soluk sıcak tonları zenginleştirir. Yeşil/mavi tonlara dokunmaz.

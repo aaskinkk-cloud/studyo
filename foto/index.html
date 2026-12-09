@@ -9,7 +9,8 @@ document.documentElement.setAttribute('data-theme', 'dark');
 (function(){ try { var g = localStorage.getItem('studyo.fAnaGor'); if (g === 'eski' || (!g && localStorage.getItem('studyo.fAnaEski') === '1')) return; } catch(e){}
   var d = document.documentElement; d.classList.add('ko-ana-bekle'); setTimeout(function(){ d.classList.remove('ko-ana-bekle'); }, 3000); })();
 </script>
-<style>html.ko-ana-bekle #home .home-wrap{visibility:hidden}</style>
+<style>html.ko-ana-bekle #home .home-wrap{visibility:hidden}.gom-bas{display:flex;justify-content:space-between;align-items:center}.gom-bas .gom-onay{display:flex;gap:6px}.gom-bas .gom-onay .btn{padding:4px 10px;min-height:0}
+</style>
 <script>window.STUDYO=1;</script>
 <script>
 /* SESSİZ EKRAN (22.10.2026) — tüm uygulamalarda aynı blok
@@ -63,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.24" data-ad="Karanlık Oda" data-tarih="07.12.2026">
+<meta name="surum" content="7.25" data-ad="Karanlık Oda" data-tarih="09.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -425,7 +426,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.24 · 07.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.25 · 09.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -4974,6 +4975,7 @@ const YZ_SABLON=[
  ["Balkabağı baharatı",{kombin:"balkabagi",t:"Balkabağı\nBaharatı",f:"Titan One",w:400,sz:.12,c:"#f7862e",sh:0}],
  ["Ekim bandı",{kombin:"ekim",t:"Ekim\nSONBAHAR GÜNLÜĞÜ",f:"Style Script",w:400,sz:.1,c:"#ffffff",c2:"#d0581f",sh:0}],
  ["Sonbahar başlık",{kombin:"sonbahar",t:"Sonbahar\nKABATAŞ · ORDU",f:"Montserrat",w:800,sz:.1,c:"#ffffff",sh:60}],
+ ["Kara gömülü",{t:"Ahmet Aşkın",f:"Dancing Script",w:700,sz:.11,c:"#ffffff",sh:0,rot:-7,x:.32,y:.76,gom:{yuzey:"kar",derin:100}}],
  ["Zarif imza",{t:"Ahmet Aşkın",f:"Great Vibes",w:400,sz:.12,c:"#ffffff",sh:40,y:.84}],
  ["Dergi kapağı",{t:"KARADENİZ",f:"Playfair Display",w:700,sz:.15,c:"#ffffff",ls:4,sh:25,y:.16}],
  ["Minimal başlık",{t:"YAYLA SABAHI",f:"Montserrat",w:300,sz:.055,c:"#ffffff",ls:28,sh:30}],
@@ -5211,6 +5213,7 @@ function yazilariCiz(ctx,W,H,texts,maskeO,mw,mh,zemin){ if(!texts||!texts.length
   let mc=null; if(maskeO&&texts.some(t=>t.behind)){ mc=document.createElement("canvas"); mc.width=mw; mc.height=mh; const x=mc.getContext("2d"), im=x.createImageData(mw,mh); for(let i=0;i<mw*mh;i++){ im.data[i*4+3]=Math.round(maskeO[i]*255); } x.putImageData(im,0,0); }
   for(const T of texts){ if(!T.t||T.gizli) continue; const L=document.createElement("canvas"); L.width=W; L.height=H; const x=L.getContext("2d"); yaziYerlestir(x,T,W,H);
     if(T.behind&&mc){ x.globalCompositeOperation="destination-out"; x.imageSmoothingQuality="high"; x.drawImage(mc,0,0,W,H); x.globalCompositeOperation="source-over"; }
+    if(T.gom){ let ok=false; try{ ok=gomuluCiz(ctx,L,W,H,T,zemin); }catch(e){ console.warn("gömülü yazı",e); } if(!ok) ctx.drawImage(L,0,0); L.width=0; continue; }
     const u=((T.mk&&T.mk.uyum)||0)/100; if(u){ let ok=false; try{ ok=yuzeyKaynastir(ctx,L,W,H,T.mk,zemin); }catch(e){ console.warn("yüzeye kaynaştırma",e); }
       if(!ok){ ctx.save(); ctx.globalAlpha=1-u*.45; ctx.drawImage(L,0,0); ctx.globalCompositeOperation="soft-light"; ctx.globalAlpha=u; ctx.drawImage(L,0,0); ctx.globalCompositeOperation="multiply"; ctx.globalAlpha=u*.25; ctx.drawImage(L,0,0); ctx.restore(); } }
     else ctx.drawImage(L,0,0); L.width=0; } }
@@ -5241,6 +5244,64 @@ function yuzeyKaynastir(ctx,L,W,H,mk,zemin){ const V=mkUyumDeger(mk); if(!V.u) r
     const gr=V.gren?(Y[i]-YD[i])*V.gren*.9+(rnd()-.5)*sig*V.gren*.6:0;
     const A=a*(1-V.emil*.12); for(let c=0;c<3;c++){ const tc=T[j+c], fc=f[i*4+c]; let v=tc*isik+gr; v=v*(1-V.emil*.45)+(tc*fc/255)*V.emil*.45; o[i*4+c]=Math.max(0,Math.min(255,v)); } o[i*4+3]=Math.round(A*255); }
   const K=document.createElement("canvas"); K.width=w; K.height=h; K.getContext("2d").putImageData(OUT,0,0); ctx.drawImage(K,x0,y0); K.width=0; return true; }
+/* 7.25 (09.12.2026): Gömülü yazı — yazı yüzeye bastırılmış/oyulmuş gibi: alttaki fotoğrafın kendi pikselleri gölgelenir (sol üstten ışık,
+   oyuğun üst kenarı gölge, alt kenarı ışık, tabanda yüzeye göre soğuk/sıcak gölge), kenarlar dokuyla bozulur, oyuğa yer yer tane serpilir.
+   T.gom={yuzey:"kar"|"duvar"|"kum"|"ahsap", derin:0–150}. Renkli katman (ör. kırmızı kalp ♥) oyuğu kendi rengiyle doldurur. Opaklık = belirginlik. */
+const GOM_YUZEY={kar:{ad:"Kar",bozma:1,serp:.55,tint:[-.05,-.025,.02],golge:.12},duvar:{ad:"Duvar",bozma:.4,serp:.25,tint:[-.01,-.01,-.01],golge:.16},
+  kum:{ad:"Kum",bozma:1.5,serp:.6,tint:[.02,0,-.04],golge:.14},ahsap:{ad:"Ahşap",bozma:.5,serp:.15,tint:[-.02,-.06,-.1],golge:.22}};
+function gomBulanik(a,w,h,r){ r=Math.max(1,Math.round(r)); let s=a; for(let g=0;g<3;g++){ const t=new Float32Array(w*h), o=new Float32Array(w*h), d=2*r+1;   /* 3 geçiş kutu ≈ Gauss */
+    for(let y=0;y<h;y++){ const b=y*w; let q=0; for(let x=-r;x<=r;x++) q+=s[b+Math.min(w-1,Math.max(0,x))]; for(let x=0;x<w;x++){ t[b+x]=q/d; q+=s[b+Math.min(w-1,x+r+1)]-s[b+Math.max(0,x-r)]; } }
+    for(let x=0;x<w;x++){ let q=0; for(let y=-r;y<=r;y++) q+=t[Math.min(h-1,Math.max(0,y))*w+x]; for(let y=0;y<h;y++){ o[y*w+x]=q/d; q+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]; } } s=o; } return s; }
+function gomuluCiz(ctx,L,W,H,T,zemin){ const G=T.gom||{}, Y=GOM_YUZEY[G.yuzey]||GOM_YUZEY.kar, der=(G.derin==null?100:G.derin)/100, fs=Math.max(4,T.sz*Math.min(W,H));
+  const lx=L.getContext("2d",{willReadFrequently:true}); const st=Math.max(1,Math.round(Math.max(W,H)/700)), kaba=lx.getImageData(0,0,W,H).data; let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y+=st) for(let x=0;x<W;x+=st) if(kaba[(y*W+x)*4+3]>2){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<0) return true; const pad=Math.ceil(fs*.25)+st; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(W-1,x1+pad); y1=Math.min(H-1,y1+pad);
+  const w=x1-x0+1, h=y1-y0+1, n=w*h; let F;
+  if(zemin&&zemin.width){ const z=document.createElement("canvas"); z.width=w; z.height=h; const zx=z.getContext("2d",{willReadFrequently:true}), kx=zemin.width/W, ky=zemin.height/H; zx.drawImage(zemin,x0*kx,y0*ky,w*kx,h*ky,0,0,w,h); F=zx.getImageData(0,0,w,h).data; z.width=0; }
+  else F=ctx.getImageData(x0,y0,w,h).data;
+  const TA=lx.getImageData(x0,y0,w,h).data; let tohum=97531; const rnd=()=>(tohum=(tohum*1103515245+12345)&0x7fffffff)/0x7fffffff;
+  /* kenar bozma: küçük, dokulu yer değiştirme */
+  const bz=fs*.004*Y.bozma, rn=Math.max(1,fs*.03); const NX=gomBulanik(Float32Array.from({length:n},()=>rnd()-.5),w,h,rn), NY=gomBulanik(Float32Array.from({length:n},()=>rnd()-.5),w,h,rn);
+  let sdx=0; for(let i=0;i<n;i+=7) sdx+=NX[i]*NX[i]; const kz=bz/Math.max(1e-4,Math.sqrt(sdx/(n/7)));
+  const M=new Float32Array(n); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x, sx=Math.min(w-1,Math.max(0,Math.round(x+NX[i]*kz))), sy=Math.min(h-1,Math.max(0,Math.round(y+NY[i]*kz))); M[i]=TA[(sy*w+sx)*4+3]/255; }
+  /* oyuğa serpilen taneler */
+  const SP=gomBulanik(Float32Array.from({length:n},()=>rnd()),w,h,Math.max(1,fs*.008)); let sm=0,s2=0; for(let i=0;i<n;i+=5){ sm+=SP[i]; s2+=SP[i]*SP[i]; } const k5=n/5, mu=sm/k5, sg=Math.sqrt(Math.max(1e-6,s2/k5-mu*mu));
+  const D=new Float32Array(n); for(let i=0;i<n;i++){ const z=(SP[i]-mu)/sg, sp=Math.min(1,Math.max(0,(z-.3)/.8)); D[i]=M[i]*(1-Y.serp*sp)*der; }
+  const Db=gomBulanik(D,w,h,Math.max(1,fs*.012)), HM=gomBulanik(Db,w,h,Math.max(1,fs*.018)), OC=gomBulanik(Db,w,h,Math.max(1,fs*.05));
+  const kN=fs*.18, Lx=-.55,Ly=-.65,Lz=.52, Ln=Math.hypot(Lx,Ly,Lz), lx_=Lx/Ln, ly_=Ly/Ln, lz_=Lz/Ln;
+  const rgb=String(T.c||"#ffffff").match(/[0-9a-f]{2}/gi)||["ff","ff","ff"], R=parseInt(rgb[0],16)/255, Gc=parseInt(rgb[1],16)/255, B=parseInt(rgb[2],16)/255, mx=Math.max(R,Gc,B), mn=Math.min(R,Gc,B), renkli=mx>0&&(mx-mn)/mx>.35;
+  const OUT=new ImageData(w,h), o=OUT.data;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x;
+    const gx=-(HM[y*w+Math.min(w-1,x+1)]-HM[y*w+Math.max(0,x-1)])/2, gy=-(HM[Math.min(h-1,y+1)*w+x]-HM[Math.max(0,y-1)*w+x])/2;
+    const nx=-gx*kN, ny=-gy*kN, nl=Math.sqrt(nx*nx+ny*ny+1), sh=(nx*lx_+ny*ly_+lz_)/nl-lz_;
+    const oc=OC[i], mul=1+Math.max(-.38,Math.min(.30,.9*sh))-Y.golge*oc-.05*Db[i];
+    const etki=Math.min(1,Math.max(Math.abs(mul-1)*8,Db[i]*3,oc*2.5)); if(etki<.004) continue;
+    const j=i*4; let r=F[j]/255*mul*(1+Y.tint[0]*oc), g=F[j+1]/255*mul*(1+Y.tint[1]*oc), b=F[j+2]/255*mul*(1+Y.tint[2]*oc);
+    if(renkli){ const kb=Math.min(1,M[i]*der)*.85, lum=(.55+.7*Math.min(1.4,Math.max(.5,mul)))*(.55+.6*(F[j]+F[j+1]+F[j+2])/765);
+      r=r*(1-kb)+Math.min(1,R*lum)*kb; g=g*(1-kb)+Math.min(1,Gc*lum)*kb; b=b*(1-kb)+Math.min(1,B*lum)*kb; }
+    o[j]=Math.max(0,Math.min(255,r*255)); o[j+1]=Math.max(0,Math.min(255,g*255)); o[j+2]=Math.max(0,Math.min(255,b*255)); o[j+3]=Math.round(etki*255); }
+  const K=document.createElement("canvas"); K.width=w; K.height=h; K.getContext("2d").putImageData(OUT,0,0); ctx.drawImage(K,x0,y0); K.width=0; return true; }
+/* gömülü yazının kalbi: yazıdaki ilk "t"nin üstüne kırmızı ♥ katmanı (ayrı katman: sürüklenir, silinir) */
+function gomKalpYap(T){ const W=1000, H=1000*((ED.baseCanvas&&ED.baseCanvas.height/ED.baseCanvas.width)||1), fs=T.sz*Math.min(W,H);
+  const m=document.createElement("canvas").getContext("2d"); m.font=`${T.it?"italic ":""}${T.w||400} ${fs}px "${T.f}", serif`;
+  const sat=String(T.t||"").split("\n")[0], i=sat.toLocaleLowerCase("tr").indexOf("t"), tam=m.measureText(sat).width;
+  const pre=i>=0?m.measureText(sat.slice(0,i)).width:tam*.5, tw=i>=0?m.measureText(sat[i]).width:0;
+  const dx=pre+tw/2-tam/2+fs*.06, dy=-fs*.5, a=(T.rot||0)*Math.PI/180, rx=dx*Math.cos(a)-dy*Math.sin(a), ry=dx*Math.sin(a)+dy*Math.cos(a);
+  return Object.assign(yzVars(),{t:"♥",f:"Montserrat",w:700,sz:T.sz*.34,c:"#c8141e",sh:0,rot:T.rot||0,op:T.op==null?100:T.op,x:T.x+rx/W,y:T.y+ry/H,gom:Object.assign({},T.gom),gomKalp:T.id}); }
+function gomPanel(T,ekle,s){ const G=T.gom, yen=()=>{ requestRender(); };
+  const kal=()=>s.texts.find(x=>x.gomKalp===T.id), es=()=>s.texts.filter(x=>x.gom);
+  ekle(el("div",{class:"yz-ara gom-bas"},el("span",null,"Gömülü yazı"),el("span",{class:"gom-onay"},
+    el("button",{class:"btn ghost",title:"Tüm gömülü yazılara uygula",onclick:()=>{ es().forEach(x=>{ if(x!==T){ x.gom=Object.assign({},G); x.op=T.op; } }); commit("Gömülü ayarlar tümüne uygulandı"); toast("Tüm gömülü yazılara uygulandı"); requestRender(); }},"✓✓"),
+    el("button",{class:"btn ghost",title:"Uygula",onclick:()=>{ commit("Gömülü yazı"); toast("Uygulandı"); }},"✓"))));
+  ekle(el("div",{class:"chips"},Object.keys(GOM_YUZEY).map(k=>el("button",{class:"chip"+((G.yuzey||"kar")===k?" on":""),onclick:()=>{ G.yuzey=k; const h=kal(); if(h) h.gom.yuzey=k; commit("Yüzey: "+GOM_YUZEY[k].ad); renderPanel(); requestRender(); }},GOM_YUZEY[k].ad))));
+  ekle(slider({id:"gomOp",label:"Opaklık",min:5,max:100,get:()=>T.op==null?100:T.op,set:v=>{ T.op=v; const h=kal(); if(h) h.op=v; yen(); },def:100,fmt:v=>v+"%"}));
+  ekle(slider({id:"gomDer",label:"Derinlik",min:20,max:150,get:()=>G.derin==null?100:G.derin,set:v=>{ G.derin=v; const h=kal(); if(h) h.gom.derin=v; yen(); },def:100,fmt:v=>v+"%"}));
+  ekle(slider({id:"gomRot",label:"Eğim",min:-45,max:45,get:()=>T.rot||0,set:v=>{ const d=v-(T.rot||0); T.rot=v; const h=kal(); if(h){ h.rot=v; const a=d*Math.PI/180, W=1000, H=1000*((ED.baseCanvas&&ED.baseCanvas.height/ED.baseCanvas.width)||1),
+      X=(h.x-T.x)*W, Y=(h.y-T.y)*H; h.x=T.x+(X*Math.cos(a)-Y*Math.sin(a))/W; h.y=T.y+(X*Math.sin(a)+Y*Math.cos(a))/H; } yen(); },def:0,fmt:v=>v+"°"}));
+  if(!T.gomKalp) ekle(el("div",{class:"chips"},[["Dancing Script",700,"El yazısı"],["Montserrat",600,"Düz"]].map(([f,w,ad])=>el("button",{class:"chip"+(T.f===f?" on":""),onclick:async()=>{ T.f=f; T.w=w; await fontYukle(f,w,0);
+      const h=kal(); if(h){ const yeni=gomKalpYap(T); h.x=yeni.x; h.y=yeni.y; h.sz=yeni.sz; } commit("Yazı tipi: "+ad); renderPanel(); requestRender(); ekCiz(); }},ad)),
+    el("button",{class:"chip"+(kal()?" on":""),onclick:()=>{ const h=kal(); if(h) s.texts.splice(s.texts.indexOf(h),1); else s.texts.push(gomKalpYap(T)); commit(h?"Kalp kaldırıldı":"Kalp eklendi"); renderPanel(); requestRender(); ekCiz(); }},"♥ Kalp")));
+  if(!T.gomKalp) ekle(el("p",{class:"note",style:"margin:0"},"Yazıyı ve kalbi fotoğrafta sürükleyerek taşı. Kalbin yeri yazıdaki ilk t harfine göre bulunur; yazıyı değiştirirsen kalbi sürükleyerek yeniden yerleştir.")); }
 /* 5.2: otomatik uyum — fotoğraftaki yüzeyin dokusuna ve ışığına bakar */
 function mkOtomatik(T){ try{ const c=ED.prevCanvas||ED.baseCanvas; if(!c) return null; const k=yaziKutu(T,c.width,c.height), W=c.width,H=c.height, x0=Math.max(0,Math.round((k.cx-k.w/2)*W)), y0=Math.max(0,Math.round((k.cy-k.h/2)*H)), w=Math.max(4,Math.min(W-x0,Math.round(k.w*W))), h=Math.max(4,Math.min(H-y0,Math.round(k.h*H)));
   const d=c.getContext("2d",{willReadFrequently:true}).getImageData(x0,y0,w,h).data; let s=0,s2=0,g=0,n=0; for(let i=0;i<d.length;i+=4){ const v=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]; s+=v; s2+=v*v; n++; if(i+4<d.length){ const v2=.2126*d[i+4]+.7152*d[i+5]+.0722*d[i+6]; g+=Math.abs(v2-v); } }
@@ -5877,7 +5938,7 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
         kFontlar().length?el("button",{class:"btn ghost",onclick:()=>{ const L=kFontlar(); askText("Silinecek fontun adı",L.map(x=>x.ad).join(", "),"Sil",ad=>{ kFontKaydet(L.filter(x=>x.ad!==ad.trim())); toast("Silindi (yeniden açılınca listeden kalkar)"); renderPanel(); }); }},"Yüklenenleri yönet"):null)); }
     add(el("div",{class:"subhead"},"Yazı şablonları — dokun, fotoğrafa eklensin"));
     add(el("div",{class:"yz-sab"},YZ_SABLON.map(([ad,v])=>{ const b=el("button",{class:"yz-k",onclick:async()=>{ const t=Object.assign(yzVars(),deep(v)); if(v.mk) t.mk=Object.assign(yzVars().mk,v.mk); s.texts.push(t); ED.yzSel=t.id;
-        if(t.behind&&!s.sel){ await ozneSec(null,"Yazı için ana nesne seçildi"); } await fontYukle(t.f,t.w,t.it); if(t.kombin) await kbFontYukle(t); commit("Yazı eklendi: "+ad); renderPanel(); requestRender(); ekCiz(); }},
+        if(t.behind&&!s.sel){ await ozneSec(null,"Yazı için ana nesne seçildi"); } await fontYukle(t.f,t.w,t.it); if(t.gom){ s.texts.push(gomKalpYap(t)); ED.yzSel=t.id; } if(t.kombin) await kbFontYukle(t); commit("Yazı eklendi: "+ad); renderPanel(); requestRender(); ekCiz(); }},
         el("span",{class:"yz-on",style:`font-family:'${v.f}';font-weight:${v.w||400};${v.it?"font-style:italic;":""}${v.glow?`text-shadow:0 0 8px ${v.glow};`:""}`},(v.kombin?v.t.split("\n")[0]:(v.up?v.t.toLocaleUpperCase("tr"):v.t)).slice(0,18)),el("small",null,ad)); return b; })));
     add(el("p",{class:"note",style:"margin:0"},"İlk 10 şablon çok satırlıdır: her satır ayrı yazı tipiyle dizilir. Satır eklemek için yazıda Enter'a bas."));
     if(s.texts.length){ add(el("div",{class:"subhead"},"Fotoğraftaki yazılar")); add(el("div",{class:"chips"},s.texts.map(t=>el("button",{class:"chip",onclick:()=>{ ED.yzSel=t.id; renderPanel(); ekCiz(); }},t.imza?"İmza "+t.imza:(t.t||"Yazı").slice(0,20))))); }
@@ -5888,6 +5949,7 @@ function yaziPanel(add){ const s=ED.state; s.texts=s.texts||[]; const T=s.texts.
   /* ara başlık, ardından gelen ayarla tek kutu olur: sayfalamada başlık bir sayfada, ayarı öbüründe kalmaz */
   const to=k=>{ BK=k; }, ekle=x=>{ if(!x) return; if(ESKI) return add(x); const L=B[BK], o=L[L.length-1];
     if(o&&o.classList&&o.classList.contains("yz-ara")&&!(x.classList&&x.classList.contains("yz-ara"))) L[L.length-1]=el("div",{class:"yz-grp"},o,x); else L.push(x); };
+  if(T.gom) gomPanel(T,ekle,s);   /* 7.25 gömülü yazı ayarları (Metin sekmesinin başında) */
   const ara=t=>ESKI?el("div",{class:"subhead"},t):el("div",{class:"yz-ara"},t);
   /* 7.03: sekme içi akordiyon bölümler — bol(ad): bundan sonra eklenenler o bölüme; aynı ad tekrar çağrılırsa aynı bölüme eklenir; bol(null): bölümsüz */
   const bol=ad=>{ if(!ESKI) B[BK].push({bol:ad}); };

@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.81 · 10.12.2026 (Karanlık Oda 7.31, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.82 · 10.12.2026 (Karanlık Oda 7.32, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.82 (10.12.2026): Filtreleri üst üste uygulama — "✓ Onayla" (Karanlık Oda 7.32)
+- Filtre seçiliyken **✓ Onayla**: filtre fotoğrafın kendisine tam çözünürlükte işlenir (JPG %97 / PNG). Yalnız filtre işlenir; Işık, Renk, kırpma, yazı vb. ayarlar ayrı ve değiştirilebilir kalır. Sonra seçilen filtre bu yeni fotoğrafın üstüne uygulanır; istenildiği kadar tekrarlanır.
+- **↶ Onayı geri al**: son onayı geri alır, o filtreyi yeniden seçili getirir (en çok 8 adım saklanır, kayıtta tutulur). Orijinal dosyan değişmez; kitaplıktaki kayıt güncellenir.
+- Düğmeler: Filtreler panelinin başlığında (filtre adının yanında) ve tam ekranda fotoğrafın altında (filtre adı etiketi onların üstünde). Onaydan sonra seçili bölüm sekmesi korunur.
+- Not: onay fotoğrafı yeniden açtığı için üstteki genel Geri al geçmişi o noktadan başlar; onayı geri almak için ↶ kullanılır. 16 MP üstü fotoğraflarda işlenen kopya 16 MP ile sınırlanır (dışa aktarmadaki sınırla aynı).
+- Masaüstü Chrome'da denendi: Kar · parlak onay → Tatil seç → onay → geri al (Tatil yeniden seçili, önceki fotoğraf geri). Telefonda denenmedi.
 
 ## 2.81 (10.12.2026): Filtre kaydırma tam ekranda da çalışır (Karanlık Oda 7.31)
 - Sorun: fotoğraf tam ekrandayken kaydırınca "Önce üstten bir filtre bölümü seç" çıkıyordu. Kök neden: tam ekranda panel gizli, kod yalnız görünür şeridi arıyordu.

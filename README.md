@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.82 · 10.12.2026 (Karanlık Oda 7.32, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.83 · 10.12.2026 (Karanlık Oda 7.33, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.83 (10.12.2026): "Kar · berrak" filtresi (Karanlık Oda 7.33)
+- Filtreler › Senin fotoğraflarından, kış filtrelerinin başında: **Kar · berrak**. Beğenilen görünüm (başka bir yapay zekanın ilk park fotoğrafına yaptığı düzenleme) orijinalle karşılaştırılıp ölçüldü: 40 noktalı ton eğrisi (kar parlaklığına göre), kar hafif soğuk beyaz, renkli yerlerde doygunluk ×1,5 (kar/gri korunur).
+- Ölçülen sonuç: kar 224·228·239 (hedef 225·231·241), ton dağılımı ±1/255. Kar rengi ölçümü 7.29 kış filtreleriyle aynı (her fotoğrafta önce kardaki gri/mavi döküm nötrlenir).
+- JS formülü Python örneğiyle karşılaştırıldı (ortalama fark 0,56/255); uygulamada küçük resim ve grafik kartı yolu aynı sonucu veriyor. Telefonda denenmedi.
 
 ## 2.82 (10.12.2026): Filtreleri üst üste uygulama — "✓ Onayla" (Karanlık Oda 7.32)
 - Filtre seçiliyken **✓ Onayla**: filtre fotoğrafın kendisine tam çözünürlükte işlenir (JPG %97 / PNG). Yalnız filtre işlenir; Işık, Renk, kırpma, yazı vb. ayarlar ayrı ve değiştirilebilir kalır. Sonra seçilen filtre bu yeni fotoğrafın üstüne uygulanır; istenildiği kadar tekrarlanır.

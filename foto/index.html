@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.32" data-ad="Karanlık Oda" data-tarih="09.12.2026">
+<meta name="surum" content="7.33" data-ad="Karanlık Oda" data-tarih="09.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -426,7 +426,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.32 · 10.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.33 · 10.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -14519,6 +14519,41 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     + '#stage .fk-tam-onay .fk-onay-g{width:40px;height:38px;border-radius:999px;border:0;background:rgba(12,14,18,.72);color:#eef1f5;font:500 17px/38px var(--f-ui);box-shadow:0 2px 10px rgba(0,0,0,.35)}'
     + 'body.ed-tam #stage .fk-etiket{bottom:66px}';
   document.head.appendChild(css);
+})();
+</script>
+<script>
+/* 7.33 (10.12.2026): "Kar · berrak" — 10.12.2026 sohbetinde beğenilen görünüm (başka bir yapay zekanın ilk park fotoğrafına yaptığı düzenleme)
+   orijinal fotoğrafla karşılaştırılıp ölçüldü: ton eğrisi (40 noktalı yüzdelik eşleme, kar parlaklığına göre), kar hafif soğuk beyaz
+   (vurgularda R ×0,97 · G ×0,99 · B ×1,04), renkli yerlerde doygunluk ×1,5 (kar/gri korunur). Kar rengi ölçümü 7.29 kış filtreleriyle aynı.
+   Ölçülen sonuç: kar 224·228·239 (hedef 225·231·241), ton dağılımı ±1/255. Ayar kartı: Yoğunluk · Beyaz (kar) · Renk · Siyahlar · Ayrıntı. */
+(function(){
+  var FT = window.stKtFT, olc = window.stKisOlc; if (!FT || !olc || typeof LOOKS === 'undefined') return;
+  var XS = [0.0000,0.0746,0.1163,0.1513,0.1899,0.2279,0.2669,0.3087,0.3703,0.4475,0.5293,0.6076,0.6763,0.7352,0.7828,0.8189,0.8467,0.8678,0.8859,0.8997,0.9123,0.9242,0.9337,0.9428,0.9490,0.9553,0.9598,0.9651,0.9689,0.9749,0.9814,0.9901,0.9972,1.0043,1.0125,1.0220,1.0305,1.0427,1.0664,1.1272,1.2361,1.6000];
+  var YS = [0.0000,0.1034,0.1673,0.2234,0.2763,0.3242,0.3679,0.4178,0.4782,0.5417,0.6023,0.6543,0.6957,0.7297,0.7570,0.7788,0.7968,0.8138,0.8284,0.8401,0.8497,0.8572,0.8631,0.8676,0.8712,0.8743,0.8768,0.8796,0.8822,0.8844,0.8875,0.8903,0.8922,0.8953,0.8987,0.9012,0.9043,0.9082,0.9138,0.9275,0.9804,0.9804];
+  var SAT = 1.5, TON = [0.97, 0.99, 1.04];
+  function cl(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function egri(u){ if (u <= 0) return 0; if (u >= XS[XS.length - 1]) return YS[YS.length - 1];
+    var lo = 0, hi = XS.length - 1; while (hi - lo > 1){ var m = (lo + hi) >> 1; if (XS[m] <= u) lo = m; else hi = m; }
+    return YS[lo] + (YS[hi] - YS[lo]) * (u - XS[lo]) / (XS[hi] - XS[lo]); }
+  function berrak(r, g, b, Bk, T, o, ek){
+    var e = String(ek || '1,1,1,0.85').split(',').map(Number), gr = 1 + (e[0] - 1) * Bk, gg = 1 + (e[1] - 1) * Bk, gb = 1 + (e[2] - 1) * Bk, snow = 1 + ((e[3] || 0.85) - 1) * Bk;
+    r = cl(r * gr); g = cl(g * gg); b = cl(b * gb);
+    var Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, q = egri(Y / Math.max(0.05, snow)) / Math.max(Y, 1e-4);
+    r *= q; g *= q; b *= q; var mx = Math.max(r, g, b); if (mx > 1){ r /= mx; g /= mx; b /= mx; }
+    var M = Math.max(r, g, b), mn = Math.min(r, g, b), C = M - mn, h = 0;
+    if (C > 0){ h = M === r ? ((g - b) / C) % 6 : M === g ? (b - r) / C + 2 : (r - g) / C + 4; h *= 60; if (h < 0) h += 360; }
+    var S = M > 0 ? C / M : 0, V = M, k = cl((S - 0.06) / 0.12);
+    S = cl(S * (1 + (SAT - 1) * k * T));
+    var hh = h / 60, ii = Math.floor(hh) % 6, f = hh - Math.floor(hh), p = V * (1 - S), qq = V * (1 - S * f), t = V * (1 - S * (1 - f));
+    switch (ii){ case 0: r = V; g = t; b = p; break; case 1: r = qq; g = V; b = p; break; case 2: r = p; g = V; b = t; break;
+      case 3: r = p; g = qq; b = V; break; case 4: r = t; g = p; b = V; break; default: r = V; g = p; b = qq; }
+    var Yo = 0.2126 * r + 0.7152 * g + 0.0722 * b, hi2 = cl((Yo - 0.5) / 0.4) * T;
+    o[0] = cl(r * (1 + hi2 * (TON[0] - 1))); o[1] = cl(g * (1 + hi2 * (TON[1] - 1))); o[2] = cl(b * (1 + hi2 * (TON[2] - 1))); return o; }
+  var id = 'ah_kis_kar_berrak';
+  FT[id] = {lut: 'st-kis-kar_berrak', n: 'Kar · berrak', fn: berrak, ek: olc, pek: null, def: {b: 100, t: 100, s: 10, d: 25}, tAd: 'Renk'};
+  if (!LOOKS.some(function(l){ return l.id === id; })){ var ix = LOOKS.findIndex(function(l){ return l.id === 'ah_kis_kar_parlak'; });
+    LOOKS.splice(ix < 0 ? LOOKS.length : ix, 0, {id: id, cat: 'ahmet', n: 'Kar · berrak', p: {}, h: {}}); }
+  window.stBerrak = berrak;
 })();
 </script>
 </body>

@@ -2,9 +2,30 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.85 · 10.12.2026 (Karanlık Oda 7.35, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.86 · 10.12.2026 (Karanlık Oda 7.36, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.86 (10.12.2026): Filtre ayar kutusu · 🖌 fırçayla silme · RAW (DNG) banyo (Karanlık Oda 7.36)
+
+- **Her filtrenin altında ayar kutusu:** Hangi bölümde olursa olsun, seçilen filtrenin şeridinin altında bir ayar kutusu açılır. İçinde dört ayar var: Yoğunluk, Beyaz dengesi (otomatik, 0–150%), Siyahlar (derinlik) ve Ayrıntı. Kutuda ayrıca 🖌 Fırçayla sil düğmesi ile silinenleri geri getiren bir düğme bulunur.
+  - Lightroom filtrelerinde beyaz dengesi %100'den başlar.
+  - Kar · turuncu ailesinin kendi kutusu olduğu gibi duruyor.
+- **🖌 düğmesi:** Başlıkta Onayla'nın yanında, tam ekranda ise altta durur. İnce bir fırça çubuğu açar: Sil / Geri boya, Boyut, Opaklık, Bitti.
+  - Seçili filtre varsa: filtrenin etkisi, boyadığın yerden opaklık kadar kalkar. Onayla bu silmeyi de fotoğrafa işler; önceden işlemiyordu.
+  - Seçili filtre yoksa ve daha önce onaylanmış bir filtre varsa: boyadığın yerde onaydan önceki fotoğraf opaklık kadar geri gelir. Bitti'ye basınca fotoğrafa işlenir; ↶ ile geri alınabilir.
+- **RAW (DNG) banyo:** Telefonun Pro modda çektiği DNG artık gömülü önizlemeden değil, ham veriden geliştiriliyor. Dış kütüphane kullanılmıyor ve ilk seferdeki soru kaldırıldı.
+  - Sırasıyla şunlar yapılıyor:
+    1. Siyah ve beyaz seviyesi ayarlanır.
+    2. Objektif gölgelenmesi düzeltilir (DNG GainMap).
+    3. Kameranın beyaz dengesi uygulanır.
+    4. Bayer renk ayrıştırması yapılır (Malvar-He-Cutler); Linear DNG ise bu adım atlanır.
+    5. Kamera renk matrisiyle sRGB'ye çevrilir.
+    6. Parlak yerler sıkıştırılarak kurtarılır, gölgeler hafifçe açılır, doymuş piksellerde renk kayması önlenir.
+    7. Yön ve varsayılan kırpma uygulanır.
+  - 20 MP'den büyük RAW'lar 2×2 birleştirilerek yarım boyutta geliştirilir.
+  - JPEG XL sıkıştırmalı DNG'ler (Expert RAW) tarayıcıda çözülemiyor; bunlarda gömülü önizleme açılır.
+  - Doğrulama: bilinen bir fotoğraftan üretilen deneme DNG'leri geliştirilip asıl fotoğrafla karşılaştırıldı. Ortalama fark: Bayer 3,6/255, Linear 1,3/255.
 
 ## 2.85 (10.12.2026): Filtreler › ★ Favoriler ve 🔍 Ara (Karanlık Oda 7.35)
 

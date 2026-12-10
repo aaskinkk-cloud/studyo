@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.35" data-ad="Karanlık Oda" data-tarih="10.12.2026">
+<meta name="surum" content="7.36" data-ad="Karanlık Oda" data-tarih="10.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -14471,6 +14471,8 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     calisiyor = true; var b = busy('Filtre fotoğrafa işleniyor…'), pipe = null, sekme = seciliSekme(), n = ad(look);
     try {
       var st = defaultState(); st.auto.amt = zeroAuto(); st.look = deep(look);
+      /* 7.36: filtrenin fırçayla silinen yerleri de işlenir (önceden maske yok sayılıyordu) */
+      if (ED.state.lmask && ED.state.lmask.look && ED.state.lmask.look.length) st.lmask = {look: deep(ED.state.lmask.look)};
       pipe = new Pipeline(document.createElement('canvas'));
       var png = ED.rec.type === 'image/png', out = await renderFull(ED.rec.blob, png ? Object.assign(st, {_png: true}) : st, {w: ED.W, h: ED.H}, pipe, null, true);
       if (!png){ var x = out.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height); }
@@ -14479,7 +14481,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
       var rec = ED.rec, yig = rec.onay = (rec.onay || []);
       yig.push({blob: rec.blob, type: rec.type, size: rec.size, look: deep(look), ad: n}); while (yig.length > MAKS) yig.shift();
       rec.blob = blob; rec.size = blob.size; rec.type = blob.type || rec.type; rec.updated = Date.now();
-      var s2 = deep(ED.state); s2.look = deep(defaultState().look); rec.state = s2; rec.thumb = null;   /* uygulama look'u hep nesne bekler (id: null) */
+      var s2 = deep(ED.state); s2.look = deep(defaultState().look); if (s2.lmask){ delete s2.lmask.look; delete s2.lmask.onay; } rec.state = s2; rec.thumb = null;   /* uygulama look'u hep nesne bekler (id: null) */
       b.close(); b = null;
       await yeniden(rec, sekme);
       try { toast(n + ' fotoğrafa işlendi. Üstüne başka bir filtre seçebilirsin.'); } catch(e){}
@@ -14586,8 +14588,9 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
     r.auto = {wb: 100}; if (b.curves) r.curves = b.curves; if (b.k >= 0) r.lut = {id: 'lrk:' + b.k, amt: 100}; return r; };
   /* kullanıcı beyaz dengesi + filtre beyaz dengesi toplanmasın */
   var eskiEf = window.effective;
-  window.effective = function(s){ var b = s && s.look && BY[s.look.id], a = s && s.auto && s.auto.amt;
-    if (b && a && a.wb){ var la = s.look.amt || 0; s = Object.assign({}, s, {auto: Object.assign({}, s.auto, {amt: Object.assign({}, a, {wb: Math.max(0, a.wb - la)})})}); }
+  window.effective = function(s){ var lk = s && s.look, a = s && s.auto && s.auto.amt;
+    var lw = !lk || !lk.id ? 0 : (lk.ek && lk.ek.wb != null) ? +lk.ek.wb : (BY[lk.id] ? 100 : 0);   /* 7.36: filtre kutusundaki Beyaz dengesi */
+    if (lw && a && a.wb){ var la = (lk.amt || 0) * lw / 100; s = Object.assign({}, s, {auto: Object.assign({}, s.auto, {amt: Object.assign({}, a, {wb: Math.max(0, a.wb - la)})})}); }
     return eskiEf.apply(this, [s].concat([].slice.call(arguments, 1))); };
   var eskiGet = DB.lutGet;
   DB.lutGet = function(id){ var t = String(id || ''); return t.indexOf('lrk:') === 0 ? Promise.resolve(kupVeri(+t.slice(4))) : eskiGet.apply(DB, arguments); };
@@ -14697,6 +14700,304 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
   var zz = 0; (function bagla(n){ var pin = document.getElementById('panelIn'); if (!pin || typeof ED === 'undefined'){ if (n < 80) setTimeout(function(){ bagla(n + 1); }, 250); return; }
     new MutationObserver(function(){ clearTimeout(zz); zz = setTimeout(function(){ if (ED.tab === 'filters') yildizla(); }, 60); }).observe(pin, {childList: true, subtree: true}); })(0);
   window.stFavAl = favAl;
+})();
+</script>
+<script>
+/* ===== 7.36 · STÜDYO · Her filtreye ayar kutusu + 🖌 fırçayla silme (onaylanmış filtre dahil) =====
+   1) Filtreler: hangi bölümde olursa olsun seçili filtrenin şeridinin altında kutu: Yoğunluk · Beyaz dengesi (otomatik, 0–150%) · Siyahlar (derinlik) · Ayrıntı · 🖌 Fırçayla sil.
+      Değerler filtreye bağlı (state.look.ek); başka filtre seçilince sıfırlanır. Kar · turuncu ailesinin kendi kutusu aynen duruyor.
+   2) 🖌 düğmesi (başlıkta Onayla'nın yanında, tam ekranda altta): ince fırça çubuğu açar — Sil / Geri boya · Boyut · Opaklık · Bitti.
+      Seçili filtre varsa: filtrenin etkisi boyanan yerden opaklık kadar kaldırılır (var olan "Nerede uygulansın" maskesi; Onayla bunu da işler).
+      Seçili filtre yoksa ve onaylanmış filtre varsa: boyanan yerde onaydan önceki fotoğraf opaklık kadar geri gelir; Bitti fotoğrafa işler (↶ ile geri alınır). */
+(function(){
+  if (typeof ED === 'undefined' || typeof LOOKS === 'undefined') return;
+  var FT = window.stKtFT || {}, BY = window.stLrBY || {};
+  function lwDef(id){ return BY[id] ? 100 : 0; }
+  function ekAl(look){ var e = (look && look.ek) || {}; return {wb: e.wb != null ? +e.wb : lwDef(look && look.id), s: +e.s || 0, d: +e.d || 0}; }
+  /* filtre çözümü: kutudaki ayarlar */
+  var eskiRL = window.resolveLook;
+  window.resolveLook = function(look){ var r = eskiRL.apply(this, arguments); if (!r || !look || !look.id || FT[look.id] || String(look.id).indexOf('u:') === 0) return r;
+    var k = ekAl(look); if (k.wb) r.auto = Object.assign({}, r.auto || {}, {wb: k.wb}); else if (r.auto && r.auto.wb){ r.auto = Object.assign({}, r.auto); delete r.auto.wb; }
+    if (k.s || k.d){ var p = Object.assign({}, r.p || {}), ek = {blacks: -k.s * 0.5, contrast: k.s * 0.15, clarity: k.d * 0.4, texture: k.d * 0.35, sharpen: k.d * 0.3};
+      for (var q in ek) p[q] = (p[q] || 0) + ek[q]; r.p = p; }
+    return r; };
+
+  /* ---------- 2) fırça ---------- */
+  var mod = null;          /* null | 'look' | 'onay' */
+  var O = null;            /* onaylı mod: {cur0, prev, key} */
+  function aktif(){ return mod && ED.tool === 'lm' && ED.tab === 'filters' && ED.lmOpen === mod; }
+  async function firca(){
+    if (aktif()){ bitti(); return; }
+    var lk = ED.state && ED.state.look && ED.state.look.id;
+    if (lk){ mod = 'look'; ED.autoOpen = 'look'; ED.tool = 'lm'; ED.lmOpen = 'look'; ED.lmBrush.mode = 'erase'; ED.lmShow = true;
+      try { toast('Filtrenin olmasını istemediğin yeri boya'); } catch(e){} renderPanel(); requestRender(); cubuk(); return; }
+    var yig = ED.rec && ED.rec.onay; if (!yig || !yig.length){ try { toast('Önce bir filtre seç'); } catch(e){} return; }
+    var b = busy('Onaydan önceki fotoğraf hazırlanıyor…');
+    try { var son = yig[yig.length - 1], bm = await createImageBitmap(son.blob, {imageOrientation: 'from-image'});
+      var pv = document.createElement('canvas'); pv.width = ED.pW; pv.height = ED.pH; pv.getContext('2d').drawImage(bm, 0, 0, ED.pW, ED.pH); bm.close();
+      var c0 = document.createElement('canvas'); c0.width = ED.pW; c0.height = ED.pH; c0.getContext('2d').drawImage(ED.prevCanvas, 0, 0);
+      O = {cur0: c0, prev: pv, key: '', ad: son.ad};
+      ED.state.lmask = ED.state.lmask || {}; delete ED.state.lmask.onay;
+      mod = 'onay'; ED.tool = 'lm'; ED.lmOpen = 'onay'; ED.lmBrush.mode = 'erase'; ED.lmShow = false;
+      try { toast('Boyadığın yerde "' + son.ad + '" öncesi geri gelir'); } catch(e){} renderPanel(); requestRender(); cubuk(); }
+    catch(e){ console.error(e); try { toast('Onaydan önceki fotoğraf açılamadı'); } catch(_){} O = null; mod = null; }
+    finally { b.close(); } }
+  /* onaylı mod: boyanan yerlerde önceki fotoğrafı önizleme kaynağına karıştır */
+  function maskeAlfa(ops, w, h){ var c = rasterLM(ops, w, h, ED.prevCanvas), x = c.getContext('2d', {willReadFrequently: true}), id = x.getImageData(0, 0, w, h), d = id.data;
+    for (var i = 0; i < d.length; i += 4){ d[i + 3] = 255 - d[i]; } x.putImageData(id, 0, 0); return c; }   /* alfa = geri getirme miktarı */
+  function karistir(){ if (mod !== 'onay' || !O) return; var ops = (ED.state.lmask && ED.state.lmask.onay) || [];
+    var key = ops.length + ':' + ops.reduce(function(t, o){ return t + (o.points ? o.points.length : 0); }, 0) + ':' + (ops.length ? JSON.stringify(ops[ops.length - 1].mode) : '');
+    if (key === O.key) return; O.key = key;
+    var W = ED.pW, H = ED.pH, x = ED.prevCanvas.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.drawImage(O.cur0, 0, 0);
+    if (ops.length){ var sz = lmSize(W, H), m = maskeAlfa(ops, sz[0], sz[1]), p = document.createElement('canvas'); p.width = W; p.height = H; var px = p.getContext('2d');
+      px.drawImage(O.prev, 0, 0); px.globalCompositeOperation = 'destination-in'; px.drawImage(m, 0, 0, W, H); x.drawImage(p, 0, 0); p.width = 0; }
+    ED.hist256 = null; ED.srcStats = null; try { rebuildBase(); } catch(e){ console.warn(e); } }
+  var eskiRN = window.renderNow;
+  window.renderNow = function(){ try { if (mod === 'onay') karistir(); } catch(e){ console.warn('fırça', e); } return eskiRN.apply(this, arguments); };
+  function onayCik(isle){ if (!O) return; var x = ED.prevCanvas.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.drawImage(O.cur0, 0, 0);
+    if (ED.state.lmask) delete ED.state.lmask.onay; O = null; ED.hist256 = null; try { rebuildBase(); } catch(e){} }
+  async function onayIsle(){ var ops = ((ED.state.lmask && ED.state.lmask.onay) || []).slice(); var rec = ED.rec, yig = rec && rec.onay;
+    if (!ops.length || !yig || !yig.length){ onayCik(); return; }
+    var b = busy('Fırça fotoğrafa işleniyor…');
+    try { var son = yig[yig.length - 1];
+      var a = await createImageBitmap(rec.blob, {imageOrientation: 'from-image'}), p = await createImageBitmap(son.blob, {imageOrientation: 'from-image'});
+      var W = a.width, H = a.height, k = Math.min(1, Math.sqrt((typeof MAXPX !== 'undefined' ? MAXPX : 4e7) / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
+      var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'); x.drawImage(a, 0, 0, W, H); a.close();
+      var sz = lmSize(ED.pW, ED.pH), m = maskeAlfa(ops, sz[0], sz[1]), q = document.createElement('canvas'); q.width = W; q.height = H; var qx = q.getContext('2d');
+      qx.imageSmoothingQuality = 'high'; qx.drawImage(p, 0, 0, W, H); p.close(); qx.globalCompositeOperation = 'destination-in'; qx.drawImage(m, 0, 0, W, H); x.drawImage(q, 0, 0); q.width = 0;
+      var png = rec.type === 'image/png'; if (!png){ x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); }
+      var blob = await toBlob(c, png ? 'png' : 'jpeg', 97); c.width = 0; if (!blob) throw new Error('çıktı yok');
+      yig.push({blob: rec.blob, type: rec.type, size: rec.size, look: deep(defaultState().look), ad: 'Fırça (' + (O && O.ad || 'onay') + ')'}); while (yig.length > 8) yig.shift();
+      rec.blob = blob; rec.size = blob.size; rec.type = blob.type || rec.type; rec.updated = Date.now();
+      var s2 = deep(ED.state); if (s2.lmask) delete s2.lmask.onay; rec.state = s2; rec.thumb = null; O = null;
+      b.close(); b = null; await DB.put(rec); await openRecord(rec); if (ED.tab !== 'filters') setTab('filters');
+      try { toast('Fırça fotoğrafa işlendi · ↶ ile geri alabilirsin'); } catch(e){} }
+    catch(e){ console.error(e); try { toast('Fırça işlenemedi; fotoğraf değişmedi'); } catch(_){} onayCik(); }
+    finally { if (b) b.close(); } }
+  function bitti(){ var m0 = mod; mod = null; ED.tool = null; ED.lmShow = false;
+    if (m0 === 'onay') onayIsle(); else { try { toast('Filtre boyadığın yerden kaldırıldı'); } catch(e){} }
+    renderPanel(); requestRender(); cubuk(); }
+  function vazgec(){ var m0 = mod; mod = null; ED.tool = null; ED.lmShow = false;
+    if (m0 === 'onay') onayCik(); else if (ED.state.lmask && ED.state.lmask.look){ delete ED.state.lmask.look; commit('Fırça temizlendi'); }
+    renderPanel(); requestRender(); cubuk(); }
+  window.stFircaAc = firca;
+  /* fırça çubuğu */
+  var bar = null;
+  function cubukYap(){ bar = document.createElement('div'); bar.className = 'fk-firca';
+    bar.innerHTML = '<div class="fk-f1"><b class="fk-fad"></b><div class="fk-seg"><button type="button" data-m="erase">Sil</button><button type="button" data-m="paint">Geri boya</button></div>'
+      + '<button type="button" class="fk-vaz">Temizle</button><button type="button" class="fk-bit">✓ Bitti</button></div>'
+      + '<label class="fk-f2"><span>Boyut</span><input type="range" min="5" max="250" step="1" class="fk-bo"><output class="fk-bov"></output></label>'
+      + '<label class="fk-f2"><span>Opaklık</span><input type="range" min="10" max="100" step="1" class="fk-op"><output class="fk-opv"></output></label>';
+    bar.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    bar.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ ED.lmBrush.mode = b.dataset.m; ED.lmShow = mod === 'look'; requestRender(); cubuk(); }; });
+    bar.querySelector('.fk-bit').onclick = bitti; bar.querySelector('.fk-vaz').onclick = vazgec;
+    var bo = bar.querySelector('.fk-bo'), op = bar.querySelector('.fk-op');
+    bo.oninput = function(){ ED.lmBrush.size = +bo.value / 10; bar.querySelector('.fk-bov').textContent = (+bo.value / 10).toFixed(1) + '%'; try { showCursorRing(); } catch(e){} };
+    op.oninput = function(){ ED.lmBrush.strength = +op.value; bar.querySelector('.fk-opv').textContent = op.value + '%'; };
+    return bar; }
+  function cubuk(){
+    if (mod && !aktif()){ if (mod === 'onay') onayCik(); mod = null; }
+    if (mod === 'onay' && ED.state && ED.state.look && ED.state.look.id){ bitti(); return; }   /* onaylıyı silerken filtre seçildi: önce fırçayı işle */
+    var ac = !!mod; if (!bar && !ac) return; if (!bar) cubukYap();
+    bar.classList.toggle('acik', ac); if (!ac){ if (bar.parentNode) bar.remove(); return; }
+    var tam = document.body.classList.contains('ed-tam'), yer = tam ? document.getElementById('stage') : document.getElementById('panel'), pin = document.getElementById('panelIn');
+    if (tam){ if (bar.parentNode !== yer) yer.appendChild(bar); } else if (yer && pin && bar.nextSibling !== pin) yer.insertBefore(bar, pin);
+    bar.classList.toggle('tam', tam);
+    var B = ED.lmBrush; bar.querySelectorAll('[data-m]').forEach(function(b){ b.classList.toggle('on', B.mode === b.dataset.m); });
+    var bo = bar.querySelector('.fk-bo'), op = bar.querySelector('.fk-op');
+    if (document.activeElement !== bo){ bo.value = Math.round(B.size * 10); bar.querySelector('.fk-bov').textContent = B.size.toFixed(1) + '%'; }
+    if (document.activeElement !== op){ op.value = B.strength; bar.querySelector('.fk-opv').textContent = B.strength + '%'; }
+    var lk = ED.state.look && ED.state.look.id, l = lk && lookById(lk);
+    bar.querySelector('.fk-fad').textContent = mod === 'onay' ? '🖌 Onaylı: ' + (O && O.ad || '') : '🖌 ' + (l ? l.n : 'Filtre');
+    bar.querySelector('.fk-vaz').textContent = mod === 'onay' ? 'Vazgeç' : 'Temizle'; }
+  /* başlıktaki ve tam ekrandaki 🖌 düğmesi */
+  function dugmeler(){ var fl = ED.tab === 'filters' && ED.rec, var_ = !!(ED.state && ED.state.look && ED.state.look.id), onay = !!(ED.rec && ED.rec.onay && ED.rec.onay.length);
+    var gor = fl && (var_ || onay), bas = document.querySelector('.st-pbas'), d = document.getElementById('fkFirca');
+    if (bas){ if (gor){ if (!d){ d = document.createElement('button'); d.type = 'button'; d.id = 'fkFirca'; d.className = 'fk-firca-b'; d.textContent = '🖌';
+          d.addEventListener('click', function(e){ e.stopPropagation(); firca(); }); }
+        d.title = var_ ? 'Filtreyi fırçayla sil (opaklıkla)' : 'Onaylanmış filtreyi fırçayla sil'; d.setAttribute('aria-label', d.title); d.classList.toggle('on', !!mod);
+        var ref = document.getElementById('fkOnay') || document.getElementById('fkOnayGeri'); if (ref){ if (d.nextElementSibling !== ref) bas.insertBefore(d, ref); } else { var u = document.getElementById('stUstDug'); if (d.parentNode !== bas) bas.insertBefore(d, u ? u.nextSibling : null); } }
+      else if (d) d.remove(); }
+    var tam = document.querySelector('#stage .fk-tam-onay');
+    if (tam){ var t = document.getElementById('fkTamFirca'); if (!t){ t = document.createElement('button'); t.type = 'button'; t.id = 'fkTamFirca'; t.className = 'fk-onay-g'; t.textContent = '🖌'; t.title = 'Fırçayla sil';
+        t.addEventListener('click', function(e){ e.stopPropagation(); firca(); }); tam.insertBefore(t, tam.firstChild); }
+      t.hidden = !(var_ || onay) || !!mod; if (mod) tam.classList.remove('acik'); }
+    cubuk(); }
+  setInterval(function(){ try { dugmeler(); } catch(e){} }, 400);
+
+  /* ---------- 1) ayar kutusu ---------- */
+  function ayarKur(){ if (ED.tab !== 'filters') return; var s = ED.state, lid = s.look && s.look.id, w0 = document.getElementById('fkAyar');
+    if (!lid || FT[lid] || String(lid).indexOf('u:') === 0 || !lookById(lid)){ if (w0) w0.remove(); return; }
+    var bs = [].filter.call(document.querySelectorAll('#panelIn .presets .pz'), function(b){ return b._id === lid; }); if (!bs.length){ if (w0) w0.remove(); return; }
+    var btn = bs.find(function(b){ return b.offsetParent; }) || bs[0], strip = btn.parentNode;
+    if (w0 && w0.isConnected && w0.dataset.id === lid && w0.previousElementSibling === strip) return; if (w0) w0.remove();
+    var ek = function(){ return s.look.ek || (s.look.ek = ekAl(s.look)); }, yuz = function(v){ return v + '%'; };
+    var w = el('div', {id: 'fkAyar', class: 'kt-ayar', 'data-id': lid}, el('div', {class: 'kt-bas'}, lookById(lid).n + ' · ayarlar'));
+    var sl = function(o){ w.appendChild(slider(o)); };
+    sl({id: 'fkAmt', label: 'Yoğunluk', min: 0, max: 150, get: function(){ return s.look.amt; }, set: function(v){ s.look.amt = v; }, def: 100, fmt: yuz, commitLabel: 'Filtre yoğunluğu'});
+    sl({id: 'fkWb', label: 'Beyaz dengesi (otomatik)', min: 0, max: 150, get: function(){ return ek().wb; }, set: function(v){ ek().wb = v; }, def: lwDef(lid), fmt: yuz, commitLabel: 'Filtre beyaz dengesi'});
+    sl({id: 'fkS', label: 'Siyahlar (derinlik)', min: 0, max: 100, get: function(){ return ek().s; }, set: function(v){ ek().s = v; }, def: 0, commitLabel: 'Filtre siyahları'});
+    sl({id: 'fkD', label: 'Ayrıntı', min: 0, max: 100, get: function(){ return ek().d; }, set: function(v){ ek().d = v; }, def: 0, commitLabel: 'Filtre ayrıntısı'});
+    var silinmis = !!(s.lmask && s.lmask.look && s.lmask.look.length);
+    w.appendChild(el('div', {class: 'btn-row'}, el('button', {class: 'btn' + (mod === 'look' ? ' pri' : ''), onclick: function(){ firca(); }}, '🖌 Fırçayla sil'),
+      silinmis ? el('button', {class: 'btn ghost', onclick: function(){ delete s.lmask.look; commit('Fırça temizlendi'); renderPanel(); requestRender(); }}, 'Silineni geri getir') : null));
+    strip.parentNode.insertBefore(w, strip.nextSibling); }
+  var zz = 0; (function bagla(n){ var pin = document.getElementById('panelIn'); if (!pin){ if (n < 80) setTimeout(function(){ bagla(n + 1); }, 250); return; }
+    new MutationObserver(function(ml){ for (var i = 0; i < ml.length; i++){ var tg = ml[i].target; if (tg.closest && tg.closest('#fkAyar')) return; } clearTimeout(zz); zz = setTimeout(ayarKur, 90); }).observe(pin, {childList: true, subtree: true}); })(0);
+
+  var st = document.createElement('style');
+  st.textContent = 'html .st-pbas #fkFirca{flex:none;width:32px!important;height:28px!important;min-width:0!important;margin-left:6px!important;border-radius:999px!important;border:0;background:#2a313b!important;color:#e7eaef;font:500 15px/28px var(--f-ui);padding:0!important;display:grid;place-items:center}'
+    + 'html .st-pbas #fkFirca.on{background:var(--accent)!important}'
+    + '.fk-firca{display:none;flex-direction:column;gap:4px;margin:2px 12px 6px;padding:8px 10px 6px;border-radius:14px;background:#20252e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}'
+    + '.fk-firca.acik{display:flex}.fk-firca.tam{position:absolute;left:10px;right:10px;bottom:12px;margin:0;z-index:32;background:rgba(14,17,22,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}'
+    + '.fk-f1{display:flex;align-items:center;gap:6px}.fk-fad{flex:1;min-width:0;font:500 12.5px/1.2 var(--f-ui);color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.fk-seg{display:flex;background:#2a313b;border-radius:999px;padding:2px}.fk-seg button{border:0;background:transparent;color:#cfd5dd;font:500 12px/24px var(--f-ui);padding:0 10px;border-radius:999px}.fk-seg button.on{background:#e7eaef;color:#0e1114}'
+    + '.fk-vaz,.fk-bit{flex:none;border:0;border-radius:999px;font:600 12px/26px var(--f-ui);padding:0 10px}.fk-vaz{background:#2a313b;color:#e7eaef}.fk-bit{background:var(--accent);color:#0e1114}'
+    + '.fk-f2{display:flex;align-items:center;gap:8px;font:400 12px/1 var(--f-ui);color:#aab2bd}.fk-f2 span{width:52px;flex:none}.fk-f2 input{flex:1;min-width:0}.fk-f2 output{width:40px;text-align:right;color:#e7eaef}';
+  document.head.appendChild(st);
+})();
+</script>
+<script>
+/* ===== 7.36 · STÜDYO · RAW (DNG) banyo — telefonların Pro mod DNG'leri gerçek ham veriden geliştirilir =====
+   Önceden RAW, gömülü küçük JPEG önizlemeden ya da renk dönüşümü yapılmadan açılıyordu. Şimdi (kendi kodumuz, dış kütüphane yok; UTIF yalnız dosyayı okur):
+   siyah/beyaz seviyesi → objektif gölgelenme düzeltmesi (DNG GainMap, telefonlarda köşe kararması/renk lekesi) → kameranın beyaz dengesi (AsShotNeutral)
+   → Bayer renk ayrıştırma (Malvar-He-Cutler) ya da Linear DNG → kamera renk matrisi (ForwardMatrix / ColorMatrix) → sRGB
+   → otomatik banyo: BaselineExposure + parlak yerleri sıkıştırarak kurtarma (patlamış gibi görünen yerlerdeki ayrıntı geri gelir), gölgeleri hafif açma,
+   kırpılmış (doymuş) piksellerde renk kaymasını önleme → yön (Orientation) → düzenleme kopyası. 20 MP üstü 2×2 birleştirilerek (yarım boyut) geliştirilir.
+   JPEG XL sıkıştırmalı DNG (Expert RAW) tarayıcıda çözülemez → gömülü önizleme kullanılır. Diğer RAW'lar (CR2, NEF, ARW…) eskisi gibi. */
+(function(){
+  function M3(a){ return [[a[0],a[1],a[2]],[a[3],a[4],a[5]],[a[6],a[7],a[8]]]; }
+  function mul(A,B){ var R=[[0,0,0],[0,0,0],[0,0,0]]; for(var i=0;i<3;i++) for(var j=0;j<3;j++){ var s=0; for(var k=0;k<3;k++) s+=A[i][k]*B[k][j]; R[i][j]=s; } return R; }
+  function inv(m){ var a=m[0][0],b=m[0][1],c=m[0][2],d=m[1][0],e=m[1][1],f=m[1][2],g=m[2][0],h=m[2][1],i=m[2][2];
+    var A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,D=-(b*i-c*h),E=a*i-c*g,F=-(a*h-b*g),G=b*f-c*e,H=-(a*f-c*d),I=a*e-b*d, det=a*A+b*B+c*C;
+    if(Math.abs(det)<1e-12) throw new Error('matris tersi yok'); return [[A/det,D/det,G/det],[B/det,E/det,H/det],[C/det,F/det,I/det]]; }
+  function diag(v){ return [[v[0],0,0],[0,v[1],0],[0,0,v[2]]]; }
+  function mv(m,v){ return [m[0][0]*v[0]+m[0][1]*v[1]+m[0][2]*v[2], m[1][0]*v[0]+m[1][1]*v[1]+m[1][2]*v[2], m[2][0]*v[0]+m[2][1]*v[1]+m[2][2]*v[2]]; }
+  var XYZ_RGB=[[0.4124564,0.3575761,0.1804375],[0.2126729,0.7151522,0.0721750],[0.0193339,0.1191920,0.9503041]];
+  var D50_SRGB=[[3.1338561,-1.6168667,-0.4906146],[-0.9787684,1.9161415,0.0334540],[0.0719453,-0.2289914,1.4052427]];
+  var GUNISIGI={1:1,4:1,9:1,10:1,11:1,12:1,13:1,14:1,15:1,18:1,19:1,20:1,21:1,22:1,23:1};
+  function T(ifd,ana,k){ var v=ifd['t'+k]; if(v===undefined&&ana) v=ana['t'+k]; return v; }
+  function hepsi(ifds){ var out=[]; (function w(a){ for(var i=0;i<a.length;i++){ out.push(a[i]); if(a[i].subIFD) w(a[i].subIFD); } })(ifds); return out; }
+  /* OpcodeList: GainMap (9) */
+  function gainMaps(u8){ if(!u8||!u8.length) return []; var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength), n=dv.getUint32(0), o=4, out=[];
+    for(var k=0;k<n&&o+16<=u8.length;k++){ var id=dv.getUint32(o), len=dv.getUint32(o+12), p=o+16;
+      if(id===9){ var g={top:dv.getUint32(p),left:dv.getUint32(p+4),bottom:dv.getUint32(p+8),right:dv.getUint32(p+12),plane:dv.getUint32(p+16),planes:dv.getUint32(p+20),
+          rowPitch:dv.getUint32(p+24),colPitch:dv.getUint32(p+28),nV:dv.getUint32(p+32),nH:dv.getUint32(p+36),
+          sV:dv.getFloat64(p+40),sH:dv.getFloat64(p+48),oV:dv.getFloat64(p+56),oH:dv.getFloat64(p+64),mp:dv.getUint32(p+72)}, q=p+76, cnt=g.nV*g.nH*g.mp;
+        g.d=new Float32Array(cnt); for(var i=0;i<cnt;i++) g.d[i]=dv.getFloat32(q+i*4); out.push(g); }
+      o=p+len; }
+    return out; }
+  function gainAt(g,v,h,pl){ var y=(v-g.oV)/(g.sV||1), x=(h-g.oH)/(g.sH||1); y=Math.max(0,Math.min(g.nV-1,y)); x=Math.max(0,Math.min(g.nH-1,x));
+    var y0=Math.min(g.nV-2,Math.floor(y)), x0=Math.min(g.nH-2,Math.floor(x)); if(g.nV<2) y0=0; if(g.nH<2) x0=0; var fy=g.nV<2?0:y-y0, fx=g.nH<2?0:x-x0, mp=g.mp, p=Math.min(pl,mp-1);
+    var I=function(a,b){ return g.d[(Math.min(g.nV-1,a)*g.nH+Math.min(g.nH-1,b))*mp+p]; };
+    return (I(y0,x0)*(1-fx)+I(y0,x0+1)*fx)*(1-fy)+(I(y0+1,x0)*(1-fx)+I(y0+1,x0+1)*fx)*fy; }
+  /* ham değerleri oku (UTIF'in bıraktığı biçim: 16 bit dosya sırası, <16 bit MSB'den paketli) */
+  function hamOku(img,spp){ var w=img.width,h=img.height,n=w*h*spp,bps=img['t258'][0],d=img.data,out=bps>16?new Float32Array(n):new Uint16Array(n);   /* 16 bit dizi: 50 MP'de bellek yarıya iner */
+    if(bps===16){ var le=img.isLE; for(var i=0;i<n;i++) out[i]=le?(d[2*i]|(d[2*i+1]<<8)):((d[2*i]<<8)|d[2*i+1]); }
+    else if(bps===8){ for(var i=0;i<n;i++) out[i]=d[i]; }
+    else if(bps===32){ var dv=new DataView(d.buffer,d.byteOffset,d.byteLength); for(var i=0;i<n;i++) out[i]=img.isLE?dv.getUint32(4*i,true):dv.getUint32(4*i,false); }
+    else { var bpl=Math.ceil(w*spp*bps/8); for(var y=0;y<h;y++){ var bit=y*bpl*8; for(var x=0;x<w*spp;x++){ var v=0; for(var b=0;b<bps;b++){ var bb=bit+b; v=(v<<1)|((d[bb>>3]>>(7-(bb&7)))&1); } bit+=bps; out[y*w*spp+x]=v; } } }
+    return out; }
+  window.stDngGelistir=function(buf,opt){ opt=opt||{};
+    if(!window.UTIF||!window.UTIF._t13){ var src=document.getElementById('utif-src'); if(!src) throw new Error('TIFF okuyucu yok');   /* IFD türü (13) alt dizinler de okunsun */
+      (0,eval)(src.textContent.replace('if(type== 4) {','if(type== 4 || type==13) {')); window.UTIF._t13=1; }
+    var ifds=UTIF.decode(buf), ana=ifds[0]; if(!ana||!ana['t50706']) throw new Error('DNG değil');
+    var cand=hepsi(ifds).filter(function(f){ var ph=f['t262']&&f['t262'][0]; return (ph===32803||ph===34892)&&(!f['t254']||(f['t254'][0]&1)===0); });
+    if(!cand.length) throw new Error('DNG içinde ham görüntü yok');
+    cand.sort(function(a,b){ return b['t256'][0]*b['t257'][0]-a['t256'][0]*a['t257'][0]; }); var R=cand[0], ph=R['t262'][0], cmp=R['t259']?R['t259'][0]:1;
+    if(cmp===52546) { var e=new Error('JPEG XL sıkıştırmalı DNG'); e.jxl=true; throw e; }
+    if(cmp===34892) throw new Error('kayıplı sıkıştırılmış DNG');
+    UTIF.decodeImage(buf,R,ifds); if(!R.data) throw new Error('ham veri okunamadı');
+    var W0=R.width,H0=R.height,spp=R['t277']?R['t277'][0]:1, raw=hamOku(R,spp);
+    /* etkin alan */
+    var aa=T(R,null,50829)||[0,0,H0,W0], aT=aa[0],aL=aa[1],aB=aa[2],aR=aa[3], W=aR-aL, H=aB-aT;
+    /* doğrusallaştırma + siyah/beyaz */
+    var lin=T(R,null,50712), brd=T(R,null,50713)||[1,1], bl=T(R,null,50714)||[0], wl=T(R,null,50717)||[(1<<(R['t258'][0]))-1];
+    var cfaD=T(R,null,33421)||[2,2], cfa=T(R,null,33422)||[0,1,1,2], cfaW=cfaD[1], cfaH=cfaD[0];
+    var plane=new Float32Array(W*H*spp);
+    for(var y=0;y<H;y++) for(var x=0;x<W;x++) for(var c=0;c<spp;c++){ var v=raw[((y+aT)*W0+(x+aL))*spp+c]; if(lin) v=lin[Math.min(lin.length-1,v|0)];
+      var bi=((y%brd[0])*brd[1]+(x%brd[1]))*(bl.length>=brd[0]*brd[1]*spp?spp:1)+(bl.length>=brd[0]*brd[1]*spp?c:0); var b=bl[Math.min(bl.length-1,bi)], wv=wl[Math.min(wl.length-1,c)];
+      plane[(y*W+x)*spp+c]=(v-b)/(wv-b); }
+    raw=null; R.data=null;
+    /* objektif gölgelenmesi */
+    var gms=gainMaps(T(R,null,51009));
+    for(var k=0;k<gms.length;k++){ var g=gms[k], rp=g.rowPitch||1, cp=g.colPitch||1, gw=Math.max(1,g.right-g.left), gh=Math.max(1,g.bottom-g.top);
+      for(var y=g.top;y<Math.min(H,g.bottom);y+=rp) for(var x=g.left;x<Math.min(W,g.right);x+=cp){ var v_=(y-g.top)/gh, h_=(x-g.left)/gw;
+        for(var p=0;p<g.planes;p++){ var c=g.plane+p; if(c>=spp) break; plane[(y*W+x)*spp+c]*=gainAt(g,v_,h_,p); } } }
+    /* renk */
+    var n=T(ana,null,50728)||[1,1,1]; var AB=T(ana,null,50727); var ab=AB?diag(AB):diag([1,1,1]);
+    var il1=(T(ana,null,50778)||[21])[0], il2=(T(ana,null,50779)||[0])[0]; var ikinci=!GUNISIGI[il1]&&GUNISIGI[il2];
+    var CC=T(ana,null,ikinci?50724:50723); var cc=CC&&CC.length>=9?M3(CC):diag([1,1,1]);
+    var FM=T(ana,null,ikinci?50965:50964)||T(ana,null,50964), CM=T(ana,null,ikinci?50722:50721)||T(ana,null,50721);
+    var abcc=mul(ab,cc), camRGB;   /* kamera (beyaz dengesi uygulanmış, G=1) → doğrusal sRGB */
+    var nn=[n[0]/n[1],1,n[2]/n[1]];
+    if(FM&&FM.length>=9){ var refN=mv(inv(abcc),n); var D=inv(diag(refN)); var c2x=mul(mul(M3(FM),D),inv(abcc)); camRGB=mul(mul(D50_SRGB,c2x),diag(nn)); }
+    else if(CM&&CM.length>=9){ var rgb2cam=mul(mul(abcc,M3(CM)),XYZ_RGB); for(var i=0;i<3;i++){ var s=rgb2cam[i][0]+rgb2cam[i][1]+rgb2cam[i][2]; for(var j=0;j<3;j++) rgb2cam[i][j]/=s; } camRGB=inv(rgb2cam); }
+    else camRGB=diag([1,1,1]);
+    var mulW=[1/nn[0],1,1/nn[2]];   /* kamera değeri × mulW = beyaz dengeli */
+    /* boyut: büyükse 2×2 birleştir */
+    var half=spp===1&&(opt.half!=null?opt.half:W*H>20e6), OW=spp===1&&half?(W>>1):W, OH=spp===1&&half?(H>>1):H;
+    var cfaAt=function(y,x){ return cfa[(y%cfaH)*cfaW+(x%cfaW)]; };
+    var rgb=new Float32Array(OW*OH*3), sat=new Float32Array(OW*OH);
+    if(spp===3){ for(var i=0;i<W*H;i++){ for(var c=0;c<3;c++) rgb[i*3+c]=plane[i*3+c]*mulW[c]; sat[i]=Math.max(plane[i*3],plane[i*3+1],plane[i*3+2]); } }
+    else if(half){ for(var y=0;y<OH;y++) for(var x=0;x<OW;x++){ var s3=[0,0,0],nc=[0,0,0],mx=0; for(var dy=0;dy<2;dy++) for(var dx=0;dx<2;dx++){ var yy=2*y+dy,xx=2*x+dx,c=cfaAt(yy,xx),v=plane[yy*W+xx]; s3[c]+=v; nc[c]++; if(v>mx) mx=v; }
+        var o=(y*OW+x); for(var c=0;c<3;c++) rgb[o*3+c]=(nc[c]?s3[c]/nc[c]:0)*mulW[c]; sat[o]=mx; } }
+    else { /* Malvar-He-Cutler */
+      var P=function(y,x){ y=y<0?-y:y>=H?2*H-2-y:y; x=x<0?-x:x>=W?2*W-2-x:x; return plane[y*W+x]; };
+      for(var y=0;y<H;y++) for(var x=0;x<W;x++){ var c=cfaAt(y,x), C=P(y,x), o=y*W+x, r,g,b;
+        var N=P(y-1,x),S=P(y+1,x),E=P(y,x+1),Wv=P(y,x-1), N2=P(y-2,x),S2=P(y+2,x),E2=P(y,x+2),W2=P(y,x-2), NE=P(y-1,x+1),NW=P(y-1,x-1),SE=P(y+1,x+1),SW=P(y+1,x-1);
+        if(c===1){ var hc=cfaAt(y,x+1); /* yatay komşunun rengi */
+          var yatay=(5*C+4*(E+Wv)-(E2+W2+NE+NW+SE+SW)+0.5*(N2+S2))/8, dikey=(5*C+4*(N+S)-(N2+S2+NE+NW+SE+SW)+0.5*(E2+W2))/8;
+          g=C; if(hc===0){ r=yatay; b=dikey; } else { b=yatay; r=dikey; } }
+        else { var gg=(4*C+2*(N+S+E+Wv)-(N2+S2+E2+W2))/8, ot=(6*C+2*(NE+NW+SE+SW)-1.5*(N2+S2+E2+W2))/8; g=gg; if(c===0){ r=C; b=ot; } else { b=C; r=ot; } }
+        rgb[o*3]=Math.max(0,r)*mulW[0]; rgb[o*3+1]=Math.max(0,g)*mulW[1]; rgb[o*3+2]=Math.max(0,b)*mulW[2]; sat[o]=C; } }
+    plane=null;
+    /* renk matrisi */
+    var m=camRGB, N_=OW*OH;
+    for(var i=0;i<N_;i++){ var a=rgb[i*3],b_=rgb[i*3+1],c_=rgb[i*3+2]; rgb[i*3]=m[0][0]*a+m[0][1]*b_+m[0][2]*c_; rgb[i*3+1]=m[1][0]*a+m[1][1]*b_+m[1][2]*c_; rgb[i*3+2]=m[2][0]*a+m[2][1]*b_+m[2][2]*c_; }
+    /* pozlama: BaselineExposure; görüntü çok karanlıksa (parlak uç düşük) yukarı */
+    var be=(T(ana,null,50730)||[0])[0]||0, kaz=Math.pow(2,be), Ls=[];
+    for(var i=0;i<N_;i+=Math.max(1,Math.floor(N_/40000))){ Ls.push(Math.max(rgb[i*3],rgb[i*3+1],rgb[i*3+2])*kaz); } Ls.sort(function(a,b){return a-b;});
+    var q=function(p){ return Ls[Math.min(Ls.length-1,Math.floor(p*Ls.length))]||0; }, p995=q(0.995);
+    if(!opt.ham&&p995>0&&p995<0.5) kaz*=Math.min(4,0.9/p995);
+    var Wt=Math.max(1,q(0.999)*kaz/ (opt.ham?1:1)), t=0.6, Wu=(Wt-t)/(1-t);
+    /* ton: parlak yerleri sıkıştır (kurtarma) → sRGB → gölge açma + hafif orta ton kontrastı */
+    var LUTN=4096, ust=Math.max(1.0001,Wt*1.05), tl=new Float32Array(LUTN+1);
+    for(var i=0;i<=LUTN;i++){ var x=i/LUTN*ust, y=x;
+      if(!opt.ham){ if(x>t){ var u=(x-t)/(1-t); y=t+(1-t)*Math.min(1,u*(1+u/(Wu*Wu))/(1+u)); } }
+      y=Math.max(0,Math.min(1,y)); y=y<=0.0031308?12.92*y:1.055*Math.pow(y,1/2.4)-0.055;
+      if(!opt.ham){ y=y+0.18*y*Math.pow(1-y,3); var sm=y*y*(3-2*y); y=y*0.82+sm*0.18; }
+      tl[i]=Math.max(0,Math.min(1,y)); }
+    var cv=document.createElement('canvas'); cv.width=OW; cv.height=OH; var cx=cv.getContext('2d'), id=cx.createImageData(OW,OH), d=id.data, sk=LUTN/ust;
+    for(var i=0;i<N_;i++){ var r=rgb[i*3]*kaz,g=rgb[i*3+1]*kaz,b=rgb[i*3+2]*kaz;
+      if(!opt.ham){ var cl=sat[i]; if(cl>0.92){ var f=Math.min(1,(cl-0.92)/0.08), M=Math.max(r,g,b); r+=(M-r)*f; g+=(M-g)*f; b+=(M-b)*f; } }   /* doymuş piksel: renk kaymasın, beyaza */
+      d[i*4]=tl[Math.min(LUTN,Math.max(0,r*sk))|0]*255+0.5; d[i*4+1]=tl[Math.min(LUTN,Math.max(0,g*sk))|0]*255+0.5; d[i*4+2]=tl[Math.min(LUTN,Math.max(0,b*sk))|0]*255+0.5; d[i*4+3]=255; }
+    rgb=null; sat=null; cx.putImageData(id,0,0);
+    /* varsayılan kırpma */
+    var dco=T(R,null,50719), dcs=T(R,null,50720), sc=half?0.5:1;
+    if(dco&&dcs){ var cx0=Math.round(dco[0]*sc),cy0=Math.round(dco[1]*sc),cw=Math.round(dcs[0]*sc),ch=Math.round(dcs[1]*sc);
+      if(cw>0&&ch>0&&(cw<OW||ch<OH)&&cx0+cw<=OW&&cy0+ch<=OH){ var k2=document.createElement('canvas'); k2.width=cw; k2.height=ch; k2.getContext('2d').drawImage(cv,cx0,cy0,cw,ch,0,0,cw,ch); cv.width=0; cv=k2; } }
+    /* yön */
+    var or=(T(ana,null,274)||[1])[0];
+    if(or>1&&or<=8){ var w=cv.width,h=cv.height,sw=or>=5, k3=document.createElement('canvas'); k3.width=sw?h:w; k3.height=sw?w:h; var x3=k3.getContext('2d');
+      var tf={2:[-1,0,0,1,w,0],3:[-1,0,0,-1,w,h],4:[1,0,0,-1,0,h],5:[0,1,1,0,0,0],6:[0,1,-1,0,h,0],7:[0,-1,-1,0,h,w],8:[0,-1,1,0,0,w]}[or];
+      x3.setTransform(tf[0],tf[1],tf[2],tf[3],tf[4],tf[5]); x3.drawImage(cv,0,0); cv.width=0; cv=k3; }
+    return {canvas:cv, bilgi:{w:W,h:H,yarim:half,lineer:spp===3,gainmap:gms.length,make:(T(ana,null,271)||[''])[0],model:(T(ana,null,272)||[''])[0]}}; };
+  /* uygulamaya bağla: DNG, galeriden seçilince doğrudan banyo edilir (soru sorulmaz) */
+  var eskiGH=window.gorselHazirla;
+  if(typeof eskiGH==='function') window.gorselHazirla=async function(file,sorma){
+    if(!/\.dng$/i.test(file&&file.name||'')&&!/x-adobe-dng/i.test(file&&file.type||'')) return eskiGH.apply(this,arguments);
+    var b=busy('RAW (DNG) banyo ediliyor…'), buf;
+    try { buf=await file.arrayBuffer(); await new Promise(function(r){ setTimeout(r,30); });
+      var r=window.stDngGelistir(buf), blob=await new Promise(function(ok){ r.canvas.toBlob(ok,'image/jpeg',0.97); }); r.canvas.width=0;
+      if(!blob) throw new Error('çıktı oluşmadı');
+      try { toast('RAW banyo edildi · '+(r.bilgi.model||'DNG')+(r.bilgi.yarim?' · yarım boyut':'')+(r.bilgi.gainmap?' · objektif düzeltmesi':'')); } catch(_){}
+      return new File([blob],(file.name||'foto').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}); }
+    catch(e){ console.warn('DNG', e);
+      try { var j=buf&&typeof gomuluJpeg==='function'?gomuluJpeg(buf):null;
+        if(j){ toast((e.jxl?'Bu DNG JPEG XL sıkıştırmalı (Expert RAW); tarayıcı çözemiyor':'RAW çözülemedi ('+(e.message||e)+')')+' · gömülü önizleme açıldı'); return new File([j],(file.name||'foto').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}); } } catch(_){}
+      toast('RAW açılamadı: '+(e.message||e)); return null; }
+    finally { b.close(); } };
 })();
 </script>
 </body>

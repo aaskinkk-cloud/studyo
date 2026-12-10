@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.78 · 09.12.2026 (Karanlık Oda 7.28, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.79 · 10.12.2026 (Karanlık Oda 7.29, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.79 (10.12.2026): 12 kış filtresi (Karanlık Oda 7.29)
+- Filtreler › Senin fotoğraflarından, Çay · bal kırmızısı'ndan sonra: **Kar · parlak, Kar · sıcak, Kar · buz, Kar · film, Kar · pastel, Kar · canlı, Şeker & Baharat, Tatil, Nordik, Beyaz Noel, Kış, Ayaz** — 10.12.2026 sohbetinde oyun parkı fotoğrafına uygulanan düzenlemelerin birebir aynısı (JS formülü Python örneğiyle karşılaştırıldı: ortalama fark < 0,6/255).
+- Fotoğrafa göre ölçüm: parlak ve renksiz pikseller (kar) bulunur; kardaki gri/mavi döküm nötrlenir ve kar parlaklığı filtrenin hedefine getirilir. Ölçüm LUT kimliğine yazılır, fotoğraf değişince LUT yenilenir.
+- Renk dönüşümü 33³ 3B LUT (Kar · turuncu altyapısı); Beyaz Noel'de ışıma, Kar · film'de gren mevcut ayarlarla eklenir.
+- Her filtrenin ayar kartı: Yoğunluk · Beyaz (kar) (beyaz dengesi + aydınlatma gücü) · Renk (renk/ton farklarının gücü) · Siyahlar · Ayrıntı.
+- Altyapı: Kar · turuncu bloğunda FT dışarı açıldı (window.stKtFT), LUT kimliğine isteğe bağlı fotoğraf ölçümü eklendi; mevcut iki filtrenin davranışı değişmedi.
+- Masaüstü Chrome'da (grafik kartı yolu ve küçük resim yolu) denendi. Telefonda denenmedi.
 
 ## 2.78 (09.12.2026): Altyazı · "Pembe vurgu" — kelime kelime okuma (Kareden Videoya 9.16)
 - Altyazı › Görünüm'e yeni stil **Pembe vurgu** (kelime kelime): satırın bütün kelimeleri beyaz, kalın yumuşak serifli yazı tipiyle; o an okunan kelimenin arkasında renkli yuvarlak kutu. Kutu bir kelimeden ötekine kayarak geçer, kayarken hafif saydamlaşır; satır değişince yerinde belirir. Satır açılışında hafif büyüme.

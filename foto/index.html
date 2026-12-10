@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.28" data-ad="Karanlık Oda" data-tarih="09.12.2026">
+<meta name="surum" content="7.29" data-ad="Karanlık Oda" data-tarih="09.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -426,7 +426,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.28 · 09.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.29 · 10.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -14053,14 +14053,15 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     ah_kar_turuncu: {lut: 'st-kar-turuncu', n: 'Kar · turuncu', fn: kar, def: {b: 100, t: 100, s: 40, d: 40}, tAd: 'Turuncu'},
     ah_cay_bal: {lut: 'st-cay-bal', n: 'Çay · bal kırmızısı', fn: cay, def: {b: 100, t: 100, s: 20, d: 30}, tAd: 'Bal kırmızısı'}
   };
-  function ftLut(id){ id = String(id || ''); for (var k in FT) if (id.indexOf(FT[k].lut) === 0) return FT[k]; return null; }
+  window.stKtFT = FT;   /* 7.29: kış filtreleri aynı altyapıya eklenir (ayrı blok) */
+  function ftLut(id){ id = String(id || ''); for (var k in FT) if (id.indexOf(FT[k].lut + '|') === 0 || id === FT[k].lut) return FT[k]; return null; }
   function ktAl(f, look){ var k = Object.assign({}, f.def, (look && look.kt) || {}); ['b','t','s','d'].forEach(function(x){ k[x] = +k[x] || 0; }); return k; }
-  function lutId(f, k){ return f.lut + '|' + k.b + '|' + k.t; }
+  function lutId(f, k){ return f.lut + '|' + k.b + '|' + k.t + (f.ek ? '|' + f.ek() : ''); }   /* 7.29: f.ek = fotoğrafa göre ölçüm (kar rengi/parlaklığı) */
   function ayr(id){ var p = String(id).split('|'); return {b: p[1] != null ? +p[1] : 100, t: p[2] != null ? +p[2] : 100}; }
   function uret(id){ if (cache[id]) return cache[id]; var f = ftLut(id);
-    var a = ayr(id), B = a.b / 100, T = a.t / 100, d = new Uint8Array(N * N * N * 4), j = 0, k = 1 / (N - 1), o = [0, 0, 0];
+    var a = ayr(id), B = a.b / 100, T = a.t / 100, d = new Uint8Array(N * N * N * 4), j = 0, k = 1 / (N - 1), o = [0, 0, 0], ekP = String(id).split('|')[3];
     for (var bi = 0; bi < N; bi++) for (var gi = 0; gi < N; gi++) for (var ri = 0; ri < N; ri++){
-      f.fn(ri * k, gi * k, bi * k, B, T, o); d[j++] = Math.round(o[0] * 255); d[j++] = Math.round(o[1] * 255); d[j++] = Math.round(o[2] * 255); d[j++] = 255; }
+      f.fn(ri * k, gi * k, bi * k, B, T, o, ekP); d[j++] = Math.round(o[0] * 255); d[j++] = Math.round(o[1] * 255); d[j++] = Math.round(o[2] * 255); d[j++] = 255; }
     var ks = Object.keys(cache); if (ks.length > 8) delete cache[ks[0]];
     return cache[id] = {id: id, name: f.n, N: N, data: d}; }
   /* "Senin fotoğraflarından" şeridinin başına: Kar · turuncu, Çay · bal kırmızısı */
@@ -14069,7 +14070,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     if (ix < 0) LOOKS.push.apply(LOOKS, ek); else LOOKS.splice.apply(LOOKS, [ix, 0].concat(ek)); })();
   var eskiRL = window.resolveLook;
   window.resolveLook = function(look){ var r = eskiRL.apply(this, arguments); if (!r || !look) return r; var id = String(look.id || ''), k, a, f = FT[id];
-    if (f){ k = ktAl(f, look); r.lut = {id: lutId(f, k), amt: 100}; r.p = Object.assign({}, r.p || {}, ayrP(k)); }
+    if (f){ k = ktAl(f, look); r.lut = {id: lutId(f, k), amt: 100}; r.p = Object.assign({}, r.p || {}, ayrP(k), f.pek || {}); }
     else if (id.indexOf('u:') === 0 && !r.lut && typeof Presets !== 'undefined'){ var pr = Presets.byId(id.slice(2)); f = pr && pr.look && FT[pr.look.id];
       if (f){ k = ktAl(f, pr.look); a = (pr.look.amt || 100) / 100; r.lut = {id: lutId(f, k), amt: pr.look.amt || 100};
         var kp = ayrP(k), p = Object.assign({}, r.p || {}); for (var q in kp) p[q] = (p[q] || 0) + kp[q] * a; r.p = p; } }
@@ -14091,8 +14092,8 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   if (typeof eskiTC === 'function') window.thumbCiz = function(id, w, h){
     var f = FT[id]; if (!f) return eskiTC.apply(this, arguments);
     var t; cpuKucuk = true; try { t = eskiTC.apply(this, arguments); } finally { cpuKucuk = false; }
-    try { var x = t.getContext('2d'), im = x.getImageData(0, 0, t.width, t.height), d = im.data, o = [0, 0, 0], k = ktAl(f, null), B = k.b / 100, T = k.t / 100;
-      for (var i = 0; i < d.length; i += 4){ f.fn(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, B, T, o); d[i] = o[0] * 255 + 0.5; d[i + 1] = o[1] * 255 + 0.5; d[i + 2] = o[2] * 255 + 0.5; }
+    try { var x = t.getContext('2d'), im = x.getImageData(0, 0, t.width, t.height), d = im.data, o = [0, 0, 0], k = ktAl(f, null), B = k.b / 100, T = k.t / 100, ekP = f.ek ? f.ek() : undefined;
+      for (var i = 0; i < d.length; i += 4){ f.fn(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, B, T, o, ekP); d[i] = o[0] * 255 + 0.5; d[i + 1] = o[1] * 255 + 0.5; d[i + 2] = o[2] * 255 + 0.5; }
       x.putImageData(im, 0, 0); } catch(e){ console.warn('Filtre küçük resim', e); }
     return t; };
   /* Filtreler › Senin fotoğraflarından: Kar · turuncu seçiliyken şeridin hemen altında kendi ayarları */
@@ -14301,5 +14302,84 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
 })();
 </script>
 
+<script>
+/* 7.29 (10.12.2026): 12 kış filtresi — Filtreler › Senin fotoğraflarından (Çay · bal kırmızısı'ndan sonra).
+   10.12.2026 sohbetinde oyun parkı fotoğrafına uygulanan düzenlemelerin birebir aynısı:
+   Kar · parlak / sıcak / buz / film / pastel / canlı · Şeker & Baharat · Tatil · Nordik · Beyaz Noel · Kış · Ayaz.
+   Fotoğrafa göre ölçüm: parlak ve renksiz pikseller (kar) bulunur → kar rengi nötrlenir (beyaz dengesi) ve kar parlaklığı hedefe getirilir.
+   Ölçüm LUT kimliğine yazılır (fotoğraf değişince LUT da yenilenir). Renk dönüşümü 33³ 3B LUT; ışıma (Beyaz Noel) ve gren (film) mevcut ayarlarla.
+   Ayar kartı: Yoğunluk · Beyaz (kar) = beyaz dengesi + aydınlatma gücü · Renk = renk/ton farklarının gücü · Siyahlar · Ayrıntı. */
+(function(){
+  var FT = window.stKtFT; if (!FT || typeof LOOKS === 'undefined') return;
+  function cl(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function w(h, c, wd){ var d = Math.abs(((h - c + 180) % 360 + 360) % 360 - 180); return cl(1 - d / wd); }
+  /* fotoğraf ölçümü (önizleme tuvalinden, ≈200 px): kar = parlaklık > %60'lık dilim ve doygunluk < 0,12 */
+  var olcum = new WeakMap();
+  function olc(){ var c = typeof ED !== 'undefined' && (ED.baseCanvas || ED.prevCanvas); if (!c || !c.width) return '1,1,1,0.85';
+    var v = olcum.get(c); if (v) return v;
+    try { var k = Math.min(1, 200 / Math.max(c.width, c.height)), W = Math.max(1, Math.round(c.width * k)), H = Math.max(1, Math.round(c.height * k));
+      var t = document.createElement('canvas'); t.width = W; t.height = H; var x = t.getContext('2d', {willReadFrequently: true}); x.drawImage(c, 0, 0, W, H);
+      var d = x.getImageData(0, 0, W, H).data, n = W * H, Y = new Float32Array(n), i;
+      for (i = 0; i < n; i++) Y[i] = (0.2126 * d[i*4] + 0.7152 * d[i*4+1] + 0.0722 * d[i*4+2]) / 255;
+      var s = Float32Array.from(Y).sort(), p60 = s[Math.floor(n * 0.6)], R = 0, G = 0, B = 0, m = 0;
+      for (i = 0; i < n; i++){ var r = d[i*4] / 255, g = d[i*4+1] / 255, b = d[i*4+2] / 255;
+        if (Y[i] > p60 && Math.max(r, g, b) - Math.min(r, g, b) < 0.12){ R += r; G += g; B += b; m++; } }
+      if (m < n * 0.02){ v = '1,1,1,' + Math.max(0.3, s[Math.floor(n * 0.9)]).toFixed(2); }
+      else { R /= m; G /= m; B /= m; var o = (R + G + B) / 3, gr = o / R, gg = o / G, gb = o / B, ys = [];
+        for (i = 0; i < n; i++){ var r2 = d[i*4] / 255, g2 = d[i*4+1] / 255, b2 = d[i*4+2] / 255;
+          if (Y[i] > p60 && Math.max(r2, g2, b2) - Math.min(r2, g2, b2) < 0.12) ys.push(0.2126 * Math.min(1, r2 * gr) + 0.7152 * Math.min(1, g2 * gg) + 0.0722 * Math.min(1, b2 * gb)); }
+        ys.sort(function(a, b){ return a - b; });
+        v = [gr, gg, gb].map(function(q){ return q.toFixed(2); }).join(',') + ',' + Math.max(0.2, ys[ys.length >> 1]).toFixed(2); }
+    } catch(e){ v = '1,1,1,0.85'; }
+    olcum.set(c, v); return v; }
+  /* sohbetteki formül (numpy) → piksel başına; B: beyaz dengesi + kar aydınlatma gücü, T: renk/ton farklarının gücü */
+  function yap(P){ return function(r, g, b, Bk, T, o, ek){
+    var e = String(ek || '1,1,1,0.85').split(',').map(Number), gr = 1 + (e[0] - 1) * Bk, gg = 1 + (e[1] - 1) * Bk, gb = 1 + (e[2] - 1) * Bk, snow = e[3] || 0.85;
+    r = cl(r * gr); g = cl(g * gg); b = cl(b * gb);
+    var Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, F = 1 + (P.kar / snow - 1) * Bk, x = Math.max(0, Y * F);
+    x = cl(x / Math.pow(1 + 0.06 * Math.pow(x, 4), 0.25));
+    var c = P.kontrast || 0; x = cl(x + c * (x - 0.5) * (1 - Math.abs(2 * x - 1)));
+    var yv = P.siyah + (1 - P.siyah - (P.tepe || 0)) * Math.pow(x, P.gama), q = yv / Math.max(Y, 1e-4);
+    r *= q; g *= q; b *= q; var mx = Math.max(r, g, b); if (mx > 1){ r /= mx; g /= mx; b /= mx; }
+    /* HSV */
+    var M = Math.max(r, g, b), mn = Math.min(r, g, b), C = M - mn, h = 0;
+    if (C > 0){ h = M === r ? ((g - b) / C) % 6 : M === g ? (b - r) / C + 2 : (r - g) / C + 4; h *= 60; if (h < 0) h += 360; }
+    var S = M > 0 ? C / M : 0, V = M;
+    var dy = 1 + (P.doy - 1) * T, Sk = dy * (1 + T * (P.tur * w(h, 22, 30) + P.kir * w(h, 355, 25) + P.sar * w(h, 50, 18) + P.yes * w(h, 110, 45) + P.mav * w(h, 215, 35) + (P.mor || 0) * w(h, 285, 35)));
+    S = cl(S * Sk * (1 - 0.25 * (V > 0.85 && S < 0.15 ? 1 : 0)));
+    var sg = cl(S / 0.25);
+    var h2 = h + sg * T * ((P.yesH || 0) * w(h, 110, 45) + (P.marH || 0) * w(h, 215, 35) + (P.sarH || 0) * w(h, 50, 25)); h2 = ((h2 % 360) + 360) % 360;
+    V = cl(V * (1 + sg * T * ((P.turV || 0) * w(h2, 22, 30) + (P.yesV || 0) * w(h2, 110, 45))));
+    var hh = h2 / 60, ii = Math.floor(hh) % 6, f = hh - Math.floor(hh), p = V * (1 - S), qq = V * (1 - S * f), t = V * (1 - S * (1 - f));
+    switch (ii){ case 0: r = V; g = t; b = p; break; case 1: r = qq; g = V; b = p; break; case 2: r = p; g = V; b = t; break;
+      case 3: r = p; g = qq; b = V; break; case 4: r = t; g = p; b = V; break; default: r = V; g = p; b = qq; }
+    var ara = P.ara || [0, 0, 0], Yo = 0.2126 * r + 0.7152 * g + 0.0722 * b, md = (1 - Math.abs(2 * Yo - 1)) * T;
+    r += md * ara[0]; g += md * ara[1]; b += md * ara[2];
+    Yo = 0.2126 * r + 0.7152 * g + 0.0722 * b; var sh = cl(1 - Yo / 0.5) * T, hi = cl((Yo - 0.55) / 0.45) * T;
+    o[0] = cl(r + sh * P.golge[0] + hi * P.isik[0]); o[1] = cl(g + sh * P.golge[1] + hi * P.isik[1]); o[2] = cl(b + sh * P.golge[2] + hi * P.isik[2]); return o; }; }
+  var L = [
+    ['kar_parlak', 'Kar · parlak', {kar:.93,siyah:.04,gama:.92,doy:1,tur:.45,kir:.25,sar:.15,yes:-.45,mav:.15,golge:[-.012,0,.018],isik:[0,0,0]}],
+    ['kar_sicak', 'Kar · sıcak', {kar:.92,siyah:.05,gama:.9,doy:1.05,tur:.6,kir:.3,sar:.3,yes:-.4,mav:-.1,golge:[.02,.008,-.015],isik:[.02,.01,-.025]}],
+    ['kar_buz', 'Kar · buz', {kar:.94,siyah:.03,gama:.95,kontrast:.15,doy:.85,tur:.1,kir:0,sar:-.2,yes:-.6,mav:.45,golge:[-.04,-.005,.05],isik:[-.015,0,.02]}],
+    ['kar_film', 'Kar · film', {kar:.88,siyah:.12,tepe:.04,gama:1.0,doy:.8,tur:.2,kir:.1,sar:0,yes:-.35,mav:-.15,golge:[.015,.02,.03],isik:[.02,.012,-.01]}, {grain: 15}],
+    ['kar_pastel', 'Kar · pastel', {kar:.95,siyah:.14,gama:.8,doy:.7,tur:.3,kir:.2,sar:.1,yes:-.5,mav:.1,golge:[.01,.005,.025],isik:[.005,0,.01]}],
+    ['kar_canli', 'Kar · canlı', {kar:.93,siyah:0,gama:1.0,kontrast:.35,doy:1.25,tur:.5,kir:.35,sar:.25,yes:-.3,mav:.3,golge:[-.01,0,.02],isik:[0,0,0]}],
+    ['seker_baharat', 'Şeker & Baharat', {kar:.95,siyah:.03,gama:.95,kontrast:.2,doy:.62,tur:.1,kir:0,sar:-.5,yes:-.2,mav:-.2,yesH:40,yesV:-.25,golge:[-.02,0,.01],isik:[-.012,0,.008]}],
+    ['tatil', 'Tatil', {kar:.8,siyah:.07,gama:1.12,kontrast:.3,doy:1.0,tur:.6,kir:.5,sar:.2,yes:-.65,mav:-.75,mor:-.4,sarH:-14,golge:[.07,.025,-.04],isik:[.05,.02,-.05],ara:[.06,.02,-.05]}],
+    ['nordik', 'Nordik', {kar:.93,siyah:.11,tepe:.02,gama:.92,doy:.55,tur:.45,kir:-.2,sar:.1,yes:-.7,mav:-.7,mor:-.6,sarH:-12,golge:[.045,.03,.005],isik:[.035,.02,-.03],ara:[.035,.018,-.03]}],
+    ['beyaz_noel', 'Beyaz Noel', {kar:.97,siyah:.16,gama:.82,doy:.6,tur:.35,kir:.1,sar:0,yes:-.6,mav:-.55,golge:[.035,.025,.005],isik:[.03,.02,-.02],ara:[.02,.012,-.015]}, {glow: 30}],
+    ['kis', 'Kış', {kar:.95,siyah:.04,gama:.92,kontrast:.1,doy:1.0,tur:.6,kir:.25,sar:.1,yes:-.5,mav:.2,turV:.06,golge:[-.02,0,.025],isik:[-.008,0,.012]}],
+    ['ayaz', 'Ayaz', {kar:.84,siyah:.02,gama:1.1,kontrast:.45,doy:1.05,tur:.55,kir:.35,sar:-.4,yes:.15,mav:.6,yesH:60,marH:-10,golge:[-.1,.03,.09],isik:[-.025,.008,.035],ara:[-.06,.01,.05]}]
+  ];
+  var ek = [];
+  L.forEach(function(x){ var id = 'ah_kis_' + x[0];
+    FT[id] = {lut: 'st-kis-' + x[0], n: x[1], fn: yap(x[2]), ek: olc, pek: x[3] || null, def: {b: 100, t: 100, s: 20, d: 20}, tAd: 'Renk'};
+    if (!LOOKS.some(function(l){ return l.id === id; })) ek.push({id: id, cat: 'ahmet', n: x[1], p: {}, h: {}}); });
+  var ix = LOOKS.findIndex(function(l){ return l.id === 'ah_cay_bal'; });
+  if (ix < 0) ix = LOOKS.findIndex(function(l){ return l.cat === 'ahmet'; }) - 1;
+  LOOKS.splice.apply(LOOKS, [ix + 1, 0].concat(ek));
+  window.stKisOlc = olc;   /* deneme için */
+})();
+</script>
 </body>
 </html>

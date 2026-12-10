@@ -2,9 +2,22 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.83 · 10.12.2026 (Karanlık Oda 7.33, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.84 · 10.12.2026 (Karanlık Oda 7.34, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.84 (10.12.2026): Lightroom koleksiyonu — 425 preset kalıcı filtre (Karanlık Oda 7.34)
+
+- Drive'daki "lightroom" klasöründeki presetler (DNG, XMP, lrtemplate, CUBE) uygulamanın içine gömüldü. Filtreler › **Lightroom 1–65 … 397–457** bölümlerinde (7 sekme) duruyor. Telefonun hafızasına bağlı olmadıkları için kaybolmazlar.
+- Her filtre önce **otomatik beyaz dengesi** yapar, sonra presetin ayarlarını uygular (ışık, renk, HSL, ton eğrisi, renk dengesi, gren). CUBE presetleri 17³ LUT olarak gömülü (ortalama sapma 1/255'ten az).
+- Kendi otomatik beyaz dengen de açıksa ikisi toplanmaz; büyük olan kullanılır.
+- Filtre adındaki numara, karşılaştırma sayfalarındaki sarı numarayla aynı.
+- Küçük resimler, bölümü açtığında çizilir (425 küçük resim birden çizilmez).
+- Kaydırarak filtre değiştirme ve "✓ Onayla" bu bölümlerde de çalışır. Mevcut filtrelerin hiçbiri silinmedi.
+- Eklenmeyenler:
+  - 10 MB'tan büyük 32 dosya: Drive bağlantısı bunları indirmiyor.
+  - İki .atn dosyası: bunlar Photoshop eylemi, Lightroom ayarı değil.
+- Sayfa boyutu yaklaşık 360 KB arttı.
 
 ## 2.83 (10.12.2026): "Kar · berrak" filtresi (Karanlık Oda 7.33)
 - Filtreler › Senin fotoğraflarından, kış filtrelerinin başında: **Kar · berrak**. Beğenilen görünüm (başka bir yapay zekanın ilk park fotoğrafına yaptığı düzenleme) orijinalle karşılaştırılıp ölçüldü: 40 noktalı ton eğrisi (kar parlaklığına göre), kar hafif soğuk beyaz, renkli yerlerde doygunluk ×1,5 (kar/gri korunur).

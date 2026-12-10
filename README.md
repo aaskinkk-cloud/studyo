@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.80 · 10.12.2026 (Karanlık Oda 7.30, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.81 · 10.12.2026 (Karanlık Oda 7.31, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.81 (10.12.2026): Filtre kaydırma tam ekranda da çalışır (Karanlık Oda 7.31)
+- Sorun: fotoğraf tam ekrandayken kaydırınca "Önce üstten bir filtre bölümü seç" çıkıyordu. Kök neden: tam ekranda panel gizli, kod yalnız görünür şeridi arıyordu.
+- Çözüm: bölüm, üst sekmede seçili kategoriden bulunur (panel görünmese de); o da yoksa seçili filtrenin şeridi, o da yoksa son kaydırılan şerit.
+- Kaydırmada süre sınırı kaldırıldı (yavaş kaydırma ve meşgul işlemcide de çalışır). Tam ekranda filtre adı etiketi alta alındı (Araçlar / Tam ekrandan çık düğmelerinin altında kalmasın).
+- Masaüstü Chrome'da tam ekran ve normal görünümde, bölüm değişimiyle denendi. Telefonda denenmedi.
 
 ## 2.80 (10.12.2026): Filtreler · fotoğrafı sağa-sola kaydırarak filtre değiştirme (Karanlık Oda 7.30)
 - Filtreler sekmesinde fotoğrafın üstünde tek parmakla yatay kaydırma: **sola → sonraki filtre, sağa → önceki**. Sıra, üst sekmede seçili bölümün şerididir; bölüm değişince o bölümün filtrelerinde gezer. Uçta durur ("Bölümün son/ilk filtresi").

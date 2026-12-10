@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.30" data-ad="Karanlık Oda" data-tarih="09.12.2026">
+<meta name="surum" content="7.31" data-ad="Karanlık Oda" data-tarih="09.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -426,7 +426,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.30 · 10.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.31 · 10.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -14390,10 +14390,24 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
 (function(){
   var st = document.getElementById('stage'); if (!st || typeof ED === 'undefined') return;
   var bas = null, coklu = false, etiket = null, ez = 0;
+  /* 7.31: tam ekranda (body.ed-tam) panel gizli olduğu için şerit görünür değil → bölüm, üst sekmede seçili kategoriden bulunur;
+     o da yoksa seçili filtrenin şeridi, o da yoksa son kaydırılan şerit. */
+  var sonSerit = null;
+  function kisaAd(t){ try { return window.stKisa ? window.stKisa(t) : t; } catch(e){ return t; } }
+  function kategoriSeridi(pin){ var on = document.querySelector('#stProSek .st-bsek button.on'), ad = on && on.dataset.ad; if (!ad) return null;
+    var hs = pin.querySelectorAll('.subhead.bhead');
+    for (var i = 0; i < hs.length; i++){ if (kisaAd(hs[i].textContent) !== ad) continue; var n = hs[i].nextElementSibling;
+      while (n && !n.classList.contains('bgrp') && !n.classList.contains('bhead')) n = n.nextElementSibling;
+      var sr = n && n.classList.contains('bgrp') && n.querySelector('.presets'); return sr && sr.querySelector('.pz') ? sr : null; }
+    return null; }
   function seritAl(){ var pin = document.getElementById('panelIn'); if (!pin) return null;
-    var ss = [].filter.call(pin.querySelectorAll('.presets'), function(s){ return s.offsetParent !== null && s.querySelector('.pz'); });
-    if (!ss.length) return null;
-    return ss.find(function(s){ return [].some.call(s.querySelectorAll('.pz'), secili); }) || ss[0]; }
+    var tum = [].filter.call(pin.querySelectorAll('.presets'), function(s){ return s.querySelector('.pz'); });
+    var ss = tum.filter(function(s){ return s.offsetParent !== null; }), r = null;
+    if (ss.length) r = ss.find(function(s){ return [].some.call(s.querySelectorAll('.pz'), secili); }) || ss[0];
+    if (!r) r = kategoriSeridi(pin);
+    if (!r) r = tum.find(function(s){ return [].some.call(s.querySelectorAll('.pz'), secili); }) || null;
+    if (!r && sonSerit && sonSerit.isConnected) r = sonSerit;
+    if (r) sonSerit = r; return r; }
   /* seçili filtre: düğmenin kimliği (_id) o anki görünümle aynı mı ("Yok/Kapalı" = görünüm yok) — .on sınıfı yeniden çizimde gecikebiliyor */
   function suAn(){ var l = ED.state && ED.state.look; return l && l.id ? l.id : null; }
   function secili(b){ var k = b._id == null ? null : b._id; return k === suAn(); }
@@ -14414,14 +14428,15 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     if (!uygun() || e.button > 0 || (e.target.closest && e.target.closest('#cropbox,.split-line,.zoomtools,button,input'))) return;
     bas = {id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp}; coklu = false; }, true);
   function bit(e){ if (!bas || e.pointerId !== bas.id) return; var b = bas; bas = null; if (coklu || !uygun()) return;
-    /* süre: dokunmanın gerçek zamanı (e.timeStamp) — işlemci meşgulken olay geç işlense de kaydırma sayılır */
+    /* 7.31: süre sınırı yok — yakınlaştırılmamış fotoğrafta tek parmak yatay hareketin başka işi yok; yavaş kaydırma ve meşgul işlemci de sayılır */
     var dx = e.clientX - b.x, dy = e.clientY - b.y, dt = e.timeStamp - b.t, esik = Math.max(50, st.clientWidth * 0.12);
-    if (e.type === 'pointerup' && Math.abs(dx) > esik && Math.abs(dx) > Math.abs(dy) * 1.6 && dt < 1500) ilerle(dx < 0 ? 1 : -1); }
+    if (e.type === 'pointerup' && Math.abs(dx) > esik && Math.abs(dx) > Math.abs(dy) * 1.6) ilerle(dx < 0 ? 1 : -1); }
   st.addEventListener('pointerup', bit, true); st.addEventListener('pointercancel', function(e){ if (bas && e.pointerId === bas.id) bas = null; }, true);
   var css = document.createElement('style');
   css.textContent = '#stage .fk-etiket{position:absolute;left:50%;top:14px;transform:translate(-50%,-6px);z-index:30;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;'
     + 'background:rgba(12,14,18,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#eef1f5;border-radius:999px;padding:7px 14px;display:flex;gap:10px;align-items:baseline;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.3)}'
-    + '#stage .fk-etiket.acik{opacity:1;transform:translate(-50%,0)}#stage .fk-etiket b{font:500 14px/1.2 var(--f-ui)}#stage .fk-etiket span{font:400 11.5px/1.2 var(--f-ui);color:var(--accent)}';
+    + '#stage .fk-etiket.acik{opacity:1;transform:translate(-50%,0)}#stage .fk-etiket b{font:500 14px/1.2 var(--f-ui)}#stage .fk-etiket span{font:400 11.5px/1.2 var(--f-ui);color:var(--accent)}'
+    + 'body.ed-tam #stage .fk-etiket{top:auto;bottom:64px;transform:translate(-50%,6px)}body.ed-tam #stage .fk-etiket.acik{transform:translate(-50%,0)}';   /* 7.31: tam ekranda üstteki Araçlar/Çık düğmelerinin altında kalmasın */
   document.head.appendChild(css);
   /* ilk kez: kısa ipucu (bir kez) */
   var ipucu = false; try { ipucu = localStorage.getItem('studyo.fKaydirIpucu') === '1'; } catch(e){}

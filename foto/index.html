@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.29" data-ad="Karanlık Oda" data-tarih="09.12.2026">
+<meta name="surum" content="7.30" data-ad="Karanlık Oda" data-tarih="09.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -426,7 +426,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <div class="home-top">
    <div>
     <h1 class="wordmark"><span class="lamp"></span>Karanlık Oda</h1>
-    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.29 · 10.12.2026</span></p>
+    <p class="sub">Fotoğraf düzenleyici · tüm işlemler cihazında yapılır · <span title="Logolu imza, HEIC/HEIF, TIFF, RAW, büyük fotoğraf desteği">sürüm 7.30 · 10.12.2026</span></p>
    </div>
    <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir"><svg class="icon"><use href="#i-moon"/></svg></button>
   </div>
@@ -14379,6 +14379,56 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   if (ix < 0) ix = LOOKS.findIndex(function(l){ return l.cat === 'ahmet'; }) - 1;
   LOOKS.splice.apply(LOOKS, [ix + 1, 0].concat(ek));
   window.stKisOlc = olc;   /* deneme için */
+})();
+</script>
+<script>
+/* 7.30 (10.12.2026): Filtreler · büyük ekranda sağa-sola kaydırarak filtre değiştirme.
+   Filtreler sekmesinde, fotoğraf yakınlaştırılmamışken tek parmakla yatay kaydırma: sola → sonraki filtre, sağa → önceki.
+   Sıra, o an açık olan bölümün (üst sekmede seçili kategori) şerididir; şeritteki düğmeye dokunmakla aynı işi yapar (düğmenin kendisi tetiklenir).
+   Bölüm değişince kaydırma o bölümün filtrelerinde gezer. Uçta durur (başa sarmaz). Fırça/maske aracı açıkken, iki parmakta ve yakınlaştırmada çalışmaz.
+   Ekranda kısa süre filtre adı ve sırası görünür; seçilen küçük resim şeritte ortaya kayar. Dokunarak seçme aynen duruyor. */
+(function(){
+  var st = document.getElementById('stage'); if (!st || typeof ED === 'undefined') return;
+  var bas = null, coklu = false, etiket = null, ez = 0;
+  function seritAl(){ var pin = document.getElementById('panelIn'); if (!pin) return null;
+    var ss = [].filter.call(pin.querySelectorAll('.presets'), function(s){ return s.offsetParent !== null && s.querySelector('.pz'); });
+    if (!ss.length) return null;
+    return ss.find(function(s){ return [].some.call(s.querySelectorAll('.pz'), secili); }) || ss[0]; }
+  /* seçili filtre: düğmenin kimliği (_id) o anki görünümle aynı mı ("Yok/Kapalı" = görünüm yok) — .on sınıfı yeniden çizimde gecikebiliyor */
+  function suAn(){ var l = ED.state && ED.state.look; return l && l.id ? l.id : null; }
+  function secili(b){ var k = b._id == null ? null : b._id; return k === suAn(); }
+  function goster(ad, sira, top){ if (!etiket){ etiket = document.createElement('div'); etiket.className = 'fk-etiket'; st.appendChild(etiket); }
+    etiket.innerHTML = ''; var b = document.createElement('b'); b.textContent = ad; var s = document.createElement('span'); s.textContent = sira + ' / ' + top;
+    etiket.appendChild(b); etiket.appendChild(s); etiket.classList.add('acik'); clearTimeout(ez); ez = setTimeout(function(){ etiket.classList.remove('acik'); }, 1100); }
+  function ilerle(yon){ var s = seritAl(); if (!s){ try { toast('Önce üstten bir filtre bölümü seç'); } catch(e){} return; }
+    var bs = [].slice.call(s.querySelectorAll('.pz')), i = bs.findIndex(secili), j = i < 0 ? (yon > 0 ? 0 : bs.length - 1) : i + yon;
+    if (j < 0 || j >= bs.length){ try { toast(yon > 0 ? 'Bölümün son filtresi' : 'Bölümün ilk filtresi'); } catch(e){} return; }
+    var hedef = bs[j], ad = (hedef.textContent || '').trim(); hedef.click();
+    try { hedef.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'}); } catch(e){}
+    goster(ad, j + 1, bs.length);
+    /* panel yeniden çizilirse yeni düğme de ortaya gelsin */
+    setTimeout(function(){ var s2 = seritAl(), on = s2 && s2.querySelector('.pz.on'); if (on) try { on.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'}); } catch(e){} }, 120); }
+  function uygun(){ return ED.tab === 'filters' && !ED.tool && (!ED.view || ED.view.z <= 1.001) && !document.querySelector('.scrim:not([hidden]) .sheet'); }
+  st.addEventListener('pointerdown', function(e){
+    if (bas){ coklu = true; return; }
+    if (!uygun() || e.button > 0 || (e.target.closest && e.target.closest('#cropbox,.split-line,.zoomtools,button,input'))) return;
+    bas = {id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp}; coklu = false; }, true);
+  function bit(e){ if (!bas || e.pointerId !== bas.id) return; var b = bas; bas = null; if (coklu || !uygun()) return;
+    /* süre: dokunmanın gerçek zamanı (e.timeStamp) — işlemci meşgulken olay geç işlense de kaydırma sayılır */
+    var dx = e.clientX - b.x, dy = e.clientY - b.y, dt = e.timeStamp - b.t, esik = Math.max(50, st.clientWidth * 0.12);
+    if (e.type === 'pointerup' && Math.abs(dx) > esik && Math.abs(dx) > Math.abs(dy) * 1.6 && dt < 1500) ilerle(dx < 0 ? 1 : -1); }
+  st.addEventListener('pointerup', bit, true); st.addEventListener('pointercancel', function(e){ if (bas && e.pointerId === bas.id) bas = null; }, true);
+  var css = document.createElement('style');
+  css.textContent = '#stage .fk-etiket{position:absolute;left:50%;top:14px;transform:translate(-50%,-6px);z-index:30;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;'
+    + 'background:rgba(12,14,18,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#eef1f5;border-radius:999px;padding:7px 14px;display:flex;gap:10px;align-items:baseline;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.3)}'
+    + '#stage .fk-etiket.acik{opacity:1;transform:translate(-50%,0)}#stage .fk-etiket b{font:500 14px/1.2 var(--f-ui)}#stage .fk-etiket span{font:400 11.5px/1.2 var(--f-ui);color:var(--accent)}';
+  document.head.appendChild(css);
+  /* ilk kez: kısa ipucu (bir kez) */
+  var ipucu = false; try { ipucu = localStorage.getItem('studyo.fKaydirIpucu') === '1'; } catch(e){}
+  if (!ipucu){ var eskiTab = window.setTab; if (typeof eskiTab === 'function') window.setTab = function(id){ var r = eskiTab.apply(this, arguments);
+    if (id === 'filters' && !ipucu){ ipucu = true; try { localStorage.setItem('studyo.fKaydirIpucu', '1'); } catch(e){} setTimeout(function(){ try { toast('İpucu: fotoğrafı sağa-sola kaydırarak bölümdeki filtreleri sırayla uygulayabilirsin'); } catch(e){} }, 600); }
+    return r; }; }
+  window.stFiltreKaydir = ilerle;   /* deneme için */
 })();
 </script>
 </body>

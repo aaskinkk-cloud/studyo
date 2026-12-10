@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.79 · 10.12.2026 (Karanlık Oda 7.29, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.80 · 10.12.2026 (Karanlık Oda 7.30, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.80 (10.12.2026): Filtreler · fotoğrafı sağa-sola kaydırarak filtre değiştirme (Karanlık Oda 7.30)
+- Filtreler sekmesinde fotoğrafın üstünde tek parmakla yatay kaydırma: **sola → sonraki filtre, sağa → önceki**. Sıra, üst sekmede seçili bölümün şerididir; bölüm değişince o bölümün filtrelerinde gezer. Uçta durur ("Bölümün son/ilk filtresi").
+- Şeritteki düğmenin kendisi tetiklenir (dokunarak seçmeyle aynı sonuç, ayar kartı dahil); seçilen küçük resim şeritte ortaya kayar. Fotoğrafın üstünde kısa süre filtre adı ve sırası (ör. "İlkbahar 2 / 19") görünür.
+- Yalnız fotoğraf yakınlaştırılmamışken, tek parmakta ve fırça/maske aracı kapalıyken çalışır; kısa ve dikey hareketler sayılmaz (eşik: ekran genişliğinin %12'si). Süre olayın gerçek zamanından ölçülür (işlemci meşgulken de kaydırma kaybolmaz).
+- İlk kez Filtreler açılınca bir kez ipucu gösterilir. Dokunarak seçme aynen duruyor.
+- Masaüstü Chrome'da telefon boyutunda denendi (ileri, geri, kısa hareket, bölüm değişimi). Telefonda denenmedi.
 
 ## 2.79 (10.12.2026): 12 kış filtresi (Karanlık Oda 7.29)
 - Filtreler › Senin fotoğraflarından, Çay · bal kırmızısı'ndan sonra: **Kar · parlak, Kar · sıcak, Kar · buz, Kar · film, Kar · pastel, Kar · canlı, Şeker & Baharat, Tatil, Nordik, Beyaz Noel, Kış, Ayaz** — 10.12.2026 sohbetinde oyun parkı fotoğrafına uygulanan düzenlemelerin birebir aynısı (JS formülü Python örneğiyle karşılaştırıldı: ortalama fark < 0,6/255).

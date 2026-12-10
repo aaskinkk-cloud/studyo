@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.84 · 10.12.2026 (Karanlık Oda 7.34, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.85 · 10.12.2026 (Karanlık Oda 7.35, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.85 (10.12.2026): Filtreler › ★ Favoriler ve 🔍 Ara (Karanlık Oda 7.35)
+
+- Her filtrenin küçük resminin sağ üst köşesinde bir ☆ var. Ona dokununca ★ olur ve filtre **Favoriler** sekmesine eklenir; yeniden dokununca çıkar. Küçük resmin kendisine dokunmak eskisi gibi filtreyi uygular.
+- Filtreler'in ilk iki sekmesi artık **Favoriler** ve **Ara**.
+- Ara sekmesinde yazdıkça bütün filtreler süzülür, Lightroom koleksiyonu da dahil. Türkçe ve İngilizce eş anlamlılar birlikte aranır: kar = snow = kış = winter = ayaz … Film, sonbahar, gün batımı, moody, pastel gibi aramalar da aynı şekilde çalışır.
+- Kış filtrelerinin adında "kar" geçmese de (Şeker & Baharat, Tatil, Nordik…) bunlar kar aramasında çıkar.
+- Bir arama sonucuna dokununca arama kutusundaki yazı ve sonuçlar yerinde kalır.
+- Favoriler bu cihazda saklanır (`studyo.filtreFav`).
+- Düzeltme: başlıktaki "✓ Onayla" düğmesi yanındaki düğmenin üstüne taşıyordu.
 
 ## 2.84 (10.12.2026): Lightroom koleksiyonu — 425 preset kalıcı filtre (Karanlık Oda 7.34)
 

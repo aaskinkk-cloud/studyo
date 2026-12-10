@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.34" data-ad="Karanlık Oda" data-tarih="10.12.2026">
+<meta name="surum" content="7.35" data-ad="Karanlık Oda" data-tarih="10.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -3963,6 +3963,7 @@ function renderPanel0(){
     const items=[mk(null,"Yok"),...LOOKS.filter(l=>!l.cat).map(l=>mk(l.id,l.n))]; strip.append(...items);
     if(s.look.id){ add(slider({id:"lookamt",label:"Yoğunluk",min:0,max:150,get:()=>s.look.amt,set:v=>{s.look.amt=v;},def:100,fmt:v=>v+"%"})); }
     if(s.look.id){ const lk=resolveLook(s.look); add(el("div",{class:"eff-list"},effectRow("look","Nerede uygulansın ("+(lk?lk.n:"filtre")+")"))); }
+    if(window.stFavAraKur) window.stFavAraKur(add,mk);   /* 7.35: ⭐ Favoriler + 🔍 Ara — ilk iki sekme */
     const stripA=el("div",{class:"presets"}); const itemsA=LOOKS.filter(l=>l.cat==="ahmet").map(l=>mk(l.id,l.n)); stripA.append(...itemsA);
     sumiePanel(add);   // 2.43
     add(el("div",{class:"subhead"},"📷 Senin fotoğraflarından")); add(stripA);
@@ -12900,7 +12901,9 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
       giris.els.push(n);
     });
     var anlamli = giris.els.filter(function(e){ return !e.matches('input[type=file],p.note') ; }).length;
-    if (giris.els.length && (anlamli || !list.length)) list.unshift(giris); else if (giris.els.length && list.length) list[0].ekGiris = giris.els;
+    /* 7.35: data-once="1" başlıklı bölümler (Filtreler › Favoriler, Ara) giriş sekmesinin önünde kalır */
+    var on0 = 0; while (on0 < list.length && list[on0].h && list[on0].h.getAttribute('data-once') === '1') on0++;
+    if (giris.els.length && (anlamli || !list.length)) list.splice(on0, 0, giris); else if (giris.els.length && list.length) (list[on0] || list[0]).ekGiris = giris.els;
     return list;
   }
   function panelBosluk(ilk){
@@ -14615,6 +14618,85 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
       else setTimeout(ciz, 200);
       var a = D.L[g * GRUP][0], z = D.L[Math.min(D.L.length, (g + 1) * GRUP) - 1][0];
       return {ad: '🎞️ Lightroom ' + a + '–' + z, strip: strip}; }); };
+})();
+</script>
+<script>
+/* ===== 7.35 · STÜDYO · Filtreler › ⭐ Favoriler ve 🔍 Ara =====
+   Her filtre küçük resminin sağ üst köşesinde ☆: dokununca ★ olur, filtre Favoriler sekmesine girer (yeniden dokununca çıkar).
+   Küçük resmin kendisine dokunmak eskisi gibi filtreyi uygular. Favoriler bu cihazda saklanır (localStorage 'studyo.filtreFav').
+   Ara: yazdıkça bütün filtreler (Lightroom koleksiyonu dahil) adına göre süzülür; Türkçe/İngilizce eş anlamlılar birlikte aranır
+   (kar = snow = kış = winter = ayaz…). Kış filtreleri (Şeker & Baharat, Tatil, Nordik…) adında "kar" geçmese de kar aramasında çıkar. */
+(function(){
+  if (typeof LOOKS === 'undefined') return;
+  var KEY = 'studyo.filtreFav', sorgu = '', sonMk = null, favKap = null, araKap = null;
+  function favAl(){ try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function favYaz(a){ try { localStorage.setItem(KEY, JSON.stringify(a)); } catch(e){ try { toast('Favoriler bu tarayıcıda saklanamadı'); } catch(_){} } }
+  function nrm(t){ return String(t || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  var ES = [
+    ['kar','snow','snowy','kis','winter','ayaz','buz','ice','frost','frozen','noel','christmas','xmas','karli'],
+    ['sonbahar','guz','autumn','fall','yaprak'], ['yaz','summer','yazlik'], ['ilkbahar','bahar','spring'],
+    ['deniz','sea','ocean','beach','plaj','sahil','aqua','ada','island'], ['gunbatimi','sunset','golden','altin','aksam'],
+    ['cicek','flower','floral','gul','rose','lale'], ['film','vintage','retro','analog','kodak','fuji'],
+    ['siyah','mono','bw','noir','monokrom'], ['moody','karanlik','dark','los'], ['pastel','soft','yumusak'],
+    ['sicak','warm'], ['soguk','cold','cool'], ['yesil','green','orman','forest','doga','nature'], ['mavi','blue','teal'],
+    ['portre','portrait','cilt','skin'], ['kahve','coffee','cay','tea','kamp'], ['sehir','city','urban','sokak','street']
+  ];
+  function etiketler(l){ var t = (l.n || '') + ' ' + (l.id || '');
+    if (/^ah_kis_|^ah_kar_|^winter$/.test(l.id)) t += ' kar kis snow winter';
+    if (l.cat === 'son' || l.id === 'autumn') t += ' sonbahar autumn';
+    if (l.cat === 'cicek') t += ' cicek flower'; if (l.cat === 'kamp') t += ' kamp kahve cay';
+    if (/^lrp_/.test(l.id)) t += ' lightroom preset';
+    return nrm(t).split(/[^a-z0-9]+/).filter(Boolean); }
+  function ara(q){ var ter = nrm(q).split(/[^a-z0-9]+/).filter(Boolean); if (!ter.length) return [];
+    var kos = ter.map(function(t){ var g = ES.find(function(e){ return e.some(function(w){ return w === t || (t.length >= 4 && w.indexOf(t) === 0); }); });
+      return g ? {es: g} : {on: t}; });
+    return LOOKS.filter(function(l){ if (!l.id) return false; var ws = etiketler(l);
+      return kos.every(function(k){ return ws.some(function(w){ return k.es ? k.es.some(function(e){ return w === e || (e.length >= 4 && w.indexOf(e) === 0); }) : w.indexOf(k.on) === 0; }); }); }); }
+  function seritYap(ids, kanal){ var strip = el('div', {class: 'presets'}), items = ids.map(function(id){ var l = lookById(id); return sonMk(id, l ? l.n : id); });
+    strip.append.apply(strip, items); setTimeout(function(){ if (strip.isConnected) drawLookThumbs(items, kanal); }, 0); return strip; }
+  function favDoldur(){ if (!favKap || !sonMk) return; var ids = favAl().filter(function(id){ return lookById(id); });
+    favKap.innerHTML = '';
+    if (!ids.length) favKap.append(el('p', {class: 'note', style: 'margin:4px 0'}, 'Henüz favori yok. Bir filtrenin köşesindeki ☆ işaretine dokun; ★ olur ve buraya gelir.'));
+    else { favKap.append(el('p', {class: 'note', style: 'margin:2px 0 6px'}, ids.length + ' favori filtre')); favKap.append(seritYap(ids, 'fav')); }
+    yildizla(); }
+  function araDoldur(){ if (!araKap || !sonMk) return; var sn = araKap.querySelector('.fa-sonuc'); sn.innerHTML = '';
+    if (!sorgu.trim()){ sn.append(el('p', {class: 'note', style: 'margin:4px 0'}, 'Örnek: kar, snow, film, sonbahar, gün batımı, pastel, moody…')); return; }
+    var r = ara(sorgu);
+    sn.append(el('p', {class: 'note', style: 'margin:2px 0 6px'}, r.length ? r.length + ' filtre bulundu' : 'Sonuç yok'));
+    if (r.length) sn.append(seritYap(r.map(function(l){ return l.id; }), 'ara')); yildizla(); }
+  window.stFavAraKur = function(add, mk){ sonMk = mk;
+    add(el('div', {class: 'subhead', 'data-once': '1'}, '★ Favoriler')); favKap = el('div', {class: 'fa-fav'}); add(favKap); favDoldur();
+    add(el('div', {class: 'subhead', 'data-once': '1'}, '🔍 Ara'));
+    var zm = 0, inp = el('input', {type: 'search', class: 'fa-kutu', placeholder: 'Filtre ara (kar, snow, film…)', value: sorgu, enterkeyhint: 'search',
+      oninput: function(){ sorgu = inp.value; clearTimeout(zm); zm = setTimeout(araDoldur, 220); }});
+    inp.value = sorgu;
+    araKap = el('div', {class: 'fa-ara'}, el('div', {class: 'fa-satir'}, inp, el('button', {type: 'button', class: 'btn ghost fa-sil', onclick: function(){ sorgu = ''; inp.value = ''; araDoldur(); inp.focus(); }}, 'Temizle')), el('div', {class: 'fa-sonuc'}));
+    add(araKap); araDoldur(); };
+  /* ☆/★ işaretleri */
+  function yildizla(){ var pin = document.getElementById('panelIn'); if (!pin) return; var F = favAl();
+    [].forEach.call(pin.querySelectorAll('.presets .pz'), function(b){ var id = b._id; if (!id || !lookById(id)) return;
+      var y = b.querySelector(':scope>.fa-y');
+      if (!y){ y = document.createElement('span'); y.className = 'fa-y'; y.setAttribute('role', 'button');
+        y.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+        y.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var a = favAl(), i = a.indexOf(id);
+          if (i >= 0) a.splice(i, 1); else a.push(id); favYaz(a);
+          try { toast(i >= 0 ? 'Favorilerden çıkarıldı' : 'Favorilere eklendi ★'); } catch(_){}
+          favDoldur(); });
+        b.appendChild(y); }
+      var on = F.indexOf(id) >= 0, yz = on ? '★' : '☆'; if (y.textContent !== yz) y.textContent = yz; if (y.classList.contains('on') === on && y.getAttribute('aria-label')) return; y.classList.toggle('on', on); y.setAttribute('aria-label', on ? 'Favorilerden çıkar' : 'Favorilere ekle'); }); }
+  var st = document.createElement('style');
+  st.textContent = '#panelIn .presets .pz{position:relative}' +
+    '#panelIn .presets .pz>.fa-y{position:absolute;top:0;right:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.8);z-index:2;cursor:pointer;opacity:.85}' +
+    '#panelIn .presets .pz>.fa-y.on{color:#ffc43d;opacity:1;font-size:19px}' +
+    '.fa-satir{display:flex;gap:8px;align-items:center;margin:2px 0 8px}' +
+    '.fa-kutu{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface,#1b1f26);color:var(--text);padding:0 12px;font:inherit;font-size:15px}' +
+    '.fa-sil{flex:none;padding:8px 12px}' +
+    /* 7.35: başlıktaki "✓ Onayla" genel 36 px simge düğmesi kuralına takılıp yanındaki düğmenin üstüne taşıyordu */
+    'html .st-pbas #fkOnay.fk-onay-b{width:auto!important;min-width:0!important;max-width:none!important;height:28px!important;padding:0 12px!important;margin-left:6px!important;border-radius:999px!important;background:var(--accent)!important;color:#0e1114!important;font:600 12.5px/28px var(--f-ui)!important;white-space:nowrap!important;flex:none!important}';
+  document.head.appendChild(st);
+  var zz = 0; (function bagla(n){ var pin = document.getElementById('panelIn'); if (!pin || typeof ED === 'undefined'){ if (n < 80) setTimeout(function(){ bagla(n + 1); }, 250); return; }
+    new MutationObserver(function(){ clearTimeout(zz); zz = setTimeout(function(){ if (ED.tab === 'filters') yildizla(); }, 60); }).observe(pin, {childList: true, subtree: true}); })(0);
+  window.stFavAl = favAl;
 })();
 </script>
 </body>

@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.86 · 10.12.2026 (Karanlık Oda 7.36, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.87 · 10.12.2026 (Karanlık Oda 7.37, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.87 (10.12.2026): Titreme ve parlama düzeltmesi (Karanlık Oda 7.37)
+
+- **Başlıkta Onayla ile 🖌 yer değiştiriyordu.** İki düğme her 0,4 saniyede yer değiştirdiği için başlık titriyordu. Artık 🖌, Onayla ve ↶ düğmelerinin sonunda sabit duruyor.
+- **Bölüm düzeni kendini sürekli yeniden kuruyordu.** Bu sorun daha eskiden beri vardı. Düzen, kendi yazdığı "gizli" bilgisini değişiklik sanıp saniyede yaklaşık 7 kez yeniden çalışıyordu. Her turda başlık satırı bir sonraki karede yeniden ölçülüp zıplıyordu; sekmelerdeki küçük resimler de silinip yeniden çiziliyordu. Bu yüzden titreme ve parlama oluyordu. Artık değişmeyen bilgi değişiklik sayılmıyor, ölçüm aynı karede yapılıyor ve küçük resim geçici olarak yoksa öncekisi korunuyor.
+- **Tam ekranda fırça açıkken alttaki Onayla çubuğu yanıp sönüyordu.** Düzeltildi.
+- **Onaylanmış filtreyi fırçayla silerken takılma oluyordu.** Görüntü her parmak hareketinde baştan karıştırılıyordu. Artık saniyede en çok yaklaşık 12 kez karıştırılıyor; parmağı kaldırınca son hal mutlaka çiziliyor.
+- **Test:** Filtre seçiliyken, onaydan sonra, fırça açıkken ve tam ekranda 3'er saniye boyunca sayfadaki değişiklikler sayıldı. Hiçbirinde boşuna yapılan bir değişiklik kalmadı. Önceden 3 saniyede yaklaşık 1000 değişiklik oluyordu.
 
 ## 2.86 (10.12.2026): Filtre ayar kutusu · 🖌 fırçayla silme · RAW (DNG) banyo (Karanlık Oda 7.36)
 

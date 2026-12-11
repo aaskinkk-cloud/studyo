@@ -2,9 +2,27 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.88 · 11.12.2026 (Karanlık Oda 7.38, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.89 · 11.12.2026 (Karanlık Oda 7.39, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.89 (11.12.2026): Katmanlar — arka plana ve ön plana ayrı efekt; kesilen nesneyi esnek yerleştirme (Karanlık Oda 7.39)
+
+- **Katman yapma:** Kes › Kaydet sayfasında yeni bir düğme var: **Düzenlemede katman yap**. Düzenlenmiş fotoğraf (kırpma dahil) yeni temel olur, kesim maskesi saklanır ve normal düzenlemeye dönülür. ↶ ile katman öncesine geri dönülebilir.
+- **Katman seçimi:** Başlıkta **[Arka | Ön | ✕]** düğmeleri görünür.
+  - Işık, Renk ve Efekt kaydırıcıları, eğriler, HSL ve filtreler yalnız seçili katmana uygulanır. Öteki katmanın ayarları saklanır, katmanlar arasında geçince geri gelir. Seçilen katman bir an vurgu rengiyle parlar.
+  - Arka plan katmanında **Arka plan bulanıklığı** bütün arka planı eşit biçimde bulanıklaştırır; nesne net kalır.
+  - Kırpma, yazılar, leke silme ve fırça iki katmanda ortak çalışır.
+  - ✕ katmanları kaldırır. İki kez dokunulur; öteki katmanın ayarları silinir.
+- **Onayla:** Katman varken filtre yalnız seçili katmana işlenir.
+- **Kaydetme:** Kayıt, paylaşım ve kitaplık çıktıları iki katmanı tam çözünürlükte birleştirir.
+- **Kesilen nesneyi başka fotoğrafa yerleştirme ("Fotoğraf" arka planı):**
+  - Önizleme büyüdü: ekranın yaklaşık yarısı (28vh → 52vh) ve daha net.
+  - İki parmakla aynı anda büyütülür, döndürülür ve taşınır. Dik açılarda döndürme kendiliğinden hizalanır.
+  - Bir parmak kalkınca kalan parmakla, nesne sıçramadan sürüklemeye devam edilir.
+  - Nesne boyu %5–500 arasında ayarlanabilir; önceden %20–250'ydi.
+  - Yeni ayar ve düğmeler: Döndür kaydırıcısı, ↔ Aynala, Ortala, Konumu sıfırla.
+- **Test:** Sentetik bir kesimle denendi. Arka plan gri yapıldı, ön plan ısıtıldı; önizlemede ve tam çözünürlük çıktıda ön plan sıcak, arka plan gri çıktı. Onayla yalnız seçili katmana uygulandı, ↶ ile katman öncesine dönüldü.
 
 ## 2.88 (11.12.2026): Filtre klasörleri, ad değiştirme, uzun basınca favori, belirgin tutmaç (Karanlık Oda 7.38)
 

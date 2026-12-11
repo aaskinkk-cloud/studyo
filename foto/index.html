@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.38" data-ad="Karanlık Oda" data-tarih="11.12.2026">
+<meta name="surum" content="7.39" data-ad="Karanlık Oda" data-tarih="11.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -12581,15 +12581,19 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   afGir.addEventListener('change', async function(){ var f = afGir.files && afGir.files[0]; afGir.value = ''; if (!f || !K) return;
     try { var b = await createImageBitmap(f, {imageOrientation:'from-image'}), q = Math.min(1, EN / Math.max(b.width, b.height)), c = document.createElement('canvas');
       c.width = Math.round(b.width * q); c.height = Math.round(b.height * q); var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); try { b.close(); } catch(e){}
-      K.af = c; K.fs = 1; K.fx = 0; K.fy = 0; K.ap = 'foto'; sayfaAc(); } catch(e){ hata(e); } });
+      K.af = c; K.fs = 1; K.fx = 0; K.fy = 0; K.fr = 0; K.fa = false; K.ap = 'foto'; sayfaAc(); } catch(e){ hata(e); } });
   function sayfaAc(){ var sf = $('stKesSf'); K.ap = K.ap || 'saydam'; if (K.ap === 'foto' && !K.af) K.ap = 'saydam'; K.kirp = K.kirp == null ? true : K.kirp; K.renk = K.renk || '#1e6fd9';
     var foto = K.ap === 'foto';
     sf.innerHTML = '<h3>Kaydet</h3><div class="sira" id="stKesAp">' + AP.map(function(x){ return '<button type="button" data-ap="' + x[0] + '" class="' + (K.ap === x[0] ? 'on' : '') + '">' + (x[0] === 'foto' && K.af ? 'Fotoğraf · değiştir' : x[1]) + '</button>'; }).join('')
       + (foto ? '' : '<button type="button" data-kp="1" class="' + (K.kirp ? 'on' : '') + '">Boşlukları kırp</button>') + '</div>'
-      + '<div style="display:grid;place-items:center;margin:0 0 8px"><canvas id="stKesOn" style="max-width:100%;max-height:28vh;border-radius:8px;touch-action:none;background-color:#bbb;background-image:linear-gradient(45deg,#888 25%,transparent 25%,transparent 75%,#888 75%),linear-gradient(45deg,#888 25%,transparent 25%,transparent 75%,#888 75%);background-size:16px 16px;background-position:0 0,8px 8px"></canvas></div>'
-      + (foto ? '<div class="kr"><span>Nesne boyu</span><input type="range" id="stKesFs" min="20" max="250" step="1" value="' + Math.round(K.fs * 100) + '"><span id="stKesFsO">' + Math.round(K.fs * 100) + '%</span></div><p class="not" style="margin:-4px 0 6px">Önizlemede nesneyi sürükle; iki parmakla büyüt.</p>' : '')
+      + '<div style="display:grid;place-items:center;margin:0 0 8px"><canvas id="stKesOn" style="max-width:100%;max-height:' + (foto ? '52vh' : '28vh') + ';border-radius:8px;touch-action:none;background-color:#bbb;background-image:linear-gradient(45deg,#888 25%,transparent 25%,transparent 75%,#888 75%),linear-gradient(45deg,#888 25%,transparent 25%,transparent 75%,#888 75%);background-size:16px 16px;background-position:0 0,8px 8px"></canvas></div>'
+      + (foto ? '<div class="kr"><span>Nesne boyu</span><input type="range" id="stKesFs" min="5" max="500" step="1" value="' + Math.round(K.fs * 100) + '"><span id="stKesFsO">' + Math.round(K.fs * 100) + '%</span></div>'
+        + '<div class="kr"><span>Döndür</span><input type="range" id="stKesFr" min="-180" max="180" step="1" value="' + Math.round(K.fr || 0) + '"><span id="stKesFrO">' + Math.round(K.fr || 0) + '°</span></div>'
+        + '<div class="sira" style="margin:-2px 0 4px"><button type="button" data-fo="aynala" class="' + (K.fa ? 'on' : '') + '">↔ Aynala</button><button type="button" data-fo="ortala">Ortala</button><button type="button" data-fo="sifir">Konumu sıfırla</button></div>'
+        + '<p class="not" style="margin:-2px 0 6px">7.39: Nesneyi tek parmakla sürükle; iki parmakla aynı anda büyüt, döndür ve taşı. Fotoğrafın kenarından taşabilir.</p>' : '')
       + '<div class="kr" id="stKesRk"' + (K.ap === 'renk' ? '' : ' hidden') + '><span>Arka plan rengi</span><input type="color" id="stKesRenk" value="' + K.renk + '" style="flex:none;width:56px;height:34px;border:0;background:none"></div>'
       + '<div class="bt"><button type="button" class="ana" data-c="indir">' + (K.ap === 'saydam' ? 'Saydam PNG indir' : 'JPG indir') + '<small>' + (K.ap === 'saydam' ? 'Arka planı boş; başka yerde üstüne koymak için' : foto ? 'Kesilen nesne seçtiğin fotoğrafın üstünde' : 'Kesilen nesne seçtiğin arka planla') + '</small></button>'
+      + '<button type="button" data-c="katman">Düzenlemede katman yap<small>Arka plana ve ön plana (kesilen nesne) ayrı ayar ve filtre ver</small></button>'
       + '<button type="button" data-c="kitap">Kitaplığa yeni fotoğraf olarak ekle<small>' + (K.ap === 'saydam' ? 'Saydam yerler beyaz olur; ' : '') + 'sonra Karanlık Oda araçlarıyla düzenlemeye devam et</small></button>'
       + '<button type="button" data-c="don">Düzeltmeye dön</button></div>';
     /* ayrı nesneler: fotoğrafta birden çok nesne kaldıysa her biri ayrı saydam PNG */
@@ -12609,7 +12613,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   /* küçük önizleme (çıktının aynısı, ölçekli) */
   var onzT = 0;
   function onizle(){ cancelAnimationFrame(onzT); onzT = requestAnimationFrame(function(){ var c = $('stKesOn'); if (!c || !K) return;
-    try { var t = ciktiTuval(false, 360); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); t.width = 0; } catch(e){ c.width = 1; c.height = 1; } }); }
+    try { var t = ciktiTuval(false, K.ap === 'foto' ? 900 : 360); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); t.width = 0; } catch(e){ c.width = 1; c.height = 1; } }); }
   $('stKesSf').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b || !K) return;
     if (b.dataset.ap){ if (b.dataset.ap === 'foto' && (!K.af || K.ap === 'foto')){ afGir.click(); return; } K.ap = b.dataset.ap; sayfaAc(); return; }
     if (b.dataset.kp){ K.kirp = !K.kirp; sayfaAc(); return; }
@@ -12617,20 +12621,29 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
     if (b.dataset.c === 'parcalar'){ (async function(){ for (var i = 0; i < K.pl.length; i++){ await parcaIndir(i); await new Promise(function(r){ setTimeout(r, 400); }); } })().catch(hata); return; }
     if (b.dataset.c === 'don'){ $('stKesSf').hidden = true; return; }
     if (b.dataset.c === 'indir') cikti().then(function(o){ indir(o.blob, K.ad + (K.ap === 'saydam' ? '-kesik.png' : '-arka-plan.jpg')); }).catch(hata);
-    if (b.dataset.c === 'kitap') cikti(true).then(function(o){ kitapligaEkle(o.blob); }).catch(hata); });
+    if (b.dataset.c === 'kitap') cikti(true).then(function(o){ kitapligaEkle(o.blob); }).catch(hata);
+    if (b.dataset.c === 'katman'){ if (window.stKatmanYap){ var al = new Uint8ClampedArray(K.alfa), w_ = K.W, h_ = K.H; window.stKatmanYap(al, w_, h_).then(function(ok){ if (ok) kapat(); }).catch(hata); } return; }
+    if (b.dataset.fo === 'aynala'){ K.fa = !K.fa; b.classList.toggle('on', K.fa); onizle(); }
+    if (b.dataset.fo === 'ortala'){ K.fx = 0; K.fy = 0; onizle(); }
+    if (b.dataset.fo === 'sifir'){ K.fx = 0; K.fy = 0; K.fs = 1; K.fr = 0; K.fa = false; sayfaAc(); } });
   $('stKesSf').addEventListener('input', function(e){ if (!K) return;
     if (e.target.id === 'stKesRenk'){ K.renk = e.target.value; onizle(); }
-    if (e.target.id === 'stKesFs'){ K.fs = +e.target.value / 100; $('stKesFsO').textContent = e.target.value + '%'; onizle(); } });
+    if (e.target.id === 'stKesFs'){ K.fs = +e.target.value / 100; $('stKesFsO').textContent = e.target.value + '%'; onizle(); }
+    if (e.target.id === 'stKesFr'){ K.fr = +e.target.value; $('stKesFrO').textContent = e.target.value + '°'; onizle(); } });
   /* önizlemede sürükle / iki parmakla büyüt (yalnız arkaya fotoğrafta) */
   var OP = {}, oiki = null, otek = null;
   $('stKesSf').addEventListener('pointerdown', function(e){ if (!K || K.ap !== 'foto' || e.target.id !== 'stKesOn') return; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch(_){}
     OP[e.pointerId] = {x:e.clientX, y:e.clientY}; var ks = Object.keys(OP);
-    if (ks.length === 2){ var a = OP[ks[0]], b = OP[ks[1]]; oiki = {d:Math.hypot(b.x - a.x, b.y - a.y) || 1, fs:K.fs}; otek = null; } else { otek = {x:e.clientX, y:e.clientY, fx:K.fx, fy:K.fy}; } });
+    if (ks.length === 2){ var a = OP[ks[0]], b = OP[ks[1]]; oiki = {d:Math.hypot(b.x - a.x, b.y - a.y) || 1, fs:K.fs, a0:Math.atan2(b.y - a.y, b.x - a.x), fr:K.fr || 0, mx:(a.x + b.x) / 2, my:(a.y + b.y) / 2, fx:K.fx, fy:K.fy}; otek = null; } else { otek = {x:e.clientX, y:e.clientY, fx:K.fx, fy:K.fy}; } });
   $('stKesSf').addEventListener('pointermove', function(e){ if (!(e.pointerId in OP)) return; OP[e.pointerId] = {x:e.clientX, y:e.clientY}; var c = $('stKesOn'), r = c.getBoundingClientRect(), ks = Object.keys(OP);
-    if (oiki && ks.length >= 2){ var a = OP[ks[0]], b = OP[ks[1]]; K.fs = Math.max(0.2, Math.min(2.5, oiki.fs * Math.hypot(b.x - a.x, b.y - a.y) / oiki.d)); var sl = $('stKesFs'); if (sl){ sl.value = Math.round(K.fs * 100); $('stKesFsO').textContent = sl.value + '%'; } }
+    if (oiki && ks.length >= 2){ var a = OP[ks[0]], b = OP[ks[1]]; K.fs = Math.max(0.05, Math.min(5, oiki.fs * Math.hypot(b.x - a.x, b.y - a.y) / oiki.d)); var sl = $('stKesFs'); if (sl){ sl.value = Math.round(K.fs * 100); $('stKesFsO').textContent = sl.value + '%'; }
+      var rr = oiki.fr + (Math.atan2(b.y - a.y, b.x - a.x) - oiki.a0) * 180 / Math.PI; rr = ((rr + 540) % 360) - 180; var yk = Math.round(rr / 90) * 90; if (Math.abs(rr - yk) < 4) rr = yk; K.fr = Math.round(rr);
+      var sr = $('stKesFr'); if (sr){ sr.value = K.fr; $('stKesFrO').textContent = K.fr + '°'; }
+      K.fx = oiki.fx + ((a.x + b.x) / 2 - oiki.mx) / r.width; K.fy = oiki.fy + ((a.y + b.y) / 2 - oiki.my) / r.height; }
     else if (otek){ K.fx = otek.fx + (e.clientX - otek.x) / r.width; K.fy = otek.fy + (e.clientY - otek.y) / r.height; }
     onizle(); });
-  function obirak(e){ if (!(e.pointerId in OP)) return; delete OP[e.pointerId]; if (Object.keys(OP).length < 2) oiki = null; if (!Object.keys(OP).length) otek = null; }
+  function obirak(e){ if (!(e.pointerId in OP)) return; delete OP[e.pointerId]; var kl = Object.keys(OP);
+    if (kl.length < 2) oiki = null; if (!kl.length) otek = null; else if (kl.length === 1){ var q = OP[kl[0]]; otek = {x:q.x, y:q.y, fx:K.fx, fy:K.fy}; } }   /* 7.39: iki parmaktan biri kalkınca kalan parmakla sıçramadan sürüklemeye devam */
   $('stKesSf').addEventListener('pointerup', obirak); $('stKesSf').addEventListener('pointercancel', obirak);
   function hata(e){ console.error(e); isGoster('Olmadı', String(e && e.message || e), 0); $('stKesIsT').hidden = false; }
   /* nesne katmanı (piksel + alfa), alfa değişene kadar önbellekte */
@@ -12648,7 +12661,8 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
       var k0 = Math.max(c0.width / W, c0.height / H) * K.fs, ow = W * k0, oh = H * k0;
       /* fotoğrafın altına değen nesne (insan, gövde) yeni fotoğrafın da altına oturur; havada kesik kenar kalmaz */
       var alt = altaDeger(), oy = alt ? c0.height - oh : c0.height / 2 - oh / 2;
-      g0.drawImage(nes, c0.width / 2 + K.fx * c0.width - ow / 2, oy + K.fy * c0.height, ow, oh); return c0; }
+      var cx_ = c0.width / 2 + K.fx * c0.width, cy_ = oy + K.fy * c0.height + oh / 2;
+      g0.save(); g0.translate(cx_, cy_); if (K.fr) g0.rotate(K.fr * Math.PI / 180); if (K.fa) g0.scale(-1, 1); g0.drawImage(nes, -ow / 2, -oh / 2, ow, oh); g0.restore(); return c0; }
     if (K.kirp){ x0 = W; y0 = H; x1 = -1; y1 = -1; for (var y = 0; y < H; y++){ var r0 = y * W; for (var x = 0; x < W; x++) if (a[r0 + x] > 8){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
       if (x1 < 0) throw new Error('Kalan nesne yok; Koru fırçasıyla geri getir ya da sıfırla.');
       var pd = Math.round(Math.max(W, H) * 0.02); x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(W - 1, x1 + pd); y1 = Math.min(H - 1, y1 + pd); }
@@ -14488,6 +14502,8 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
       var st = defaultState(); st.auto.amt = zeroAuto(); st.look = deep(look);
       /* 7.36: filtrenin fırçayla silinen yerleri de işlenir (önceden maske yok sayılıyordu) */
       if (ED.state.lmask && ED.state.lmask.look && ED.state.lmask.look.length) st.lmask = {look: deep(ED.state.lmask.look)};
+      /* 7.39: katman varken filtre yalnız seçili katmana işlenir (öteki katman olduğu gibi kalır) */
+      if (ED.state.katman && ED.state.katman.mask && window.stKatmanNotr) st.katman = {mask: ED.state.katman.mask, aktif: ED.state.katman.aktif, diger: window.stKatmanNotr()};
       pipe = new Pipeline(document.createElement('canvas'));
       var png = ED.rec.type === 'image/png', out = await renderFull(ED.rec.blob, png ? Object.assign(st, {_png: true}) : st, {w: ED.W, h: ED.H}, pipe, null, true);
       if (!png){ var x = out.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height); }
@@ -14506,7 +14522,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     var rec = ED.rec, yig = rec && rec.onay; if (calisiyor || !yig || !yig.length) return;
     calisiyor = true; var sekme = seciliSekme();
     try { var e = yig.pop(); rec.blob = e.blob; rec.type = e.type || rec.type; rec.size = e.size || e.blob.size; rec.updated = Date.now();
-      var s2 = deep(ED.state); s2.look = e.look; rec.state = s2; rec.thumb = null;
+      var s2 = e.state ? deep(e.state) : deep(ED.state); if (!e.state) s2.look = e.look; rec.state = s2; rec.thumb = null;   /* 7.39: katman yapma gibi bütün durumu değiştiren işlemler eski durumu da saklar */
       await yeniden(rec, sekme); try { toast(e.ad + ' onayı geri alındı (filtre yine seçili)'); } catch(_){} }
     catch(err){ console.error(err); try { toast('Geri alınamadı'); } catch(_){} }
     finally { calisiyor = false; dugmeler(); } }
@@ -15114,6 +15130,130 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
     + 'html.st-tutbas #panel .ed-tut{padding-top:13px!important}html.st-tutbas #panel .ed-tut>i{top:4px!important}';
   document.head.appendChild(st);
   window.stKlasorV = function(){ return V; };
+})();
+</script>
+<script>
+/* ===== 7.39 · STÜDYO · Katmanlar: kesilen nesne (ön plan) ve arka plan ayrı ayar/filtre =====
+   Kes › Kaydet › "Düzenlemede katman yap": o anki düzenlenmiş fotoğraf (kırpma dahil) yeni temel olur, kesim maskesi saklanır
+   (state.katman = {mask: blob kimliği, aktif: 'arka' | 'on', diger: öteki katmanın ayarları}). ↶ ile geri alınır.
+   Başlıktaki [Arka | Ön] ile katman seçilir: bütün Işık / Renk / Efekt kaydırıcıları, eğriler, HSL ve filtreler yalnız seçili katmana uygulanır.
+   Arka plan katmanında "Arka plan bulanıklığı" bütün arka planı eşit bulanıklaştırır. Ortak kalanlar: kırpma/döndürme, yazılar, leke silme, fırça vb.
+   Önizleme: arka plan ana çizicide, ön plan ikinci çizicide çizilip maskeyle üste konur; kayıt/paylaşım (renderFull) da aynı şekilde birleştirir. */
+(function(){
+  if (typeof ED === 'undefined' || typeof Pipeline === 'undefined') return;
+  var KK = ['p', 'hsl', 'curves', 'look'];
+  function notr(){ var d = defaultState(); return {p: d.p, hsl: d.hsl, curves: d.curves, look: d.look}; }
+  window.stKatmanNotr = notr;
+  function kat(s){ return s && s.katman && s.katman.mask ? s.katman : null; }
+  function arkaDuzelt(st){ if (st.p && st.p.bgblur > 0){ st.focus = Object.assign({}, st.focus, {r: 0.0001, w: 0.0001, h: 0.0001}); } return st; }   /* arka planda bulanıklık her yere */
+  function durumlar(s){ var k = kat(s), a = Object.assign({}, s); delete a.katman; var d = Object.assign({}, a); KK.forEach(function(x){ d[x] = deep(k.diger[x] != null ? k.diger[x] : notr()[x]); });
+    return k.aktif === 'on' ? {arka: arkaDuzelt(d), on: a} : {arka: arkaDuzelt(a), on: d}; }
+  /* ---------- maske ---------- */
+  var MK = {id: null, cv: null, yuk: null};
+  function maskeYukle(id){ if (MK.id === id && MK.cv) return true; if (MK.yuk === id) return false; MK.yuk = id;
+    DB.blobGet(id).then(function(r){ if (!r || !r.blob) throw new Error('maske yok'); return createImageBitmap(r.blob); }).then(function(bm){
+      var c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); bm.close(); MK.id = id; MK.cv = c; MK.yuk = null; C.key = null; requestRender(); })
+      .catch(function(e){ console.warn('katman maskesi', e); MK.yuk = null; }); return false; }
+  /* ---------- ikinci çizici (ön plan) ve maske çizicisi ---------- */
+  var B = null, C = {pipe: null, sv: null, key: null, alfa: null};
+  function cizB(){ if (!B){ var c = document.createElement('canvas'); B = {pipe: new Pipeline(c), cv: c, lutKey: null, lut3Id: null, lut3Loading: null, src: null, sv: -1, lmKey: null, istek: null}; } return B; }
+  var eskiSS = Pipeline.prototype.setSource;
+  Pipeline.prototype.setSource = function(img){ this._sv = (this._sv || 0) + 1; this._sc = img; return eskiSS.apply(this, arguments); };
+  function onCv(){ var o = document.getElementById('kOn'); if (!o){ o = document.createElement('canvas'); o.id = 'kOn'; o.setAttribute('aria-hidden', 'true'); var gl = document.getElementById('gl'); gl.parentNode.insertBefore(o, gl.nextSibling); } return o; }
+  function gizle(){ var o = document.getElementById('kOn'); if (o && !o.hidden) o.hidden = true; }
+  function maskeCikti(st, pw, ph){ var key = MK.id + '|' + JSON.stringify(st.geo) + '|' + pw + 'x' + ph + '|' + (cropMode() ? 1 : 0);
+    if (C.key === key && C.alfa) return C.alfa;
+    if (!C.pipe){ C.cv = document.createElement('canvas'); C.pipe = new Pipeline(C.cv); }
+    if (C.sv !== MK.id){ C.pipe.setSource(MK.cv); C.sv = MK.id; }
+    var ns = defaultState(); ns.geo = deep(st.geo); ns.auto.amt = zeroAuto(); var e = effective(ns);
+    C.pipe.setLut(buildLut(e.curves, e.curvesLook));
+    C.pipe.render(e, pw, ph, {lut3Amt: 0, fullCrop: cropMode(), orig: false, split: 0, hasMask: false});
+    var a = C.alfa || document.createElement('canvas'); a.width = pw; a.height = ph; var ax = a.getContext('2d', {willReadFrequently: true}); ax.globalCompositeOperation = 'copy'; ax.drawImage(C.cv, 0, 0); ax.globalCompositeOperation = 'source-over';
+    var im = ax.getImageData(0, 0, pw, ph), d = im.data; for (var i = 0; i < d.length; i += 4){ d[i + 3] = d[i]; d[i] = d[i + 1] = d[i + 2] = 255; } ax.putImageData(im, 0, 0);
+    C.alfa = a; C.key = key; return a; }
+  var vurgu = 0;
+  function onCiz(st){ var gl = document.getElementById('gl'), pw = gl.width, ph = gl.height, b = cizB();
+    if (b.sv !== ED.pipe._sv || b.src !== ED.pipe._sc){ b.pipe.setSource(ED.pipe._sc); b.sv = ED.pipe._sv; b.src = ED.pipe._sc; }
+    if (st.strokes && st.strokes.length && ED.maskCanvas) b.pipe.setMask(ED.maskCanvas);
+    var sl = lmSlots(st), lk = sl.join(',') + '|' + ED.lmVer; if (sl.length && b.lmKey !== lk){ var r = buildLM(st.lmask, sl, ED.prevCanvas, ED.pW, ED.pH, false); b.pipe.setLayerMask(r.rgba, r.w, r.h); b.lmKey = lk; }
+    var eff = effective(st), l3 = 0, istenen = null, eskiGet = DB.lutGet;
+    var sv = {pipe: ED.pipe, lk: ED.lutKey, l3: ED.lut3Id, ll: ED.lut3Loading};
+    ED.pipe = b.pipe; ED.lutKey = b.lutKey; ED.lut3Id = b.lut3Id; ED.lut3Loading = null;
+    DB.lutGet = function(id){ istenen = id; return new Promise(function(){}); };   /* eşzamansız LUT yüklemesi ana çiziciye gitmesin: aşağıda kendimiz yükleriz */
+    try { l3 = prepPipe(eff); } finally { DB.lutGet = eskiGet; b.lutKey = ED.lutKey; b.lut3Id = ED.lut3Id; ED.pipe = sv.pipe; ED.lutKey = sv.lk; ED.lut3Id = sv.l3; ED.lut3Loading = sv.ll; }
+    if (istenen && b.istek !== istenen){ b.istek = istenen; var id = istenen; eskiGet.call(DB, id).then(function(r){ if (r){ b.pipe.setLut3(r.data, r.N); b.lut3Id = id; } b.istek = null; requestRender(); }); }
+    b.pipe.render(eff, pw, ph, {lut3Amt: l3, fullCrop: cropMode(), orig: false, split: 0, hasMask: !!(st.strokes && st.strokes.length)});
+    var m = maskeCikti(st, pw, ph), o = onCv(); if (o.width !== pw) o.width = pw; if (o.height !== ph) o.height = ph;
+    var x = o.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(b.cv, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0); x.globalCompositeOperation = 'source-over';
+    var k = kat(ED.state), t = performance.now() - vurgu;
+    if (t < 900){ var al = 0.38 * (1 - t / 900);
+      if (k.aktif === 'on'){ x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(158,197,184,' + al + ')'; x.fillRect(0, 0, pw, ph); x.globalCompositeOperation = 'source-over'; }
+      else { var z = document.createElement('canvas'); z.width = pw; z.height = ph; var zx = z.getContext('2d'); zx.fillStyle = 'rgba(158,197,184,' + al + ')'; zx.fillRect(0, 0, pw, ph); zx.globalCompositeOperation = 'destination-out'; zx.drawImage(m, 0, 0); x.drawImage(z, 0, 0); z.width = 0; }
+      requestAnimationFrame(function(){ requestRender(); }); }
+    if (o.hidden) o.hidden = false; }
+  var eskiRN = window.renderNow;
+  window.renderNow = function(){ var s = ED.state, k = kat(s);
+    if (!k || !ED.pipe || ED.showOrig || ED.split || !maskeYukle(k.mask)){ gizle(); return eskiRN.apply(this, arguments); }
+    var d = durumlar(s); ED.state = d.arka; try { eskiRN.apply(this, arguments); } finally { ED.state = s; }
+    try { onCiz(d.on); } catch(e){ console.warn('katman önizleme', e); gizle(); } };
+  /* ---------- tam çözünürlük (kaydet / paylaş / kitaplık / Onayla) ---------- */
+  var eskiRF = window.renderFull;
+  window.renderFull = async function(blob, state, target, pipe, sizeOpt, recalc){ var k = kat(state); if (!k) return eskiRF.apply(this, arguments);
+    var r0 = null; try { r0 = await DB.blobGet(k.mask); } catch(e){}
+    var d = durumlar(state); if (!r0 || !r0.blob) return eskiRF.call(this, blob, k.aktif === 'on' ? d.on : d.arka, target, pipe, sizeOpt, recalc);
+    var r1 = await eskiRF.call(this, blob, d.arka, target, pipe, sizeOpt, recalc), T = {w: r1.width, h: r1.height};
+    var r2 = await eskiRF.call(this, blob, d.on, T, pipe, sizeOpt, recalc);
+    var ms = defaultState(); ms.geo = deep(state.geo); ms.auto.amt = zeroAuto();
+    var r3 = await eskiRF.call(this, r0.blob, ms, T, pipe, sizeOpt, false);
+    var W = r1.width, H = r1.height, mx = r3.getContext('2d', {willReadFrequently: true}), im = mx.getImageData(0, 0, W, H), dd = im.data;
+    for (var i = 0; i < dd.length; i += 4){ dd[i + 3] = dd[i]; } mx.putImageData(im, 0, 0);
+    var x2 = r2.getContext('2d'); x2.globalCompositeOperation = 'destination-in'; x2.drawImage(r3, 0, 0, W, H); x2.globalCompositeOperation = 'source-over'; r3.width = 0;
+    r1.getContext('2d').drawImage(r2, 0, 0, W, H); r2.width = 0; return r1; };
+  /* ---------- Kes'ten katman yap ---------- */
+  window.stKatmanYap = async function(alfa, W, H){ var rec = ED.rec; if (!rec) return false;
+    var b = busy('Katmanlar hazırlanıyor…'), pipe = null;
+    try {
+      pipe = new Pipeline(document.createElement('canvas'));
+      var out = await renderFull(rec.blob, ED.state, null, pipe, function(nw, nh){ return [nw, nh]; }, true);
+      try { pipe.destroy(); } catch(e){} pipe = null;
+      var png = rec.type === 'image/png', ox = out.getContext('2d');
+      if (!png){ ox.globalCompositeOperation = 'destination-over'; ox.fillStyle = '#fff'; ox.fillRect(0, 0, out.width, out.height); ox.globalCompositeOperation = 'source-over'; }
+      var yeni = await toBlob(out, png ? 'png' : 'jpeg', 97); out.width = 0; if (!yeni) throw new Error('çıktı oluşmadı');
+      var m = document.createElement('canvas'); m.width = W; m.height = H; var mx = m.getContext('2d'), mi = mx.createImageData(W, H);
+      for (var i = 0; i < W * H; i++){ var v = alfa[i]; mi.data[i * 4] = mi.data[i * 4 + 1] = mi.data[i * 4 + 2] = v; mi.data[i * 4 + 3] = 255; } mx.putImageData(mi, 0, 0);
+      var mb = await toBlob(m, 'png'); m.width = 0; var mid = 'katman-' + Date.now().toString(36); await DB.blobPut({id: mid, blob: mb});
+      rec.onay = rec.onay || []; rec.onay.push({blob: rec.blob, type: rec.type, size: rec.size, look: deep(defaultState().look), state: deep(ED.state), ad: 'Katman'}); while (rec.onay.length > 8) rec.onay.shift();
+      rec.blob = yeni; rec.size = yeni.size; rec.type = yeni.type || rec.type; rec.updated = Date.now(); rec.thumb = null;
+      var ns = defaultState(); ns.katman = {mask: mid, aktif: 'arka', diger: notr()}; rec.state = ns;
+      b.close(); b = null; await DB.put(rec); await openRecord(rec); vurgu = performance.now();
+      try { toast('Katmanlar hazır · üstteki Arka / Ön ile seç; ayarlar yalnız seçili katmana uygulanır'); } catch(e){}
+      return true; }
+    catch(e){ console.error(e); try { toast('Katman yapılamadı: ' + (e.message || e)); } catch(_){} if (pipe) try { pipe.destroy(); } catch(_){} return false; }
+    finally { if (b) b.close(); } };
+  /* ---------- katman seçimi: başlıkta [Arka | Ön | ✕] ---------- */
+  function sec(h){ var s = ED.state, k = kat(s); if (!k) return; vurgu = performance.now();
+    if (k.aktif !== h){ KK.forEach(function(x){ var t = s[x]; s[x] = k.diger[x] != null ? k.diger[x] : notr()[x]; k.diger[x] = t; }); k.aktif = h; commit(h === 'on' ? 'Katman: ön plan' : 'Katman: arka plan'); renderPanel(); }
+    requestRender(); try { toast(h === 'on' ? 'Ön plan (kesilen nesne) seçili' : 'Arka plan seçili'); } catch(e){} cip(); }
+  var silSor = 0;
+  function kaldir(btn){ var s = ED.state; if (!kat(s)) return;
+    if (Date.now() - silSor > 3000){ silSor = Date.now(); try { toast('Katmanları kaldırmak için ✕\'e yeniden dokun · öteki katmanın ayarları silinir'); } catch(e){} return; }
+    delete s.katman; silSor = 0; commit('Katmanlar kaldırıldı'); renderPanel(); requestRender(); gizle(); cip(); try { toast('Katmanlar kaldırıldı; ayarlar bütün fotoğrafa uygulanıyor'); } catch(e){} }
+  function cip(){ var bas = document.querySelector('.st-pbas'), c = document.getElementById('kKat'), k = ED.state && kat(ED.state);
+    if (!bas || !k || ED.tab === 'crop'){ if (c) c.remove(); return; }
+    if (!c){ c = document.createElement('span'); c.id = 'kKat'; c.className = 'k-kat';
+      c.innerHTML = '<button type="button" data-k="arka" title="Arka plan katmanı">Arka</button><button type="button" data-k="on" title="Ön plan: kesilen nesne">Ön</button><button type="button" data-k="x" class="k-x" title="Katmanları kaldır" aria-label="Katmanları kaldır">✕</button>';
+      c.addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.k === 'x') kaldir(b); else sec(b.dataset.k); });
+      c.addEventListener('pointerdown', function(e){ e.stopPropagation(); }); }
+    var t = bas.querySelector(':scope>b'); if (t && c.previousElementSibling !== t) t.after(c); else if (!t && c.parentNode !== bas) bas.prepend(c);
+    [].forEach.call(c.querySelectorAll('[data-k]'), function(b){ var on = b.dataset.k === k.aktif; if (b.classList.contains('on') !== on) b.classList.toggle('on', on); }); }
+  setInterval(function(){ try { cip(); } catch(e){} }, 400);
+  var st = document.createElement('style');
+  st.textContent = '#kOn{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}'
+    + '.k-kat{display:inline-flex;align-items:center;flex:none;margin:0 4px 0 6px;background:#20252e;border-radius:999px;padding:2px;gap:1px}'
+    + 'html .st-pbas .k-kat button{border:0!important;background:transparent!important;color:#aab2bd!important;font:600 11.5px/22px var(--f-ui)!important;padding:0 8px!important;border-radius:999px!important;min-width:0!important;width:auto!important;height:22px!important;margin:0!important;box-shadow:none!important}'
+    + 'html .st-pbas .k-kat button.on{background:var(--accent)!important;color:#0e1114!important}html .st-pbas .k-kat .k-x{padding:0 6px!important;color:#7d8794!important;font-weight:500!important}';
+  document.head.appendChild(st);
+  window.stKatmanSec = sec;
 })();
 </script>
 </body>

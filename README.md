@@ -2,9 +2,27 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.87 · 10.12.2026 (Karanlık Oda 7.37, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.88 · 11.12.2026 (Karanlık Oda 7.38, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.88 (11.12.2026): Filtre klasörleri, ad değiştirme, uzun basınca favori, belirgin tutmaç (Karanlık Oda 7.38)
+
+- **Panel tutmacı:**
+  - Sürükleme daha seri: panel artık her parmak hareketinde değil, ekran karesi başına bir kez güncelleniyor. Pahalı yeniden yerleşim yalnız bırakınca yapılıyor.
+  - Tutmaç noktası daha büyük ve daha açık renkli; sürüklerken vurgu rengine dönüyor.
+- **Panel üstteyken fotoğrafı yukarı sürükleme:** Panel fotoğrafın üstündeyken, panelin altında kalan kısmı görmek için fotoğrafı parmakla yukarı sürükleyebilirsin. En fazla altta kalan kısım kadar kayar; aşağı sürükleyince geri gelir. Sağa-sola kaydırınca filtre değiştirme eskisi gibi çalışıyor.
+- **Favori:**
+  - Filtreye uzun basınca favoriye eklenir, yeniden uzun basınca çıkar. Telefon hafifçe titrer ve bilgi yazısı çıkar.
+  - Köşedeki ★ artık dokunmaya tepki vermiyor (istemeden basılıyordu) ve yalnız favorilerde görünüyor.
+  - Kısa dokunuş eskisi gibi filtreyi uygular.
+- **Ad değiştirme ve klasörler:** Seçili filtrenin ayar kutusunda ✎ Adını değiştir ve 📁 Klasöre taşı düğmeleri var.
+  - Klasöre taşırken var olan bir klasörü seçebilir, ＋ Yeni klasör açabilir ya da filtreyi klasörden çıkarabilirsin.
+  - Her klasör, üst sekmelerde Favoriler ve Ara'dan sonra kendi sekmesi olarak görünür.
+  - Taşınan filtre eski bölümünden kalkar; Favoriler'de ve Ara'da görünmeye devam eder. Kaydırarak filtre değiştirirken de atlanır.
+  - Klasör sekmesinde klasörün adını değiştirebilir ya da klasörü silebilirsin (silmek için iki kez dokunulur). Silinen klasördeki filtreler eski yerlerine döner.
+  - Adı değiştirilen filtre, Ara'da özgün adıyla da bulunur. Bu bilgiler bu cihazda saklanır (`studyo.filtreKlasor`).
+- **Başlık düğmeleri:** Onayla (✓) ve fırça artık ↶ gibi küçük, yuvarlak simgeler; tam ekranda da öyle. Diğer bölümlerdeki Sıfırla ve Uygula yazıları küçüldü.
 
 ## 2.87 (10.12.2026): Titreme ve parlama düzeltmesi (Karanlık Oda 7.37)
 

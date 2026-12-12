@@ -2,9 +2,35 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.90 · 12.12.2026 (Karanlık Oda 7.40, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.91 · 12.12.2026 (Karanlık Oda 7.41, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.91 (12.12.2026): Drone ana menüde; kar zenginleşti, yağmur eklendi; Filtreler yeniden düzenlendi (Karanlık Oda 7.41)
+
+- **Drone ana menüde:**
+  - Alt araç çubuğunda Efektler'in hemen sağında, kendi bölümü var. Efektler'deki eski Drone bölümü kaldırıldı; aynı iş tek yerde duruyor.
+  - Basit modda da görünür.
+- **Drone paneli:**
+  - Panel satırları: Hareket · Yağış (Yok / Kar / Yağmur) · Yoğunluk (Hafif / Orta / Yoğun) · Kenar kararması ve süre.
+  - Yağış "Yok" seçiliyken Yoğunluk satırı pasif olur.
+  - 7.40'ta kaydedilen seçimler korunarak yeni yapıya çevrilir.
+- **Kar (zenginleşti):**
+  - Tanelerin saydamlığı farklı.
+  - Rüzgârla savrulma var.
+  - Önde iri ve yumuşak (bulanık) taneler var.
+  - "Orta" yoğunluk, 7.40'taki karın tane sayısını, boyunu ve hızını korur. Hafif ×0,5, Yoğun ×1,8.
+- **Yağmur (yeni):**
+  - Damlalar üç katmanda, eğik çizgiler halinde yağar. Eğim rüzgârla değişir. Hafif bir pus da eklenir.
+  - Her damla koyu ince bir gölge ve açık bir özle çizilir. Böylece karda ve gökyüzünde de, koyu zeminde de görünür.
+- **Filtreler:**
+  - Bölüm sırası: Hazır ayarlarım · Stil kopyala ("Ayarları birebir çıkar" ve stil kontrolleriyle birlikte) · Favoriler · Ara · … · Lightroom.
+  - Panelin sonundaki "Bulanıklaştır ›" bağlantısı kaldırıldı. Bulanıklaştır ana menüde zaten var.
+  - Lightroom filtreleri (Lightroom tarzı + 425'lik koleksiyon) tek bir **Lightroom** bölümünde toplandı. Her koleksiyon açılır-kapanır başlıktır, kapalı başlar ve açık bırakılanlar hatırlanır. Ara, kapalı koleksiyonlardaki filtreleri de bulur.
+- **Test:** Gerçek Chrome'da yapıldı:
+  - Araç çubuğu sırası, Drone paneli, Filtreler bölüm sekmeleri ve Lightroom açılır başlıkları kontrol edildi.
+  - Sinematik + yoğun kar ve Derinlik + yağmur videoları üretilip karelere bakıldı.
+  - Sayfa hatası yok.
 
 ## 2.90 (12.12.2026): Efektler › Drone videosu — tek fotoğraftan drone çekimi gibi MP4 (Karanlık Oda 7.40)
 

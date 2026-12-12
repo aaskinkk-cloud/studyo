@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.40" data-ad="Karanlık Oda" data-tarih="12.12.2026">
+<meta name="surum" content="7.41" data-ad="Karanlık Oda" data-tarih="12.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -400,6 +400,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   <symbol id="i-curve" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M5 19C10 18 9 6 19 5"/></symbol>
   <symbol id="i-detail" viewBox="0 0 24 24"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></symbol>
   <symbol id="i-fx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></symbol>
+  <symbol id="i-drone" viewBox="0 0 24 24"><rect x="9" y="9.5" width="6" height="5" rx="1.5"/><path d="M9 10.5L6.5 8M15 10.5L17.5 8M9 13.5L6.5 16M15 13.5L17.5 16"/><ellipse cx="5.5" cy="7" rx="3" ry="1.2"/><ellipse cx="18.5" cy="7" rx="3" ry="1.2"/><ellipse cx="5.5" cy="17" rx="3" ry="1.2"/><ellipse cx="18.5" cy="17" rx="3" ry="1.2"/></symbol>
   <symbol id="i-hdr" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5v5M6 12h2.5M8.5 9.5v5M12 9.5v5h1.5a2 2 0 002-2v-1a2 2 0 00-2-2zM17.5 14.5v-5h1.3a1.3 1.3 0 010 2.6H17.5l2 2.4"/></symbol>
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16"/></symbol>
   <symbol id="i-heal" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.5 10.5l3 3M13.5 10.5l-3 3"/></symbol>
@@ -3874,7 +3875,7 @@ async function openRecord(rec){
 function closeEditor(){ saveRecordSoon(); $("#editor").hidden=true; $("#home").hidden=false; renderLibrary(); }
 
 /* ---------- sekmeler ---------- */
-const TABS=[["auto","Otomatik","i-auto"],["filters","Filtreler","i-filter"],["selfi","Selfi","i-face"],["light","Işık","i-light"],["color","Renk","i-color"],["hsl","HSL","i-hsl"],["curves","Eğriler","i-curve"],["detail","Detay","i-detail"],["fx","Efektler","i-fx"],["blur","Bulanıklaştır","i-fx"],["kenar","Kenarlık","i-crop"],["text","Yazı·İmza","i-text"],["hdr","HDR","i-hdr"],["crop","Kırp","i-crop"],["overlay","Katman","i-stack"],["retouch","Rötuş","i-heal"],["brush","Fırça","i-brush"],["history","Geçmiş","i-hist"],["export","Kaydet","i-save"]];
+const TABS=[["auto","Otomatik","i-auto"],["filters","Filtreler","i-filter"],["selfi","Selfi","i-face"],["light","Işık","i-light"],["color","Renk","i-color"],["hsl","HSL","i-hsl"],["curves","Eğriler","i-curve"],["detail","Detay","i-detail"],["fx","Efektler","i-fx"],["drone","Drone","i-drone"],["blur","Bulanıklaştır","i-fx"],["kenar","Kenarlık","i-crop"],["text","Yazı·İmza","i-text"],["hdr","HDR","i-hdr"],["crop","Kırp","i-crop"],["overlay","Katman","i-stack"],["retouch","Rötuş","i-heal"],["brush","Fırça","i-brush"],["history","Geçmiş","i-hist"],["export","Kaydet","i-save"]];
 const TAB_KEYS={light:["exposure","brightness","contrast","highlights","shadows","whites","blacks"],color:["temp","tint","saturation","vibrance","cbSr","cbSg","cbSb","cbMr","cbMg","cbMb","cbHr","cbHg","cbHb"],detail:["clarity","texture","sharpen","deblur","denoise","dehaze"],fx:["fade","vignette","grain"],blur:["bgblur"],hdr:["hdr"],retouch:["skin"]};
 function buildTabs(){ const t=$("#tabs"); t.innerHTML=""; for(const [id,l,ic] of (typeof aktifSekmeler==="function"?aktifSekmeler():TABS)) t.append(el("button",{class:"tab","data-t":id,onclick:()=>setTab(id)},ico(ic),el("span",null,l))); markTabs(); }
 function markTabs(){ if(!ED.state) return; const s=ED.state; const mod={
@@ -3949,6 +3950,12 @@ function renderPanel0(){
     break; }
   case "filters":{
     add(panelHead("Filtreler ve hazır ayarlar", s.look.id&&resolveLook(s.look)?el("span",{class:"mono",style:"color:var(--muted);font-size:12px"},resolveLook(s.look).n):null));
+    add(el("div",{class:"subhead"},"Hazır ayarlarım"));
+    add(presetList(true));
+    add(el("div",{class:"btn-row"},
+      el("button",{class:"btn pri",onclick:()=>askText("Hazır ayarı kaydet","Ayarım "+(Presets.list().length+1),"Kaydet",n=>{ const a=Presets.list(); a.unshift(presetFromState(n)); Presets.save(a); toast(`"${n}" kaydedildi.`); renderPanel(); })},ico("i-plus"),"Mevcut düzenlemeyi kaydet")));
+    add(presetIO());
+    add(el("div",{class:"subhead"},"Stil kopyala"));   /* 7.41: Hazır ayarlarım ilk, Stil kopyala ikinci bölüm */
     { const inp=el("input",{type:"file",accept:"image/*",id:"stylePick",style:"display:none",onchange:e=>{ const f=e.target.files[0]; e.target.value=""; copyStyle(f); }});
       const inp2=el("input",{type:"file",accept:"image/*",style:"display:none",onchange:e=>{ const f=e.target.files[0]; e.target.value=""; stilCikar(f); }});
       add(inp2, el("button",{class:"big-one",onclick:()=>inp2.click()},ico("i-auto"),el("div",null,el("b",null,"Ayarları birebir çıkar"),el("span",null,"Referans fotoğrafın ışığı, renk dengesi, HSL'si ve ton eğrisi ölçülür; kaydırıcılar o değerlere gelir, elle ince ayar yapabilirsin."))));
@@ -3976,15 +3983,15 @@ function renderPanel0(){
     const stripC=el("div",{class:"presets"}); const itemsC=LOOKS.filter(l=>l.cat==="cicek").map(l=>mk(l.id,l.n)); stripC.append(...itemsC);
     add(el("div",{class:"subhead"},"🌹 Çiçek · gül · meyve")); add(stripC);
     const strip2=el("div",{class:"presets"}); const items2=LOOKS.filter(l=>l.cat==="lr").map(l=>mk(l.id,l.n)); strip2.append(...items2);
-    add(el("div",{class:"subhead"},"Lightroom tarzı")); add(strip2);
-    if(window.stLrSeritler) window.stLrSeritler(mk).forEach(x=>{ add(el("div",{class:"subhead"},x.ad)); add(x.strip); });   /* 7.34: Lightroom koleksiyonu (425 preset, kalıcı) */
+    { /* 7.41: Lightroom filtreleri tek bölümde ("Lightroom"); her koleksiyon açılır-kapanır başlık, kapalı başlar, açık olanlar hatırlanır */
+      add(el("div",{class:"subhead"},"Lightroom"));
+      let acik={}; try{ acik=JSON.parse(localStorage.getItem("ko.lrAcik")||"{}")||{}; }catch(e){ acik={}; }
+      const gruplar=[{ad:"Lightroom tarzı",strip:strip2}].concat(window.stLrSeritler?window.stLrSeritler(mk):[]);   /* 7.34: Lightroom koleksiyonu (425 preset, kalıcı) */
+      gruplar.forEach(g=>{ const on=!!acik[g.ad], ic=el("div",{class:"lr-acc-ic"}); ic.hidden=!on; ic.append(g.strip);
+        const bas=el("button",{type:"button",class:"lr-acc"+(on?" acik":""),"aria-expanded":String(on),onclick:()=>{ const y=ic.hidden; ic.hidden=!y; bas.classList.toggle("acik",y); bas.setAttribute("aria-expanded",String(y)); if(y) acik[g.ad]=1; else delete acik[g.ad]; try{ localStorage.setItem("ko.lrAcik",JSON.stringify(acik)); }catch(e){} }},
+          el("span",null,g.ad),el("i",{class:"lr-acc-ok"},"›"));
+        add(bas,ic); }); }
     requestAnimationFrame(()=>drawLookThumbs([...itemsA,...itemsK,...items,...itemsS,...itemsC,...items2]));
-    add(el("div",{class:"subhead"},"Hazır ayarlarım"));
-    add(presetList(true));
-    add(el("div",{class:"btn-row"},
-      el("button",{class:"btn pri",onclick:()=>askText("Hazır ayarı kaydet","Ayarım "+(Presets.list().length+1),"Kaydet",n=>{ const a=Presets.list(); a.unshift(presetFromState(n)); Presets.save(a); toast(`"${n}" kaydedildi.`); renderPanel(); })},ico("i-plus"),"Mevcut düzenlemeyi kaydet")));
-    add(presetIO());
-    add(el("div",{class:"subhead"},"Bulanıklaştırma")); add(el("button",{class:"big-one",onclick:()=>blurAc()},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştır ›"),el("span",null,"Bulanıklaştırma artık ana menüde, kendi bölümünde."))));
     if(false){ add(el("div",{class:"subhead"},"Bulanıklaştırma")); add(el("button",{class:"big-one",onclick:()=>{ ED.fbAc=true; renderPanel(); }},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştırma (seçerek, maskeli)"),el("span",null,"Önce ana nesne karınca çizgisiyle seçilir; sonra yalnız arka plan, üst kısım, şekil, yüzler ya da fırçayla boyadığın yer bulanıklaşır.")))); }
     break; }
   case "light":{
@@ -4030,11 +4037,14 @@ function renderPanel0(){
     TAB_KEYS.detail.forEach(k=>add(pSlider(k)));
     add(el("p",{class:"note"},"Keskinlik, gürültü eşiğinin altındaki dokuya dokunmaz; gürültü azaltmayı artırdıkça keskinleştirme de daha seçici olur. İnce ayar için yakınlaştır."));
     break; }
+  case "drone":{   /* 7.41: Drone ana menüde, kendi bölümü (7.40'ta Efektler içindeydi) */
+    add(panelHead("Drone videosu"));
+    if(window.stDroneBolum) window.stDroneBolum(add); else add(el("p",{class:"note"},"Drone modülü yüklenemedi."));
+    break; }
   case "fx":{
     add(panelHead("Efektler",resetKeysBtn(TAB_KEYS.fx,"Efektler")));
     ["fade","vignette","grain"].forEach(k=>add(pSlider(k)));
     add(el("button",{class:"big-one",onclick:()=>blurAc()},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştır ›"),el("span",null,"Akıllı ve klasik odak bulanıklaştırma artık ana menüde, kendi bölümünde."))));
-    if(window.stDroneBolum) window.stDroneBolum(add);   /* 7.40: Efektler › Drone videosu */
     break; }
   case "blur":{   /* 3.0 (03.12.2026): Bulanıklaştır ana menüde — Efektler ve Filtreler'deki bulanıklaştırma buraya toplandı (aynı ayarlar) */
     add(panelHead("Bulanıklaştır",resetKeysBtn(TAB_KEYS.blur,"Bulanıklaştır")));
@@ -11562,7 +11572,7 @@ try{const a=document.querySelector('#home .actions');if(a&&!document.getElementB
    Hepsi cihazda çalışır; özne/saç/yüz bulma klasik görüntü işlemedir (yapay zekâ modeli yok). */
 
 /* ---------- Basit mod ---------- */
-const BASIT_TAB=["auto","filters","selfi","light","color","fx","blur","crop","kenar","text","export"];
+const BASIT_TAB=["auto","filters","selfi","light","color","fx","drone","blur","crop","kenar","text","export"];
 function basitMi(){ try{ return localStorage.getItem("ko.basit")==="1"; }catch(e){ return false; } }
 function aktifSekmeler(){ return basitMi()?TABS.filter(t=>BASIT_TAB.includes(t[0])):TABS; }
 function basitDugmeTazele(){ const on=basitMi(); document.querySelectorAll(".basit-btn").forEach(b=>{ b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); b.textContent=on?"Basit ✓":"Basit"; b.title=on?"Basit mod açık — tüm araçları göstermek için dokun":"Basit mod: yalnız temel araçlar"; });
@@ -11873,7 +11883,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
 <script>
 /* 6.66 · kategorili araç çubuğu: mevcut sekme düğmelerini gizleyip gösterir, taşımaz; tıklamalar eskisi gibi setTab'a gider */
 (function(){
- const GRUP=[["temel","Temel",["auto","light","crop","detail"]],["renk","Renk",["color","hsl","curves"]],["filtre","Filtre",["filters","selfi","fx"]],["pro","Pro",["retouch","brush","overlay","hdr","text","haber"]],["kaydet","Kaydet",["history","export"]]];
+ const GRUP=[["temel","Temel",["auto","light","crop","detail"]],["renk","Renk",["color","hsl","curves"]],["filtre","Filtre",["filters","selfi","fx","drone"]],["pro","Pro",["retouch","brush","overlay","hdr","text","haber"]],["kaydet","Kaydet",["history","export"]]];
  const bul=t=>{ const g=GRUP.find(x=>x[2].includes(t)); return g?g[0]:"pro"; };
  let acik="temel", nav=null, bar=null, sonTab=null;
  function kur(){ nav=document.getElementById("tabs"); if(!nav||document.getElementById("tabsWrap")) return !!nav;
@@ -12911,7 +12921,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   ].join('\n');
   (document.head || document.documentElement).appendChild(css);
 
-  var GIRIS = {auto: 'Akıllı', filters: 'Stil kopyala', selfi: 'Kadraj', crop: 'Oran', curves: 'Eğri', retouch: 'Rötuş', export: 'Kaydet', fx: 'Efektler', blur: 'Bulanıklaştır', kenar: 'Kenarlık', brush: 'Fırça', hdr: 'HDR', overlay: 'Katman', light: 'Işık', history: 'Geçmiş', text: 'Yazı', detail: 'Detay', color: 'Renk'};
+  var GIRIS = {drone: 'Drone', auto: 'Akıllı', filters: 'Stil kopyala', selfi: 'Kadraj', crop: 'Oran', curves: 'Eğri', retouch: 'Rötuş', export: 'Kaydet', fx: 'Efektler', blur: 'Bulanıklaştır', kenar: 'Kenarlık', brush: 'Fırça', hdr: 'HDR', overlay: 'Katman', light: 'Işık', history: 'Geçmiş', text: 'Yazı', detail: 'Detay', color: 'Renk'};
   var ATLA = {hsl: 1};      /* HSL zaten üstte renk noktalarıyla seçiliyor */
   var SEC = {}; try { SEC = JSON.parse(localStorage.getItem('st.bsek') || '{}') || {}; } catch(e){}
   var meşgul = false, sonP = null;
@@ -13290,7 +13300,7 @@ body.ed-tam.ed-tam-panel #tabsWrap{display:contents}
   window.stHapCiz = function(){ try { ciz(); } catch(e){} };
   window.stKitaplik = function(){ return kitapligaKaydet(); };
   /* 7.11 PRO (Lightroom) — tek sıra araç çubuğu: onaylanan sıra, ardından kalan araçlar (hiçbir araç kaybolmaz), en sonda Kaydet */
-  var PRO = [['auto','Otomatik'],['filters','Filtreler'],['crop','Kırp'],['kenar','Kenarlık'],['light','Işık'],['color','Renk'],['fx','Efektler'],['detail','Detay'],['blur','Bulanıklaştır'],['retouch','Rötuş'],['text','Metin'],['overlay','Katman'],
+  var PRO = [['auto','Otomatik'],['filters','Filtreler'],['crop','Kırp'],['kenar','Kenarlık'],['light','Işık'],['color','Renk'],['fx','Efektler'],['drone','Drone'],['detail','Detay'],['blur','Bulanıklaştır'],['retouch','Rötuş'],['text','Metin'],['overlay','Katman'],
     ['hsl','HSL'],['curves','Eğriler'],['hdr','HDR'],['selfi','Selfi'],['brush','Fırça'],['#stKesTab','Kes'],['history','Geçmiş'],['haber','Kabataş Haber'],['export','Kaydet']];
   var proOnce = 'light', kirpGeo = null, kirpBar = null;
   function proSec(t){ var e = sekme(t); if (!e) return;
@@ -15258,7 +15268,7 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
 })();
 </script>
 <script>
-/* ===== 7.40 · STÜDYO · Efektler › Drone videosu =====
+/* ===== 7.40 · STÜDYO · Drone videosu (7.41: ana menüde kendi bölümü; yağış: kar / yağmur) =====
    Tek fotoğraftan drone çekimi gibi dikey/yatay MP4. Dört hareket: Sinematik (geri çekilme + yükselme), Derinlikli geri çekilme,
    Yamaca yükselme, Düz uzaklaşma. Kişi yapay zekâ ile ayrılır (yz/motor.js › stYZ.insan, U²-Net human seg) ve ayrı katman olarak
    taşınır; arka plan zemin düzlemi derinliğiyle kayar (parallaks). Çizim WebGL2, kodlama WebCodecs + mp4-muxer (H.264).
@@ -15272,9 +15282,10 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
     ['yuk', 'Yükselme', '<path d="M12 20V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/>'],
     ['duz', 'Uzaklaşma', '<rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>']];
   /* her hareketin onaylanan sürümdeki varsayılanı: Sinematik 14 sn kar + kenar kararması; diğerleri 10 sn sade */
-  var VARS = {sin:{kar:true, ken:true, sure:14}, der:{kar:false, ken:false, sure:10}, yuk:{kar:false, ken:false, sure:10}, duz:{kar:false, ken:false, sure:10}};
-  var A = {har:'sin', kar:true, ken:true, sure:14};
-  try { var k0 = JSON.parse(localStorage.getItem('stDrone') || 'null'); if (k0 && VARS[k0.har]) A = Object.assign(A, k0); } catch(e){}
+  /* 7.41: kar → yağış (yok · kar · yağmur) + yoğunluk (hafif · orta · yoğun); 7.40 kaydı (kar:true/false) korunarak çevrilir */
+  var VARS = {sin:{yag:'kar', yog:'orta', ken:true, sure:14}, der:{yag:'yok', yog:'orta', ken:false, sure:10}, yuk:{yag:'yok', yog:'orta', ken:false, sure:10}, duz:{yag:'yok', yog:'orta', ken:false, sure:10}};
+  var A = {har:'sin', yag:'kar', yog:'orta', ken:true, sure:14};
+  try { var k0 = JSON.parse(localStorage.getItem('stDrone') || 'null'); if (k0 && VARS[k0.har]){ if (k0.yag == null && k0.kar != null) k0.yag = k0.kar ? 'kar' : 'yok'; delete k0.kar; A = Object.assign(A, k0); } } catch(e){}
   function sakla(){ try { localStorage.setItem('stDrone', JSON.stringify(A)); } catch(e){} }
 
   var css = document.createElement('style'); css.id = 'st-drone-css';
@@ -15284,7 +15295,14 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
     '.drn .drn-har button{background:none;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;color:inherit;font:12px/1.2 inherit;min-height:58px}',
     '.drn .drn-har button.on{border-color:var(--accent,#e8762b);color:var(--accent,#e8762b)}',
     '.drn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
-    '.drn .drn-sat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}',
+    '.drn .drn-et{font-size:12px;opacity:.65;margin:2px 2px 6px}',
+    '.drn .drn-sat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}',
+    '.drn .drn-sat.d4{grid-template-columns:repeat(4,minmax(0,1fr))}',
+    '.drn .drn-sat.pasif{opacity:.35;pointer-events:none}',
+    '.lr-acc{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:inherit;padding:13px 2px 11px;font:600 13.5px/1.2 inherit;text-align:left}',
+    '.lr-acc .lr-acc-ok{font-style:normal;font-size:20px;line-height:1;opacity:.7;transition:transform .2s}',
+    '.lr-acc.acik .lr-acc-ok{transform:rotate(90deg)}',
+    '.lr-acc-ic{padding:8px 0 4px}',
     '.drn .drn-sat button{background:none;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 2px;color:inherit;font:12.5px/1.2 inherit;min-height:36px}',
     '.drn .drn-sat button.on{background:var(--accent,#e8762b);border-color:var(--accent,#e8762b);color:#111}',
     '.drn .drn-ol{width:100%;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;background:var(--accent,#e8762b);color:#111;min-height:46px}',
@@ -15312,22 +15330,28 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
   /* ---------- Efektler panelindeki bölüm ---------- */
   window.stDroneBolum = function(add){
     var k = document.createElement('div'); k.className = 'drn';
-    var bas = document.createElement('div'); bas.className = 'subhead'; bas.textContent = 'Drone videosu'; k.appendChild(bas);
+    function et(t){ var d = document.createElement('div'); d.className = 'drn-et'; d.textContent = t; k.appendChild(d); }
+    function satir(sinif, list, sec, f){ var r = document.createElement('div'); r.className = 'drn-sat ' + sinif;
+      list.forEach(function(x){ var b = dugme('', x[1], function(){ f(x[0]); sakla(); ciz(); }); b.dataset.v = x[0]; r.appendChild(b); }); r._sec = sec; k.appendChild(r); return r; }
+    et('Hareket');
     var g = document.createElement('div'); g.className = 'drn-har';
-    HAR.forEach(function(h){ var b = dugme(A.har === h[0] ? 'on' : '', ikon(h[2]) + '<span>' + h[1] + '</span>', function(){
+    HAR.forEach(function(h){ var b = dugme('', ikon(h[2]) + '<span>' + h[1] + '</span>', function(){
       A.har = h[0]; Object.assign(A, VARS[h[0]]); sakla(); ciz(); }); b.dataset.h = h[0]; g.appendChild(b); });
     k.appendChild(g);
-    var s = document.createElement('div'); s.className = 'drn-sat';
-    var bk = dugme('', 'Kar', function(){ A.kar = !A.kar; sakla(); ciz(); }), bv = dugme('', 'Kenar', function(){ A.ken = !A.ken; sakla(); ciz(); });
-    bv.title = 'Kenar kararması';
-    var bs = [10, 14, 20].map(function(n){ var b = dugme('', n + ' sn', function(){ A.sure = n; sakla(); ciz(); }); b.dataset.n = n; return b; });
-    [bk, bv].concat(bs).forEach(function(b){ s.appendChild(b); }); k.appendChild(s);
+    et('Yağış');
+    var rY = satir('', [['yok','Yok'],['kar','Kar'],['yagmur','Yağmur']], function(){ return A.yag; }, function(v){ A.yag = v; });
+    et('Yoğunluk');
+    var rO = satir('', [['hafif','Hafif'],['orta','Orta'],['yogun','Yoğun']], function(){ return A.yog; }, function(v){ A.yog = v; });
+    et('Kenar kararması ve süre');
+    var rS = satir('d4', [['ken','Kenar'],['10','10 sn'],['14','14 sn'],['20','20 sn']], null, function(v){ if (v === 'ken') A.ken = !A.ken; else A.sure = +v; });
     k.appendChild(dugme('drn-ol', 'Oluştur', function(){ olustur(); }));
     var not = document.createElement('p'); not.className = 'note'; not.style.margin = '8px 0 0';
     not.textContent = 'Düzenlenmiş fotoğraftan MP4 yapılır. Kişi yapay zekâ ile ayrılır (ilk kullanımda model iner, ~88 MB). Görüntü fotoğrafın sınırları içinde kalır.';
     k.appendChild(not);
     function ciz(){ [].forEach.call(g.children, function(b){ b.classList.toggle('on', b.dataset.h === A.har); });
-      bk.classList.toggle('on', A.kar); bv.classList.toggle('on', A.ken); bs.forEach(function(b){ b.classList.toggle('on', +b.dataset.n === A.sure); }); }
+      [].forEach.call(rY.children, function(b){ b.classList.toggle('on', b.dataset.v === A.yag); });
+      [].forEach.call(rO.children, function(b){ b.classList.toggle('on', b.dataset.v === A.yog); }); rO.classList.toggle('pasif', A.yag === 'yok');
+      [].forEach.call(rS.children, function(b){ b.classList.toggle('on', b.dataset.v === 'ken' ? A.ken : +b.dataset.v === A.sure); }); }
     ciz(); add(k); };
 
   /* ---------- tam ekran sayfa (iş göstergesi → önizleme) ---------- */
@@ -15421,13 +15445,42 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
     cx = hw * 2 >= W ? W / 2 : Math.min(Math.max(cx, hw), W - hw); cy = hh * 2 >= H ? H / 2 : Math.min(Math.max(cy, hh), H - hh);
     u.cx = cx; u.cy = cy; u.b = b; u.vig = A.ken ? 1 : 0; return u; }
 
-  /* ---------- kar taneleri (üç katman, çıktı pikseli) ---------- */
-  function karKur(OW, OH){ var n = Math.round(420 * OW * OH / (1080 * 1920)), r = 7, L = [];
+  /* ---------- yağış (çıktı pikseli): kar = üç katman tane + öndeki iri, yumuşak (bulanık) taneler + rüzgâr savruması; yağmur = eğik çizgiler, üç katman ----------
+     "orta" kar, onaylanan 7.40 karının sayı/boy/hızını korur; hafif ×0,5, yoğun ×1,8 */
+  function yagisKur(OW, OH, tip, yog){
+    var olc = OW * OH / (1080 * 1920), kat = {hafif:.5, orta:1, yogun:1.8}[yog] || 1, r = 7;
     var rnd = function(){ r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
-    for (var i = 0; i < n; i++){ var q = rnd(), l = q < .55 ? 0 : q < .85 ? 1 : 2; L.push({x:rnd() * OW, y:rnd() * OH, l:l, s:[1.6, 2.8, 4.6][l], v:[1.6, 3.0, 5.2][l] * (0.8 + 0.4 * rnd()), ph:rnd() * 6.28, sw:[6, 12, 20][l]}); }
-    return function(x, i){ x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath();
-      for (var j = 0; j < L.length; j++){ var f = L[j]; f.y = (f.y + f.v) % OH; var xx = ((f.x + f.sw * Math.sin(f.ph + i * 0.04)) % OW + OW) % OW; x.moveTo(xx + f.s, f.y); x.arc(xx, f.y, f.s, 0, 6.2832); }
-      x.fill(); }; }
+    var ruzgar = function(i){ return 0.9 * Math.sin(i * 0.011) + 0.5 * Math.sin(i * 0.031 + 1.3); };
+    var L = [], i, n;
+    if (tip === 'yagmur'){
+      n = Math.round(380 * olc * kat);
+      for (i = 0; i < n; i++){ var q = rnd(), l = q < .5 ? 0 : q < .85 ? 1 : 2; L.push({x:rnd() * OW, y:rnd() * OH, l:l, len:[26, 44, 70][l] * (0.8 + 0.4 * rnd()), v:[26, 34, 44][l] * (0.85 + 0.3 * rnd())}); }
+      var GEN = [1, 1.6, 2.4], AL = [.38, .48, .58], KO = [.16, .22, .28];
+      return function(x, f){ var eg = 0.18 + 0.05 * ruzgar(f), j, d;
+        x.fillStyle = 'rgba(170,185,205,' + (0.05 * Math.min(kat, 1.4)).toFixed(3) + ')'; x.fillRect(0, 0, OW, OH);   /* hafif yağmur puslu havası */
+        for (j = 0; j < L.length; j++){ d = L[j]; d.y += d.v; d.x += d.v * eg; if (d.y - d.len > OH){ d.y = -rnd() * 60; d.x = rnd() * (OW + OH * eg) - OH * eg; } if (d.x > OW + 40) d.x -= OW + 80; }
+        x.lineCap = 'round';
+        /* her damla iki kat: koyu ince gölge (açık zeminde, kar ve gökyüzünde görünsün) + açık öz (koyu zeminde parlasın) */
+        for (var k = 0; k < 3; k++){ x.beginPath();
+          for (j = 0; j < L.length; j++){ d = L[j]; if (d.l !== k) continue; x.moveTo(d.x, d.y); x.lineTo(d.x - eg * d.len, d.y - d.len); }
+          x.strokeStyle = 'rgba(45,55,75,' + KO[k] + ')'; x.lineWidth = GEN[k] + 1.4; x.stroke();
+          x.strokeStyle = 'rgba(232,240,255,' + AL[k] + ')'; x.lineWidth = GEN[k]; x.stroke(); } };
+    }
+    n = Math.round(420 * olc * kat);
+    for (i = 0; i < n; i++){ var q2 = rnd(), l2 = q2 < .55 ? 0 : q2 < .85 ? 1 : 2; L.push({x:rnd() * OW, y:rnd() * OH, l:l2, s:[1.6, 2.8, 4.6][l2], v:[1.6, 3.0, 5.2][l2] * (0.8 + 0.4 * rnd()), ph:rnd() * 6.28, sw:[6, 12, 20][l2], g:Math.floor(rnd() * 3), wk:[0.5, 0.9, 1.4][l2]}); }
+    var nb = Math.round(26 * olc * kat), B = [];
+    for (i = 0; i < nb; i++) B.push({x:rnd() * OW, y:rnd() * OH, s:7 + rnd() * 7, v:6 + rnd() * 2.5, ph:rnd() * 6.28, sw:26, a:.35 + rnd() * .25, wk:2});
+    var sp = document.createElement('canvas'); sp.width = sp.height = 64; var sx = sp.getContext('2d'), gr = sx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = gr; sx.fillRect(0, 0, 64, 64);
+    var ALF = [.62, .76, .88];
+    function ilerle(f, i2, w){ f.y += f.v; f.x += w * f.wk; if (f.y > OH + 20){ f.y -= OH + 40; f.x = rnd() * OW; } f.x = (f.x % OW + OW) % OW; }
+    return function(x, i3){ var w = ruzgar(i3), j, f;
+      for (j = 0; j < L.length; j++) ilerle(L[j], i3, w);
+      for (var g = 0; g < 3; g++){ x.fillStyle = 'rgba(255,255,255,' + ALF[g] + ')'; x.beginPath();
+        for (j = 0; j < L.length; j++){ f = L[j]; if (f.g !== g) continue; var xx = ((f.x + f.sw * Math.sin(f.ph + i3 * 0.04)) % OW + OW) % OW; x.moveTo(xx + f.s, f.y); x.arc(xx, f.y, f.s, 0, 6.2832); }
+        x.fill(); }
+      for (j = 0; j < B.length; j++){ f = B[j]; ilerle(f, i3, w); var bx = ((f.x + f.sw * Math.sin(f.ph + i3 * 0.03)) % OW + OW) % OW; x.globalAlpha = f.a; x.drawImage(sp, bx - f.s, f.y - f.s, f.s * 2, f.s * 2); }
+      x.globalAlpha = 1; }; }
 
   /* ---------- oluştur ---------- */
   async function olustur(){
@@ -15486,7 +15539,7 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
       var vk = await kodek(OW, OH); if (!vk) throw new Error('Bu cihaz H.264/VP9 video kodlayamıyor.');
       var muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), video:{codec:vk.mux, width:OW, height:OH, frameRate:FPS}, fastStart:'in-memory', firstTimestampBehavior:'offset'});
       var hata = null, ve = new VideoEncoder({output:function(c, m){ muxer.addVideoChunk(c, m); }, error:function(e){ hata = e; }}); ve.configure(vk.cfg);
-      var cv2 = document.createElement('canvas'); cv2.width = OW; cv2.height = OH; var c2 = cv2.getContext('2d'), kar = A.kar ? karKur(OW, OH) : null;
+      var cv2 = document.createElement('canvas'); cv2.width = OW; cv2.height = OH; var c2 = cv2.getContext('2d'), kar = A.yag !== 'yok' ? yagisKur(OW, OH, A.yag, A.yog) : null;
       var N = (A.sure - 1) * FPS, HOLD = FPS, top = N + HOLD, bas0 = performance.now();
       for (var f = 0; f < top; f++){
         if (IPTAL) throw 'iptal'; if (hata) throw hata;

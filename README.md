@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.97 (yerel, deneme; 12.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.98 (yerel, deneme; 12.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.98 (12.12.2026): Kırpma Katmanlar'da, klibin kenarından
+- **Düzenle › Klip › Kırp alt sayfası kaldırıldı.** Kırp en son açık bırakılmışsa menü kendiliğinden Klipler'e döner.
+- **Katmanlar'da klibe dokununca** klibin iki yanında kalın tutamaçlar çıkar ve çerçeve vurgu renginde olur:
+  - **Sol tutamacı sürükle:** başı kısaltır ya da uzatır.
+  - **Sağ tutamacı sürükle:** sonu kısaltır ya da uzatır.
+  - Sürüklerken çubuk canlı daralır, ortada yeni süre görünür. Bırakınca kırpılır; geri al ile döner.
+  - Videoda uzatma kaynağın başına/sonuna kadar gider, en kısa 0,3 sn. Fotoğrafta tutamaçlar ekranda kalma süresini değiştirir (0,5–60 sn).
+  - Klibin gövdesinden sürüklemek eskisi gibi zaman çizelgesini kaydırır; uzun basıp sürüklemek klibi taşır.
+- **Araç sırası:** klip seçiliyken Kırp sayfasındaki **Başı kes · Böl · Sonu kes** düğmeleri (oynatma çizgisinden) artık Katmanlar'da.
 
 ## Yerel 4.97 (12.12.2026): Önizlemenin üstünde oynat / durdur
 - **Sorun:** Katman bölümünde (Reels gibi dikey biçimde de) panel yukarı çekilince oynat/durdur görünmüyordu, ancak panel aşağı indirilince çıkıyordu.

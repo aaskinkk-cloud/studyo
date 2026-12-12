@@ -5,3 +5,4 @@
 - 12.12.2026 · "Aynısı olsun" denen bir aktarım, onaylanan çıktıyla kare kare karşılaştırılmadan teslim edilmez. Karşılaştırmada rastgele öğeler (kar vb.) kapatılır.
 - 12.12.2026 · Push edilmemiş bir değişiklik "uygulamada şurada" diye anlatılmaz. Kullanıcı canlı uygulamada arar ve bulamaz. Önce durumu söyle: "henüz yalnız indirilen dosyada / push bekliyor". (Kullanıcı "📌 Örneklerimden" bölümünü bulamadı.)
 - 12.12.2026 · Kullanıcının ekran görüntüsüyle tarif ettiği ekranı önce doğru uygulamada/dalda ara (yerel Android video uygulaması = yerel-android dalı). Web sürümünde arayıp yanlış yerde sorun aramak zaman kaybettirdi.
+- 12.12.2026 · Klip kırpma, uzatma ve kesme Katmanlar'da klibin üstünde yapılır (iki yanında kalın tutamaç, Başı kes / Böl / Sonu kes). Aynı işi ayrı bir sayfaya ya da menüye koyma; kullanıcı bunu defalarca istedi.

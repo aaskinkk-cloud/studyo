@@ -695,6 +695,18 @@ class EditorDurum(private val ctx: Context, id: String) {
         mesaj.value = if (bas) "Baştan kesildi · geri al ile döner" else "Sondan kesildi · geri al ile döner"
     }
 
+    /** 4.98: Katmanlar'da seçili klibi kenarından kırpar. yan: -1 sol (baş), 1 sağ (son) · dMs: tutamacın kaydığı süre (+ sağa).
+     *  Video: kaynakta başı/sonu kayar (uzatma kaynağın sınırına kadar). Fotoğraf: ekranda kalma süresi değişir (0,5–60 sn). Geri al çalışır. */
+    fun klipKenarKirp(yan: Int, dMs: Long) {
+        val s = secili.value; val k = proje.value.klipler.getOrNull(s) ?: return
+        if (k.foto) {
+            val yeni = (if (yan < 0) k.fotoSureMs - dMs else k.fotoSureMs + dMs).coerceIn(500L, 60_000L)
+            klipGuncelle(true) { it.copy(fotoSureMs = yeni) }
+            val st = baslangic(s); git(if (yan < 0) st else st + (yeni - 1500).coerceAtLeast(0))
+        } else if (yan < 0) kirp(k.basMs + dMs, k.sonMs) else kirp(k.basMs, k.sonMs + dMs)
+        mesaj.value = (if (dMs < 0 == yan < 0) "Uzatıldı" else "Kısaltıldı") + " · geri al ile döner"
+    }
+
     /** 4.16: belli bir klibi (kimliğiyle) günceller — ekrandaki klip seçili klipten farklı olabilir. */
     fun klipGuncelleId(id: String, f: (Klip) -> Klip) = guncelle { p -> p.copy(klipler = p.klipler.map { if (it.id == id) f(it) else it }) }
     fun klipGuncelle(yapi: Boolean = false, f: (Klip) -> Klip) {
@@ -2482,7 +2494,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun klipHiz(h: Float) {
         val p0 = proje.value
         val k = p0.klipler.getOrNull(secili.value) ?: return
-        if (k.foto) { uyari.value = "Fotoğrafta hız yok; ekranda kalma süresini Kırp'tan ayarla."; return }
+        if (k.foto) { uyari.value = "Fotoğrafta hız yok; ekranda kalma süresini Katmanlar'da klibin kenarından ayarla."; return }
         if (kotlin.math.abs(h - k.hiz) < 0.01f) return
         val ozgun = k.asilUri.isEmpty()
         // 4.72: kaynak her zaman döndürülmemiş dosya; döndürme (k.don) hızla birlikte aynı işlemde yeniden uygulanır

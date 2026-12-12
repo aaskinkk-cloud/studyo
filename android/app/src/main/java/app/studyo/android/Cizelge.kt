@@ -130,7 +130,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             }
             if (kl != null) {
                 val n = p.klipler.size
+                SimgeDugme("basa", "Başı kes", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipUcKes(bas = true) }   // 4.98: Kırp sayfası kalktı
                 SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.klipBolSecili() }
+                SimgeDugme("sonraki", "Sonu kes", Modifier.width(62.dp), renk = tonRenk(7, "")) { vm.klipUcKes(bas = false) }
                 SimgeDugme("cogalt", "Çoğalt", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.klipCogalt() }
                 SimgeDugme("yinele", "Döndür", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipDondur(kl.don + 90) }   // 4.72: 90° sağa
                 SimgeDugme("yukle", "Öne al", Modifier.width(62.dp), renk = tonRenk(2, ""), etkin = secKlip > 0) { vm.tasi(-1) }
@@ -317,6 +319,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             val x0 = xMs(b0); val x1 = xMs(b0 + zk.sureMs)
                             if (x1 < -50f || x0 > izGen + 50f) continue
                             key(k.id) { KlipCubugu(i, k, x0, (x1 - x0 - araPx).coerceAtLeast(4f), izGen, klipSecili && i == secKlip && secK == null,
+                                pxMs = pxMs, kirpUc = { yan, dMs -> vm.secili.value = i; vm.klipKenarKirp(yan, dMs) },
                                 tasi = { dx ->
                                     // 3.46: basılı tut + sağa/sola sürükle = klibi taşı; bırakılan yerdeki klibin sırasına geçer
                                     val hedefMs = (b0 + zk.sureMs / 2 + dx / pxMs).toLong().coerceIn(0, toplam - 1)
@@ -528,19 +531,52 @@ private fun NesneCubugu(vm: EditorDurum, n: Nesne, x: Float, w: Float, secili: B
 
 /** Video klibi: kareler yan yana, sıra numarası; dokun = seç (araç sırası klibe uygulanır). */
 @Composable
-private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili: Boolean, tasi: (Float) -> Unit = {}, sec: () -> Unit) {
+private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili: Boolean, pxMs: Float = 0f,
+                       kirpUc: ((Int, Long) -> Unit)? = null, tasi: (Float) -> Unit = {}, sec: () -> Unit) {
     var surDx by remember { mutableFloatStateOf(0f) }; var surIyor by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val yog = LocalDensity.current
     val resim by produceState<ImageBitmap?>(null, k.uri, k.basMs) { value = Medya.kucukResim(ctx, k, 160)?.asImageBitmap() }
     val sekil = RoundedCornerShape(6.dp)
-    val (vx, vw, kay) = gorunur(x, w.coerceAtLeast(6f), izGen)
+    // 4.98 (Ahmet: "Kırp bölümü gereksiz; Katmanlar'da klibi seçince sağında solunda kalın çizgiler olsun, sağdan ve soldan kesip kısaltayım"):
+    // seçili klibin iki yanında kalın tutamaç. Sol = başı kısalt/uzat, sağ = sonu kısalt/uzat. Sürüklerken çubuk canlı değişir ve süre görünür,
+    // bırakınca kırpılır (geri al çalışır). Sınırlar: video kaynağın başı/sonu, en az 0,3 sn; fotoğrafta süre 0,5–60 sn.
+    val ucMs = if (k.foto) 500L else 300L
+    val solMin = if (k.foto) -(60_000L - k.fotoSureMs).coerceAtLeast(0) else -k.basMs      // sola uzatma sınırı (ms, negatif)
+    val solMax = (k.sureMs - ucMs).coerceAtLeast(0)                                        // sağa kısaltma sınırı
+    val sagMin = -(k.sureMs - ucMs).coerceAtLeast(0)
+    val sagMax = if (k.foto) (60_000L - k.fotoSureMs).coerceAtLeast(0) else (k.kaynakSureMs - k.sonMs).coerceAtLeast(0)
+    var gec by remember { mutableStateOf<Pair<Float, Float>?>(null) }   // (sol px, sağ px) — sürüklerken canlı
+    val (gsl, gsr) = gec ?: (0f to 0f)
+    val gx = x + gsl; val gw = (w - gsl + gsr).coerceAtLeast(6f)
+    val (vx, vw, kay) = gorunur(gx, gw, izGen)
     if (vw <= 0f) return
+    val tutPx = with(yog) { 26.dp.toPx() }
+    val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw)
     Box(Modifier.offset { IntOffset((vx + surDx).roundToInt(), if (surIyor) -6 else 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
         .graphicsLayer { if (surIyor) { alpha = 0.85f; scaleY = 1.06f } }
         .padding(horizontal = 1.dp).clip(sekil).background(Color(0xFF243444))
         .border(if (secili || surIyor) 2.dp else 0.5.dp, if (surIyor) Renk.turuncu else if (secili) Color.White else Color(0x55FFFFFF), sekil)
         .pointerInput(k.id) { detectTapGestures(onTap = { sec() }) }
+        .then(if (!secili || kirpUc == null || pxMs <= 0f) Modifier else Modifier.pointerInput(k.id, secili, k.basMs, k.sonMs, k.fotoSureMs, pxMs) {
+            awaitEachGesture {
+                val ilk = awaitFirstDown(requireUnconsumed = false)
+                val g = ilk.position.x - kayG
+                val yan = if (g < tutPx) -1 else if (g > gwG - tutPx) 1 else 0
+                if (yan == 0) return@awaitEachGesture          // gövde: zaman çizelgesi kayar · uzun basınca klip taşınır (eskisi gibi)
+                ilk.consume(); var top = 0f; gec = 0f to 0f
+                while (true) {
+                    val ev = awaitPointerEvent(); val c = ev.changes.firstOrNull { it.id == ilk.id } ?: break
+                    if (!c.pressed) break
+                    top += c.position.x - c.previousPosition.x; c.consume()
+                    val ms = (top / pxMs).toLong().coerceIn(if (yan < 0) solMin else sagMin, if (yan < 0) solMax else sagMax)
+                    gec = if (yan < 0) (ms * pxMs) to 0f else 0f to (ms * pxMs)
+                }
+                val (a, b) = gec ?: (0f to 0f); gec = null
+                val dMs = ((if (yan < 0) a else b) / pxMs).toLong()
+                if (kotlin.math.abs(dMs) >= 40) kirpUc(yan, dMs)
+            }
+        })
         .pointerInput(k.id, i) {
             detectDragGesturesAfterLongPress(
                 onDragStart = { surIyor = true; surDx = 0f; sec() },
@@ -559,8 +595,20 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
                 }
             }
         }
+        val tutVar = secili && kirpUc != null && pxMs > 0f
         if (kay > -4f) Text("${i + 1}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(3.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xAA000000)).padding(horizontal = 3.dp))
+            modifier = Modifier.padding(start = if (tutVar) 17.dp else 3.dp, top = 3.dp, end = 3.dp, bottom = 3.dp)
+                .clip(RoundedCornerShape(4.dp)).background(Color(0xAA000000)).padding(horizontal = 3.dp))
+        if (tutVar) {
+            // kalın kesme tutamaçları (eski Kırp sayfasındaki çubuklar gibi) + ortada tutma çizgisi; çerçeve vurgu renginde
+            Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, sekil))
+            if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (gec != null) Text(sureOndalik((gw / pxMs).toLong()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+        }
     }
 }
 

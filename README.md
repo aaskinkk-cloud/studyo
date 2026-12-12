@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 4.96 (yerel, deneme; 09.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 4.97 (yerel, deneme; 12.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 4.97 (12.12.2026): Önizlemenin üstünde oynat / durdur
+- **Sorun:** Katman bölümünde (Reels gibi dikey biçimde de) panel yukarı çekilince oynat/durdur görünmüyordu, ancak panel aşağı indirilince çıkıyordu.
+- **Kök neden:** Yukarı çekilen panel önizlemenin alt kısmını örtüyor; oynatıcı satırı da tam bu kısımda olduğu için kapanıyordu. Sağ üstteki tam ekran ve ✕ düğmeleri ise açıkta kalıyordu.
+- **Çözüm:** Önizlemenin sağ üstünde, tam ekran düğmesinin soluna aynı biçimde (yuvarlak, yarı saydam) **oynat / durdur** düğmesi eklendi. Panel ne kadar çekilirse çekilsin görünür; oynarken durdur simgesine döner. Alttaki oynatıcı satırı ve önizlemeye dokunarak dur/oynat aynen çalışır.
 
 ## Yerel 4.96 (09.12.2026): Altyazı · "Pembe vurgu" (kelime kelime okuma)
 - Altyazı › Görünüm'e yeni stil **Pembe vurgu** ("Kelime vurgulu"nun yanında): satırın bütün kelimeleri beyaz, kalın yumuşak serifli yazı tipiyle; o an okunan kelimenin arkasında renkli yuvarlak kutu. Kutu kelimeden kelimeye 160 ms'de kayarak geçer (kayarken hafif saydam); satır değişince yerinde belirir.

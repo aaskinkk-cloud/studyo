@@ -352,6 +352,13 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     .background(Color(0x99000000)).border(1.dp, Color(0x40FFFFFF), CircleShape).clickable { tamEkranV = true }, contentAlignment = Alignment.Center) {
                     Simge("tamekran", Color.White, 15.dp)
                 }
+                // 4.97 KÖK NEDEN ("Katmanlar'da oynat/durdur yok; panel aşağı çekilince görünüyor"): panel yukarı çekilince (ustPanel) önizlemenin
+                // alt kısmı örtülüyor ve alttaki oynatıcı satırı (OynaticiKatman) kayboluyor; üstteki tam ekran ve ✕ açıkta kalıyor.
+                // Çözüm: tam ekran düğmesinin soluna aynı biçimde oynat/durdur — panel ne kadar çekilirse çekilsin hep görünür (Reels dahil her biçimde).
+                if (p.klipler.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp + 27.dp + 6.dp + 28.dp + 6.dp).size(28.dp).clip(CircleShape)
+                    .background(Color(0x99000000)).border(1.dp, Color(0x40FFFFFF), CircleShape).clickable { vm.oynatDurdur() }, contentAlignment = Alignment.Center) {
+                    Simge(if (oynuyorS) "durdur" else "oynat", Color.White, 15.dp)
+                }
                 if (p.klipler.isNotEmpty() && !oynuyorS) {
                     val siraS by vm.sira.collectAsState()
                     var onizSilOnay by remember { mutableStateOf(false) }

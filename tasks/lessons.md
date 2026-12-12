@@ -1,0 +1,5 @@
+# Dersler (studyo)
+
+- 12.12.2026 · Telefon uygulaması adımları (ör. Samsung Galeri / Galaxy AI) doğrulanmadan tarif edilmez. Önce resmî kaynaktan kontrol et; emin değilsen [Tahmin] diye belirt. (Kullanıcı "köşelerden küçültülemiyor" diye düzeltti.)
+- 12.12.2026 · Kişi/ön plan katmanı gereken işlerde ISNet (genel nesne) kullanılmaz. Kişinin önündeki nesneleri de (kütük vb.) seçiyor ve hayalet görüntü yapıyor. Kişi için `stYZ.insan` (U²-Net human seg) kullanılır.
+- 12.12.2026 · "Aynısı olsun" denen bir aktarım, onaylanan çıktıyla kare kare karşılaştırılmadan teslim edilmez. Karşılaştırmada rastgele öğeler (kar vb.) kapatılır.

@@ -2,9 +2,40 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.89 · 11.12.2026 (Karanlık Oda 7.39, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.90 · 12.12.2026 (Karanlık Oda 7.40, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.90 (12.12.2026): Efektler › Drone videosu — tek fotoğraftan drone çekimi gibi MP4 (Karanlık Oda 7.40)
+
+- **Yer:** Efektler panelinin altında **Drone videosu** bölümü. Alt araç çubuğu değişmedi.
+- **Dört hareket:**
+  - **Sinematik:** Yüze yakın başlar, derinlik hissiyle geri çekilir, sonra yamaca doğru yükselir. Varsayılan 14 sn, kar yağışı ve kenar kararması açık.
+  - **Derinlik:** Derinlik hissiyle geri çekilir. Kişi ve önündekiler arka plana göre daha hızlı küçülür.
+  - **Yükselme:** Yüze yakın başlar, yukarıya, yamaca doğru kayar. Öndeki zemin aşağı akar.
+  - **Uzaklaşma:** Hafif dönüşle düz uzaklaşma.
+  - Derinlik, Yükselme ve Uzaklaşma varsayılan olarak 10 sn ve sadedir.
+- **Seçenekler:** Kar, Kenar (kenar kararması), süre 10 / 14 / 20 sn. Son seçim hatırlanır.
+- **Çıktı:**
+  - Dikey fotoğraf 1080×1920, yatay fotoğraf 1920×1080, kareye yakın fotoğraf 1080×1080.
+  - Video H.264 MP4 olarak 30 fps kaydedilir. H.264 yoksa VP9 kullanılır.
+  - Bitince tam ekran önizleme açılır: Yeniden · Paylaş · İndir.
+  - Görüntü fotoğrafın sınırları içinde kalır; fotoğrafın dışında kalan alan üretilmez.
+- **Nasıl çalışır:**
+  - Kişi yapay zekâ ile ayrılır ve ayrı katman olarak taşınır. Kişinin arkasında kalan boşluk çevre renkleriyle doldurulur.
+  - Arka plan zemin düzleminin derinliğiyle kayar (parallaks).
+  - Çizim WebGL2 ile, kodlama WebCodecs ile yapılır. Hepsi telefonda çalışır; dosya dışarı gönderilmez.
+  - Hareket formülleri sohbette onaylanan Python/OpenCV sürümünün birebir aktarımıdır.
+- **Yeni model (`yz/model/insan.*`):**
+  - U²-Net human segmentation kullanılır; rembg'nin `u2net_human_seg` modelidir.
+  - Ağırlıklar fp16 olarak 5 parçada saklanır (~88 MB). İlk kullanımda iner, sonra önbellekte kalır.
+  - Mevcut ISNet nesne modeli bu iş için uygun değildi: kişiyle birlikte önündeki kütüğü de seçiyordu ve katmanlarda hayalet görüntü oluşuyordu.
+  - `yz/motor.js`: `stYZ.insan(tuval)` eklendi. Model yükleyici model yapılandırması alacak şekilde genelleştirildi; Kes'in davranışı değişmedi.
+- **Test:**
+  - Gerçek Chrome'da (başsız) uygulamanın kendisiyle dört hareketin hepsi üretildi. Onaylanan Python videolarıyla kare kare karşılaştırıldı.
+  - Fark yalnızca başlangıç noktasındadır: yüz noktası otomatik bulunuyor (birkaç piksel kayma), hareket ve katmanlar aynı.
+  - Yatay fotoğrafla 1920×1080 çıktı denendi.
+  - Tarayıcıdaki fp16 model, Python'daki rembg maskesini aynen verdi (ortalama fark 0,002/255).
 
 ## 2.89 (11.12.2026): Katmanlar — arka plana ve ön plana ayrı efekt; kesilen nesneyi esnek yerleştirme (Karanlık Oda 7.39)
 

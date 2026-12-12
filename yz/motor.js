@@ -8,7 +8,10 @@
   var KOK = (function(){ var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : new URL('../yz/', location.href).href; })();
   var ONB = 'yz-model-1';
   var M = {boyut:1024, ort:[0.5,0.5,0.5], sap:[1,1,1], grafik:'model/isnet.onnx',
-    parca:['model/isnet.f16.part0','model/isnet.f16.part1','model/isnet.f16.part2','model/isnet.f16.part3','model/isnet.f16.part4'], bayt:88026496, ad:'w.bin'};
+    parca:['model/isnet.f16.part0','model/isnet.f16.part1','model/isnet.f16.part2','model/isnet.f16.part3','model/isnet.f16.part4'], bayt:88026496, ad:'w.bin', gb:2602833};
+  /* insan ayırma (drone videosu katmanları): U²-Net human seg — rembg'nin u2net_human_seg modeli, 320×320 */
+  var MI = {boyut:320, ort:[0.485,0.456,0.406], sap:[0.229,0.224,0.225], grafik:'model/insan.onnx',
+    parca:['model/insan.f16.part0','model/insan.f16.part1','model/insan.f16.part2','model/insan.f16.part3','model/insan.f16.part4'], bayt:87952768, ad:'w.bin', gb:99868};
   var ortSoz = null, mesgul = false;
   function ortYukle(){ if (ortSoz) return ortSoz;
     ortSoz = new Promise(function(ok, no){ if (window.ort) return ok(window.ort); var s = document.createElement('script'); s.src = KOK + 'ort/ort.webgpu.min.js';
@@ -99,17 +102,17 @@
   var bekle = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
 
   /* model oturumu: indir/önbellekten oku, fp16→fp32 aç, grafik birimi olmazsa işlemci */
-  async function modelAc(bildir, sec){ sec = sec || {}; var sess = null;
+  async function modelAc(bildir, sec, C){ sec = sec || {}; var sess = null; C = C || M;
     bildir('Yapay zekâ motoru yükleniyor…', 0.05); await ortYukle();
-    var top = M.bayt + 2602833, sayac = {}, kayitli = true;
+    var top = C.bayt + C.gb, sayac = {}, kayitli = true;
     var ilerle = function(ad){ return function(n, onb){ sayac[ad] = n; if (!onb) kayitli = false; var s = 0; for (var q in sayac) s += sayac[q];
       bildir((onb ? 'Model hazırlanıyor… ' : 'Model indiriliyor… ') + Math.min(100, Math.round(s / top * 100)) + '%', 0.06 + 0.6 * Math.min(1, s / top)); }; };
-    var grafik = await dosyaAl(M.grafik, ilerle('g'));
-    var pr = await Promise.all(M.parca.map(function(p, i){ return dosyaAl(p, ilerle('p' + i)); }));
-    var w = new Uint8Array(M.bayt), o = 0; pr.forEach(function(p){ w.set(p, o); o += p.length; }); pr = null;
-    if (o !== M.bayt){ try { await caches.delete(ONB); } catch(e){} throw new Error('Model eksik indi; silindi. Yeniden dene.'); }
+    var grafik = await dosyaAl(C.grafik, ilerle('g'));
+    var pr = await Promise.all(C.parca.map(function(p, i){ return dosyaAl(p, ilerle('p' + i)); }));
+    var w = new Uint8Array(C.bayt), o = 0; pr.forEach(function(p){ w.set(p, o); o += p.length; }); pr = null;
+    if (o !== C.bayt){ try { await caches.delete(ONB); } catch(e){} throw new Error('Model eksik indi; silindi. Yeniden dene.'); }
     bildir('Model hazırlanıyor…', 0.7); await bekle(20);
-    var ek = [{path:M.ad, data:f16to32(w)}]; w = null;
+    var ek = [{path:C.ad, data:f16to32(w)}]; w = null;
     var motor = 'işlemci', gpu = false;
     try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch(e){ gpu = false; }
     var ayar = function(ep){ return {executionProviders:[ep], graphOptimizationLevel:'all', externalData:ek}; };
@@ -262,5 +265,29 @@
     C = kutu(C, W, H, Math.max(2, Math.round(Math.max(W, H) / 120)));   /* dokulu arka planda benzeyen noktalar birleşsin */
     var o2 = new Uint8ClampedArray(N); for (i = 0; i < N; i++) if (alfa[i] >= 8 && ic[i] > 0.9 && C[i] > 0.12) o2[i] = Math.min(1, (C[i] - 0.12) / 0.35) * 255;
     return {harita:o2, yontem:'genel', oran:oran}; }
-  window.stYZ = {kes:kes, oturum:oturum, takipci:takipci, saydamlastir:saydamlastir, kok:KOK, model:'ISNet (DIS)', kutu:kutu, incelt:incelt, renkTemizle:renkTemizle, parcalar:parcalar, parcaMaske:parcaMaske, camBul:camBul};
+  /* ---------- insan maskesi (drone videosu): kaynak tuval → {alfa (W×H, 0–255), W, H} ----------
+     rembg u2net_human_seg ile aynı hazırlık: 320×320, en parlak değere böl, ImageNet ortalaması; çıktı en küçük–en büyük ölçeklenir (eşik yok). */
+  async function insan(kaynak, bildir){ bildir = bildir || function(){};
+    if (mesgul) throw new Error('Başka bir yapay zekâ işi sürüyor.'); mesgul = true; var sess = null, t0 = performance.now();
+    try {
+      var W = kaynak.width, H = kaynak.height, S = MI.boyut;
+      var Y = await modelAc(bildir, {}, MI); sess = Y.sess;
+      var cv = document.createElement('canvas'); cv.width = S; cv.height = S; var cx = cv.getContext('2d', {willReadFrequently:true}); cx.imageSmoothingQuality = 'high'; cx.drawImage(kaynak, 0, 0, S, S);
+      var px = cx.getImageData(0, 0, S, S).data, N = S * S, x = new Float32Array(3 * N), en = 1, i, c;
+      for (i = 0; i < N * 4; i++) if ((i & 3) !== 3 && px[i] > en) en = px[i];
+      for (i = 0; i < N; i++) for (c = 0; c < 3; c++) x[c * N + i] = (px[i * 4 + c] / en - MI.ort[c]) / MI.sap[c];
+      bildir('Kişi ayrıştırılıyor (' + Y.motor + ')…', 0.85); await bekle(20);
+      var gir = {}; gir[sess.inputNames[0]] = new ort.Tensor('float32', x, [1, 3, S, S]);
+      var y = (await sess.run(gir))[sess.outputNames[0]].data;
+      try { await sess.release(); } catch(e){} sess = null;
+      var mn = Infinity, mx = -Infinity; for (i = 0; i < N; i++){ var v = y[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      var k = 255 / (mx - mn || 1), id = cx.createImageData(S, S);
+      for (i = 0; i < N; i++){ var a = Math.round((y[i] - mn) * k); id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = a; id.data[i * 4 + 3] = 255; }
+      cx.putImageData(id, 0, 0);
+      var oc = document.createElement('canvas'); oc.width = W; oc.height = H; var ox = oc.getContext('2d', {willReadFrequently:true}); ox.imageSmoothingQuality = 'high'; ox.drawImage(cv, 0, 0, W, H);
+      var od = ox.getImageData(0, 0, W, H).data, al = new Uint8ClampedArray(W * H); for (i = 0; i < W * H; i++) al[i] = od[i * 4];
+      oc.width = 0; cv.width = 0; bildir('Bitti.', 1);
+      return {alfa:al, W:W, H:H, motor:Y.motor, ms:Math.round(performance.now() - t0), indi:!Y.kayitli};
+    } finally { if (sess) try { await sess.release(); } catch(e){} mesgul = false; } }
+  window.stYZ = {kes:kes, insan:insan, oturum:oturum, takipci:takipci, saydamlastir:saydamlastir, kok:KOK, model:'ISNet (DIS)', kutu:kutu, incelt:incelt, renkTemizle:renkTemizle, parcalar:parcalar, parcaMaske:parcaMaske, camBul:camBul};
 })();

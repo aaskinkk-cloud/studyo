@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.39" data-ad="Karanlık Oda" data-tarih="11.12.2026">
+<meta name="surum" content="7.40" data-ad="Karanlık Oda" data-tarih="12.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -4034,6 +4034,7 @@ function renderPanel0(){
     add(panelHead("Efektler",resetKeysBtn(TAB_KEYS.fx,"Efektler")));
     ["fade","vignette","grain"].forEach(k=>add(pSlider(k)));
     add(el("button",{class:"big-one",onclick:()=>blurAc()},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştır ›"),el("span",null,"Akıllı ve klasik odak bulanıklaştırma artık ana menüde, kendi bölümünde."))));
+    if(window.stDroneBolum) window.stDroneBolum(add);   /* 7.40: Efektler › Drone videosu */
     break; }
   case "blur":{   /* 3.0 (03.12.2026): Bulanıklaştır ana menüde — Efektler ve Filtreler'deki bulanıklaştırma buraya toplandı (aynı ayarlar) */
     add(panelHead("Bulanıklaştır",resetKeysBtn(TAB_KEYS.blur,"Bulanıklaştır")));
@@ -15254,6 +15255,255 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
     + 'html .st-pbas .k-kat button.on{background:var(--accent)!important;color:#0e1114!important}html .st-pbas .k-kat .k-x{padding:0 6px!important;color:#7d8794!important;font-weight:500!important}';
   document.head.appendChild(st);
   window.stKatmanSec = sec;
+})();
+</script>
+<script>
+/* ===== 7.40 · STÜDYO · Efektler › Drone videosu =====
+   Tek fotoğraftan drone çekimi gibi dikey/yatay MP4. Dört hareket: Sinematik (geri çekilme + yükselme), Derinlikli geri çekilme,
+   Yamaca yükselme, Düz uzaklaşma. Kişi yapay zekâ ile ayrılır (yz/motor.js › stYZ.insan, U²-Net human seg) ve ayrı katman olarak
+   taşınır; arka plan zemin düzlemi derinliğiyle kayar (parallaks). Çizim WebGL2, kodlama WebCodecs + mp4-muxer (H.264).
+   Hareket ve katman formülleri, sohbette onaylanan Python/OpenCV sürümünün birebir aktarımıdır (ölçüler 2576 px yüksekliğe göre). */
+(function(){
+  if (window.stDroneBolum) return;
+  var FPS = 30, EN = 2560, HREF = 2576;
+  var HAR = [
+    ['sin', 'Sinematik', '<path d="M4 18l5-5 3 3 8-8"/><path d="M15 8h5v5"/><path d="M5 5l1.5 1M8 3.5l.3 1.6M3.5 8l1.6.3"/>'],
+    ['der', 'Derinlik', '<rect x="3" y="7" width="12" height="12" rx="2"/><rect x="9" y="3" width="12" height="12" rx="2"/>'],
+    ['yuk', 'Yükselme', '<path d="M12 20V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/>'],
+    ['duz', 'Uzaklaşma', '<rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>']];
+  /* her hareketin onaylanan sürümdeki varsayılanı: Sinematik 14 sn kar + kenar kararması; diğerleri 10 sn sade */
+  var VARS = {sin:{kar:true, ken:true, sure:14}, der:{kar:false, ken:false, sure:10}, yuk:{kar:false, ken:false, sure:10}, duz:{kar:false, ken:false, sure:10}};
+  var A = {har:'sin', kar:true, ken:true, sure:14};
+  try { var k0 = JSON.parse(localStorage.getItem('stDrone') || 'null'); if (k0 && VARS[k0.har]) A = Object.assign(A, k0); } catch(e){}
+  function sakla(){ try { localStorage.setItem('stDrone', JSON.stringify(A)); } catch(e){} }
+
+  var css = document.createElement('style'); css.id = 'st-drone-css';
+  css.textContent = [
+    '.drn{margin:10px 0 2px}',
+    '.drn .drn-har{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 10px}',
+    '.drn .drn-har button{background:none;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;color:inherit;font:12px/1.2 inherit;min-height:58px}',
+    '.drn .drn-har button.on{border-color:var(--accent,#e8762b);color:var(--accent,#e8762b)}',
+    '.drn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
+    '.drn .drn-sat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}',
+    '.drn .drn-sat button{background:none;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 2px;color:inherit;font:12.5px/1.2 inherit;min-height:36px}',
+    '.drn .drn-sat button.on{background:var(--accent,#e8762b);border-color:var(--accent,#e8762b);color:#111}',
+    '.drn .drn-ol{width:100%;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;background:var(--accent,#e8762b);color:#111;min-height:46px}',
+    '#stDrn{position:fixed;inset:0;z-index:9100;background:#0d0f12;color:#f2f2f2;display:flex;flex-direction:column;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}',
+    '#stDrn[hidden]{display:none}',
+    '#stDrn .ust{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#16191e}',
+    '#stDrn .ust b{flex:1;font-size:16px;font-weight:600}',
+    '#stDrn .ust button{background:none;border:0;color:inherit;width:42px;height:40px;display:grid;place-items:center;border-radius:10px}',
+    '#stDrn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+    '#stDrn .orta{flex:1;min-height:0;display:grid;place-items:center;padding:10px}',
+    '#stDrn video{max-width:100%;max-height:100%;border-radius:12px;background:#000}',
+    '#stDrn .is{width:min(360px,100%);text-align:center}',
+    '#stDrn .is p{margin:0 0 10px;color:#bbb}',
+    '#stDrn .cb{height:6px;border-radius:3px;background:#2c3038;overflow:hidden}',
+    '#stDrn .cb i{display:block;height:100%;width:0;background:var(--accent,#e8762b);transition:width .2s}',
+    '#stDrn .alt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:#16191e}',
+    '#stDrn .alt button{border:0;border-radius:12px;padding:10px 4px;background:#262a31;color:inherit;font:600 13px/1.2 inherit;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px}',
+    '#stDrn .alt button.ana{background:var(--accent,#e8762b);color:#111}',
+    '#stDrn .alt button:disabled{opacity:.35}'].join('\n');
+  document.head.appendChild(css);
+
+  function ikon(p){ return '<svg viewBox="0 0 24 24">' + p + '</svg>'; }
+  function dugme(sinif, html, f){ var b = document.createElement('button'); b.type = 'button'; if (sinif) b.className = sinif; b.innerHTML = html; b.onclick = f; return b; }
+
+  /* ---------- Efektler panelindeki bölüm ---------- */
+  window.stDroneBolum = function(add){
+    var k = document.createElement('div'); k.className = 'drn';
+    var bas = document.createElement('div'); bas.className = 'subhead'; bas.textContent = 'Drone videosu'; k.appendChild(bas);
+    var g = document.createElement('div'); g.className = 'drn-har';
+    HAR.forEach(function(h){ var b = dugme(A.har === h[0] ? 'on' : '', ikon(h[2]) + '<span>' + h[1] + '</span>', function(){
+      A.har = h[0]; Object.assign(A, VARS[h[0]]); sakla(); ciz(); }); b.dataset.h = h[0]; g.appendChild(b); });
+    k.appendChild(g);
+    var s = document.createElement('div'); s.className = 'drn-sat';
+    var bk = dugme('', 'Kar', function(){ A.kar = !A.kar; sakla(); ciz(); }), bv = dugme('', 'Kenar', function(){ A.ken = !A.ken; sakla(); ciz(); });
+    bv.title = 'Kenar kararması';
+    var bs = [10, 14, 20].map(function(n){ var b = dugme('', n + ' sn', function(){ A.sure = n; sakla(); ciz(); }); b.dataset.n = n; return b; });
+    [bk, bv].concat(bs).forEach(function(b){ s.appendChild(b); }); k.appendChild(s);
+    k.appendChild(dugme('drn-ol', 'Oluştur', function(){ olustur(); }));
+    var not = document.createElement('p'); not.className = 'note'; not.style.margin = '8px 0 0';
+    not.textContent = 'Düzenlenmiş fotoğraftan MP4 yapılır. Kişi yapay zekâ ile ayrılır (ilk kullanımda model iner, ~88 MB). Görüntü fotoğrafın sınırları içinde kalır.';
+    k.appendChild(not);
+    function ciz(){ [].forEach.call(g.children, function(b){ b.classList.toggle('on', b.dataset.h === A.har); });
+      bk.classList.toggle('on', A.kar); bv.classList.toggle('on', A.ken); bs.forEach(function(b){ b.classList.toggle('on', +b.dataset.n === A.sure); }); }
+    ciz(); add(k); };
+
+  /* ---------- tam ekran sayfa (iş göstergesi → önizleme) ---------- */
+  var kok = document.createElement('div'); kok.id = 'stDrn'; kok.hidden = true;
+  kok.innerHTML = '<div class="ust"><b>Drone videosu</b><button type="button" data-k="x" aria-label="Kapat">' + ikon('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>'
+    + '<div class="orta"><div class="is"><p>Hazırlanıyor…</p><div class="cb"><i></i></div></div><video playsinline loop controls hidden></video></div>'
+    + '<div class="alt" hidden><button type="button" data-k="y">' + ikon('<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/>') + 'Yeniden</button>'
+    + '<button type="button" data-k="p">' + ikon('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>') + 'Paylaş</button>'
+    + '<button type="button" class="ana" data-k="i">' + ikon('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>') + 'İndir</button></div>';
+  document.body.appendChild(kok);
+  var $q = function(s){ return kok.querySelector(s); }, VID = $q('video'), IS = $q('.is'), ALT = $q('.alt'), DOSYA = null, IPTAL = false, CALISIYOR = false;
+  function isYaz(m, o){ IS.hidden = false; VID.hidden = true; ALT.hidden = true; IS.querySelector('p').textContent = m; if (o != null) IS.querySelector('i').style.width = Math.round(o * 100) + '%'; }
+  function kapat(){ if (CALISIYOR){ IPTAL = true; return; } kok.hidden = true; try { VID.pause(); } catch(e){} if (VID.src){ URL.revokeObjectURL(VID.src); VID.removeAttribute('src'); } DOSYA = null; }
+  kok.addEventListener('click', function(e){ var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.dataset.k;
+    if (k === 'x') kapat(); else if (k === 'y'){ kapat(); olustur(); }
+    else if (k === 'i' && DOSYA) saveFile(DOSYA.name, DOSYA);
+    else if (k === 'p' && DOSYA){ (async function(){ try { if (navigator.canShare && navigator.canShare({files:[DOSYA]})){ await navigator.share({files:[DOSYA]}); return; } } catch(er){ if (er && er.name === 'AbortError') return; } saveFile(DOSYA.name, DOSYA); })(); } });
+  kok.addEventListener('touchmove', function(e){ if (e.touches.length > 1) e.preventDefault(); }, {passive:false});
+
+  /* ---------- yardımcılar ---------- */
+  var motorSoz = null;
+  function motorYukle(){ if (window.stYZ && stYZ.insan) return Promise.resolve(window.stYZ); if (motorSoz) return motorSoz;
+    motorSoz = new Promise(function(ok, no){ var s = document.createElement('script');
+      s.src = (/pages\.dev$/.test(location.hostname) ? 'https://aaskinkk-cloud.github.io/studyo/yz/motor.js' : new URL('../yz/motor.js', location.href).href) + '?v=740';
+      s.onload = function(){ window.stYZ && stYZ.insan ? ok(window.stYZ) : no(new Error('Yapay zekâ motoru eski; sayfayı yenile.')); };
+      s.onerror = function(){ motorSoz = null; no(new Error('Yapay zekâ motoru yüklenemedi. İnternet bağlantısını kontrol et.')); };
+      document.head.appendChild(s); }); return motorSoz; }
+  /* üç kutu bulanıklığı ≈ Gauss (sigma piksel), Float32 dizi üzerinde, kenarlar uzatılır */
+  function gauss(a, w, h, sig){ if (sig < 0.5) return a; var r = Math.max(1, Math.round((Math.sqrt(12 * sig * sig / 3 + 1) - 1) / 2)), t = new Float32Array(a.length);
+    for (var p = 0; p < 3; p++){ kutuY(a, t, w, h, r); kutuD(t, a, w, h, r); } return a; }
+  function kutuY(s, d, w, h, r){ var n = 2 * r + 1; for (var y = 0; y < h; y++){ var o = y * w, acc = s[o] * (r + 1); for (var i = 0; i < r; i++) acc += s[o + Math.min(i, w - 1)];
+      for (var x = 0; x < w; x++){ acc += s[o + Math.min(x + r, w - 1)] - s[o + Math.max(x - r - 1, 0)]; d[o + x] = acc / n; } } }
+  function kutuD(s, d, w, h, r){ var n = 2 * r + 1; for (var x = 0; x < w; x++){ var acc = s[x] * (r + 1); for (var i = 0; i < r; i++) acc += s[Math.min(i, h - 1) * w + x];
+      for (var y = 0; y < h; y++){ acc += s[Math.min(y + r, h - 1) * w + x] - s[Math.max(y - r - 1, 0) * w + x]; d[y * w + x] = acc / n; } } }
+  /* kişinin arkasındaki boşluğu çevre renkleriyle doldur (itme-çekme piramidi; görünen pikseller değişmez) */
+  function bosluk(src, alfa, W, H){ var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d', {willReadFrequently:true});
+    x.drawImage(src, 0, 0); var id = x.getImageData(0, 0, W, H), d = id.data; for (var i = 0; i < W * H; i++) if (alfa[i] > 40) d[i * 4 + 3] = 0; x.putImageData(id, 0, 0);
+    var sev = [c], w = W, h = H; while (Math.max(w, h) > 8){ w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); var k = document.createElement('canvas'); k.width = w; k.height = h; var kx = k.getContext('2d'); kx.imageSmoothingQuality = 'high'; kx.drawImage(sev[sev.length - 1], 0, 0, w, h); sev.push(k); }
+    for (var j = sev.length - 2; j >= 0; j--){ var u = sev[j].getContext('2d'); u.globalCompositeOperation = 'destination-over'; u.imageSmoothingQuality = 'high'; u.drawImage(sev[j + 1], 0, 0, sev[j].width, sev[j].height); u.globalCompositeOperation = 'source-over'; }
+    for (j = 1; j < sev.length; j++) sev[j].width = 0;
+    id = x.getImageData(0, 0, W, H); d = id.data; for (i = 0; i < W * H; i++) d[i * 4 + 3] = 255; return id; }
+  async function kodek(W, H){ if (!('VideoEncoder' in window)) return null; var br = Math.round(W * H * 30 * .085);
+    var L = [['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42e028', 'avc'], ['avc1.640032', 'avc'], ['vp09.00.41.08', 'vp9'], ['vp09.00.40.08', 'vp9']];
+    for (var i = 0; i < L.length; i++){ var cfg = {codec:L[i][0], width:W, height:H, bitrate:br, framerate:FPS, bitrateMode:'variable'}; if (L[i][1] === 'avc') cfg.avc = {format:'avc'};
+      try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return {cfg:cfg, mux:L[i][1]}; } catch(e){} } return null; }
+
+  /* ---------- WebGL2 çizici: arka plan (parallaks) + kişi katmanı + kenar kararması ---------- */
+  var FS = '#version 300 es\nprecision highp float;in vec2 v_uv;out vec4 o;'
+    + 'uniform sampler2D tB,tP,tD;uniform vec2 S,O,C;uniform float B,AN,R,DP,G1,G2,C2;uniform int LAY,VIG;'
+    + 'float F(float d){float q=(d-.45)/.55;return pow(G1,q)*pow(G2,C2*q);}'
+    + 'void main(){vec2 p=(v_uv-.5)*O;float c=cos(AN),s=sin(AN);vec2 q=vec2(c*p.x-s*p.y,s*p.x+c*p.y)/B;'
+    + 'float d=texture(tD,(C+q)/S).r;float f=F(d);vec3 col=texture(tB,(C+q/f+vec2(0.,R*(d-.3)))/S).rgb;'
+    + 'if(LAY==1){float fp=F(DP);vec2 t=(C+q/fp+vec2(0.,R*(DP-.3)))/S;vec4 pc=texture(tP,t);float a=(t.x<0.||t.y<0.||t.x>1.||t.y>1.)?0.:pc.a;col=mix(col,pc.rgb,a);}'
+    + 'if(VIG==1){float r=length(p/(O*.5));col*=1.-.38*pow(max(r-.55,0.),1.6);}o=vec4(col,1.);}';
+  var VS = '#version 300 es\nin vec2 a;out vec2 v_uv;void main(){v_uv=a;gl_Position=vec4(a.x*2.-1.,1.-a.y*2.,0.,1.);}';
+  function cizici(OW, OH){
+    var cv = document.createElement('canvas'); cv.width = OW; cv.height = OH;
+    var gl = cv.getContext('webgl2', {preserveDrawingBuffer:true, antialias:false, premultipliedAlpha:false}); if (!gl) throw new Error('Bu tarayıcıda WebGL2 yok.');
+    function sh(t, s){ var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
+    var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0,1,0,0,1,1,1]), gl.STATIC_DRAW);
+    var al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    var U = {}; ['tB','tP','tD','S','O','C','B','AN','R','DP','G1','G2','C2','LAY','VIG'].forEach(function(n){ U[n] = gl.getUniformLocation(pr, n); });
+    function doku(birim, ad, w, h, veri, tek){ var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + birim); gl.bindTexture(gl.TEXTURE_2D, t);
+      if (tek) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, veri); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, veri);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+      gl.uniform1i(U[ad], birim); return t; }
+    gl.viewport(0, 0, OW, OH); gl.uniform2f(U.O, OW, OH);
+    return {cv:cv, gl:gl,
+      yukle:function(W, H, bg, kisi, dW, dH, d8){ doku(0, 'tB', W, H, bg); doku(1, 'tP', W, H, kisi); doku(2, 'tD', dW, dH, d8, true); gl.uniform2f(U.S, W, H); },
+      ciz:function(u){ gl.uniform2f(U.C, u.cx, u.cy); gl.uniform1f(U.B, u.b); gl.uniform1f(U.AN, u.an); gl.uniform1f(U.R, u.R); gl.uniform1f(U.DP, u.DP);
+        gl.uniform1f(U.G1, u.g1); gl.uniform1f(U.G2, u.g2); gl.uniform1f(U.C2, u.c2); gl.uniform1i(U.LAY, u.lay); gl.uniform1i(U.VIG, u.vig); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
+      bitir:function(){ try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch(e){} cv.width = 1; } }; }
+
+  /* ---------- hareket planı (onaylanan sürümün formülleri) ---------- */
+  var sm = function(a){ return a * a * (3 - 2 * a); };
+  function herm(s, a, b, c){ return s < .55 ? a + (b - a) * sm(s / .55) : b + (c - b) * sm((s - .55) / .45); }
+  function kare(har, s, P){ var W = P.W, H = P.H, sc = P.sc, fx = P.fx, fy = P.fy, z, cx, cy, u = {an:0, R:0, g1:1, g2:1, c2:0, DP:P.DP, lay:P.lay ? 1 : 0};
+    if (har === 'sin'){ z = Math.exp(herm(s, Math.log(2.4), Math.log(1.08), Math.log(1.22))); cx = herm(s, fx, W / 2, W / 2); cy = herm(s, fy, H / 2, 0);
+      var p1 = 1 - sm(Math.min(s / .55, 1)), b2 = sm(Math.max((s - .55) / .45, 0)); u.R = (260 * p1 - 300 * b2) * sc; u.g1 = 1 + 0.315 * p1; u.g2 = 1.25; u.c2 = 0.35 * b2; }
+    else { var e = s, tx, ty;
+      if (har === 'der'){ z = 2.4 * Math.pow(1 / 2.4, e); tx = W / 2; ty = H / 2; var k = 0.9 * (1 - e); u.g1 = 1 + 0.35 * k; u.R = 260 * (1 - e) * sc; }
+      else if (har === 'yuk'){ z = 2.0 * Math.pow(1.3 / 2.0, e); tx = W / 2; ty = 820 * sc; u.g2 = 1.25; u.c2 = 0.35 * e; u.R = -300 * e * sc; }
+      else { z = 2.6 * Math.pow(1 / 2.6, e); tx = W / 2; ty = H / 2; u.an = 2.5 * (1 - e) * Math.PI / 180; u.lay = 0; }
+      cx = fx + (tx - fx) * e; cy = fy + (ty - fy) * e; }
+    if (!P.lay){ u.R = 0; u.g1 = 1; u.g2 = 1; u.c2 = 0; }
+    var b = P.base * z, hw = P.OW / (2 * b), hh = P.OH / (2 * b);
+    cx = hw * 2 >= W ? W / 2 : Math.min(Math.max(cx, hw), W - hw); cy = hh * 2 >= H ? H / 2 : Math.min(Math.max(cy, hh), H - hh);
+    u.cx = cx; u.cy = cy; u.b = b; u.vig = A.ken ? 1 : 0; return u; }
+
+  /* ---------- kar taneleri (üç katman, çıktı pikseli) ---------- */
+  function karKur(OW, OH){ var n = Math.round(420 * OW * OH / (1080 * 1920)), r = 7, L = [];
+    var rnd = function(){ r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
+    for (var i = 0; i < n; i++){ var q = rnd(), l = q < .55 ? 0 : q < .85 ? 1 : 2; L.push({x:rnd() * OW, y:rnd() * OH, l:l, s:[1.6, 2.8, 4.6][l], v:[1.6, 3.0, 5.2][l] * (0.8 + 0.4 * rnd()), ph:rnd() * 6.28, sw:[6, 12, 20][l]}); }
+    return function(x, i){ x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath();
+      for (var j = 0; j < L.length; j++){ var f = L[j]; f.y = (f.y + f.v) % OH; var xx = ((f.x + f.sw * Math.sin(f.ph + i * 0.04)) % OW + OW) % OW; x.moveTo(xx + f.s, f.y); x.arc(xx, f.y, f.s, 0, 6.2832); }
+      x.fill(); }; }
+
+  /* ---------- oluştur ---------- */
+  async function olustur(){
+    if (CALISIYOR) return; if (typeof ED === 'undefined' || !ED.rec){ try { toast('Önce bir fotoğraf aç.'); } catch(e){} return; }
+    if (typeof Mp4Muxer === 'undefined' || !('VideoEncoder' in window)){ try { toast('Bu tarayıcı video oluşturamıyor. Güncel Chrome ile dene.'); } catch(e){} return; }
+    CALISIYOR = true; IPTAL = false; kok.hidden = false; isYaz('Düzenlenmiş fotoğraf hazırlanıyor…', 0.02);
+    var wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch(e){}
+    var pipe = null, R0 = null, har = A.har;
+    try {
+      pipe = new Pipeline(document.createElement('canvas'));
+      var out = await renderFull(ED.rec.blob, ED.state, null, pipe, function(nw, nh){ var q = Math.min(1, EN / Math.max(nw, nh)); return [Math.round(nw * q), Math.round(nh * q)]; });
+      try { pipe.destroy(); } catch(e){} pipe = null;
+      var W = out.width, H = out.height, src = document.createElement('canvas'); src.width = W; src.height = H; var sx = src.getContext('2d', {willReadFrequently:true});
+      sx.fillStyle = '#fff'; sx.fillRect(0, 0, W, H); sx.drawImage(out, 0, 0); out.width = 0;
+      if (IPTAL) throw 'iptal';
+      /* çıktı boyutu: dikey fotoğraf → 1080×1920, yatay → 1920×1080, kareye yakın → 1080×1080 */
+      var ar = W / H, OW = ar < 0.8 ? 1080 : ar > 1.25 ? 1920 : 1080, OH = ar < 0.8 ? 1920 : 1080;
+      var sc = Math.max(W, H) / HREF, base = Math.max(OW / W, OH / H);
+      /* kişi maskesi */
+      var al = null, lay = false;
+      try { var YZ = await motorYukle(); var m = await YZ.insan(src, function(t, o){ isYaz(t, 0.03 + 0.5 * (o || 0)); }); al = m.alfa; } catch(e){ console.warn('drone: kişi ayrılamadı', e); al = null; }
+      if (IPTAL) throw 'iptal';
+      isYaz('Katmanlar hazırlanıyor…', 0.56); await new Promise(function(r){ setTimeout(r, 30); });
+      var fx = W * 0.5, fy = H * 0.4, i, x, y;
+      if (al){ var y0 = -1, esik = 0.002 * W; for (y = 0; y < H && y0 < 0; y++){ var n = 0; for (x = 0; x < W; x++) if (al[y * W + x] > 128) n++; if (n > esik) y0 = y; }
+        if (y0 >= 0){ var sxx = 0, nn = 0, y2 = Math.min(H, y0 + Math.round(0.1 * H)); for (y = y0; y < y2; y++) for (x = 0; x < W; x++) if (al[y * W + x] > 128){ sxx += x; nn++; }
+          fx = sxx / nn; fy = y0 + 0.055 * H; lay = true; } }
+      /* derinlik: zemin düzlemi (alt = yakın), kişi çevresinde kişinin derinliğine sabitlenir; çeyrek boyda hesaplanır */
+      var q4 = 4, dW = Math.max(2, Math.round(W / q4)), dH = Math.max(2, Math.round(H / q4)), D = new Float32Array(dW * dH);
+      for (y = 0; y < dH; y++){ var yy = (y + 0.5) * H / dH, v = Math.min(1, Math.max(0, (yy - 850 * sc) / (1700 * sc))); for (x = 0; x < dW; x++) D[y * dW + x] = v; }
+      gauss(D, dW, dH, 22 * sc * dH / H);
+      var DP = har === 'sin' ? 0.4 : har === 'der' ? 0.45 : 0.4;
+      if (har === 'yuk'){ var dx = Math.min(dW - 1, Math.round(fx / W * dW)), dy = Math.min(dH - 1, Math.round(Math.min(H - 1, fy + 0.116 * H) / H * dH)); DP = D[dy * dW + dx]; }
+      if (lay){ var wz = new Float32Array(dW * dH);
+        for (y = 0; y < dH; y++) for (x = 0; x < dW; x++){ var a = al[Math.min(H - 1, Math.round((y + 0.5) * H / dH)) * W + Math.min(W - 1, Math.round((x + 0.5) * W / dW))]; wz[y * dW + x] = a > 40 ? 1 : 0; }
+        var rd = Math.max(1, Math.round(30 * sc * dH / H)), wd = new Float32Array(dW * dH);   /* genişlet (61 px kare) */
+        for (y = 0; y < dH; y++) for (x = 0; x < dW; x++){ var vv = 0; for (var yy2 = Math.max(0, y - rd); yy2 <= Math.min(dH - 1, y + rd) && !vv; yy2++) for (var xx2 = Math.max(0, x - rd); xx2 <= Math.min(dW - 1, x + rd); xx2++) if (wz[yy2 * dW + xx2]){ vv = 1; break; } wd[y * dW + x] = vv; }
+        gauss(wd, dW, dH, 40 * sc * dH / H);
+        for (i = 0; i < D.length; i++) D[i] = D[i] * (1 - wd[i]) + DP * wd[i]; }
+      var d8 = new Uint8Array(dW * dH); for (i = 0; i < D.length; i++) d8[i] = Math.round(Math.min(1, Math.max(0, D[i])) * 255);
+      /* katman dokuları */
+      var sid = sx.getImageData(0, 0, W, H), bg, kisi;
+      if (lay && har !== 'duz'){
+        bg = bosluk(src, al, W, H).data;
+        var mc = document.createElement('canvas'); mc.width = W; mc.height = H; var mx = mc.getContext('2d', {willReadFrequently:true}), mid = mx.createImageData(W, H);
+        for (i = 0; i < W * H; i++){ mid.data[i * 4 + 3] = al[i]; } mx.putImageData(mid, 0, 0);
+        var mb = document.createElement('canvas'); mb.width = W; mb.height = H; var mbx = mb.getContext('2d', {willReadFrequently:true}); mbx.filter = 'blur(' + (1.2 * sc).toFixed(2) + 'px)'; mbx.drawImage(mc, 0, 0); mbx.filter = 'none';
+        var ad = mbx.getImageData(0, 0, W, H).data; mc.width = 0; mb.width = 0;
+        kisi = new Uint8Array(sid.data.length); kisi.set(sid.data); for (i = 0; i < W * H; i++) kisi[i * 4 + 3] = ad[i * 4 + 3];
+      } else { bg = sid.data; kisi = new Uint8Array(W * H * 4); lay = false; }
+      src.width = 0;
+      if (IPTAL) throw 'iptal';
+      var P = {W:W, H:H, sc:sc, fx:fx, fy:fy, DP:DP, lay:lay, base:base, OW:OW, OH:OH};
+      R0 = cizici(OW, OH); R0.yukle(W, H, new Uint8Array(bg.buffer || bg), kisi, dW, dH, d8); bg = null; kisi = null;
+      /* kodlama */
+      var vk = await kodek(OW, OH); if (!vk) throw new Error('Bu cihaz H.264/VP9 video kodlayamıyor.');
+      var muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), video:{codec:vk.mux, width:OW, height:OH, frameRate:FPS}, fastStart:'in-memory', firstTimestampBehavior:'offset'});
+      var hata = null, ve = new VideoEncoder({output:function(c, m){ muxer.addVideoChunk(c, m); }, error:function(e){ hata = e; }}); ve.configure(vk.cfg);
+      var cv2 = document.createElement('canvas'); cv2.width = OW; cv2.height = OH; var c2 = cv2.getContext('2d'), kar = A.kar ? karKur(OW, OH) : null;
+      var N = (A.sure - 1) * FPS, HOLD = FPS, top = N + HOLD, bas0 = performance.now();
+      for (var f = 0; f < top; f++){
+        if (IPTAL) throw 'iptal'; if (hata) throw hata;
+        var t = Math.min(f / (N - 1), 1), s = (1 - Math.cos(Math.PI * t)) / 2;
+        R0.ciz(kare(har, s, P)); c2.drawImage(R0.cv, 0, 0); if (kar) kar(c2, f);
+        var vf = new VideoFrame(cv2, {timestamp:Math.round(f * 1e6 / FPS), duration:Math.round(1e6 / FPS)}); ve.encode(vf, {keyFrame:f % (FPS * 2) === 0}); vf.close();
+        var bk = 0; while (ve.encodeQueueSize > 4){ if (hata) throw hata; if (ve.state === 'closed') throw new Error('Kodlayıcı kapandı (uygulama arka plana alınmış olabilir).'); await new Promise(function(r){ setTimeout(r, 4); }); if (++bk > 7500) throw new Error('Kodlayıcı yanıt vermiyor; ekranı açık tutup yeniden dene.'); }
+        if (f % 10 === 0){ var gc = (performance.now() - bas0) / 1000, kal = f ? gc / f * (top - f) : 0; isYaz('Video hazırlanıyor %' + Math.round(f / top * 100) + (f > 30 ? ' · kalan ≈ ' + Math.ceil(kal) + ' sn' : '') + ' · ekranı açık tut', 0.6 + 0.4 * f / top); await new Promise(function(r){ setTimeout(r, 0); }); } }
+      await ve.flush(); ve.close(); muxer.finalize(); R0.bitir(); R0 = null; cv2.width = 0;
+      var blob = new Blob([muxer.target.buffer], {type:'video/mp4'}), ad0 = String(ED.rec.name || 'foto').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_');
+      DOSYA = new File([blob], ad0 + '-drone-' + har + '.mp4', {type:'video/mp4'});
+      IS.hidden = true; VID.hidden = false; ALT.hidden = false; VID.src = URL.createObjectURL(blob); try { VID.play(); } catch(e){}
+      if (!lay && har !== 'duz'){ try { toast('Kişi ayrılamadı; derinliksiz hareketle yapıldı.'); } catch(e){} }
+    } catch(e){
+      if (e === 'iptal'){ CALISIYOR = false; kapat(); }
+      else { console.warn('drone', e); isYaz('Video oluşturulamadı: ' + (e && e.message || e), 0); ALT.hidden = true; }
+    } finally { CALISIYOR = false; try { pipe && pipe.destroy(); } catch(e){} try { R0 && R0.bitir(); } catch(e){} try { wl && wl.release(); } catch(e){} } }
 })();
 </script>
 </body>

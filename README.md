@@ -2,9 +2,51 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.95 · 12.12.2026 (Karanlık Oda 7.45, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.96 · 12.12.2026 (Karanlık Oda 7.46, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.96 (12.12.2026): Lightroom koleksiyonu gerçek Lightroom tablolarıyla (Karanlık Oda 7.46)
+
+- **Ne değişti:** Filtreler › Lightroom koleksiyonundaki (7.34, 425 hazır ayar) DNG'lerden içinde önce/sonra fotoğrafı olanlar artık kaydırıcı çevirisiyle değil, Lightroom'un gerçek çıktısından çıkarılmış 33³ tabloyla uygulanıyor.
+- **İlk adım 25 hazır ayar:** 1, 3–23, 25, 31, 32 numaralar (Vanilla Pop, Tequila Sunrise 1, Warm White Moody, moody soft, Orange&Black ve 20'lik orange-teal paketi). Adları, numaraları, favorileri ve klasörleri aynı kaldı.
+- **☁ Lightroom (Drive) kaldırıldı:** 7.45'teki bu bölüm, aynı 5 hazır ayarın ikinci kopyasıydı.
+- **Ölçüm (aynı 25 fotoğraf, uygulamanın kendi işleme hattı, Lightroom çıktısına karşı, gren/keskinlik ayrılmış):**
+  - Eski yöntemde ortalama ΔE 7,1; 25'in 25'i hedef dışı.
+  - Yeni yöntemde ortalama ΔE 1,8; 16'sı birebir, 9'u yaklaşık.
+  - Yaklaşık kalanların hepsinde çok güçlü netlik var (+45…+100). Netlik yerel bir etki; uygulamanın netlik hesabı Lightroom'unkiyle aynı değil. Netlik katsayısı 0,5 / 0,7 / 1,0 ile denendi; en yakını 0,5.
+  - 20'lik paketin hepsi aynı tek fotoğraftan yapılmış; fotoğrafta olmayan renkler komşulardan doldurulur.
+- **Tablolar index.html'in dışında:** `foto/lr/tN.bin` 33³ (uygulanan filtre için, 108 KB), `foto/lr/kG.bin` grubun 17³ küçük resim paketi. İlk kullanımda indirilir ve önbelleğe (`lr-tablo-v1`) konur; sonra çevrimdışı çalışır. İndirilemezse tek uyarı verilir ve 15 sn yeniden denenmez.
+- **Otomatik beyaz dengesi:** Lightroom'da olmadığı için tablolu filtrelerde varsayılan olarak kapalı. 7.34 çözümünde ve 7.36 filtre kutusunda (aynı mantığı paylaşan iki yer) düzeltildi; kutudan istenirse yine açılabilir.
+- **Araç:** `arac/` klasöründe DNG'den önce/sonra çıkarma, tablo kurma ve ölçme betikleri.
+
+| Hazır ayar | ΔE ort. | En kötü %5 | Sonuç |
+|---|---|---|---|
+| 1 · Vanilla Pop | 1.46 | 3.80 | birebir |
+| 3 · 03 | 2.02 | 4.45 | yaklaşık |
+| 4 · 06 | 1.61 | 3.63 | birebir |
+| 5 · 04 | 2.12 | 4.23 | yaklaşık |
+| 6 · 02 | 1.94 | 4.61 | birebir |
+| 7 · 01 | 2.93 | 8.59 | yaklaşık |
+| 8 · 20 | 1.28 | 2.72 | birebir |
+| 9 · 19 | 2.47 | 6.55 | yaklaşık |
+| 10 · 16 | 1.86 | 4.02 | birebir |
+| 11 · 18 | 1.54 | 3.26 | birebir |
+| 12 · 17 | 2.10 | 4.85 | yaklaşık |
+| 13 · 15 | 1.90 | 4.30 | birebir |
+| 14 · 14 | 2.15 | 4.35 | yaklaşık |
+| 15 · 13 | 1.20 | 2.68 | birebir |
+| 16 · 12 | 1.89 | 3.79 | birebir |
+| 17 · 11 | 2.43 | 5.93 | yaklaşık |
+| 18 · 10 | 2.16 | 5.29 | yaklaşık |
+| 19 · 09 | 1.90 | 4.17 | birebir |
+| 20 · 08 | 1.73 | 3.71 | birebir |
+| 21 · 07 | 2.27 | 5.10 | yaklaşık |
+| 22 · 05 | 1.46 | 3.24 | birebir |
+| 23 · Tequila Sunrise 1 | 1.13 | 3.06 | birebir |
+| 25 · Warm White 05 Moody | 0.54 | 2.13 | birebir |
+| 31 · moody soft | 1.55 | 3.53 | birebir |
+| 32 · Orange&Black | 0.64 | 1.65 | birebir |
 
 ## 2.95 (12.12.2026): Filtreler › ☁ Lightroom (Drive) — gerçek Lightroom çıktısından 5 filtre (Karanlık Oda 7.45)
 

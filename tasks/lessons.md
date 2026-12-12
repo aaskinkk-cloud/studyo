@@ -5,3 +5,5 @@
 - 12.12.2026 · "Aynısı olsun" denen bir aktarım, onaylanan çıktıyla kare kare karşılaştırılmadan teslim edilmez. Karşılaştırmada rastgele öğeler (kar vb.) kapatılır.
 - 12.12.2026 · Push edilmemiş bir değişiklik "uygulamada şurada" diye anlatılmaz. Kullanıcı canlı uygulamada arar ve bulamaz. Önce durumu söyle: "henüz yalnız indirilen dosyada / push bekliyor". (Kullanıcı "📌 Örneklerimden" bölümünü bulamadı.)
 - 12.12.2026 · Doğrulama döngüsel olmasın: bir filtreyi kendi ürettiğin "sahte önce"ye karşı ölçüp düşük ΔE'yi başarı diye sunma. Karşılaştırma görsellerinde etki zayıfsa teslim etme. (7.43 filtreleri silik ve birbirine benzer çıktı, kullanıcı reddetti.)
+- 12.12.2026 · Yeni bir filtre/bölüm eklemeden önce uygulamada aynısı var mı diye bak (7.45'te Drive'daki 5 DNG, 7.34 Lightroom koleksiyonunda zaten vardı; ikinci kopya oluştu).
+- 12.12.2026 · Bir filtrenin uygulanışını değiştirirken aynı filtreyi saran bütün katmanları kontrol et (7.46: otomatik beyaz dengesi hem 7.34 çözümünde hem 7.36 filtre kutusunda ekleniyordu; yalnız birini kapatmak sonucu bozdu, uygulamanın içinden ölçmek yakaladı).

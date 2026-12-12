@@ -87,7 +87,12 @@ def calis(ad, merkez=0.80, kaydet=True):
     P = uygula(L, X[test])
     de = deltaE_ciede2000(rgb2lab(P[None]), rgb2lab(Y[test][None]))[0]
     de0 = deltaE_ciede2000(rgb2lab(X[test][None]), rgb2lab(Y[test][None]))[0]
-    sonuc = dict(ad=ad, ort=float(de.mean()), p95=float(np.percentile(de, 95)), filtresiz_ort=float(de0.mean()))
+    # gren/keskinlik/gürültü etkisini ayırmak için: tüm görüntüye uygula, ikisini de σ=1,5 yumuşat, aynı ayrılmış piksellerde ölç
+    full = uygula(L, X).reshape(H, W, 3).astype(np.float32); bb = b.astype(np.float32)
+    fb = cv2.GaussianBlur(full, (0, 0), 1.5).reshape(-1, 3); yb = cv2.GaussianBlur(bb, (0, 0), 1.5).reshape(-1, 3)
+    deb = deltaE_ciede2000(rgb2lab(fb[test][None].astype(np.float64)), rgb2lab(yb[test][None].astype(np.float64)))[0]
+    sonuc = dict(ad=ad, ort=float(de.mean()), p95=float(np.percentile(de, 95)), filtresiz_ort=float(de0.mean()),
+                 yumusak_ort=float(deb.mean()), yumusak_p95=float(np.percentile(deb, 95)))
     if kaydet:
         # son tablo: tüm merkez piksellerle
         hepsi = np.where(mm)[0]
@@ -102,4 +107,4 @@ def calis(ad, merkez=0.80, kaydet=True):
 if __name__ == '__main__':
     R = [calis(a) for a in sys.argv[1:]]
     for r in R: print(json.dumps(r, ensure_ascii=False))
-    json.dump(R, open('/home/claude/dng/olcum.json', 'w'), ensure_ascii=False)
+    json.dump(R, open('/home/claude/dng/olcum_'+sys.argv[1]+'.json', 'w'), ensure_ascii=False)

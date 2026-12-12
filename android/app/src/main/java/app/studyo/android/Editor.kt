@@ -516,7 +516,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                             bolumAc = { b, h -> bolum = b; if (b == "renk") vm.renkSekme.value = h else haplar[b] = h; panelAcik = true; altMod = true })
                         if (p.klipler.isEmpty()) Text("Video ya da fotoğraf eklemek için şeritteki + düğmesine dokun.", color = Renk.soluk, fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-                        else if (!Duzen.seritGizli) AcilirNot("Kırpmak ya da süre ayarlamak için seçili klibin üstündeki kırp simgesine dokun.")
+                        else if (!Duzen.seritGizli) AcilirNot("Kırpmak ya da süre ayarlamak için Katman bölümünde klibe dokun, iki yanındaki tutamaçları sürükle.")
                         // 4.74: klipleri çekim tarihine göre / rastgele sırala (geri al ile döner)
                         if (p.klipler.size >= 2) {
                             val siralaniyor by vm.siralaniyor.collectAsState()
@@ -948,8 +948,6 @@ private fun KlipSeridi(vm: EditorDurum, p: Proje, sec: Int, ekle: () -> Unit, ku
     var gecisSecim by remember { mutableStateOf<Int?>(null) }
     gecisSecim?.let { i -> if (i < p.klipler.lastIndex) GecisSecimi(vm, p, i) { gecisSecim = null } }
     // 3.53: klip resmindeki kırp simgesi → Kırp / Süre sayfası (Geçişler biçiminde)
-    var kirpId by remember { mutableStateOf<String?>(null) }
-    kirpId?.let { kid -> p.klipler.firstOrNull { it.id == kid }?.let { kk -> KirpSecimi(vm, p, kk) { kirpId = null } } ?: run { kirpId = null } }
     // 3.58: Görünüm › Kadraj alt menüsü kaldırıldı — Sığdır/Doldur, tümüne uygula ve ortala klip resmindeki kadraj simgesinde
     var kadrajId by remember { mutableStateOf<String?>(null) }
     kadrajId?.let { kid -> p.klipler.firstOrNull { it.id == kid }?.let { kk -> KadrajSecimi(vm, p, kk) { kadrajId = null } } ?: run { kadrajId = null } }
@@ -1045,7 +1043,7 @@ private fun KlipSeridi(vm: EditorDurum, p: Proje, sec: Int, ekle: () -> Unit, ku
                             Text(if (silOnayId == k.id) "Silmek için yine dokun" else alt.joinToString(" · "), color = Color.White, fontSize = 12.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             if (!k.foto && k.sesVar) SimgeDugmesi(if (k.sessiz) "sessiz" else "ses", 0xFF5DCAA5, boy = B, cift = git("ses", "klipses")) { vm.sesAcKapat() }
-                            SimgeDugmesi("kirp", 0xFFFAC775, boy = B, cift = { kirpId = k.id }) { kirpId = k.id }
+                            // 4.99: ✂ (Kırp/Süre sayfası) kalktı — kırpma Katmanlar'da klibin kenar tutamaçlarında (aynı iş için tek yer)
                             val onay = silOnayId == k.id
                             SimgeDugmesi("sil", if (onay) 0xFFFFFFFF else 0xFFED93B1, if (onay) Renk.kirmizi else Color(0xB3000000), boy = B) {
                                 if (onay) { silOnayId = null; vm.klipSil() } else silOnayId = k.id

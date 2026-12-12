@@ -2,9 +2,20 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.94 · 12.12.2026 (Karanlık Oda 7.44, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.95 · 12.12.2026 (Karanlık Oda 7.45, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.95 (12.12.2026): Filtreler › ☁ Lightroom (Drive) — gerçek Lightroom çıktısından 5 filtre (Karanlık Oda 7.45)
+
+- **Yeni bölüm ☁ Lightroom (Drive):** Ahmet'in Google Drive'ındaki Lightroom Mobile DNG hazır ayarlarından 5 tanesi: Tequila Sunrise 1, Vanilla Pop, Orange & Black, Moody Soft, Warm White · Moody. Küçük resimleriyle, "📌 Örneklerimden"in arkasında.
+- **Yöntem:** Bu DNG'ler JPEG'den yapılmış (UniqueCameraModel = JPEG, profil Embedded). İçlerinde asıl fotoğraf (önce) ve Lightroom'un ayarlı çıktısı (sonra) aynı kadrajda duruyor. Her çiftten 33³ 3B LUT çıkarıldı: düzgünleştirilmiş en küçük kareler, boş renk hücreleri komşulardan, vinyet payı için kenarlar hariç.
+- **Renk dışı etkiler:** Gren, netlik, gürültü azaltma ve vinyet, hazır ayarın kendi XMP değerlerinden mevcut kaydırıcılarla eklendi. Tablolar koda gömülü (silinip kurulsa da kaybolmaz).
+- **Doğrulama (gerçek önce/sonra):**
+  - Ayrılmış piksellerde (tablo hiç görmedi) ΔE2000 ortalaması 0,8–2,7.
+  - Gren ve keskinlik ayrılınca (σ=1,5) ortalama 1,1–1,6, en kötü %5'lik dilim 3,1–3,8.
+  - Uygulamanın kendi işleme hattında, Lightroom çıktısına karşı: ortalama 0,54–1,55, en kötü %5'lik dilim 1,6–3,8. Hepsi hedefte (ortalama < 2, en kötü %5 < 5).
+- **Hazır ayarlar:** İçe aktar · Dışa aktar · .atn / Hald satırı en üste taşındı (düzenleyicide ve kitaplıkta).
 
 ## 2.94 (12.12.2026): 📌 Örneklerimden — 20 filtre elle yeniden tasarlandı (Karanlık Oda 7.44)
 

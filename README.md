@@ -2,9 +2,26 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.92 · 12.12.2026 (Karanlık Oda 7.42, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.93 · 12.12.2026 (Karanlık Oda 7.43, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.93 (12.12.2026): Filtreler › 📌 Örneklerimden — 20 yaklaşık filtre (Karanlık Oda 7.43)
+
+- **Yeni bölüm:** Filtreler'de "📷 Senin fotoğraflarından"ın hemen arkasında **📌 Örneklerimden**. Üst sekmelerde kendi görsel kutusu var, her filtrenin küçük resmi açık fotoğrafla çizilir.
+- **Kaynak:** Ahmet'in en çok kullandığı Lightroom düzenlemelerinden 17 fotoğraf ve 3 video karesi. Örneklerin yalnız "sonra" hâli vardı. Bu yüzden filtrelerin **hepsi yaklaşık**; birebir LUT çıkarılamaz.
+- **Yöntem:**
+  - Her örnekten ölçülerek yumuşak bir "sahte önce" üretildi. Tonlar seviyelendi, gölge/orta/ışık renk sapması alındı, ton bantlarının doygunluğu doğal düzeye çekildi.
+  - Sahte önce → sonra arasına Lab uzayında düzgün bir renk modeli uyduruldu: 9 düğümlü ton eğrisi, 8 ton bandında doygunluk / ton kayması / parlaklık, gölge-orta-ışık renk sapması.
+  - Seçici renk örneklerinde (yeşili griye çekip kırmızıyı/moru bırakanlar) bant doygunlukları elle sınırlandı. Renk alanı dışına çıkan renkler kanal kırpması yerine doygunluk azaltılarak içeri alınır (ton kayması ve patlama olmaz).
+  - Model parametreleri **koda gömülü**. 33³ 3B LUT sayfada üretilir, kitaplığa yazılmaz. Uygulama silinip kurulsa da filtreler kaybolmaz.
+- **Renk dışı etkiler:** gren, vinyet ve netlik mevcut kaydırıcılarla eklendi; değerler göz kararıdır. Kâğıt/kabartma dokusu (3 örnek) ve arka plan bulanıklığı filtreye girmedi.
+- **Altyapı:** Kar · turuncu ailesinin altyapısı kullanıldı. Yoğunluk, Nerede uygulansın, Favoriler, Ara, ✎ Adını değiştir ve 📁 Klasöre taşı aynen çalışır. Ayar kartında Yoğunluk · Renk · Siyahlar · Ayrıntı var. Bu filtrelerde "Beyaz (kar)" kaydırıcısı gösterilmez.
+- **Doğrulama:**
+  - Uygulamadaki çıktı Python modeliyle karşılaştırıldı (renk dışı etkisi olmayan filtrelerde ΔE2000 ort. 0,3).
+  - Sahte önceye uygulanan filtre ile örnek arasındaki ΔE2000 değeri ort. 0,9–2,9, en kötü %5'lik dilimde 1,7–5,3.
+  - Başka fotoğraflarda (portre, fincan, gece, çimen, nehir) aşırı kayma ve kırpılma denetlendi.
+- **Filtreler:** Nehir · turkuaz gök, Eski ev · sulu boya, Güz yolu · HDR, Ayna · soluk film, Çimende çaydanlık, Kasaba · mavi gök, Kitap · koyu orman, Çay · altın yaprak, Fırtına çayı, Meydan · berrak mavi, Gül · turuncu güz, Mor çiçek · seçici renk, Bahar ağacı · mavi akşam, Yağmurlu nehir · mor, Patika · lavanta, Çınar · camgöbeği, Kuru dere · sarı güz, Demlik · canlı bahar, Matara · kırmızı vurgu, Fincan · koyu yeşil.
 
 ## 2.92 (12.12.2026): Düzenli panel görünümü — tüm araç panellerinde tek arayüz standardı (Karanlık Oda 7.42)
 

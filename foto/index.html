@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.42" data-ad="Karanlık Oda" data-tarih="12.12.2026">
+<meta name="surum" content="7.43" data-ad="Karanlık Oda" data-tarih="12.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -3982,6 +3982,8 @@ function renderPanel0(){
     const stripA=el("div",{class:"presets"}); const itemsA=LOOKS.filter(l=>l.cat==="ahmet").map(l=>mk(l.id,l.n)); stripA.append(...itemsA);
     sumiePanel(add);   // 2.43
     add(el("div",{class:"subhead"},"📷 Senin fotoğraflarından")); add(stripA);
+    const stripO=el("div",{class:"presets"}); const itemsO=LOOKS.filter(l=>l.cat==="ornek").map(l=>mk(l.id,l.n)); stripO.append(...itemsO);   /* 7.43: örneklerden yaklaşık filtreler */
+    if(itemsO.length){ add(el("div",{class:"subhead"},"📌 Örneklerimden")); add(stripO); }
     const stripK=el("div",{class:"presets"}); const itemsK=LOOKS.filter(l=>l.cat==="kamp").map(l=>mk(l.id,l.n)); stripK.append(...itemsK);
     add(el("div",{class:"subhead"},"🏕️ Kamp · çay & kahve")); add(stripK);
     add(el("div",{class:"subhead"},"Mevsim ve hava")); add(strip);
@@ -3998,7 +4000,7 @@ function renderPanel0(){
         const bas=el("button",{type:"button",class:"lr-acc"+(on?" acik":""),"aria-expanded":String(on),onclick:()=>{ const y=ic.hidden; ic.hidden=!y; bas.classList.toggle("acik",y); bas.setAttribute("aria-expanded",String(y)); if(y) acik[g.ad]=1; else delete acik[g.ad]; try{ localStorage.setItem("ko.lrAcik",JSON.stringify(acik)); }catch(e){} }},
           el("span",null,g.ad),el("i",{class:"lr-acc-ok"},"›"));
         add(bas,ic); }); }
-    requestAnimationFrame(()=>drawLookThumbs([...itemsA,...itemsK,...items,...itemsS,...itemsC,...items2]));
+    requestAnimationFrame(()=>drawLookThumbs([...itemsA,...itemsO,...itemsK,...items,...itemsS,...itemsC,...items2]));
     if(false){ add(el("div",{class:"subhead"},"Bulanıklaştırma")); add(el("button",{class:"big-one",onclick:()=>{ ED.fbAc=true; renderPanel(); }},ico("i-fx"),el("div",null,el("b",null,"Bulanıklaştırma (seçerek, maskeli)"),el("span",null,"Önce ana nesne karınca çizgisiyle seçilir; sonra yalnız arka plan, üst kısım, şekil, yüzler ya da fırçayla boyadığın yer bulanıklaşır.")))); }
     break; }
   case "light":{
@@ -14166,7 +14168,7 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     var w = el('div', {id: 'ktAyar', class: 'kt-ayar', 'data-id': lid}, el('div', {class: 'kt-bas'}, f.n + ' ayarları'));
     var sl = function(o){ w.appendChild(slider(o)); }, yuz = function(v){ return v + '%'; };
     sl({id: 'ktAmt', label: 'Yoğunluk', min: 0, max: 150, get: function(){ return s.look.amt; }, set: function(v){ s.look.amt = v; }, def: 100, fmt: yuz});
-    sl({id: 'ktB', label: 'Beyaz (kar)', min: 0, max: 200, get: function(){ return kt().b; }, set: function(v){ kt().b = v; }, def: f.def.b, fmt: yuz});
+    if (!f.bYok) sl({id: 'ktB', label: 'Beyaz (kar)', min: 0, max: 200, get: function(){ return kt().b; }, set: function(v){ kt().b = v; }, def: f.def.b, fmt: yuz});
     sl({id: 'ktT', label: f.tAd, min: 0, max: 200, get: function(){ return kt().t; }, set: function(v){ kt().t = v; }, def: f.def.t, fmt: yuz});
     sl({id: 'ktS', label: 'Siyahlar (derinlik)', min: 0, max: 100, get: function(){ return kt().s; }, set: function(v){ kt().s = v; }, def: f.def.s});
     sl({id: 'ktD', label: 'Ayrıntı', min: 0, max: 100, get: function(){ return kt().d; }, set: function(v){ kt().d = v; }, def: f.def.d});
@@ -14440,6 +14442,90 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   if (ix < 0) ix = LOOKS.findIndex(function(l){ return l.cat === 'ahmet'; }) - 1;
   LOOKS.splice.apply(LOOKS, [ix + 1, 0].concat(ek));
   window.stKisOlc = olc;   /* deneme için */
+})();
+</script>
+<script>
+/* 7.43 (12.12.2026): 📌 Örneklerimden — Ahmet'in 20 örnek fotoğrafından (17 fotoğraf + 3 video karesi) uydurulan YAKLAŞIK filtreler.
+   Örneklerin yalnız "sonra" hâli vardı → birebir LUT çıkarılamaz. Yöntem: her örnekten ölçülerek yumuşak bir "sahte önce" üretildi,
+   sahte önce → sonra arasına Lab uzayında düzgün bir renk modeli uyduruldu (9 düğümlü ton eğrisi, genel + 8 ton bandında doygunluk,
+   ton kayması, ton bandına göre parlaklık, gölge/orta/ışık renk sapması, koyu/parlak doygunluk). Seçici renk örneklerinde (yeşilleri
+   griye çeken) bant doygunlukları elle sınırlandı. Model parametreleri koda gömülü; 33³ 3B LUT sayfada üretilir (kitaplığa yazılmaz,
+   uygulama silinip kurulsa da kaybolmaz). Renk dışı etkiler (gren, vinyet, netlik) mevcut kaydırıcılarla eklenir.
+   Altyapı: 7.21 Kar · turuncu ailesi (stKtFT) → Yoğunluk, Nerede uygulansın, Favoriler, Ara, Klasöre taşı, küçük resimler aynen çalışır.
+   Ayar kartı: Yoğunluk · Renk (renk/ton farklarının gücü, ton eğrisi sabit) · Siyahlar · Ayrıntı. */
+(function(){
+  var FT = window.stKtFT; if (!FT || typeof LOOKS === 'undefined') return;
+  var HC = [25, 55, 85, 135, 195, 255, 295, 335], N = 33, MX = [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.072175], [0.0193339, 0.119192, 0.9503041]], MI = [[3.2404548, -1.5371389, -0.4985315], [-0.9692664, 1.8760109, 0.0415561], [0.0556434, -0.2040259, 1.0572252]], WP = [0.95047, 1, 1.08883];
+  function s2l(c){ return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function l2s(c){ c = c < 0 ? 0 : c > 1 ? 1 : c; return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+  function ff(t){ return t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116; }
+  function fi(t){ return t * t * t > 216 / 24389 ? t * t * t : (116 * t - 16) / (24389 / 27); }
+  function cl(x, a, b){ return x < a ? a : x > b ? b : x; }
+  function hint(h, v){ h = ((h % 360) + 360) % 360; var i = 0; while (i < 8 && HC[i] <= h) i++;
+    var a = i === 0 ? HC[7] - 360 : HC[i - 1], b = i === 8 ? HC[0] + 360 : HC[i], va = v[i === 0 ? 7 : i - 1], vb = v[i === 8 ? 0 : i];
+    return va + (vb - va) * (h - a) / (b - a); }
+  var KX = [0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100];
+  function egri(k, L){ if (L <= 0) return k[0]; if (L >= 100) return k[8]; var i = Math.floor(L / 12.5); return k[i] + (k[i + 1] - k[i]) * (L - KX[i]) / 12.5; }
+  /* Python modeliyle aynı (fit/model.py · apply_lab) */
+  function model(P, T, r, g, b, o){
+    var R = s2l(r), G = s2l(g), B = s2l(b);
+    var X = (MX[0][0] * R + MX[0][1] * G + MX[0][2] * B) / WP[0], Y = MX[1][0] * R + MX[1][1] * G + MX[1][2] * B, Z = (MX[2][0] * R + MX[2][1] * G + MX[2][2] * B) / WP[2];
+    var fx = ff(X), fy = ff(Y), fz = ff(Z), L = 116 * fy - 16, A = 500 * (fx - fy), Bb = 200 * (fy - fz);
+    var C = Math.hypot(A, Bb), h = Math.atan2(Bb, A) * 180 / Math.PI, Lo = egri(P[0], L), cr = cl(C / 20, 0, 1);
+    var s = hint(h, P[2]), t = hint(h, P[3]), lh = hint(h, P[4]);
+    var k = P[1] * s * (1 - P[6] * cl(1 - Lo / 45, 0, 1)) * (1 - P[7] * cl((Lo - 70) / 30, 0, 1)); k = 1 + (Math.max(k, 0) - 1) * T;
+    var h2 = (h + t * cr * T) * Math.PI / 180, C2 = C * k; Lo = Lo + lh * cr * T;
+    var ws = cl(1 - Lo / 50, 0, 1), wh = cl((Lo - 50) / 50, 0, 1), wm = 1 - ws - wh, c = P[5];
+    var a2 = C2 * Math.cos(h2) + T * (ws * c[0] + wm * c[2] + wh * c[4]), b2 = C2 * Math.sin(h2) + T * (ws * c[1] + wm * c[3] + wh * c[5]);
+    Lo = cl(Lo, 0, 100); fy = (Lo + 16) / 116; Y = fi(fy);
+    /* renk alanı dışı: kanal kırpması yerine doygunluk azaltılır (ton ve parlaklık korunur) */
+    function ham(sc, q){ var X2 = fi(fy + a2 * sc / 500) * WP[0], Z2 = fi(fy - b2 * sc / 200) * WP[2];
+      q[0] = MI[0][0] * X2 + MI[0][1] * Y + MI[0][2] * Z2; q[1] = MI[1][0] * X2 + MI[1][1] * Y + MI[1][2] * Z2; q[2] = MI[2][0] * X2 + MI[2][1] * Y + MI[2][2] * Z2;
+      return q[0] >= -1e-4 && q[0] <= 1.0001 && q[1] >= -1e-4 && q[1] <= 1.0001 && q[2] >= -1e-4 && q[2] <= 1.0001; }
+    var q = [0, 0, 0];
+    if (!ham(1, q)){ var lo = 0, hi = 1; for (var it = 0; it < 10; it++){ var md = (lo + hi) / 2; if (ham(md, q)) lo = md; else hi = md; } ham(lo, q); }
+    o[0] = l2s(q[0]); o[1] = l2s(q[1]); o[2] = l2s(q[2]); return o; }
+  /* T (Renk gücü) başına 33³ tablo bir kez üretilir; hem LUT düğümleri hem küçük resim pikselleri üç doğrusal aradeğerle okunur */
+  function yap(P){ var tab = {};
+    function kur(T){ var d = new Float32Array(N * N * N * 3), o = [0, 0, 0], j = 0, q = 1 / (N - 1);
+      for (var bi = 0; bi < N; bi++) for (var gi = 0; gi < N; gi++) for (var ri = 0; ri < N; ri++){ model(P, T, ri * q, gi * q, bi * q, o); d[j++] = o[0]; d[j++] = o[1]; d[j++] = o[2]; }
+      var ks = Object.keys(tab); if (ks.length > 3) delete tab[ks[0]]; return d; }
+    return function(r, g, b, Bk, T, o){ var key = (+T).toFixed(2), d = tab[key] || (tab[key] = kur(+T));
+      var x = cl(r, 0, 1) * (N - 1), y = cl(g, 0, 1) * (N - 1), z = cl(b, 0, 1) * (N - 1), x0 = Math.min(N - 2, x | 0), y0 = Math.min(N - 2, y | 0), z0 = Math.min(N - 2, z | 0), fx = x - x0, fy = y - y0, fz = z - z0;
+      for (var c = 0; c < 3; c++){ var i000 = ((z0 * N + y0) * N + x0) * 3 + c, sx = 3, sy = N * 3, sz = N * N * 3;
+        var c00 = d[i000] + (d[i000 + sx] - d[i000]) * fx, c10 = d[i000 + sy] + (d[i000 + sy + sx] - d[i000 + sy]) * fx;
+        var c01 = d[i000 + sz] + (d[i000 + sz + sx] - d[i000 + sz]) * fx, c11 = d[i000 + sz + sy] + (d[i000 + sz + sy + sx] - d[i000 + sz + sy]) * fx;
+        var c0 = c00 + (c10 - c00) * fy, c1 = c01 + (c11 - c01) * fy; o[c] = c0 + (c1 - c0) * fz; }
+      return o; }; }
+  /* [örnek dosya no, ad, model parametreleri [ton düğümleri, genel doygunluk, 8 bant doygunluk, 8 bant ton kayması (°), 8 bant parlaklık, gölge/orta/ışık a,b sapması, koyu doygunluk azaltma, parlak doygunluk azaltma], renk dışı etkiler] */
+  var L = [
+    ['44354', "Nehir · turkuaz gök", [[8.522, 29.75, 43.846, 54.054, 63.507, 72.485, 80.951, 89.678, 100.0], 0.461, [0.481, 0.588, 0.696, 1.391, 1.315, 2.2, 0.719, 0.601], [0.044, 0.017, -0.243, -0.012, -0.241, -0.351, 0.031, 0.014], [0.057, 0.053, 0.054, 0.128, -0.034, 0.112, 0.026, -0.005], [-0.52, 1.126, 1.534, 6.798, 0.206, 0.736], -0.048, -0.271], null],
+    ['44351', "Eski ev · sulu boya", [[7.478, 20.304, 30.262, 39.26, 48.107, 56.775, 65.275, 73.659, 82.795], 0.465, [0.926, 1.317, 1.651, 2.2, 0.588, 0.345, 0.475, 0.635], [0.215, 0.112, -0.539, -0.611, -0.066, 0.003, 0.013, 0.03], [-0.0, 0.038, 0.047, -0.058, -0.117, -0.144, 0.006, 0.003], [3.49, 5.618, -1.549, 2.631, -3.807, -2.319], -0.235, 0.106], {"vignette": -25}],
+    ['44350', "Güz yolu · HDR", [[0.0, 11.21, 24.974, 38.078, 51.012, 63.821, 76.482, 89.411, 100.0], 0.47, [0.487, 0.98, 1.027, 0.826, 0.884, 1.043, 1.222, 0.791], [-0.037, -0.042, 0.004, -0.015, 0.012, -0.058, -0.01, 0.013], [0.057, 0.033, 0.051, 0.031, 0.01, 0.013, 0.026, 0.062], [1.878, 0.88, 3.002, 3.394, -0.97, -3.003], -0.004, -0.253], {"clarity": 20}],
+    ['44347', "Ayna · soluk film", [[6.533, 30.271, 45.401, 56.557, 66.478, 75.435, 83.727, 91.594, 99.605], 0.389, [0.899, 1.196, 1.229, 0.774, 0.882, 0.656, 0.631, 0.747], [0.136, 0.103, -0.101, -0.02, -0.123, -0.043, -0.009, 0.013], [0.004, 0.016, 0.039, 0.055, 0.182, 0.136, -0.652, -0.189], [-3.914, 1.092, -2.754, 3.993, 2.028, 3.828], -0.044, -0.059], {"grain": 20}],
+    ['44344', "Çimende çaydanlık", [[10.0, 27.239, 39.752, 50.309, 60.352, 70.032, 79.279, 89.317, 100.0], 0.67, [0.539, 0.58, 1.657, 2.2, 0.617, 0.865, 1.189, 0.732], [1.415, 0.369, 0.549, -0.447, -0.207, -0.398, -0.115, 0.934], [0.076, 0.052, 0.186, 0.093, -0.059, 0.019, 0.23, -0.081], [0.352, 7.759, -5.161, 20.135, -4.354, 9.05], -0.078, -0.005], null],
+    ['44341', "Kasaba · mavi gök", [[0.0, 17.478, 30.979, 41.838, 52.013, 61.674, 70.939, 79.807, 89.576], 0.522, [0.671, 0.758, 0.446, 0.832, 1.014, 1.945, 1.528, 0.73], [-0.344, -0.152, -0.065, 0.175, 0.291, 0.419, -0.173, -0.292], [-0.02, -0.018, -0.07, -0.07, 0.016, -0.12, 0.113, 0.03], [1.214, -6.385, 3.374, -9.752, -0.909, -8.4], -0.143, -0.5], null],
+    ['44340', "Kitap · koyu orman", [[4.247, 6.06, 8.378, 13.904, 23.269, 36.851, 55.083, 78.456, 100.0], 0.369, [1.15, 0.9, 0.25, 0.12, 0.12, 0.2, 0.3, 0.736], [0.009, 0.001, -0.0, -0.005, -0.007, -0.001, 0.004, 0.006], [-0.094, -0.006, 0.002, 0.001, -0.005, -0.026, 0.003, -0.029], [-1.478, -2.191, -0.468, -0.218, 0.854, 0.531], -0.014, -0.244], {"vignette": -20}],
+    ['44334', "Çay · altın yaprak", [[0.0, 18.781, 34.965, 47.451, 58.898, 69.557, 79.638, 89.342, 99.836], 0.599, [1.199, 1.484, 2.149, 0.654, 1.174, 0.488, 0.632, 0.554], [-0.1, 0.029, 0.32, 0.086, -0.046, -0.089, -0.209, -0.139], [-0.001, 0.053, 0.033, 0.027, 0.011, 0.114, 0.169, -0.064], [-2.3, -3.134, -2.865, -0.394, -0.579, 2.662], 0.047, 0.032], null],
+    ['44325', "Fırtına çayı", [[0.0, 2.5, 9.896, 19.542, 30.462, 42.428, 55.181, 69.173, 86.061], 0.434, [1.073, 1.218, 0.6, 0.45, 1.567, 0.566, 0.806, 0.852], [-0.029, -0.021, 0.002, 0.009, 0.136, 0.009, -0.006, -0.002], [0.003, -0.008, 0.006, 0.042, -0.002, -0.039, -0.014, -0.003], [-0.05, -2.535, -0.765, -2.186, -0.465, -0.56], 0.041, -0.099], {"vignette": -20, "clarity": 30}],
+    ['44324', "Meydan · berrak mavi", [[0.0, 24.696, 40.459, 51.914, 62.214, 71.748, 80.613, 89.113, 99.025], 0.586, [1.046, 1.056, 0.667, 0.963, 1.057, 1.126, 0.825, 0.699], [-0.418, -0.614, -0.101, 0.24, 0.304, 1.313, -0.139, -0.063], [0.004, 0.137, -0.336, -0.024, 0.206, 0.144, 0.135, 0.011], [1.591, -9.377, 3.02, -14.679, 1.057, -3.556], 0.049, -0.019], {"clarity": 15}],
+    ['44319', "Gül · turuncu güz", [[0.0, 4.994, 11.76, 20.582, 30.822, 42.238, 54.394, 68.357, 86.321], 0.542, [1.188, 1.076, 0.6, 0.25, 0.2, 0.3, 1.297, 2.2], [0.291, -0.109, -0.197, -0.004, 0.001, 0.061, 0.155, 0.617], [-0.028, -0.059, -0.003, -0.005, -0.014, -0.033, 0.279, 0.03], [6.758, 7.498, 6.865, 6.729, 1.821, 0.908], -0.055, -0.5], {"vignette": -15}],
+    ['44318', "Mor çiçek · seçici renk", [[2.406, 4.271, 6.019, 9.868, 15.873, 24.113, 34.489, 48.092, 66.707], 0.535, [0.3, 0.6, 1.853, 0.1, 0.1, 0.15, 0.452, 2.2], [0.062, 0.042, 0.011, -0.002, -0.006, -0.019, 0.018, 0.06], [-0.052, 0.376, 0.283, -0.021, -0.011, -0.029, -0.111, -0.166], [0.613, -3.119, 0.328, -1.645, -0.005, -0.015], 0.038, 0.0], {"vignette": -25}],
+    ['44317', "Bahar ağacı · mavi akşam", [[0.0, 9.926, 22.166, 33.942, 45.584, 57.139, 68.767, 80.088, 92.311], 0.725, [0.469, 0.524, 0.885, 1.254, 0.695, 1.632, 1.631, 1.285], [-0.182, -0.078, -0.042, -0.006, 0.51, 1.244, -0.043, -0.513], [-0.005, -0.002, -0.018, -0.018, 0.073, -0.181, 0.008, -0.022], [3.486, -4.356, 4.176, -5.753, 2.535, -5.488], -0.044, -0.366], {"clarity": 25}],
+    ['44316', "Yağmurlu nehir · mor", [[9.328, 16.057, 24.359, 33.982, 44.314, 55.253, 66.525, 78.188, 90.082], 0.334, [0.485, 0.584, 0.657, 0.783, 0.964, 1.141, 1.41, 1.005], [-0.204, -0.097, -0.001, 0.001, 0.179, 1.153, -0.043, -0.085], [-0.015, -0.002, -0.005, -0.004, -0.005, -0.032, 0.002, -0.012], [9.405, -12.497, 7.778, -14.272, 1.806, -6.989], -0.5, -0.5], {"grain": 8, "clarity": 12, "vignette": -12}],
+    ['44315', "Patika · lavanta", [[1.706, 14.117, 23.651, 32.295, 40.82, 49.285, 57.413, 66.394, 80.033], 0.543, [0.42, 0.559, 0.639, 1.787, 1.523, 1.004, 1.171, 0.912], [-0.233, -0.251, -0.177, 0.162, 0.305, 0.932, 0.332, -0.322], [-0.028, 0.022, -0.096, -0.075, 0.519, 0.107, 0.017, -0.019], [7.581, -9.923, 7.548, -8.952, 0.331, 0.244], -0.125, 0.022], null],
+    ['44311', "Çınar · camgöbeği", [[6.094, 22.576, 35.417, 46.593, 57.147, 67.276, 77.082, 86.656, 97.112], 0.518, [0.57, 0.724, 2.2, 2.2, 1.811, 0.428, 0.426, 0.401], [0.508, 0.409, 0.249, -0.098, -0.135, -0.163, 0.003, 0.061], [0.101, 0.088, 0.065, 0.057, -0.045, -0.228, -0.01, 0.019], [-0.175, 7.139, -2.133, 5.968, -6.716, -3.366], -0.159, -0.051], null],
+    ['44312', "Kuru dere · sarı güz", [[15.48, 22.858, 30.679, 39.074, 47.774, 56.702, 65.733, 74.949, 84.925], 0.346, [0.913, 1.087, 1.203, 0.769, 0.755, 0.578, 0.728, 0.817], [0.07, 0.067, -0.255, -0.094, -0.033, -0.017, 0.021, 0.013], [-0.006, 0.001, -0.003, 0.009, 0.032, 0.094, -0.009, 0.001], [1.025, 6.572, 3.871, 10.945, 1.902, 2.177], -0.215, -0.094], {"grain": 8, "clarity": 12}],
+    ['44355', "Demlik · canlı bahar", [[0.0, 15.484, 29.586, 42.491, 55.094, 67.414, 79.531, 91.47, 100.0], 0.733, [1.292, 2.2, 2.2, 2.2, 0.594, 0.325, 0.364, 0.384], [0.87, 0.108, 0.262, -0.167, -0.268, -0.135, 0.041, 0.433], [0.108, -0.024, -0.01, -0.029, 0.002, 0.061, -0.062, -0.199], [0.328, 3.361, -2.022, 7.7, -2.771, 5.69], -0.054, -0.004], null],
+    ['44345', "Matara · kırmızı vurgu", [[4.764, 8.454, 13.542, 21.375, 31.34, 43.147, 56.487, 72.664, 94.05], 0.422, [1.15, 0.9, 0.25, 0.12, 0.12, 0.2, 0.4, 1.0], [0.096, 0.018, 0.001, -0.002, -0.005, -0.006, -0.0, 0.022], [-0.216, 0.06, 0.038, -0.018, -0.013, -0.006, -0.009, -0.09], [-0.13, -1.593, -0.229, -0.452, 0.078, 0.02], -0.015, 0.013], {"vignette": -15}],
+    ['44342', "Fincan · koyu yeşil", [[4.65, 6.845, 10.217, 17.009, 26.928, 39.914, 55.908, 76.65, 100.0], 0.562, [1.405, 1.482, 0.2, 0.12, 0.12, 0.2, 1.093, 0.972], [0.009, -0.001, 0.0, -0.008, -0.026, -0.001, -0.002, -0.006], [-0.067, 0.024, 0.073, -0.015, -0.046, -0.019, -0.009, -0.007], [-1.703, -3.319, -1.366, -1.759, -0.334, -0.552], 0.005, 0.154], {"vignette": -15}]
+  ];
+  var ek = [];
+  L.forEach(function(x){ var id = 'ah_ornek_' + x[0];
+    FT[id] = {lut: 'st-ornek-' + x[0], n: x[1], fn: yap(x[2]), pek: x[3] || null, def: {b: 100, t: 100, s: 0, d: 0}, tAd: 'Renk', bYok: true};
+    if (!LOOKS.some(function(l){ return l.id === id; })) ek.push({id: id, cat: 'ornek', n: x[1], p: {}, h: {}}); });
+  LOOKS.push.apply(LOOKS, ek);
+  window.stOrnekModel = function(id, r, g, b, T){ var x = L.filter(function(q){ return 'ah_ornek_' + q[0] === id; })[0]; return x ? model(x[2], T == null ? 1 : T, r, g, b, [0, 0, 0]) : null; };   /* deneme için */
 })();
 </script>
 <script>

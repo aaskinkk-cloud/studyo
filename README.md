@@ -2,9 +2,32 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.93 · 12.12.2026 (Karanlık Oda 7.43, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.94 · 12.12.2026 (Karanlık Oda 7.44, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.94 (12.12.2026): 📌 Örneklerimden — 20 filtre elle yeniden tasarlandı (Karanlık Oda 7.44)
+
+- **Neden:** 7.43'teki otomatik uydurulan filtreler silik çıktı ve birbirine benziyordu; örneklerle ilgileri zayıftı. Kök neden: örneklerin "önce" hâli olmadığı için türetilen "sahte önce" görünümün çoğunu zaten taşıyordu, filtreye yalnız küçük bir artık kaldı. Ölçüm de döngüseldi (filtre kendi sahte öncesine karşı ölçülmüştü).
+- **Yeni yöntem:** Her örneğin ayırt edici özelliği ayrı bir tarif olarak elle kuruldu:
+  - Seçici renk: Kitap · koyu orman, Matara · kırmızı vurgu, Fincan · koyu yeşil, Gül · turuncu güz, Mor çiçek.
+  - Camgöbeği gölge + turuncu: Fırtına çayı.
+  - Mor/lavanta tonu: Patika · lavanta, Yağmurlu nehir · mor.
+  - Soluk film: Ayna.
+  - Sarı vurgu: Kuru dere · sarı güz, Çay · altın yaprak.
+  - Camgöbeği gök: Nehir · turkuaz gök, Çınar · camgöbeği.
+  - Canlı bahar: Demlik, Çimende çaydanlık, Bahar ağacı.
+  - HDR: Güz yolu, Meydan.
+- **Tarif (Lab):** pozlama · gama · kontrast · siyah kaldırma · beyaz sınırı · genel doygunluk · 8 ton bandında doygunluk / ton kayması / parlaklık · koyu yerlerde doygunluk azaltma · gölge/orta/ışık renk sapması. Renk dışı etkiler (netlik, doku, HDR, pus, vinyet, gren) mevcut kaydırıcılarla eklenir.
+- **Yapı:** Tarifler koda gömülü (uygulama silinip kurulsa da kaybolmaz). Kimlikler aynı kaldı, favoriler ve klasörler korunur.
+- **Doğrulama:**
+  - JS ile Python modeli birebir aynı sonucu veriyor.
+  - 33³ LUT aradeğer farkı ortalama 0,6/255.
+  - Her filtre uygulamanın kendi işleme hattında 3 deneme fotoğrafına uygulanıp örnekle yan yana karşılaştırıldı; karşılaştırma tablosu onaylandı.
+- **Bilinen sınırlar:**
+  - Mor çiçek: sarıya yakın çimen tam griye dönmüyor (çiçek tozunun sarısı korunuyor).
+  - Kâğıt/kabartma dokusu yalnız doku kaydırıcısıyla yaklaşık veriliyor.
+  - Arka plan bulanıklığı yok.
 
 ## 2.93 (12.12.2026): Filtreler › 📌 Örneklerimden — 20 yaklaşık filtre (Karanlık Oda 7.43)
 

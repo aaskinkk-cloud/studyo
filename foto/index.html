@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.41" data-ad="Karanlık Oda" data-tarih="12.12.2026">
+<meta name="surum" content="7.42" data-ad="Karanlık Oda" data-tarih="12.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -3933,19 +3933,26 @@ function renderPanel0(){
     const A=s.auto; const amt=A.amt; const active=AUTO_KEYS.filter(k=>amt[k]);
     const sc=ED.scene||(ED.scene=detectScene());
     add(panelHead("Akıllı düzeltme", active.length?el("button",{class:"btn ghost",style:"padding:5px 10px",onclick:()=>{ ED.autoOpen=null; if(ED.tool==="lm") ED.tool=null; setAuto(zeroAuto(),"Otomatik ayarlar kapatıldı"); }},ico("i-reset"),"Hepsini kapat"):null));
-    add(el("button",{class:"big-one",onclick:akilliDslr},ico("i-auto"),el("div",null,el("b",null,"Akıllı Otomatik + Doğal DSLR"),el("span",null,"Önerilen tek dokunuş: sahneye göre ışık, renk ve detay; DSLR görünümü %60. Doğal, dengeli, abartısız."))));
-    add(el("div",{class:"btn-row"},
-      el("button",{class:"btn",onclick:()=>{ ED.state.auto.amt=zeroAuto(); ED.autoOpen=null; setAuto(SCENE_COMBO[sc.name]||SCENE_COMBO.Genel,`Akıllı otomatik (${sc.name})`); }},ico("i-auto"),`Akıllı otomatik · ${sc.name}`),
-      el("button",{class:"btn",onclick:()=>{ ED.autoOpen="light"; setAuto({light:100,wb:100,con:100},"Otomatik düzeltme"); }},"Otomatik düzelt"),
-      el("button",{class:"btn",onclick:otomatikDuzlestir,title:"Eğik ufku / yamuk binayı düzelt"},"Otomatik düzleştir")));
+    /* 7.42 (Düzenli görünüm): öneriler yatay seçim kartları; Otomatik düzelt ve Perspektif düzleştir aç/kapa anahtarı. İşlevler aynı (7.41'deki düğmeler kartlara taşındı). */
+    { const kart=(id,bas,alt,f,simge)=>{ const b=el("button",{type:"button",class:"duz-kart"+(A.kart===id?" on":""),"aria-pressed":A.kart===id,onclick:()=>{ if(id!=="buyut") A.kart=id; f(); }},
+          el("div",{class:"duz-kart-u"},el("b",null,bas),simge?ico("i-auto"):null),el("span",null,alt)); return b; };
+      const lk=lookById(sc.look);
+      add(el("div",{class:"duz-kartlar"},
+        kart("dslr","Akıllı Otomatik + Doğal DSLR","Önerilen: doğal, dengeli, %60 DSLR",akilliDslr,true),
+        kart("sahne",sc.name+" dengesi","Akıllı otomatik · "+sc.name.toLocaleLowerCase("tr")+" sahnesine göre",()=>{ ED.state.auto.amt=zeroAuto(); ED.autoOpen=null; setAuto(SCENE_COMBO[sc.name]||SCENE_COMBO.Genel,`Akıllı otomatik (${sc.name})`); }),
+        kart("filtre",sc.name+" + "+lk.n,"Akıllı otomatik ve uygun filtre",()=>{ s.look={id:sc.look,amt:70}; ED.state.auto.amt=zeroAuto(); setAuto(SCENE_COMBO[sc.name]||SCENE_COMBO.Genel,`Önerilen: ${sc.name} + ${lk.n}`); }),
+        kart("buyut","Büyüt (2×) ve kaydet","Çözünürlüğü iki katına çıkarıp Kaydet'e geçer",()=>{ const [nw,nh]=nativeOut(); ED.exp.w=nw*2; ED.exp.h=nh*2; ED.exp.key=nw+"x"+nh; setTab("export"); })));
+      const duzAcik=!!(amt.light&&amt.wb&&amt.con), g=s.geo||{}, dzAcik=!!(g.otoDz&&(g.ang||g.pv));
+      const anah=(ad,on,f,ttl)=>{ const c=el("input",{type:"checkbox",class:"duz-sw","aria-label":ad+" aç/kapat"}); c.checked=on; c.onchange=()=>f(c.checked);
+        return el("label",{class:"duz-anah-k",title:ttl||""},el("span",null,ad),c); };
+      add(el("div",{class:"duz-anah"},
+        anah("Otomatik Düzelt",duzAcik,v=>{ ED.autoOpen=v?"light":null; setAuto(v?{light:100,wb:100,con:100}:{light:0,wb:0,con:0},v?"Otomatik düzeltme":"Otomatik düzeltme kapatıldı"); }),
+        anah("Perspektif Düzleştir",dzAcik,v=>{ if(v) otomatikDuzlestir(); else { const G=s.geo; G.ang=0; G.pv=0; G.otoDz=false; commit("Perspektif düzleştirme kapatıldı"); renderPanel(); requestRender(); } },"Eğik ufku / yamuk binayı düzelt"))); }
     add(el("p",{class:"note",style:"margin:0"},`Algılanan tür: ${sc.name} (tahmin). ${sc.why} Bir iyileştirmeye dokununca açılır ve ayarları hemen altında görünür. Sağdaki anahtar aç/kapat yapar.`));
     add(slider({id:"automaster",label:"Tüm otomatik ayarların genel gücü",min:0,max:150,get:()=>A.master!=null?A.master:100,set:v=>{ A.master=v; },def:100,fmt:v=>v+"%",commitLabel:"Otomatik genel güç"}));
     add(slider({id:"protect",label:"Renk patlaması koruması",min:0,max:100,get:()=>s.protect!=null?s.protect:100,set:v=>{ s.protect=v; },def:100,fmt:v=>v+"%",commitLabel:"Renk koruması"}));
     for(const [grp,keys] of AUTO_GROUPS){ add(el("div",{class:"subhead"},grp)); add(el("div",{class:"eff-list"},keys.map(k=>effectRow(k,AUTO_LABEL[k])))); }
     if(s.look.id){ const lk=resolveLook(s.look); add(el("div",{class:"subhead"},"Filtre / hazır ayar katmanı")); add(el("div",{class:"eff-list"},effectRow("look",lk?lk.n:"Filtre"))); }
-    add(el("div",{class:"btn-row"},
-      el("button",{class:"btn",onclick:()=>{ s.look={id:sc.look,amt:70}; ED.state.auto.amt=zeroAuto(); setAuto(SCENE_COMBO[sc.name]||SCENE_COMBO.Genel,`Önerilen: ${sc.name} + ${lookById(sc.look).n}`); }},`Akıllı otomatik + ${lookById(sc.look).n} filtresi`),
-      el("button",{class:"btn",onclick:()=>{ const [nw,nh]=nativeOut(); ED.exp.w=nw*2; ED.exp.h=nh*2; ED.exp.key=nw+"x"+nh; setTab("export"); }},"Büyüt (2×) ve kaydet")));
     add(el("p",{class:"note"},`%100 önerilen düzeltmedir, %150 etkiyi artırır. Değerler bu fotoğraftan hesaplanır (tahmini gürültü: ${A.calc&&A.calc.noise!=null?A.calc.noise:"—"}). "Nerede uygulansın" ile her etkiyi gökyüzünden ya da fırçayla seçtiğin yerden kaldırabilirsin; en fazla 4 etkiye ayrı maske verilebilir. Analizler cihaz üstünde klasik görüntü işlemeyle yapılır.`));
     break; }
   case "filters":{
@@ -4030,9 +4037,16 @@ function renderPanel0(){
     break; }
   case "detail":{
     add(panelHead("Detay",resetKeysBtn(TAB_KEYS.detail,"Detay")));
-    { const cur=(DETAY_HAZIR.find(([n,o])=>Object.keys(o).every(k=>s.p[k]===o[k]))||[])[0];
-      add(el("div",{class:"subhead"},"Hazır detay ayarları"));
-      add(chips(DETAY_HAZIR.map(([n])=>[n,n]),cur,v=>{ Object.assign(s.p,DETAY_HAZIR.find(x=>x[0]===v)[1]); commit("Detay: "+v); renderPanel(); requestRender(); markTabs(); }));
+    { /* 7.42: Hazır ayarlar | İnce ayar; seçili hazır ayarın Etki Yoğunluğu (%0–150) ve durum yazısı */
+      const H=s.detayH, olc=(o,a)=>{ const r={}; for(const k in o) r[k]=Math.round(o[k]*a/100); return r; }, uyar=(o)=>Object.keys(o).every(k=>s.p[k]===o[k]);
+      let cur=null; if(H&&H.ad){ const d=DETAY_HAZIR.find(x=>x[0]===H.ad); if(d&&uyar(olc(d[1],H.amt))) cur=H.ad; }
+      if(!cur) cur=(DETAY_HAZIR.find(([n,o])=>uyar(o))||[])[0]||null;
+      const amt0=cur&&H&&H.ad===cur?H.amt:100;
+      add(el("div",{class:"subhead"},"Hazır ayarlar"));
+      add(chips(DETAY_HAZIR.map(([n])=>[n,n]),cur,v=>{ const a=(H&&H.amt!=null)?H.amt:100; s.detayH={ad:v,amt:a}; Object.assign(s.p,olc(DETAY_HAZIR.find(x=>x[0]===v)[1],a)); commit("Detay: "+v); renderPanel(); requestRender(); markTabs(); }));
+      if(cur){ add(slider({id:"detayamt",label:"Etki Yoğunluğu",min:0,max:150,get:()=>amt0,set:v=>{ s.detayH={ad:cur,amt:v}; Object.assign(s.p,olc(DETAY_HAZIR.find(x=>x[0]===cur)[1],v)); },def:100,fmt:v=>v+"%",commitLabel:"Detay yoğunluğu"}));
+        add(el("p",{class:"duz-durum"},cur+" modu aktif. "+(DETAY_ACIK[cur]||""))); }
+      else add(el("p",{class:"duz-durum"},"Bir hazır ayar seç; yoğunluğunu buradan, tek tek ayarları İnce ayar'dan değiştirebilirsin."));
       add(el("div",{class:"subhead"},"İnce ayar")); }
     TAB_KEYS.detail.forEach(k=>add(pSlider(k)));
     add(el("p",{class:"note"},"Keskinlik, gürültü eşiğinin altındaki dokuya dokunmaz; gürültü azaltmayı artırdıkça keskinleştirme de daha seçici olur. İnce ayar için yakınlaştır."));
@@ -5140,11 +5154,12 @@ function otomatikDuzlestir(){
       xl/=wl; xr/=wr; const ters=Math.sign(tl)!==Math.sign(tr)&&Math.abs(tl)>.006&&Math.abs(tr)>.006;
       /* x' = x·cos + y·sin sabit → dx/dy = −tan; kaynakta eğim s = x0·pv/H */
       if(ters){ const sL=-tl, sR=-tr, v=((sR-sL)/((xr-xl)/K.H)); if(Math.abs(v)>.03&&Math.abs(v)<.6) pv=+(v).toFixed(3); } }
-    if(aci==null&&pv==null){ toast("Belirgin yatay/dikey çizgi bulunamadı — açıyı Kırp › Düzelt (açı) ile elle ayarla."); return; }
+    if(aci==null&&pv==null){ toast("Belirgin yatay/dikey çizgi bulunamadı — açıyı Kırp › Düzelt (açı) ile elle ayarla."); renderPanel(); return; }   /* 7.42: anahtar kapalı konuma döner */
     const eski=JSON.stringify(g);
     if(aci!=null) g.ang=Math.max(-45,Math.min(45,Math.round(aci*10)/10));
     if(pv!=null) g.pv=pv;
-    if(JSON.stringify(g)===eski||(Math.abs(g.ang)<.15&&pv==null)){ g.ang=0; toast("Fotoğraf zaten düz görünüyor."); renderPanel(); requestRender(); return; }
+    g.otoDz=true;   /* 7.42: Otomatik › Perspektif Düzleştir anahtarı bu işareti okur */
+    if(JSON.stringify(g)===eski||(Math.abs(g.ang)<.15&&pv==null)){ g.ang=0; g.otoDz=false; toast("Fotoğraf zaten düz görünüyor."); renderPanel(); requestRender(); return; }
     commit("Otomatik düzleştir: "+(aci!=null?g.ang.toFixed(1).replace(".",",")+"°":"")+(pv!=null?" · perspektif":""));
     renderPanel(); requestRender();
     toast("Düzleştirildi"+(aci!=null?": "+g.ang.toFixed(1).replace(".",",")+"°":"")+(pv!=null?" + yamuk (perspektif) düzeltmesi":"")+". Beğenmezsen Geri al (↶).",4000);
@@ -6083,6 +6098,8 @@ function imzaPanel(add,T){ const s=ED.state; const upd=lab=>{ imzaSakla(T); requ
 }
 
 /* --- hazır ayarlar: ayrıntı, eğri, akıllı otomatik + DSLR --- */
+const DETAY_ACIK={"Doğal Keskinlik":"Detayları ve kenar netliğini dengeler.","Portre Detayı":"Cildi yumuşak tutar, gözleri ve hatları netleştirir.","DSLR Netliği":"Fotoğraf makinesi netliği: doku, keskinlik ve bulanıklık giderme birlikte.",
+  "Yumuşak Detay":"Pürüzü ve gürültüyü yumuşatır, sakin bir görünüm verir.","Kristal Netlik":"En güçlü netlik: ince doku ve kenarlar belirginleşir.","Hafif Keskinlik":"Hafif dokunuş: görünür ama abartısız keskinlik.","Sinematik Detay":"Orta tonlarda derinlik, hafif pus: film görünümü."};
 const DETAY_HAZIR=[["Doğal Keskinlik",{clarity:6,texture:8,sharpen:22,deblur:0,denoise:6,dehaze:0}],["Portre Detayı",{clarity:-6,texture:-8,sharpen:14,deblur:0,denoise:12,dehaze:0}],["DSLR Netliği",{clarity:10,texture:12,sharpen:30,deblur:12,denoise:8,dehaze:4}],
   ["Yumuşak Detay",{clarity:-10,texture:-12,sharpen:6,deblur:0,denoise:18,dehaze:0}],["Kristal Netlik",{clarity:22,texture:20,sharpen:42,deblur:18,denoise:10,dehaze:10}],["Hafif Keskinlik",{clarity:2,texture:4,sharpen:12,deblur:0,denoise:4,dehaze:0}],["Sinematik Detay",{clarity:14,texture:6,sharpen:16,deblur:0,denoise:10,dehaze:-6}]];
 const EGRI_HAZIR=[["Doğal Kontrast",{m:[[0,0],[.25,.22],[.75,.79],[1,1]]}],["Yumuşak Film",{m:[[0,.05],[.25,.24],[.75,.76],[1,.96]]}],["Sinematik",{m:[[0,.03],[.25,.2],[.75,.8],[1,.97]],r:[[0,0],[.5,.5],[1,.98]],b:[[0,.06],[.5,.5],[1,.94]]}],
@@ -15557,6 +15574,107 @@ window.LR_GOMULU={"M":17,"L":[[1,"1 - Vanilla Pop",{"exposure":13,"contrast":-36
       if (e === 'iptal'){ CALISIYOR = false; kapat(); }
       else { console.warn('drone', e); isYaz('Video oluşturulamadı: ' + (e && e.message || e), 0); ALT.hidden = true; }
     } finally { CALISIYOR = false; try { pipe && pipe.destroy(); } catch(e){} try { R0 && R0.bitir(); } catch(e){} try { wl && wl.release(); } catch(e){} } }
+})();
+</script>
+<script>
+/* ===== 7.42 · DÜZENLİ GÖRÜNÜM (panel arayüz standardı) =====
+   Bütün araç panellerine aynı bileşenler uygulanır:
+   - bölüm sekmeleri kapsül seçici; sekme çoksa kapsül şerit yana kayar
+   - seçenekler hap biçiminde
+   - büyük seçenekler başlık + açıklamalı kart
+   - aç/kapa anahtarları kartta
+   - kaydırıcı değeri sağda rozet içinde
+   - başlıkta araç simgesi + ad + Sıfırla + ⓘ
+   Yalnız görünüm değişir; işlevler aynıdır. "Klasik" (7.41'e kadarki görünüm) ⋯ menüsünden seçilir: localStorage['ko.duzen'] = '0'. */
+(function(){
+  if (window.stPanelDuzen) return;
+  var R = document.documentElement, KEY = 'ko.duzen';
+  function acik(){ try { return localStorage.getItem(KEY) !== '0'; } catch(e){ return true; } }
+  function uygula(){ R.classList.toggle('st-duz', acik()); basSimge(); }
+  var D = 'html.st-duz ', P = 'html.st-duz body #panel ', B = 'html.st-duz:not(.st-fsek-gorsel.st-tab-filters) body #panel #stProSek ', PS = 'html.st-duz:not(.st-fsek-gorsel.st-tab-filters) body #panel ';   /* Filtreler'in görsel (resimli) bölüm sekmeleri kendi biçiminde kalır */   /* P: panel içi — mevcut katmanların (st-is, st-pastel, st-pro) kurallarını geçecek özgüllük */
+  var css = document.createElement('style'); css.id = 'st-duzen-css';
+  css.textContent = [
+    /* başlık: simge + ad, Sıfırla kapsül, ⓘ halka */
+    P + '.st-pbas{align-items:center;gap:8px}',
+    P + '.st-pbas>b{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;letter-spacing:0}',
+    P + '.st-pbas>b .duz-ik{width:24px;height:24px;flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}',
+    P + '#stUstDug .btn,' + P + '#stUstDug button{border:1px solid rgba(255,255,255,.16)!important;border-radius:12px!important;background:none!important;padding:6px 12px!important;font-size:14px!important;min-height:34px;display:inline-flex;align-items:center;gap:6px;color:var(--text)!important}',
+    P + '#stNot{width:34px!important;height:34px!important;border-radius:50%!important;border:1.5px solid rgba(255,255,255,.35)!important;display:grid!important;place-items:center;font-size:15px!important;color:var(--text)!important;background:none!important}',
+    /* bölüm sekmeleri: kapsül seçici */
+    PS + '.st-bsek,' + B + '.st-bsek{display:flex!important;gap:4px!important;padding:4px!important;margin:4px 14px 6px!important;background:rgba(255,255,255,.06)!important;border:0!important;border-radius:16px!important;overflow-x:auto!important;scrollbar-width:none;height:auto!important;box-shadow:none!important}',
+    PS + '.st-bsek::-webkit-scrollbar,' + B + '.st-bsek::-webkit-scrollbar{display:none}',
+    PS + '.st-bsek>button,' + B + '.st-bsek>button{flex:1 0 auto!important;min-width:max-content!important;width:auto!important;height:auto!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:0!important;padding:10px 16px!important;border-radius:12px!important;background:none!important;border:0!important;color:var(--muted)!important;font-size:14.5px!important;font-weight:500!important;line-height:1.2!important;white-space:nowrap}',
+    PS + '.st-bsek>button svg,' + B + '.st-bsek>button svg{display:none!important}',
+    PS + '.st-bsek>button::after,' + B + '.st-bsek>button::after{display:none!important}',
+    PS + '.st-bsek>button.on,' + B + '.st-bsek>button.on{background:rgba(255,255,255,.13)!important;color:var(--text)!important;font-weight:600!important}',
+    /* haplar (seçenekler) */
+    P + '#panelIn .chips{display:flex!important;flex-wrap:wrap!important;gap:8px!important;overflow:visible!important;padding:2px 0 4px!important}',
+    P + '#panelIn .chips>.chip,' + P + '#panelIn .chips>button{flex:none!important;border:1px solid rgba(255,255,255,.17)!important;border-radius:999px!important;padding:9px 16px!important;background:none!important;color:var(--text)!important;font-size:14px!important;font-weight:500!important;min-height:40px;width:auto!important}',
+    P + '#panelIn .chips>.chip.on,' + P + '#panelIn .chips>button.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#0f1a14!important;font-weight:600!important}',
+    /* büyük seçenekler: kart */
+    P + '#panelIn .big-one{display:flex!important;align-items:flex-start;gap:12px;text-align:left;width:100%;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;padding:13px 14px!important;background:rgba(255,255,255,.03)!important;margin:2px 0}',
+    P + '#panelIn .big-one>div b{display:block;font-size:15px!important;font-weight:600;color:var(--text)}',
+    P + '#panelIn .big-one>div span{display:block;font-size:12.5px!important;color:var(--muted);margin-top:3px;line-height:1.35}',
+    /* düğme satırları: hizalı ızgara */
+    P + '#panelIn .btn-row{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important;gap:8px!important}',
+    P + '#panelIn .btn-row>.btn{justify-content:center;border:1px solid rgba(255,255,255,.14)!important;border-radius:12px!important;background:rgba(255,255,255,.03)!important;padding:10px 12px!important;font-size:13.5px!important;min-height:44px;width:auto!important}',
+    P + '#panelIn .btn-row>.btn.pri{background:var(--accent)!important;border-color:var(--accent)!important;color:#0f1a14!important;font-weight:600}',
+    /* kaydırıcı: değer rozeti */
+    P + '#panelIn .sl .sl-top{align-items:center}',
+    P + '#panelIn .sl .sl-top label{font-size:14.5px!important;color:var(--text)!important}',
+    P + '#panelIn .sl .val{background:rgba(255,255,255,.08)!important;border-radius:8px!important;padding:3px 8px!important;color:var(--muted)!important;font-size:12.5px!important;font-weight:600!important;font-family:inherit!important;min-width:46px;text-align:center}',
+    P + '#panelIn .sl .val.ch{color:var(--accent)!important}',
+    /* anahtarlar */
+    P + '.eff-sw,' + P + '.duz-sw{-webkit-appearance:none;appearance:none;width:44px!important;height:26px!important;border-radius:13px!important;background:rgba(255,255,255,.2)!important;position:relative;flex:none;cursor:pointer;margin:0;border:0!important;transition:background .2s}',
+    P + '.eff-sw::before,' + P + '.duz-sw::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}',
+    P + '.eff-sw:checked,' + P + '.duz-sw:checked{background:var(--accent)!important}',
+    P + '.eff-sw:checked::before,' + P + '.duz-sw:checked::before{transform:translateX(18px)}',
+    P + '#panelIn .eff-row{border:1px solid rgba(255,255,255,.1);border-radius:14px;margin:0 0 8px;background:rgba(255,255,255,.025)}',
+    P + '#panelIn .eff-row .eff-top{padding:4px 12px 4px 4px;align-items:center}',
+    /* durum yazısı (ⓘ kapalıyken de görünür) */
+    P + '#panelIn .duz-durum{margin:4px 0 2px;font-size:13px;color:var(--muted);line-height:1.45}',
+    P + '#panelIn .subhead:not(.bhead){font-size:12px;letter-spacing:.06em}',
+    /* Otomatik: öneri kartları ve anahtar kartları (Klasik görünümde de çalışır) */
+    '#panelIn .duz-kartlar{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:2px -2px 4px;padding:2px}',
+    '#panelIn .duz-kartlar::-webkit-scrollbar{display:none}',
+    '#panelIn .duz-kart{flex:0 0 auto;width:min(66%,270px);text-align:left;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.03);color:var(--text);display:flex;flex-direction:column;gap:4px}',
+    '#panelIn .duz-kart.on{border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}',
+    '#panelIn .duz-kart-u{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+    '#panelIn .duz-kart-u b{font-size:15px;font-weight:600}',
+    '#panelIn .duz-kart-u svg{width:20px;height:20px;flex:none;color:var(--text);fill:none;stroke:currentColor;stroke-width:1.7}',
+    '#panelIn .duz-kart>span{font-size:12.5px;color:var(--muted);line-height:1.35}',
+    '#panelIn .duz-anah{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0}',
+    '#panelIn .duz-anah-k{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:11px 12px;background:rgba(255,255,255,.03);font-size:14.5px;color:var(--text);min-height:52px}',
+    '#panelIn .duz-sw{-webkit-appearance:none;appearance:none;width:44px;height:26px;border-radius:13px;background:rgba(255,255,255,.2);position:relative;flex:none;margin:0;border:0;transition:background .2s}',
+    '#panelIn .duz-sw::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}',
+    '#panelIn .duz-sw:checked{background:var(--accent)}',
+    '#panelIn .duz-sw:checked::before{transform:translateX(18px)}',
+    '#panelIn .duz-durum{margin:4px 0 2px;font-size:13px;color:var(--muted);line-height:1.45}',
+    /* ⋯ menüsündeki seçim */
+    '#stDahaMenu [data-k=duz] i{font-style:normal}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  /* başlığa etkin aracın simgesi */
+  function basSimge(){ var b = document.querySelector('#panel .st-pbas>b'); if (!b) return;
+    var ik = b.querySelector('.duz-ik'); if (!R.classList.contains('st-duz')){ if (ik) ik.remove(); return; }
+    var t = (typeof ED !== 'undefined' && ED) ? ED.tab : null, kay = t && document.querySelector('#tabs [data-t="' + t + '"] svg');
+    if (!kay){ if (ik) ik.remove(); return; }
+    if (ik && ik.dataset.t === t) return; if (ik) ik.remove();
+    ik = kay.cloneNode(true); ik.setAttribute('class', 'duz-ik'); ik.dataset.t = t; b.insertBefore(ik, b.firstChild); }
+  var bekl = 0; function izle(){ if (bekl) return; bekl = requestAnimationFrame(function(){ bekl = 0; basSimge(); }); }
+  (function kur(){ var pan = document.getElementById('panel'); if (!pan){ setTimeout(kur, 400); return; }
+    new MutationObserver(izle).observe(pan, {childList:true, subtree:true, characterData:true}); uygula(); })();
+
+  /* ⋯ menüsüne "Panel görünümü" seçimi */
+  (function menu(){ var m = document.getElementById('stDahaMenu'); if (!m){ setTimeout(menu, 600); return; }
+    new MutationObserver(function(){ if (m.hidden || m.querySelector('[data-k=duz]')) return;
+      var on = acik(), b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.k = 'duz';
+      b.innerHTML = '<span>Panel görünümü: ' + (on ? 'Düzenli' : 'Klasik') + '<br><small style="color:var(--muted);font-size:11.5px">Dokun: ' + (on ? 'Klasik görünüme dön' : 'Düzenli görünüme geç') + '</small></span><i></i>';
+      b.onclick = function(){ m.hidden = true; try { localStorage.setItem(KEY, on ? '0' : '1'); } catch(e){} uygula();
+        try { toast(on ? 'Klasik panel görünümü' : 'Düzenli panel görünümü'); } catch(e){} };
+      m.appendChild(b); }).observe(m, {attributes:true, attributeFilter:['hidden'], childList:true}); })();
+  window.stPanelDuzen = {uygula:uygula};
 })();
 </script>
 </body>

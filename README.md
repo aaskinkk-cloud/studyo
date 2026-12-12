@@ -2,9 +2,33 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.91 · 12.12.2026 (Karanlık Oda 7.41, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.92 · 12.12.2026 (Karanlık Oda 7.42, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.92 (12.12.2026): Düzenli panel görünümü — tüm araç panellerinde tek arayüz standardı (Karanlık Oda 7.42)
+
+- **Ortak bileşenler (bütün paneller):**
+  - Bölüm sekmeleri kapsül seçici olur (ör. Hazır ayarlar | İnce ayar). Sekme çoksa kapsül şerit yana kayar.
+  - Seçenekler hap biçimindedir; seçili hap vurgu rengiyle dolar.
+  - Büyük seçenekler başlık + açıklamalı karttır.
+  - Aç/kapa anahtarları kaydırmalı anahtardır.
+  - Kaydırıcı değeri sağda rozet içinde durur.
+  - Düğme satırları hizalı ızgaradır, boş hücre kalmaz.
+  - Başlıkta araç simgesi + ad + Sıfırla kapsülü + ⓘ bulunur.
+- **İstisna:** Filtreler'in resimli bölüm sekmeleri kendi biçiminde kalır.
+- **Otomatik:**
+  - Öneriler yana kayan seçim kartlarıdır: Akıllı Otomatik + Doğal DSLR · {sahne} dengesi · {sahne} + filtre · Büyüt (2×) ve kaydet. Seçilen kart çerçeveyle işaretlenir.
+  - Otomatik Düzelt ve Perspektif Düzleştir yan yana aç/kapa anahtarıdır. Kapatınca o düzeltme geri alınır; düzleştirme, açı ve perspektifi sıfırlar.
+- **Detay:**
+  - Hazır ayarlar | İnce ayar bölümleri var.
+  - Seçili hazır ayar için **Etki Yoğunluğu** (%0–150) ve durum yazısı eklendi (ör. "Doğal Keskinlik modu aktif. Detayları ve kenar netliğini dengeler."). Yoğunluk düzenlemeyle saklanır.
+- **Eski görünüm:** ⋯ › Panel görünümü ile Klasik görünüme dönülür (`ko.duzen`). İşlevler iki görünümde de aynıdır.
+- **Test:** Gerçek Chrome'da yapıldı.
+  - Bütün paneller görsel olarak gözden geçirildi.
+  - Otomatik Düzelt aç/kapa (ışık, beyaz dengesi, kontrast 100 → 0), Perspektif Düzleştir aç/kapa (0,2° → 0), kart seçimi denendi.
+  - Detay: DSLR Netliği seçilip yoğunluk %50 yapıldı (keskinlik 30 → 15), sekme değişince seçim ve yoğunluk korundu.
+  - Klasik görünüme geçiş denendi. Sayfa hatası yok.
 
 ## 2.91 (12.12.2026): Drone ana menüde; kar zenginleşti, yağmur eklendi; Filtreler yeniden düzenlendi (Karanlık Oda 7.41)
 

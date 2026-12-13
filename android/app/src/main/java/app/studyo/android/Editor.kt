@@ -378,8 +378,13 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 }
                 // 4.21 KÖK NEDEN ("oynatıcı düğmeleri, oynat görünmüyor"): yazılı menü seçiliyken siyah-beyaz temada hiçbir oynatıcı çizilmiyordu
                 // (üstteki yalnız yeni menüde, alttaki yazılı satır yalnız renkli temalarda). Artık siyah-beyaz temada her menü düzeninde var.
+                // 5.00 (Ahmet: "yalnız Reels'te alttaki video düğmeleri tutamaçla birlikte hareket etsin, tutamacın üzerinde dursun"):
+                // dikey (9:16) projede panel videonun üstüne çekildikçe (ustPanel · ustCek) oynatıcı satırı aynı miktarda yukarı kayar —
+                // hep tutamacın hemen üstünde, panelin altında kalmaz. Yatay ve kare projelerde eskisi gibi önizlemenin altında.
+                val yogK = LocalDensity.current
+                val kontrolKay = if (p.bicim == "9:16" && Duzen.ustPanel) with(yogK) { Duzen.ustCek.coerceIn(0f, (onizlemeYuk - 40.dp).value.coerceAtLeast(0f)).dp.roundToPx() } else 0
                 if ((!Duzen.yaziliMenu || Renk.sb) && (!Renk.sb || Duzen.kontrolUstte) && p.klipler.isNotEmpty())
-                    OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter), tamEkran = { tamEkranV = true },
+                    OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, -kontrolKay) }, tamEkran = { tamEkranV = true },
                         altaAl = if (Renk.sb) ({ Duzen.kontrolDegis(ctx) }) else null)
             }
             // 4.59: "Panel videonun üstüne açılsın" (tutamaçtaki düğme): önizlemenin altındaki her şey bu sütunda; seçenek açıkken sütun

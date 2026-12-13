@@ -767,7 +767,16 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                                 } while (ev.changes.any { it.pressed })
                             }
                             if (!tasindi) {
-                                vm.seciliKatman.value = hedef?.id   // 3.75: yalnız seçer (klavye açılmaz) — yazı kartı açılır, stile dokun = stil değişir
+                                if (hedef != null) vm.seciliKatman.value = hedef.id   // 3.75: yalnız seçer (klavye açılmaz) — yazı kartı açılır, stile dokun = stil değişir
+                                else {
+                                    // 5.00 KÖK NEDEN ("oynayan videonun üzerine dokununca dursun"): Katman bölümünde boş yere dokunmak yalnız seçimi
+                                    // kaldırıyordu; diğer bölümlerdeki dur/oynat (3.68) burada yoktu. Kural: oynarken dokun = dur (seçim de kalkar);
+                                    // dururken seçili katman varsa ilk dokunuş yalnız seçimi kaldırır (düzenlerken video kendiliğinden başlamaz),
+                                    // seçim yoksa dokun = oynat. Sürükleme (kadraj kaydırma) ve katmana dokunma eskisi gibi.
+                                    val secVardi = vm.seciliKatman.value != null
+                                    vm.seciliKatman.value = null
+                                    if (vm.oynuyor.value || !secVardi) vm.oynatDurdur()
+                                }
                             }
                         }
                     }

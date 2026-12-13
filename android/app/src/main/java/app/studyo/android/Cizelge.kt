@@ -132,6 +132,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 val n = p.klipler.size
                 SimgeDugme("basa", "Başı kes", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipUcKes(bas = true) }   // 4.98: Kırp sayfası kalktı
                 SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.klipBolSecili() }
+                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {   // 5.01: Böl'ün yanında
+                    if (silOnay) { vm.klipSil(); silOnay = false; if (vm.proje.value.klipler.isEmpty()) klipSecili = false } else silOnay = true
+                }
                 SimgeDugme("sonraki", "Sonu kes", Modifier.width(62.dp), renk = tonRenk(7, "")) { vm.klipUcKes(bas = false) }
                 SimgeDugme("cogalt", "Çoğalt", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.klipCogalt() }
                 SimgeDugme("yinele", "Döndür", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipDondur(kl.don + 90) }   // 4.72: 90° sağa
@@ -142,9 +145,6 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 // 4.20: fotoğraf klibini üst katman yap (PNG gibi, başka klibin üstünde durur)
                 if (kl.foto) SimgeDugme("h_yukari", "Katman yap", Modifier.width(62.dp), renk = Renk.turuncu) { vm.klipUsteAl(); klipSecili = false }
                 SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(5, "")) { klipSecili = false }
-                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {
-                    if (silOnay) { vm.klipSil(); silOnay = false; if (vm.proje.value.klipler.isEmpty()) klipSecili = false } else silOnay = true
-                }
             } else if (sesO != null || muzikSec) {
                 // 4.68: seçili seslendirme kaydı ya da müzik
                 val m = p.muzik
@@ -200,6 +200,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 }
             } else {
             SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, ""), etkin = e) { ko?.let { vm.katmanBol(it.id) } }
+            SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi, etkin = e) {   // 5.01: Böl'ün yanında
+                if (silOnay) { ko?.let { vm.katmanSil(it.id) }; silOnay = false } else silOnay = true
+            }
             // 4.20: katman sırası (üstteki öndedir) ve görsel katmanı yeniden klip yapma
             SimgeDugme("h_yukari", "Üste al", Modifier.width(62.dp), renk = tonRenk(1, ""), etkin = ko != null && ki < p.katmanlar.lastIndex) { vm.katmanTasi(ki, ki + 1) }
             SimgeDugme("h_asagi", "Alta al", Modifier.width(62.dp), renk = tonRenk(2, ""), etkin = ko != null && ki > 0) { vm.katmanTasi(ki, ki - 1) }
@@ -230,9 +233,6 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             }
             SimgeDugme(if (ko?.kilitli == true) "uygula" else "kapat", if (ko?.kilitli == true) "Kilidi aç" else "Kilitle", Modifier.width(62.dp), renk = tonRenk(5, ""), etkin = ko != null) {
                 ko?.let { vm.katmanDegis(it.id) { o -> o.copy(kilitli = !o.kilitli) } }
-            }
-            SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi, etkin = e) {
-                if (silOnay) { ko?.let { vm.katmanSil(it.id) }; silOnay = false } else silOnay = true
             }
             }
                     SimgeDugme("katman", if (ikiSatir) "Tek satır" else "Alt alta", Modifier.width(62.dp), renk = Renk.soluk) {
@@ -327,6 +327,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                                     while (j < p.klipler.size - 1 && t + p.zKlip(j).sureMs <= hedefMs) { t += p.zKlip(j).sureMs; j++ }
                                     if (j != i) { vm.klipTasi(i, j); klipSecili = true; vm.mesaj.value = "Klip ${i + 1} → ${j + 1}. sıraya taşındı" }
                                 }) {
+                                if (vm.oynuyor.value) vm.oynatDurdur()   // 5.01: alttaki klibe dokun = video durur (düzenlemeye hazır)
                                 vm.seciliKatman.value = null; vm.secili.value = i; klipSecili = true } }
                             if (i < p.klipler.lastIndex) key(k.id + "g") {
                                 val gt = p.gecisAt(i).tur

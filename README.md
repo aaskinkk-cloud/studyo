@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.01 (yerel, deneme; 13.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.02 (yerel, deneme; 16.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.02 (16.12.2026): Takip yazısı seçilen noktaya yapışık kalır
+
+- **Sorun:** Takip noktası nesneden kayıyordu (ör. radyo ızgarası), yazı/nokta yanlış yerde kalıyordu.
+- **Kök neden:** İzleyici tek küçük yamayı (ZNCC) arıyordu. Tekrarlı dokuda (ızgara çubukları) ve kamera yaklaşıp uzaklaşınca (ölçek değişimi) yama komşu desene atlıyordu.
+- **Çözüm (`NoktaIzleyici.kt`):** Noktanın çevresindeki ~100 köşe piramitli Lucas-Kanade optik akışıyla izlenir; ileri-geri denetimi hatalıları atar. Köşelerin ortak hareketi kayma + ölçek + dönme olarak RANSAC ile bulunur (noktaya yakın köşeler ağır basar) ve nokta bununla taşınır. Köşe azalınca yenileri eklenir.
+- **Doğrulama (kullanıcının videosu, JVM'de aynı Kotlin kodu):** radyo ızgarası 26–31 sn: eski yöntem çerçevenin soluna kaydı, yeni yöntem OpenCV referansından ortalama 3 px (720 px genişlikte) sapmayla noktada kaldı; çay bardağındaki gül 22,5–37 sn (güçlü uzaklaşma): 443 karede kayıp yok, nokta gülde kaldı. Kare başı ≈10 ms.
+- Yazı/çizgi/nokta çizimi, dışa aktarım ve Yüz gizleme (elle takip) aynı API'yi kullandığı için değişmedi; yüz gizlemedeki elle takip de bu iyileşmeden yararlanır.
 
 ## Yerel 5.01 (13.12.2026): Katman bölümü — klibe dokun = dur · Sil, Böl'ün yanında
 - **Klibe dokununca durma:** Katman bölümünde alttaki klip şeridinde bir klibe dokununca video oynuyorsa durur ve klip seçilir.

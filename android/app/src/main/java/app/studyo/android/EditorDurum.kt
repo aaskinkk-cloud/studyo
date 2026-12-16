@@ -889,16 +889,35 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (siluetIs?.isActive == true || !Siluet.kullanilabilir()) return
         val k = proje.value.klipler.firstOrNull { it.id == klipId }?.takeIf { it.foto } ?: return
         val t = k.yuzTur ?: return
-        if (t.siluetArandi || (t.vurguTur != "siluet" && t.vurguTur != "elektrik") || !t.vurgu) return
+        if (t.siluetArandi || t.vurguTur !in Siluet.TURLER || !t.vurgu) return
         val hedef = (t.bulunan + t.noktalar).filter { it.yb > 0f && it.siluet.isEmpty() }
         if (hedef.isEmpty()) return
         siluetIs = kapsam.launch { siluetIsle(klipId) }
     }
+    /** 5.03: Parlak silüet efekti — efekti seçili fotoğraf kliplerinde ana kişinin hattı (bir kez aranır; sırayla). */
+    private var parlakIs: Job? = null
+    val parlakAraniyor = MutableStateFlow(false)
+    fun parlakHazirla() {
+        if (parlakIs?.isActive == true || !Siluet.kullanilabilir()) return
+        if (proje.value.klipler.none { it.foto && it.efekt == "parlak" && !it.parlakArandi }) return
+        parlakIs = kapsam.launch {
+            parlakAraniyor.value = true
+            try {
+                while (true) {
+                    val k = proje.value.klipler.firstOrNull { it.foto && it.efekt == "parlak" && !it.parlakArandi } ?: break
+                    val hat = try { Siluet.anaKisi(k.uri) } catch (e: Throwable) { Kayit.hata("parlak silüet", e); emptyList() }
+                    klipGuncelleId(k.id) { it.copy(parlakHat = hat, parlakArandi = true) }
+                    if (hat.isEmpty()) mesaj.value = "Parlak silüet: fotoğrafta kişi bulunamadı"
+                }
+            } finally { parlakAraniyor.value = false }
+        }
+    }
+
     /** 4.05: silüet hesabı (askıya alınabilir; toplu işlemde sırayla çağrılır). */
     private suspend fun siluetIsle(klipId: String) {
         val k = proje.value.klipler.firstOrNull { it.id == klipId }?.takeIf { it.foto } ?: return
         val t = k.yuzTur ?: return
-        if (t.siluetArandi || (t.vurguTur != "siluet" && t.vurguTur != "elektrik") || !t.vurgu || !Siluet.kullanilabilir()) return
+        if (t.siluetArandi || t.vurguTur !in Siluet.TURLER || !t.vurgu || !Siluet.kullanilabilir()) return
         val hedef = (t.bulunan + t.noktalar).filter { it.yb > 0f && it.siluet.isEmpty() }
         if (hedef.isEmpty()) return
         run {

@@ -23,7 +23,7 @@ object Varsayilan {
         // 4.80 (A3): Hazır › Açılış efektlerindeki düğmeler burada da (aynı kaynak: EditorDurum.acilisDegis)
         listOf("nokta", "Büyük nokta", "yildiz", "Siyahtan renkli nokta açılışı"),
         listOf("logobuyu", "Logo büyüyerek", "logo", "Ortada büyüyüp gider"),
-        listOf("bokeh", "Halka bokeh", "yildiz", "Bulanık açılır, halkalar süzülür, netleşir"),
+        listOf("bokeh", "Bokeh açılış", "yildiz", "Mercek bulanık açılır, netleşir (CapCut gibi)"),
     )
     /** 4.80: açılış efekti maddeleri (proje alanı Giris.nokta / logoBuyu / bokeh; ilk kurulumda kapalı gelir). */
     val ACILIS = setOf("nokta", "logobuyu", "bokeh")
@@ -52,10 +52,10 @@ object Varsayilan {
         "bokeh" to Triple("hazirb", "hazirlar", "acilis"),
     )
     /** Sonradan eklenen maddeler: eski kayıtlı seçime bir kez eklenir (kullanıcı sonra kapatabilir). */
-    private val YENI_MADDELER = listOf("logo", "muzik", "logogecis")
+    private val YENI_MADDELER = listOf("logo", "muzik", "logogecis", "bokeh")   // 5.03: Bokeh açılış varsayılan olarak açılır (kapatılabilir)
     fun secili(ctx: Context): Set<String> {
         val ay = ctx.getSharedPreferences("ayar", 0)
-        val kayitli = ay.getStringSet("varsayilan", null)?.toSet() ?: return MADDELER.map { it[0] }.filter { it !in ACILIS }.toSet()
+        val kayitli = ay.getStringSet("varsayilan", null)?.toSet() ?: return MADDELER.map { it[0] }.filter { it !in ACILIS || it == "bokeh" }.toSet()
         val bilinen = ay.getStringSet("varsayilanBilinen", null)?.toSet() ?: emptySet()
         val eksik = YENI_MADDELER.filter { it !in bilinen }
         if (eksik.isEmpty()) return kayitli

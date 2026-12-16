@@ -2,9 +2,27 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.02 (yerel, deneme; 16.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.03 (yerel, deneme; 16.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.03 (16.12.2026): Bokeh açılış (gerçek mercek) · Parlak silüet (Google Fotoğraflar ışığı)
+
+- **Bokeh açılış yeniden yazıldı (`LensCekirdek.kt`, `LensBokeh.kt`).** Eski 4.80/4.81 yöntemi Gauss bulanıklığı + üstüne çizilen süzülen halkalardı; CapCut örneğine benzemiyordu. Örnek videodan ölçülenler:
+  - Her parlak nokta içi boş, kenarı parlak bir halkaya dönüşüyor.
+  - Bulanıklık yarıçapı kısa kenarın ≈%2,5'inden başlıyor ve ≈3,1 sn'de neredeyse doğrusal azalarak netleşiyor.
+  - Yeni yöntem: doğrusal ışıkta halka çekirdekli toplama (6 halka, 96 örnek). Parlak örnekler ağır basar.
+  - GL gölgelendiricisi ile işlemci karşılığı aynı hesabı yapar (WebGL'de derlenip karşılaştırıldı: ortalama fark 4/255).
+- **Bokeh açılış nerede:**
+  - Hazır › Açılış efektleri › Bokeh açılış (ilk klip; süre varsayılanı 3 sn).
+  - Yeni: Efekt › Efekt › **Bokeh açılış**, her klibin ilk 3 sn'si.
+  - Varsayılanlar'da **açık gelir** (bir kez eklenir, kapatılabilir).
+  - Durağan önizlemede karenin kendisine uygulanır; eski Gauss + çizilen halkalar kaldırıldı.
+- **Parlak silüet (Google Fotoğraflar "çıkartma" ışığı):**
+  - Kişinin dışı kararır (örnekten ölçüldü: ×0,70). Hattı ince beyaz parlar, hat boyunca ışık dolaşır (1,8 sn'de bir).
+  - Yüz turu › Öne çıkarma › **Parlak silüet** (yeni, ilk seçenek; durak boyunca).
+  - Efekt › Efekt › **Parlak silüet** (yalnız fotoğraf; ana kişi ML Kit ile bir kez bulunur; ✓✓ yalnız fotoğraflara uygular).
+  - Önizleme ve dışa aktarma aynı çizimi kullanır (`TurVurgu.parlakCiz`, `ParlakBindirme`).
 
 ## Yerel 5.02 (16.12.2026): Takip yazısı seçilen noktaya yapışık kalır
 

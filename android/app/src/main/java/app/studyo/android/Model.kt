@@ -56,6 +56,8 @@ data class Klip(
     /** 4.29: üst üste eklenen filtreler (ad → güç 0…1); ilk filtre filtre/filtreGuc'te kalır (eski kayıtlarla uyumlu). */
     val ekFiltreler: Map<String, Float> = emptyMap(),
     val efekt: String = "yok", val efektGuc: Float = 0.7f,
+    /** 5.03: Parlak silüet efekti (yalnız fotoğraf) — ana kişinin hattı (fotoğrafa göre 0…1, x,y sırayla); bir kez aranır. */
+    val parlakHat: List<Float> = emptyList(), val parlakArandi: Boolean = false,
     /** 3.61: arka plan bulanıklığı (ekrandan nesne kesilince kendiliğinden; 0 = yok, 0…1). */
     val arkaBulanik: Float = 0f,
     /** Yüz (fotoğrafta): merkez 0…1 ve yüz yüksekliği (fotoğraf yüksekliğinin oranı). yuzB = 0 → yüz yok/bakılmadı. */
@@ -207,9 +209,9 @@ data class Giris(
     /** 4.42: açılış efektleri (başlıktan bağımsız) — büyük nokta açılışı · logo büyüyerek gelip gider (süreler ayarlı) */
     val nokta: Boolean = false, val noktaRenk: Int = 0xFFFFC107.toInt(),
     val logoBuyu: Boolean = false, val logoGelMs: Long = 600, val logoKalMs: Long = 1400, val logoGitMs: Long = 600,
-    /** 4.80 (A7): Halka bokeh açılışı — görüntü Gauss bulanıklığıyla açılır, içi boş ince halkalar süzülür, süre sonunda netleşir.
-     *  bokehGuc: bulanıklık şiddeti (0,2…1) · bokehYog: halka yoğunluğu (0…1) · bokehBoy: halka boyutu çarpanı (0,5…2) */
-    val bokeh: Boolean = false, val bokehMs: Long = 2500, val bokehGuc: Float = 0.8f, val bokehYog: Float = 0.6f, val bokehBoy: Float = 1f,
+    /** 4.80 (A7) · 5.03: Bokeh açılışı — gerçek mercek bulanıklığı (her parlak nokta halkaya dönüşür), süre boyunca doğrusal netleşir (LensCekirdek).
+     *  bokehGuc: bulanıklık şiddeti (0,2…1) · bokehYog: halkaların belirginliği (0…1) · bokehBoy: halka (bulanıklık) boyutu çarpanı (0,5…2) */
+    val bokeh: Boolean = false, val bokehMs: Long = 3000, val bokehGuc: Float = 0.8f, val bokehYog: Float = 0.6f, val bokehBoy: Float = 1f,
 ) {
     val reels: Boolean get() = stil.startsWith("r_")
 }

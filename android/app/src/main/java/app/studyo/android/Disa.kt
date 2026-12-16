@@ -329,8 +329,10 @@ object Disa {
             val ogeBas = bas + tIn                              // öğenin zaman çizelgesindeki başlangıcı
             val uz = (tam - tIn).coerceAtLeast(40)              // gövde + çıkış geçişi (T)
             val gec0 = Gecisler.etkiler(p.gecisAt(j - 1), if (klipMi) p.gecisAt(j) else p.gecis, uz, j > 0, j < n - 1, j == 0 && p.gecis.siyahtanAc, ogeBas, W, H, p.giris.noktaRenk)   // 4.51: nokta geçişi açılıştaki nokta renginde
-            // 4.80 (A7): Halka bokeh açılışı yalnız ilk klipte (klip içi yerel zamanla; önizleme ve dışa aktarma aynı hesap)
-            val gec: List<Effect> = if (j == 0 && klipMi && p.giris.bokeh) { val bkSaat = Saat(ogeBas); gec0 + BokehBulanik.hepsi(p.giris) { t -> bkSaat.yerelMs(t) } + BokehEtki(p.giris) { t -> bkSaat.yerelMs(t) } } else gec0   // 4.81: 4 Gauss geçişi + halkalar
+            // 4.80 (A7) · 5.03: Bokeh açılışı yalnız ilk klipte (klip içi yerel zamanla; önizleme ve dışa aktarma aynı hesap)
+            // 5.03: gerçek mercek bulanıklığı (LensBokeh) — eski Gauss + çizilen halkalar yerine
+            val gec: List<Effect> = if (j == 0 && klipMi && p.giris.bokeh) { val bkSaat = Saat(ogeBas); val g = p.giris
+                gec0 + LensBokeh.etkiler(LensCekirdek.us(g.bokehYog)) { t, kisa -> GirisEfekt.bokehR(g, bkSaat.yerelMs(t), kisa) } } else gec0
             val tekTuval: Effect? = if (tOut > 0) {
                 val B = p.klipler.getOrNull(j + 1)
                 // 3.82 KÖK DÜZELTME ("fotoğraf önce aydınlık başlıyor, sonra koyulaşıyor"): geçiş penceresinde gelen klip yalnız
@@ -346,7 +348,9 @@ object Disa {
                 if (B != null) {
                     B.renk?.keskinlik?.takeIf { it > 0.005f }?.let { etk += KeskinEtki(it) }
                     if (B.arkaBulanik > 0.01f) etk += BulanikEtki.hepsi(B.arkaBulanik)
-                    if (B.efekt != "yok" && B.efektGuc > 0.001f) etk += EfektEtki(B.efekt, B.efektGuc)
+                    if (Efektler.glMi(B.efekt) && B.efektGuc > 0.001f) etk += EfektEtki(B.efekt, B.efektGuc)
+                    // 5.03: gelen klibin Bokeh açılışı geçiş penceresinde başlar — tek tuvalde damga doğrudan B'nin klip içi zamanıdır (TekTuval.kt)
+                    if (B.efekt == "bokeh" && B.efektGuc > 0.001f) etk += LensBokeh.etkiler(LensCekirdek.us(0.6f)) { t, kisa -> GirisEfekt.klipBokehR(B, t / 1000, kisa) }
                 }
                 val tur = p.gecisAt(j).tur
                 Kayit.yaz("  Geçiş ${j + 1}→${j + 2}: $tur $tOut ms, tek tuval, pencere ${ogeBas + uz - tOut}–${ogeBas + uz} ms · gelen=" +
@@ -497,7 +501,10 @@ object Disa {
             if (k.doldur) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT)
         k.renk?.keskinlik?.takeIf { it > 0.005f }?.let { v += KeskinEtki(it) }   // 3.53: çıkış çözünürlüğünde keskinleştirme
         if (k.arkaBulanik > 0.01f) v += BulanikEtki.hepsi(k.arkaBulanik)   // 3.61 / 3.72: arka plan bulanık (dört geçişli, hafif karartmalı)
-        if (k.efekt != "yok" && k.efektGuc > 0.001f) v += EfektEtki(k.efekt, k.efektGuc)   // 3.59: efekt (vinyet, gren, sinema, parıltı, VHS)
+        if (Efektler.glMi(k.efekt) && k.efektGuc > 0.001f) v += EfektEtki(k.efekt, k.efektGuc)   // 3.59: efekt (vinyet, gren, sinema, parıltı, VHS)
+        // 5.03: Bokeh açılış (klip efekti) — klibin ilk 3 sn'si, klip yerel zamanıyla
+        if (k.efekt == "bokeh" && k.efektGuc > 0.001f) { val bSaat = Saat(cizelgeBas)
+            v += LensBokeh.etkiler(LensCekirdek.us(0.6f)) { t, kisa -> GirisEfekt.klipBokehR(k, bSaat.yerelMs(t) + ofsMs, kisa) } }
         v += gecis
         // Klibin kendi yazısı/takip yazısı klibe aittir (çıkış geçişinde klip ile birlikte kaybolur); zaman çizelgesi
         // katmanları ve logo en üstte, geçişten etkilenmeden kalır.
@@ -514,6 +521,8 @@ object Disa {
             if (t.vurgu && TurVurgu.ISIK_ACIK && t.noktalar.any { it.yb > 0f }) kendi += TurHalkaBindirme(k, W, H, cizelgeBas, ofsMs, tamMs)
             if (t.isim && t.noktalar.any { it.ad.isNotBlank() }) kendi += TurIsimBindirme(k, W, H, cizelgeBas, ofsMs, tamMs)
         }
+        // 5.03: Parlak silüet efekti (yalnız fotoğraf; ana kişinin hattı bulunduysa) — klibe ait, klibin hareketiyle birlikte
+        if (k.foto && k.efekt == "parlak" && k.efektGuc > 0.001f && k.parlakHat.size >= 32) kendi += ParlakBindirme(k, W, H, cizelgeBas, ofsMs, tamMs, i)
         val ust = ArrayList<TextureOverlay>()
         ust += zamanli
         logo?.let { ust += bindir(it, W, H) }

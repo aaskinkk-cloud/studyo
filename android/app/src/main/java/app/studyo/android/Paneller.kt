@@ -178,9 +178,11 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             val kG = k?.let { kk -> surKay?.let { kk.copy(kayX = it.x, kayY = it.y) } ?: kk }
             val kbAn = kG?.let { Yuz.an(it, RW, RH, kbF, sira) }
             val an = Gecisler.onizleme(p, konum)
-            // 4.80 (A7): Halka bokeh açılışı önizlemesi — ilk klipte bulanıklık (Android 12+) + halkalar (dışa aktarmadaki GL hesabının aynısı)
-            val bokehK = if (p.giris.bokeh && konum < (p.klipler.firstOrNull()?.sureMs ?: 0L)) GirisEfekt.bokehK(p.giris, konum) else 0f
-            val bokehDp = with(LocalDensity.current) { (0.63f * BokehBulanik.yaricap(p.giris, konum, minOf(constraints.maxWidth, constraints.maxHeight).toFloat())).toDp() }   // 4.81: dışa aktarmadaki 4 Gauss geçişinin karşılığı
+            // 5.03: Bokeh açılışı önizlemesi — durağanken karenin kendisine gerçek mercek bulanıklığı (LensCekirdek, dışa aktarmadaki GL ile aynı
+            // hesap); oynarken akıcı önizleme GL'i uygular. Oran = yarıçap / kısa kenar. Açılış (ilk klip) ve klip efekti (klibin ilk 3 sn'si).
+            val bokehOran = maxOf(
+                if (p.giris.bokeh && sira == 0 && konum < (p.klipler.firstOrNull()?.sureMs ?: 0L)) GirisEfekt.bokehR(p.giris, konum, 1f) else 0f,
+                if (k != null && k.efekt == "bokeh") GirisEfekt.klipBokehR(k, (kbF * k.sureMs).toLong().takeIf { k.kenBurns } ?: vm.player.currentPosition.coerceAtLeast(0), 1f) else 0f)
             // KÖK DÜZELTME (3.7): oynatıcı görünümü görüntünün KENDİ boyutunda (s=1'deki dw×dh) ortalanır ve Sığdır modunda tamamını çizer;
             // kaydırma/yaklaşma bu tam görüntüye uygulanır, kare (dış kutu) keser. Eskiden görünüm kareye kırpılıp SONRA kaydırılıyordu:
             // dikey fotoğraf yukarı/aşağı kayarken taşan kısım hiç görünmüyor, yerine siyah bant çıkıyordu (yarım ekran). Dışa aktarma zaten doğruydu.
@@ -197,7 +199,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         scaleX = kb * an.olcek; scaleY = kb * an.olcek
                         translationX = (kbAn?.tx ?: 0f) * size.width / 2f; translationY = -(kbAn?.ty ?: 0f) * size.height / 2f
                         rotationZ = an.aci   // 3.59: Döndür geçişi
-                    }.then(if (an.bulanik > 0.01f || bokehK > 0.01f) Modifier.blur(maxOf((24f * an.bulanik).dp, bokehDp)) else Modifier),   // 3.59: Bulanık geçişi (Android 12+) · 4.80: bokeh
+                    }.then(if (an.bulanik > 0.01f) Modifier.blur((24f * an.bulanik).dp) else Modifier),   // 3.59: Bulanık geçişi (Android 12+)
                 )
             }
             // 3.56: Renk bölümünde ayarın sonucu doğrudan ana önizlemede (durağanken). Önceden durağan oynatıcı ham görüntüyü gösterdiği için
@@ -205,7 +207,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             // Aynı yerleşim (requiredSize + graphicsLayer) → kare oynatıcı görüntüsünün tam üstüne oturur. Basılı tut = önce.
             // 4.93: fragman rengi / "tümüne" gibi kompozisyonda eklenen ayarlar da durağan görüntüde (dışa aktarmayla aynı klip)
             val kE = remember(p, k?.id) { k?.let { kk -> FragmanSecici.renklendir(p).klipler.firstOrNull { it.id == kk.id } ?: kk } }
-            val goruntuAyari = k != null && kE != null && (kE.renk?.bos == false || kE.filtreAcik || (kE.efekt != "yok" && kE.efektGuc > 0.001f) || k.arkaBulanik > 0.01f || k.gizleVar)
+            val goruntuAyari = k != null && kE != null && (kE.renk?.bos == false || kE.filtreAcik || (kE.efekt != "yok" && kE.efektGuc > 0.001f) || k.arkaBulanik > 0.01f || k.gizleVar || bokehOran > 0.0005f)
             // 3.61: arka planı bulanık klip durağanken her bölümde bulanık görünür (kesilen nesne önünde)
             // 3.87 KÖK DÜZELTME (fotoğrafı sürükleyince / düzenleyince ekranın kararması): duraklatılmışken fotoğraf klibi oynatıcının yüzeyine
             // bağlı kalmadan, fotoğrafın kendisinden (aynı yerleşim + aynı kaydırma/yaklaşma) çizilir. Oynatıcı sarma, akıcı oynatıcıyı bırakma,
@@ -229,12 +231,14 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 // eski sürümlerde yazılım bulanıklığı
                 val gpuBulanik = android.os.Build.VERSION.SDK_INT >= 31 && k.arkaBulanik > 0.01f
                 val kR = kE ?: k
-                val ayarli by produceState<Bitmap?>(null, ham, kR.renk, kR.filtreKod, kR.efekt, kR.efektGuc, k.arkaBulanik, k.yuzGizle, goruntuAyari) {
+                val bokehQ = (bokehOran / (kbAn?.s ?: 1f) * 4000f).roundToInt()   // 5.03: görüntü yerleşimine göre (yakınlaşmada bitmap büyür)
+                val ayarli by produceState<Bitmap?>(null, ham, kR.renk, kR.filtreKod, kR.efekt, kR.efektGuc, k.arkaBulanik, k.yuzGizle, goruntuAyari, bokehQ) {
                     value = if (!goruntuAyari) ham else ham?.let { b -> withContext(Dispatchers.Default) {
                         val r0 = RenkLut.uygula(b, kR.renk ?: RenkAyar(), kR.filtreKod, 1f)
                         // 3.83: yüz gizleme (dışa aktarmadaki ovallerin aynısı)
                         val r = k.yuzGizle?.takeIf { k.gizleVar }?.let { g -> YuzGizleme.uygula(r0, YuzGizleme.anlik(g, kaynakMs, k.foto), g.guc) } ?: r0
-                        Efektler.uygula(if (gpuBulanik) r else Efektler.bulaniklastir(r, k.arkaBulanik), kR.efekt, kR.efektGuc) } }
+                        val e = Efektler.uygula(if (gpuBulanik) r else Efektler.bulaniklastir(r, k.arkaBulanik), kR.efekt, kR.efektGuc)
+                        if (bokehQ > 0) LensBokeh.uygula(e, bokehQ / 4000f, LensCekirdek.us(if (sira == 0 && p.giris.bokeh) p.giris.bokehYog else 0.6f)) else e } }
                 }
                 val bulanikDp = with(yog) { (k.arkaBulanik.coerceIn(0f, 1f) * 0.035f * minOf(constraints.maxWidth, constraints.maxHeight)).toDp() }
                 var onceGoster by remember { mutableStateOf(false) }
@@ -246,19 +250,12 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                             val kb = kbAn?.s ?: 1f
                             scaleX = kb * an.olcek; scaleY = kb * an.olcek
                             translationX = (kbAn?.tx ?: 0f) * size.width / 2f; translationY = -(kbAn?.ty ?: 0f) * size.height / 2f
-                        }.then(if (gauss || bokehK > 0.01f) Modifier.blur(if (gauss) maxOf(bulanikDp, bokehDp) else bokehDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier),
+                        }.then(if (gauss) Modifier.blur(bulanikDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier),
                             contentScale = ContentScale.Fit,
                             colorFilter = if (gauss) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToScale(0.9f, 0.9f, 0.9f, 1f) }) else null)
                         if (renkPaneli) Text(if (onceGoster) "Önce" else "Basılı tut = önce", color = Color.White, fontSize = 11.sp,
                             modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp))
                     }
-                }
-            }
-            if (bokehK > 0.001f) Canvas(Modifier.fillMaxSize()) {
-                for (hk in GirisEfekt.bokehHalkalar(p.giris, konum, size.width, size.height)) {
-                    val kal = minOf(size.width, size.height) * 0.0025f + hk[2] * 0.05f
-                    drawCircle(Color.White.copy(alpha = (hk[3] * 0.08f).coerceIn(0f, 1f)), hk[2], Offset(hk[0], hk[1]))
-                    drawCircle(Color.White.copy(alpha = hk[3].coerceIn(0f, 1f)), hk[2], Offset(hk[0], hk[1]), style = androidx.compose.ui.graphics.drawscope.Stroke(kal))
                 }
             }
             if (an.renk > 0f) Box(Modifier.fillMaxSize().background((if (an.beyaz) Color.White else Color.Black).copy(alpha = an.renk.coerceIn(0f, 1f))))
@@ -379,7 +376,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                     if (tv.yuz && tv.halkaAlfa > 0.002f) Canvas(Modifier.fillMaxSize()) {
                         val nc = drawContext.canvas.nativeCanvas
                         nc.save(); nc.scale(olcek, olcek)
-                        TurVurgu.halkaCiz(nc, tv, kotlin.math.min(RW, RH).toFloat())
+                        TurVurgu.halkaCiz(nc, tv, kotlin.math.min(RW, RH).toFloat(), RW, RH)
                         nc.restore()
                     }
                     if (tv.adAlfa > 0.002f && tv.ad.isNotEmpty()) TurVurgu.isimOnbellek(tv.ad, RW, RH)?.let { ib ->   // 3.78: koşullu remember yerine önbellek
@@ -387,6 +384,19 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         val (zx, zy) = TurVurgu.ndc(ix, iy, RW, RH)
                         Ciz(Yerlesim(ib, zx, zy, 0f, 0f), tv.adAlfa)
                     }
+                }
+            }
+            // 5.03: Parlak silüet efekti (fotoğraf) — dışa aktarmadaki ParlakBindirme ile aynı çizim; durağanken tam görünür
+            if (k != null && k.foto && k.efekt == "parlak" && k.efektGuc > 0.001f && sira < p.klipler.size) {
+                LaunchedEffect(k.id) { vm.parlakHazirla() }
+                val D = k.sureMs / 1000f
+                val pa = if (oynuyorAkis) ParlakSiluet.alfa(kbF * D, D) else 1f
+                val pts = if (pa > 0.002f) ParlakSiluet.noktalar(kG ?: k, RW, RH, kbAn ?: Yuz.an(k, RW, RH, kbF, sira)) else null
+                if (pts != null) Canvas(Modifier.fillMaxSize()) {
+                    val nc = drawContext.canvas.nativeCanvas
+                    nc.save(); nc.scale(olcek, olcek)
+                    TurVurgu.parlakCiz(nc, pts, kbF * D, pa, kotlin.math.min(RW, RH).toFloat(), RW, RH, k.efektGuc.coerceIn(0f, 1f))
+                    nc.restore()
                 }
             }
             // nesneler · 3.72: parmakla taşıma/büyütme sırasında geçici dönüşüm (bitmap yeniden çizilmez, parmağı akıcı izler); bırakınca kaydedilir
@@ -1382,7 +1392,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             // 4.80 (A3): aynı işlev Varsayılan ayarlarda da (vm.acilisDegis) — iki görünüm, tek kaynak
             BuyukKart("Büyük nokta", if (g.nokta) "açık · renk aşağıda" else "siyahtan renkli nokta", "yildiz", turuncu, g.nokta, Modifier.weight(1f)) { vm.acilisDegis("nokta", !g.nokta) }
             BuyukKart("Logo büyüyerek", if (g.logoBuyu) "açık · süreler aşağıda" else "ortada büyüyüp gider", "logo", turkuaz, g.logoBuyu, Modifier.weight(1f)) { vm.acilisDegis("logobuyu", !g.logoBuyu) }
-            BuyukKart("Halka bokeh", if (g.bokeh) "açık · ayarlar aşağıda" else "bulanık açılır, netleşir", "yildiz", pembe, g.bokeh, Modifier.weight(1f)) { vm.acilisDegis("bokeh", !g.bokeh) }
+            BuyukKart("Bokeh açılış", if (g.bokeh) "açık · ayarlar aşağıda" else "mercek bulanık açılır, netleşir", "yildiz", pembe, g.bokeh, Modifier.weight(1f)) { vm.acilisDegis("bokeh", !g.bokeh) }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TonHap("Büyük nokta", "yildiz", g.nokta, turuncu) { vm.acilisDegis("nokta", !g.nokta) }
             TonHap("Logo büyüyerek", "logo", g.logoBuyu, turkuaz) { vm.acilisDegis("logobuyu", !g.logoBuyu) }
@@ -1393,7 +1403,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             Bolum("HALKA BOKEH")
             TonKaydirici("Süre", g.bokehMs / 1000f, 1f..6f, 0.25f, pembe, { String.format(TR, "%.1f sn", it) }) { v -> vm.girisDegis { it.copy(bokehMs = (v * 1000).toLong()) }; vm.git(0L) }
             TonKaydirici("Bulanıklık", g.bokehGuc, 0.2f..1f, 0.05f, pembe, { "%${(it * 100).roundToInt()}" }) { v -> vm.girisDegis { it.copy(bokehGuc = v) }; vm.git(0L) }
-            TonKaydirici("Halka yoğunluğu", g.bokehYog, 0f..1f, 0.05f, pembe, { "%${(it * 100).roundToInt()}" }) { v -> vm.girisDegis { it.copy(bokehYog = v) }; vm.git(0L) }
+            TonKaydirici("Halka belirginliği", g.bokehYog, 0f..1f, 0.05f, pembe, { "%${(it * 100).roundToInt()}" }) { v -> vm.girisDegis { it.copy(bokehYog = v) }; vm.git(0L) }
             TonKaydirici("Halka boyutu", g.bokehBoy, 0.5f..2f, 0.05f, pembe, { "×" + String.format(TR, "%.2f", it) }) { v -> vm.girisDegis { it.copy(bokehBoy = v) }; vm.git(0L) }
         }
         if (g.nokta) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1409,7 +1419,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             TonKaydirici("Ekranda", g.logoKalMs / 1000f, 0.5f..5f, 0.25f, turkuaz, fmt) { v -> vm.girisDegis { it.copy(logoKalMs = (v * 1000).toLong()) }; vm.sablonGoster("glogo") }
             TonKaydirici("Gidiş", g.logoGitMs / 1000f, 0.2f..2f, 0.1f, turkuaz, fmt) { v -> vm.girisDegis { it.copy(logoGitMs = (v * 1000).toLong()) }; vm.sablonGoster("glogo") }
         }
-        Not("Büyük nokta: video siyah ekranda renkli bir noktayla açılır, nokta ekranı doldurup ortadan açılır. Logo: ortada büyüyerek gelir, bekler, büyüyüp kaybolur. Sıra: nokta → logo → başlık → özet. Halka bokeh: ilk klip bulanık açılır, içi boş halkalar süzülür, seçilen sürede netleşir (önizlemede bulanıklık Android 12+).")
+        Not("Büyük nokta: video siyah ekranda renkli bir noktayla açılır, nokta ekranı doldurup ortadan açılır. Logo: ortada büyüyerek gelir, bekler, büyüyüp kaybolur. Sıra: nokta → logo → başlık → özet. Bokeh açılış: ilk klip, mercek odaktan çıkmış gibi bulanık açılır (parlak noktalar halka olur) ve seçilen sürede netleşir. Her klibe ayrıca Efekt › Efekt › Bokeh açılış ile de eklenir.")
     }
     if ((sekme == "acilis" || sekme == "giris" && Duzen.hazirEski) && !Duzen.logoKutupEski) LogoKutupKarti(vm, p)   // 4.49: logo kütüphanesi burada (Yayın › Logo'da bağlantı)
     val oz = p.ozet

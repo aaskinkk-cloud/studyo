@@ -25,6 +25,8 @@ import kotlin.math.roundToInt
  */
 object Siluet {
     const val NOKTA = 160
+    /** Hat gerektiren öne çıkarma biçimleri (5.03: parlak eklendi). */
+    val TURLER = setOf("siluet", "elektrik", "parlak")
     private const val BEKCI = "siluetBekci"
 
     fun kullanilabilir(): Boolean = runCatching { !Depo.app.getSharedPreferences("ayar", 0).getBoolean(BEKCI, false) }.getOrDefault(true)
@@ -55,6 +57,56 @@ object Siluet {
         } catch (e: Throwable) {
             Kayit.hata("silüet bulma", e); yuzler.map { emptyList() }
         } finally { sp.edit().putBoolean(BEKCI, false).apply() }
+    }
+
+    /** 5.03 (Parlak silüet efekti): yüz verilmeden fotoğraftaki ANA kişinin hattı — kişi maskesinin en büyük bağlı parçası bulunur,
+     *  ondan yüz konumu tahmin edilir (parçanın üst kısmının ortası) ve [hat] aynen kullanılır. Bulunamazsa boş liste. */
+    suspend fun anaKisi(uri: String): List<Float> = withContext(Dispatchers.Default) {
+        if (!kullanilabilir()) return@withContext emptyList()
+        val sp = Depo.app.getSharedPreferences("ayar", 0)
+        sp.edit().putBoolean(BEKCI, true).commit()
+        try {
+            val kaynak = YuzTur.oku(uri, 1280) ?: return@withContext emptyList()
+            val sc = min(1f, 640f / max(kaynak.width, kaynak.height))
+            val b = if (sc < 1f) Bitmap.createScaledBitmap(kaynak, (kaynak.width * sc).roundToInt().coerceAtLeast(16), (kaynak.height * sc).roundToInt().coerceAtLeast(16), true) else kaynak
+            val seg = Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
+            val maske = try { seg.process(InputImage.fromBitmap(b, 0)).bekle() } finally { runCatching { seg.close() } }
+            val w = maske.width; val h = maske.height
+            val buf = maske.buffer.order(ByteOrder.nativeOrder()); buf.rewind()
+            val m = BooleanArray(w * h) { buf.float > 0.5f }
+            if (b !== kaynak) b.recycle(); kaynak.recycle()
+            val y = anaYuz(m, w, h) ?: return@withContext emptyList<Float>().also { Kayit.yaz("Parlak silüet: kişi bulunamadı") }
+            val gen = genislet(m, w, h, max(1, (min(w, h) / 200f).roundToInt()))
+            (runCatching { hat(gen, w, h, y) }.onFailure { Kayit.hata("parlak silüet hattı", it) }.getOrNull() ?: emptyList()).also { Kayit.yaz("Parlak silüet: ${it.size / 2} nokta") }
+        } catch (e: Throwable) {
+            Kayit.hata("parlak silüet", e); emptyList()
+        } finally { sp.edit().putBoolean(BEKCI, false).apply() }
+    }
+
+    /** En büyük kişi parçasından sözde yüz: x = parçanın üst %20'sinin ortası, yüz yüksekliği = parça yüksekliğinin 1/3,2'si. */
+    private fun anaYuz(m: BooleanArray, w: Int, h: Int): OdakNoktasi? {
+        val etiket = IntArray(w * h); var en = 0; var enAdet = 0; var no = 0
+        val yigin = IntArray(w * h)
+        for (i0 in 0 until w * h) {
+            if (!m[i0] || etiket[i0] != 0) continue
+            no++; var n = 0; var adet = 0
+            etiket[i0] = no; yigin[n++] = i0
+            while (n > 0) { val i = yigin[--n]; adet++; val x = i % w; val y = i / w
+                for (k in 0 until 4) { val nx = x + DX4[k]; val ny = y + DY4[k]
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+                    val j = ny * w + nx; if (m[j] && etiket[j] == 0) { etiket[j] = no; yigin[n++] = j } } }
+            if (adet > enAdet) { enAdet = adet; en = no }
+        }
+        if (enAdet < w * h / 200) return null
+        var y0 = h; var y1 = -1
+        for (i in 0 until w * h) if (etiket[i] == en) { val y = i / w; if (y < y0) y0 = y; if (y > y1) y1 = y }
+        val ph = (y1 - y0 + 1).toFloat()
+        val ust = (y0 + ph * 0.2f).toInt()
+        var sx = 0f; var c = 0
+        for (y in y0..ust) for (x in 0 until w) if (etiket[y * w + x] == en) { sx += x; c++ }
+        if (c == 0) return null
+        val fh = (ph / 3.2f).coerceAtLeast(4f)
+        return OdakNoktasi(sx / c / w, (y0 + fh * 0.9f) / h, yb = fh / h)
     }
 
     private fun genislet(m: BooleanArray, w: Int, h: Int, r: Int): BooleanArray {

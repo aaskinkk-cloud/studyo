@@ -136,16 +136,26 @@ fun PanelEfekt(vm: EditorDurum, p: Proje, sec: Int) {
     val kare = AnlikKare(vm, p, sec)
     val ton = Color(TON[4])
     EfektBasligi("Efekt", "Klip ${sec + 1}/${p.klipler.size}", k.efekt != "yok") {
-        vm.hepsine({ it.copy(efekt = k.efekt, efektGuc = k.efektGuc) }); vm.mesaj.value = "Efekt tüm kliplere uygulandı"
+        // 5.03: Parlak silüet yalnız fotoğraflara (videolar kendi efektini korur)
+        if (k.efekt == "parlak") vm.hepsine({ if (it.foto) it.copy(efekt = k.efekt, efektGuc = k.efektGuc) else it }) else vm.hepsine({ it.copy(efekt = k.efekt, efektGuc = k.efektGuc) })
+        vm.parlakHazirla(); vm.mesaj.value = if (k.efekt == "parlak") "Parlak silüet tüm fotoğraflara uygulandı" else "Efekt tüm kliplere uygulandı"
     }
+    LaunchedEffect(k.id, k.efekt) { if (k.efekt == "parlak") vm.parlakHazirla() }
+    val araniyor by vm.parlakAraniyor.collectAsState()
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OnizlemeKarti("Yok", k.efekt == "yok", ton, { kare }, kare) { vm.klipGuncelle { it.copy(efekt = "yok") } }
         Efektler.LISTE.forEach { (t, ad) ->
-            OnizlemeKarti(ad, k.efekt == t, ton, { kare?.let { Efektler.uygula(it, t, 0.85f) } }, kare to t) { vm.klipGuncelle { it.copy(efekt = t) } }
+            OnizlemeKarti(ad, k.efekt == t, ton, { kare?.let { Efektler.ornek(it, t, k) } }, Triple(kare, t, k.parlakHat.size)) {
+                if (t == "parlak" && !k.foto) vm.mesaj.value = "Parlak silüet yalnız fotoğraf kliplerinde çalışır"
+                else vm.klipGuncelle { it.copy(efekt = t) }
+            }
         }
     }
     if (k.efekt != "yok") GucSatiri("Güç", k.efektGuc, ton) { v -> vm.klipGuncelle { it.copy(efektGuc = v) } }
-    Not2("Efekt klip boyunca sürer; oynatırken ve dışa aktarmada uygulanır. Durağanken sonucu önizlemede görürsün.")
+    if (k.efekt == "parlak") Text(when { araniyor && !k.parlakArandi -> "Kişi bulunuyor…"; k.parlakArandi && k.parlakHat.isEmpty() -> "Bu fotoğrafta kişi bulunamadı."; else -> "" },
+        color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 4.dp))
+    Not2("Efekt klip boyunca sürer; oynatırken ve dışa aktarmada uygulanır. Durağanken sonucu önizlemede görürsün. Bokeh açılış: klibin ilk 3 saniyesinde " +
+        "görüntü merceği odaktan çıkmış gibi açılır (parlak noktalar halka olur), sonra netleşir. Parlak silüet (yalnız fotoğraf): kişinin dışı grileşir, hattı parlar ve üzerinde ışık dolaşır.")
 }
 
 @Composable

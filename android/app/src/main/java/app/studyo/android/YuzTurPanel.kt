@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -54,7 +55,10 @@ fun YuzTuruSayfasi(vm: EditorDurum, p: Proje, sec: Int, k: Klip) {
         buna = if (k.foto) ({ vm.mesaj.value = "Yalnız bu fotoğrafa uygulandı" }) else null) {
         // 4.05: otomatik yüz bulma — bütün fotoğraflar, sonradan eklenenler dahil
         val toplu by vm.turTopluIlerleme.collectAsState()
-        AnahtarSatiri("Yüzleri otomatik bul (bütün fotoğraflar)", p.yuzOto) { v -> vm.turOtomatik(v) }
+        if (Duzen.kutulu) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {   // 5.06: başında simge
+            Simge("sihir", Renk.soluk, 20.dp); Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) { AnahtarSatiri("Yüzleri otomatik bul (bütün fotoğraflar)", p.yuzOto) { v -> vm.turOtomatik(v) } }
+        } else AnahtarSatiri("Yüzleri otomatik bul (bütün fotoğraflar)", p.yuzOto) { v -> vm.turOtomatik(v) }
         toplu?.let { f ->
             Text("Fotoğraflarda yüzler aranıyor… %${(f * 100).roundToInt()}", color = Renk.soluk, fontSize = 12.sp)
             LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Renk.turuncu, trackColor = Renk.cizgi)
@@ -75,7 +79,7 @@ fun YuzTuruSayfasi(vm: EditorDurum, p: Proje, sec: Int, k: Klip) {
         // 4.07: dört düğme tek satıra eşit genişlikte sığar (önce sabit 84 dp → dördüncü taşıyordu)
         Row(Modifier.fillMaxWidth()) {
             val m = Modifier.weight(1f)
-            YuvarlakSecim(if (ariyor) "Aranıyor…" else "Yüzleri bul", "yuz", Color(TON[2]), false, m) {
+            YuvarlakSecim(if (ariyor) "Aranıyor…" else "Yüzleri bul", if (Duzen.kutulu) "yuztara" else "yuz", Color(TON[2]), false, m) {
                 if (n == 0) vm.turYuzleriBul(ekle = true)
                 else { vm.turTemizle(); vm.turYuzleriBul(ekle = true) }
             }
@@ -91,8 +95,11 @@ fun YuzTuruSayfasi(vm: EditorDurum, p: Proje, sec: Int, k: Klip) {
                 // 4.27: Otomatik (kişi sayısına göre) + sabit gruplar; ✓✓ = son seçimi bütün fotoğraflara uygula
                 var son by remember { mutableIntStateOf(0) }
                 listOf(0 to "Otomatik", 1 to "Tek tek", 2 to "2'li", 3 to "3'lü", 4 to "4'lü", 5 to "5'li").forEach { (g, ad) ->
-                    Text(ad, color = Renk.yazi, fontSize = 12.5.sp, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Renk.kart2)
-                        .border(1.dp, if (son == g) Renk.turuncu else Renk.cizgi, RoundedCornerShape(16.dp)).clickable { son = g; vm.turGrupla(g) }.padding(horizontal = 14.dp, vertical = 7.dp))
+                    val kt = Duzen.kutulu   // 5.06: seçili hap tema renginde dolgulu, haplar biraz büyük
+                    Text(ad, color = Renk.yazi, fontSize = if (kt) 13.5.sp else 12.5.sp, fontWeight = if (kt && son == g) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.clip(RoundedCornerShape(if (kt) 20.dp else 16.dp)).background(if (kt && son == g) Renk.turuncu.copy(alpha = 0.22f) else Renk.kart2)
+                        .border(if (kt && son == g) 1.5.dp else 1.dp, if (son == g) Renk.turuncu else Renk.cizgi, RoundedCornerShape(if (kt) 20.dp else 16.dp))
+                        .clickable { son = g; vm.turGrupla(g) }.padding(horizontal = if (kt) 18.dp else 14.dp, vertical = if (kt) 9.dp else 7.dp))
                 }
                 Row(Modifier.clip(RoundedCornerShape(16.dp)).background(Renk.turuncu.copy(alpha = 0.15f)).clickable { vm.turGruplaHepsi(son) }
                     .padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,9 +107,13 @@ fun YuzTuruSayfasi(vm: EditorDurum, p: Proje, sec: Int, k: Klip) {
                 }
             }
         }
-        Text(if (n == 0) "Önizlemede yüze ya da yaklaşılacak yere dokun = durak ekle." else
-            "Tur: $n durak · ${yuvarla1(YuzTur.toplamSn(t))} sn (klip ${yuvarla1(k.fotoSureMs / 1000f)} sn)",
-            color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.padding(top = if (Duzen.kutulu) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            val tr = if (Duzen.kutulu && n > 0) Renk.turuncu else Renk.soluk   // 5.06: tur özeti tema renginde, kronometreli
+            if (Duzen.kutulu && n > 0) { Simge("sure", tr, 15.dp); Spacer(Modifier.width(6.dp)) }
+            Text(if (n == 0) "Önizlemede yüze ya da yaklaşılacak yere dokun = durak ekle." else
+                "Tur: $n durak · ${yuvarla1(YuzTur.toplamSn(t))} sn (klip ${yuvarla1(k.fotoSureMs / 1000f)} sn)",
+                color = tr, fontSize = if (Duzen.kutulu) 12.5.sp else 11.5.sp)
+        }
 
         val secim by vm.turSecim.collectAsState()
         if (n > 0) {
@@ -302,16 +313,25 @@ fun YuzTuruKatmani(vm: EditorDurum, p: Proje, k: Klip, modifier: Modifier = Modi
                     style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))))
             }
             // sıra çizgisi
-            for (j in 0 until noktalar.size - 1) drawLine(Color.White.copy(alpha = 0.55f), ekrana(noktalar[j].x, noktalar[j].y), ekrana(noktalar[j + 1].x, noktalar[j + 1].y), 1.5.dp.toPx())
+            val altin = Duzen.kutulu   // 5.06: numaralar tema renginde (parlayan halka), sıra çizgisi de
+            for (j in 0 until noktalar.size - 1) drawLine((if (altin) Renk.turuncu else Color.White).copy(alpha = 0.55f), ekrana(noktalar[j].x, noktalar[j].y), ekrana(noktalar[j + 1].x, noktalar[j + 1].y), 1.5.dp.toPx())
             // numaralı duraklar
             val r = 13.dp.toPx()
             val yazi = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 13.sp.toPx(); typeface = android.graphics.Typeface.DEFAULT_BOLD }
             noktalar.forEachIndexed { j, n ->
                 val c = ekrana(n.x, n.y); val on = secimK?.let { j in it } ?: (j == secN)
+                if (altin) {
+                    drawCircle(Renk.turuncu.copy(alpha = 0.22f), r + 7.dp.toPx(), c)
+                    drawCircle(Renk.turuncu.copy(alpha = 0.35f), r + 3.5.dp.toPx(), c)
+                    drawCircle(if (on) Color(0xFF1A1A1A) else Renk.turuncu, r, c)
+                    drawCircle(if (on) Renk.turuncu else Color(0x66000000), r, c, style = Stroke(if (on) 2.dp.toPx() else 1.dp.toPx()))
+                    yazi.color = if (on) Renk.turuncu.toArgb() else android.graphics.Color.rgb(26, 20, 4)
+                } else {
                 drawCircle(Color.Black.copy(alpha = 0.35f), r + 3.dp.toPx(), c)
                 drawCircle(if (on) Color.Black else Color.White, r, c)
                 if (on) drawCircle(Color.White, r, c, style = Stroke(2.dp.toPx()))
                 yazi.color = if (on) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                }
                 drawContext.canvas.nativeCanvas.drawText("${j + 1}", c.x, c.y - (yazi.descent() + yazi.ascent()) / 2f, yazi)
                 if (n.ad.isNotBlank()) {   // 3.76: adı numaranın altında
                     val ip = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 11.sp.toPx(); color = android.graphics.Color.WHITE
@@ -320,8 +340,10 @@ fun YuzTuruKatmani(vm: EditorDurum, p: Proje, k: Klip, modifier: Modifier = Modi
                 }
             }
         }
-        Text(if (secimK != null) "Yanaşılacak numaralara dokun" else if (t.noktalar.isEmpty()) "Yüze ya da yere dokun = durak ekle" else "Dokun = durak ekle · numarayı sürükle = taşı",
-            color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
+        // 5.06 KÖK DÜZELTME: ipucu ortada ve uzundu → sağ üstteki oynat / tam ekran düğmelerinin altında kalıyordu. Artık solda, kısa, sağda düğmelere yer bırakır.
+        Text(if (secimK != null) "Yanaşılacak numaralara dokun" else if (t.noktalar.isEmpty()) "Yüze ya da yere dokun = durak ekle" else "Dokun = durak ekle · Sürükle = taşı",
+            color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).clip(RoundedCornerShape(10.dp))
                 .background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
     }
 }

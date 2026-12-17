@@ -298,13 +298,14 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 if (Renk.sb && Duzen.kutulu) {
                     // 5.04: Kaydet çerçeveli hap, Dışa aktar tema renginde dolu hap (Ahmet'in örnek ekranı)
                     val etkin = p.klipler.isNotEmpty()
-                    Box(Modifier.weight(1f, fill = false).height(34.dp).clip(RoundedCornerShape(17.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(17.dp))
-                        .clickable { vm.kaydetSimdi() }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("Kaydet", color = Renk.yazi.copy(alpha = 0.85f), fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
-                    Spacer(Modifier.width(8.dp))
-                    Box(Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (etkin) Renk.turuncu else Renk.kart2)
-                        .clickable(enabled = etkin) { disaAcik = true }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                        Text("Dışa aktar", color = if (etkin) Renk.turuncuM else Renk.soluk.copy(alpha = 0.5f), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+                    // 5.06 KÖK DÜZELTME ("Ka…"): sağ grup ekranın yarısı kadar; iki hap o genişliğe sığmıyordu → Kaydet kısaltılıyordu. Dolgu ve boy küçüldü.
+                    Box(Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(15.dp))
+                        .clickable { vm.kaydetSimdi() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                        Text("Kaydet", color = Renk.yazi.copy(alpha = 0.85f), fontSize = 12.5.sp, maxLines = 1, softWrap = false) }
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (etkin) Renk.turuncu else Renk.kart2)
+                        .clickable(enabled = etkin) { disaAcik = true }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Text("Dışa aktar", color = if (etkin) Renk.turuncuM else Renk.soluk.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                 } else if (Renk.sb) {
                     // 3.72: Kaydet ve Dışa aktar düğme değil, küçük yazı (Ahmet'in isteği)
                     val etkin = p.klipler.isNotEmpty()

@@ -165,6 +165,18 @@ fun PanelKatmanlar(vm: EditorDurum, p: Proje, takipAc: () -> Unit = {}, sayfa: S
 @Composable
 private fun KatSlider(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, yazi: (Float) -> String, etkin: Boolean, bitti: (Float) -> Unit) {
     var v by remember(deger) { mutableFloatStateOf(deger) }
+    if (Duzen.kutulu) {   // 5.06: ad solda, değer rozette; boyutta A− / A+
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(etiket, color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.weight(1f)); DegerRozet(yazi(v))
+        }
+        val harf = etiket == "Boyut"
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (harf) Text("A−", color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
+            InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, enabled = etkin, onValueChangeFinished = { bitti(v) }, modifier = Modifier.weight(1f))
+            if (harf) Text("A+", color = Renk.soluk, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
+        }
+        return
+    }
     Etiketli(etiket, yazi(v))
     InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, enabled = etkin, onValueChangeFinished = { bitti(v) })
 }
@@ -176,22 +188,44 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
     fun d(f: (KatmanOge) -> KatmanOge) = vm.katmanDegis(o.id, f)
     Kart("Seçili katman · ${turAdi(o.tur)}") {
         if (o.kilitli) Text("Kilitli: değiştirmek için çizelgenin üstündeki “Kilidi aç”a dokun.", color = Renk.turuncu, fontSize = 12.sp)
-        Etiketli("Zaman", "${sureOndalik(o.basMs)} – ${sureOndalik(o.sonMs)}  ·  ${sureOndalik(o.sonMs - o.basMs)}")
+        val kt = Duzen.kutulu   // 5.06: kutuluda Zaman ayrı çerçeveli bölüm, değerler tema renginde rozet, simgeler beyaz
+        IcKutu {
+        if (kt) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Zaman", color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            DegerRozet("${sureOndalik(o.basMs)} – ${sureOndalik(o.sonMs)}", vurgulu = true); Spacer(Modifier.width(6.dp))
+            DegerRozet(sureOndalik(o.sonMs - o.basMs), vurgulu = true, simge = "sure")
+        } else Etiketli("Zaman", "${sureOndalik(o.basMs)} – ${sureOndalik(o.sonMs)}  ·  ${sureOndalik(o.sonMs - o.basMs)}")
         if (o.tur != "metin") KlipBagi(vm, o)   // 3.76 (yazılarda üstteki yazı kartında)
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            SimgeDugme("basa", "Başı = şimdi", Modifier.weight(1f), renk = tonRenk(0, ""), etkin = e && konum < o.sonMs - 300) { d { it.copy(basMs = konum.coerceAtLeast(0)) } }
-            SimgeDugme("sonraki", "Sonu = şimdi", Modifier.weight(1f), renk = tonRenk(1, ""), etkin = e && konum > o.basMs + 300) { d { it.copy(sonMs = konum.coerceAtMost(p.toplamMs)) } }
-            SimgeDugme("oynat", "Başına git", Modifier.weight(1f), renk = tonRenk(2, "")) { vm.git(o.basMs) }
-            SimgeDugme("kadraj", "Tüm video", Modifier.weight(1f), renk = tonRenk(3, ""), etkin = e) { d { vm.katmanAralik(it, "tum") } }
+        Row(Modifier.fillMaxWidth().padding(top = if (kt) 8.dp else 2.dp)) {
+            fun tr(i: Int) = if (kt) Renk.yazi else tonRenk(i, "")
+            SimgeDugme("basa", "Başı = şimdi", Modifier.weight(1f), renk = tr(0), etkin = e && konum < o.sonMs - 300) { d { it.copy(basMs = konum.coerceAtLeast(0)) } }
+            SimgeDugme("sonraki", "Sonu = şimdi", Modifier.weight(1f), renk = tr(1), etkin = e && konum > o.basMs + 300) { d { it.copy(sonMs = konum.coerceAtMost(p.toplamMs)) } }
+            SimgeDugme("oynat", "Başına git", Modifier.weight(1f), renk = tr(2)) { vm.git(o.basMs) }
+            SimgeDugme("kadraj", "Tüm video", Modifier.weight(1f), renk = tr(3), etkin = e) { d { vm.katmanAralik(it, "tum") } }
+        }
         }
         // 3.46: katman altyazısı (katmanın altında, onunla birlikte taşınır)
         if (o.tur != "ses") {
             var ay by remember(o.id) { mutableStateOf(o.altyazi) }
             OutlinedTextField(ay, { ay = it; d { k -> k.copy(altyazi = it) } }, enabled = e, label = { Text("Altyazı (katmanın altında)") },
-                maxLines = 2, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                maxLines = 2, modifier = Modifier.fillMaxWidth().padding(top = if (kt) 10.dp else 4.dp),
+                shape = RoundedCornerShape(if (kt) 16.dp else 4.dp),
+                leadingIcon = if (kt) ({ Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Renk.turuncu.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                    Simge("metin", Renk.turuncu, 18.dp) } }) else null)
         }
+        IcKutu {
         UcDugmeleri(vm, o)   // 3.50: baş/son ± 0,5 sn
         // otomatik baş/son (3.43): tek dokunuşla
+        if (kt) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(Renk.cizgi))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                KucukHap("klip", "Bu klip", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "klip") } }
+                KucukHap("sure", "Şimdiden", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "sona") } }
+                KucukHap("basa", "Baştan", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "basa") } }
+                if (o.tur == "ses") KucukHap(if (o.ses <= 0.001f) "sessiz" else "ses", if (o.ses <= 0.001f) "Sesi aç" else "Sessiz", Modifier.weight(1f), e) { d { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) } }
+                else KucukHap("goz", if (o.gizli) "Göster" else "Gizle", Modifier.weight(1f), e, secili = o.gizli) { d { it.copy(gizli = !it.gizli) } }
+            }
+        } else
         Row(Modifier.fillMaxWidth()) {
             SimgeDugme("klip", "Bu klip boyunca", Modifier.weight(1f), renk = tonRenk(4, ""), etkin = e) { d { vm.katmanAralik(it, "klip") } }
             SimgeDugme("sonraki", "Şimdiden sona", Modifier.weight(1f), renk = tonRenk(5, ""), etkin = e) { d { vm.katmanAralik(it, "sona") } }
@@ -223,6 +257,7 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
                 AcilirNot("Önizlemede ses en çok %100 duyulur; %100 üstü dışa aktarmada uygulanır.")
             }
         }
+        }   // IcKutu (5.06)
 
         if (o.gorsel) {
             val (mn, mx) = if (o.tur == "metin") 0.02f to 0.3f else 0.03f to 1.5f

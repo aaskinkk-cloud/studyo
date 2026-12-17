@@ -107,6 +107,8 @@ object Simgeler {
         "yinele" to "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",
         "cogalt" to "M9 9h11v11H9zM5 15H4V4h11v1",
         "sil" to "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
+        "sure" to "M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z",   // 5.06: kronometre
+        "yuztara" to "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0",
         "dalga" to "M3 10v4M7 7v10M11 4v16M15 7v10M19 10v4",   // 5.05: ses dalgası
         "konumalt" to "M4 13v6h16v-6M9 16h6",   // 5.05: Altta · Ortada · Üstte
         "konumorta" to "M5 7h14M8 12h8M5 17h14",

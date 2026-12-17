@@ -2,9 +2,25 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.05 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.06 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.06 (17.12.2026): Nesne › Yüzler ve Seçili katman (Ahmet'in örnek ekranları)
+
+Bu değişiklikler yalnız kutulu görünümde geçerli; önceki görünüm Ayarlar'dan seçilebilir.
+
+- **Yüzler:**
+  - "Yüzleri otomatik bul" satırının başında simge var. Yüzleri bul düğmesinde yüz tarama simgesi kullanılıyor. Yuvarlak düğmelerin ince çerçevesi var.
+  - Grupla hapları büyüdü; seçili olan tema renginde dolgulu. Tur özeti tema renginde, kronometre simgesiyle.
+  - Önizlemedeki durak numaraları ve sıra çizgisi tema renginde, numaraların çevresinde parlayan halka var.
+- **Kök düzeltme · önizleme ipucu:** "Dokun = durak ekle…" yazısı ortadaydı ve sağ üstteki oynat / tam ekran düğmelerinin altında kalıyordu. Artık solda ve kısa; sağda düğmelere yer bırakıyor (her görünümde).
+- **Kök düzeltme · üst çubuk:** Kaydet "Ka…" diye kısalıyordu, çünkü iki hap ekranın yarısı olan sağ gruba sığmıyordu. Hapların dolgusu ve boyu küçültüldü.
+- **Seçili katman:**
+  - Zaman ayrı çerçeveli bölümde. Başlangıç–bitiş ve süre tema renginde rozet; simgeler beyaz.
+  - Altyazı alanı yuvarlak, başında tema renginde T var.
+  - Baş/Son ±0,5s bölümlü haplar. Bu klip / Şimdiden / Baştan / Gizle küçük çerçeveli haplar.
+  - Boyut, Döndür ve Opaklık değerleri rozette; boyutta A− / A+.
 
 ## Yerel 5.05 (17.12.2026): Metin › Yazı, Altyazı › Otomatik ve Görünüm (Ahmet'in örnek ekranları)
 

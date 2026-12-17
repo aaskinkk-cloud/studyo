@@ -994,6 +994,26 @@ private fun SesDiyalog(vm: EditorDurum, p: Proje, acMuzik: () -> Unit) {
 @Composable
 fun UcDugmeleri(vm: EditorDurum, o: KatmanOge) {
     val e = !o.kilitli
+    if (Duzen.kutulu) {
+        // 5.06: Baş [−0,5s | +0,5s] · Son [−0,5s | +0,5s] — bölümlü haplar
+        @Composable fun Cift(a: () -> Unit, b: () -> Unit, m: Modifier) {
+            Row(m.height(38.dp).clip(RoundedCornerShape(11.dp)).background(Renk.kart2), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = e, onClick = a), contentAlignment = Alignment.Center) {
+                    Text("−0,5s", color = if (e) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                Box(Modifier.width(1.dp).height(18.dp).background(Renk.cizgi))
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = e, onClick = b), contentAlignment = Alignment.Center) {
+                    Text("+0,5s", color = if (e) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Baş", color = Renk.soluk, fontSize = 13.sp, modifier = Modifier.width(32.dp))
+            Cift({ vm.katmanUcKaydir(o.id, -500, 0) }, { vm.katmanUcKaydir(o.id, 500, 0) }, Modifier.weight(1f))
+            Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(24.dp).background(Renk.cizgi))
+            Text("Son", color = Renk.soluk, fontSize = 13.sp, modifier = Modifier.width(32.dp))
+            Cift({ vm.katmanUcKaydir(o.id, 0, -500) }, { vm.katmanUcKaydir(o.id, 0, 500) }, Modifier.weight(1f))
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Baş", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.width(26.dp))
         SimgeDugme("onceki", "−0,5", Modifier.weight(1f), renk = tonRenk(0, ""), etkin = e) { vm.katmanUcKaydir(o.id, -500, 0) }

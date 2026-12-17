@@ -413,6 +413,37 @@ fun KutuDugme(simge: String, metin: String, modifier: Modifier = Modifier, etkin
     }
 }
 
+/** 5.06: kart içinde çerçeveli alt bölüm (kutulu görünüm; önceki görünümde düz sütun). */
+@Composable
+fun IcKutu(icerik: @Composable ColumnScope.() -> Unit) {
+    if (!Duzen.kutulu) { Column(Modifier.fillMaxWidth(), content = icerik); return }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(Renk.kart2.copy(alpha = 0.35f))
+        .border(1.dp, Renk.cizgi, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp), content = icerik)
+}
+
+/** 5.06: değer rozeti (ör. %8, 0°, 0:03,0); vurgulu = tema renginde. */
+@Composable
+fun DegerRozet(metin: String, vurgulu: Boolean = false, simge: String? = null) {
+    Row(Modifier.clip(RoundedCornerShape(8.dp)).background(if (vurgulu) Renk.turuncu.copy(alpha = 0.16f) else Renk.kart2).padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        simge?.let { Simge(it, if (vurgulu) Renk.turuncu else Renk.yazi, 14.dp); Spacer(Modifier.width(4.dp)) }
+        Text(metin, color = if (vurgulu) Renk.turuncu else Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** 5.06: küçük çerçeveli hap düğme (simge + kısa ad, yan yana). */
+@Composable
+fun KucukHap(simge: String, metin: String, modifier: Modifier = Modifier, etkin: Boolean = true, secili: Boolean = false, onClick: () -> Unit) {
+    val sk = RoundedCornerShape(18.dp)
+    val r = when { !etkin -> Renk.soluk.copy(alpha = 0.4f); secili -> Renk.turuncu; else -> Renk.yazi }
+    Row(modifier.height(38.dp).clip(sk).background(if (secili) Renk.turuncu.copy(alpha = 0.14f) else Color.Transparent)
+        .border(1.dp, if (secili) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Simge(simge, r, 16.dp); Spacer(Modifier.width(5.dp))
+        Text(metin, color = r, fontSize = 13.sp, maxLines = 1, softWrap = false)
+    }
+}
+
 /** Sade düğme, simgesi açıkça verilir (Dugme gibi: arka plan yok, simge + küçük ince yazı). */
 @Composable
 fun SimgeDugme(simge: String, metin: String, modifier: Modifier = Modifier, renk: Color = Renk.yazi, etkin: Boolean = true, onClick: () -> Unit) {

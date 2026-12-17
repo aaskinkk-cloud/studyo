@@ -2168,7 +2168,8 @@ internal fun YuvarlakSecim(ad: String, simge: String, ton: Color, on: Boolean, m
     Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = tik).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(56.dp)) {
             Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on) Color.Transparent else Renk.kart2)
-                .border(if (on) 2.5.dp else 0.dp, if (on) Renk.yazi else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) { Simge(simge, Renk.tonla(ton), 26.dp) }
+                .border(if (on) 2.5.dp else if (Duzen.kutulu) 1.dp else 0.dp, if (on) Renk.yazi else if (Duzen.kutulu) Renk.cizgi else Color.Transparent, CircleShape),   // 5.06: kutuluda ince çerçeve
+                contentAlignment = Alignment.Center) { Simge(simge, Renk.tonla(ton), 26.dp) }
             if (on) OnayIsareti(Modifier.align(Alignment.TopEnd), 16.dp)
         }
         Text(ad, color = if (on) Renk.yazi else Renk.soluk, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))

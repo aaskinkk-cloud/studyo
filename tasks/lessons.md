@@ -12,3 +12,4 @@
 - 17.12.2026 · Daha önce kutulu biçime getirilmiş bir yere (ör. anahtar düğmeleri, kart başlığı) yeni örnekte farklı görünse de yeniden dokunma; yalnız henüz düzenlenmemiş bölümleri biçimlendir.
 - 17.12.2026 · Video oynatıcının (önizlemenin) üstüne hiçbir bölümde açıklama/ipucu yazısı koyma; açıklamalar `OnizlemeIpucu(...)` ile videonun altındaki satıra yazılır.
 - 17.12.2026 · Videonun üstüne çizilen her şey (oynat, ilerleme çubuğu, numaralar, tutamaçlar, seçim çerçevesi) `Renk.vurguV` kullanır. `Renk.turuncu` açık zeminler için koyulaştırılır; videonun üstünde gri/siyah kalıp kaybolur.
+- 17.12.2026 · Yeni tema eklerken ortak tonları (`TON`, `Renk.tonla`) ve sabit renkleri o temanın zemininde kontrol et. Açık zeminli temada beyaz/açık gri ton kullanılırsa başlıklar, simgeler ve "Ayarla ›" kaybolur (Kağıt teması).

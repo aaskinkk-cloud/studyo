@@ -172,6 +172,9 @@ object Disa {
     const val HDR_COZUCU = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
     const val HDR_SDR_GIBI = Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR
 
+    /** 5.12 (Ahmet'in isteği): kapanışta logo hep olsun — projede logo yoksa kütüphanedeki son kullanılan logo (yalnız baş harf kalmasın). */
+    fun kapanisLogo(ctx: Context, p: Proje): Logo? = p.logo?.takeIf { it.yol.isNotEmpty() && File(it.yol).exists() } ?: LogoKutup.varsayilanLogo(ctx)
+
     /** Kapanış kartını çıktı çözünürlüğünde JPEG olarak yazar (görüntü klibi olarak eklenir). */
     fun kapanisDosyasi(ctx: Context, p: Proje, W: Int, H: Int, ad: String): File {
         val f = File(ctx.cacheDir, "$ad.jpg")
@@ -180,7 +183,7 @@ object Disa {
             if (son.foto) Medya.ornekleCoz(File(Uri.parse(son.uri).path ?: ""), 1280)
             else Medya.kareTam(ctx, Uri.parse(son.uri), (son.sonMs - 40).coerceAtLeast(son.basMs), 1280)
         } catch (e: Exception) { null }
-        val b = Cizim.kapanis(p.kapanis, p.logo, W, H, arka)
+        val b = Cizim.kapanis(p.kapanis, kapanisLogo(ctx, p), W, H, arka)
         f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
         b.recycle()
         return f

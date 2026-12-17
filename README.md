@@ -2,9 +2,21 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.12 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.13 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.13 (17.12.2026): Açık zeminli temalarda düğmeler, kapanış logosu, Parlak silüet varsayılan
+
+- **Kağıt temasında düğmeler görünmüyordu:**
+  - Kök neden: bölüm başlıkları, simgeler, "Ayarla ›" ve renkli düğmelerin ortak tonu (`TON`) bütün InShot düzenli temalarda beyaz/açık griydi.
+  - Çözüm: açık zeminli temalar artık koyu ton kullanıyor (Açık = grafit, Kağıt = sıcak kahve, Pastel = renklerin koyusu). Uygulamanın her bölümünde geçerli.
+  - Sarı altyazı örneği açık zeminde koyu kutu içinde gösteriliyor.
+- **Kapanış logosu:** Projede logo seçili değilse kapanış kartında kütüphanedeki son kullanılan logo (yoksa en yeni eklenen) görünüyor. Yalnız baş harf ("Ş") kalmıyor. Kütüphanede hiç logo yoksa baş harf duruyor.
+- **Parlak silüet (Google Fotoğraflar ışığı) varsayılan:**
+  - Yüzlere yaklaşınca yeni yüz turlarında ışık açık ve Parlak silüet seçili geliyor.
+  - Hazır › Hazır ayarlar › Kadraj grubunda, Yüze yaklaş'ın altına "Parlak silüet" maddesi eklendi. Varsayılan açık. Dokununca bütün yüz turlarına uygulanır; kapatınca Silüet ışığına döner.
+  - Maddenin "Ayarla ›" bağlantısı Nesne › Yüzler'e gidiyor (Öne çıkarma bölümü).
 
 ## Yerel 5.12 (17.12.2026): Üç yeni tema, açık tema düzeltmeleri
 

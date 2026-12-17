@@ -127,7 +127,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (p.kapanisMs > 0) {
             // Kapanış kartı önizlemede de görünür (çıktıdakiyle aynı çizim, 1080 ölçeğinde)
             val (w, h) = Disa.boyut(p.bicim, 1080)
-            val f = try { Disa.kapanisDosyasi(ctx, p, w, h, "kapanis_" + (p.kapanis.hashCode() * 31 + p.logo.hashCode() * 7 + p.bicim.hashCode() + (p.klipler.lastOrNull()?.let { it.uri.hashCode() + it.sonMs.hashCode() } ?: 0) * 13).toUInt()) } catch (e: Exception) { Kayit.hata("kapanış kartı", e); null }
+            val f = try { Disa.kapanisDosyasi(ctx, p, w, h, "kapanis_" + (p.kapanis.hashCode() * 31 + (Disa.kapanisLogo(ctx, p)?.yol.hashCode() + 512) * 7 + p.bicim.hashCode() + (p.klipler.lastOrNull()?.let { it.uri.hashCode() + it.sonMs.hashCode() } ?: 0) * 13).toUInt()) } catch (e: Exception) { Kayit.hata("kapanış kartı", e); null }
             if (f != null) l += MediaItem.Builder().setUri(Uri.fromFile(f)).setMediaId("kapanis").setMimeType(MimeTypes.IMAGE_JPEG).setImageDurationMs(p.kapanisMs).build()
         }
         return l
@@ -848,7 +848,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     private fun turDegis(mesajYaz: Boolean = true, f: (YuzTuru) -> YuzTuru) {
         val s = secili.value
         val k0 = proje.value.klipler.getOrNull(s)?.takeIf { it.foto } ?: return
-        val eski = k0.yuzTur ?: YuzTuru()
+        val eski = k0.yuzTur ?: yeniTur()
         val t = f(eski)
         val gerek = (kotlin.math.ceil(YuzTur.toplamSn(t) * 10.0) * 100).toLong()
         // 4.07 kök neden ("5 durakta 30 sn"): klip yalnız uzatılıyordu, hiç kısalmıyordu; tur klip süresine yayıldığı için durak azalınca
@@ -941,7 +941,9 @@ class EditorDurum(private val ctx: Context, id: String) {
     private var turTopluIs: Job? = null
     /** Şablon: seçili fotoğrafın yüz ayarları; yoksa ayarlanmış ilk fotoğrafınki; o da yoksa varsayılan. */
     private fun turSablon(): YuzTuru = proje.value.klipler.getOrNull(secili.value)?.takeIf { it.foto }?.yuzTur
-        ?: proje.value.klipler.firstOrNull { it.foto && it.yuzTur?.arandi == true }?.yuzTur ?: YuzTuru()
+        ?: proje.value.klipler.firstOrNull { it.foto && it.yuzTur?.arandi == true }?.yuzTur ?: yeniTur()
+    /** 5.12: yeni yüz turu — Hazır ayarlar'da "Parlak silüet" açıksa ışık Parlak silüet (Google Fotoğraflar), kapalıysa Silüet ışığı. */
+    private fun yeniTur() = YuzTuru(vurgu = true, vurguTur = if ("parlak" in Varsayilan.secili(ctx)) "parlak" else "siluet")
     /** Duraklar ve bulunan yüzler hedefte kalır; yalnız ayarlar (bekleme, geçiş, yaklaşma, ışık/çizgi, isim, baş/son, kavis) kopyalanır. */
     private fun turAyarKopya(a: YuzTuru, h: YuzTuru) = h.copy(bekleSn = a.bekleSn, gecis = a.gecis, yaklas = a.yaklas, bastaTumu = a.bastaTumu,
         sondaTumu = a.sondaTumu, kavis = a.kavis, vurgu = a.vurgu, isim = a.isim, isimDurak = a.isimDurak, vurguTur = a.vurguTur,
@@ -974,7 +976,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val i = proje.value.klipler.indexOfFirst { it.id == k.id }.takeIf { it >= 0 } ?: continue
                 val k0 = proje.value.klipler[i]
                 val (scC, hh, H) = turOlcek(k0)
-                val baz = k0.yuzTur ?: YuzTuru()
+                val baz = k0.yuzTur ?: yeniTur()
                 val t = turAyarKopya(src, baz).copy(bulunan = l, arandi = true,
                     noktalar = if (baz.noktalar.isEmpty()) l.map { it.copy(z = YuzTur.yuzYakinlik(it.yb, hh, scC, H)) } else baz.noktalar)
                 val gerek = (kotlin.math.ceil(YuzTur.toplamSn(t) * 10.0) * 100).toLong()
@@ -2248,13 +2250,15 @@ class EditorDurum(private val ctx: Context, id: String) {
                     bicim = if (bicimDegisti) "16:9" else p.bicim,
                     gecis = if (sadece == null) p.gecis.copy(tur = "erime", sureMs = 800, logo = "logogecis" in sec)   // 4.60: seçili değilse kapanır   // 4.34: Büyük logo geçişi varsayılanlarda   // fotoğraflar arası yumuşak geçiş, 0,8 sn (kısa klipte kendiliğinden kısalır)
                         else if (ilgili("logogecis")) p.gecis.copy(logo = "logogecis" in sec) else p.gecis,
-                    klipler = if (sadece != null && !ilgili("kadraj") && !ilgili("yuz")) p.klipler else p.klipler.map { k0 ->
+                    klipler = if (sadece != null && !ilgili("kadraj") && !ilgili("yuz") && !ilgili("parlak")) p.klipler else p.klipler.map { k0 ->
                         var k = k0
                         if (ilgili("kadraj")) k = k.copy(doldur = "kadraj" in sec)   // 4.60: seçili değilse Sığdır
                         if (sadece == null && k.foto) k = k.copy(kenBurns = true, fotoSureMs = 5000)
                         if (k.id in yuzler) k = odakla(k, yuzler[k.id])
                         if (sadece == null) k = k.copy(kayX = 0f, kayY = 0f)   // akıllı kadraj baştan
                         if (ilgili("yuz")) { if ("yuz" in sec && k.foto) k = k.copy(yuzOdak = true) else if ("yuz" !in sec) k = k.copy(yuzOdak = false) }   // 4.60
+                        // 5.12: Parlak silüet — açıkken yüz turlarında ışık açık ve Parlak silüet; kapatılınca Silüet ışığına döner
+                        if (ilgili("parlak")) k.yuzTur?.let { t -> k = k.copy(yuzTur = if ("parlak" in sec) t.copy(vurgu = true, vurguTur = "parlak") else if (t.vurguTur == "parlak") t.copy(vurguTur = "siluet") else t) }
                         k
                     },
                     giris = (if (!ilgili("giris")) p.giris
@@ -2305,6 +2309,9 @@ class EditorDurum(private val ctx: Context, id: String) {
             // 4.80: tek madde kapatılınca yalnız uygulamanın eklediği hazır müzik kalkar (senin seçtiğin müzik silinmez)
             if (sadece != null && "muzik" in sadece && "muzik" !in sec && proje.value.muzik?.ad?.startsWith("Hazır müzik") == true) muzikKaldir()
             mesgul.value = null
+            // 5.12: ışık yeni açılan turlarda kişi hattı henüz aranmadıysa sırayla bulunur
+            if (ilgili("parlak") && "parlak" in sec) proje.value.klipler.filter { it.foto && it.yuzTur?.let { t -> t.vurgu && !t.siluetArandi && t.noktalar.isNotEmpty() } == true }
+                .forEach { runCatching { siluetIsle(it.id) } }
             val yuzSay = proje.value.klipler.count { it.yuzEtkin }
             if (sadece == null) mesaj.value = "Varsayılan ayarlar uygulandı" + logoNotu + (if (bicimDegisti) " · biçim YouTube 16:9" else "") + if ("yuz" in sec && yuzSay > 0) " · $yuzSay fotoğrafta yüze yaklaşılıyor" else ""
             else sadece.firstOrNull()?.let { a -> val ad = Varsayilan.MADDELER.firstOrNull { it[0] == a }?.get(1) ?: a

@@ -408,7 +408,12 @@ fun GizleGosterDugmesi(acik: Boolean, ton: Color, tik: () -> Unit) {
 /** Ortak renk tonları (alt menüyle aynı aile). 3.63: siyah-beyaz temada beyaz/gri tonlar. */
 private val TON_RENKLI = longArrayOf(0xFFD9CF5A, 0xFF86C06E, 0xFF3FBFAE, 0xFFE8A06A, 0xFFDB7F93)
 private val TON_SB = longArrayOf(0xFFFFFFFF, 0xFFE6E6E6, 0xFFF0F0F0, 0xFFDADADA, 0xFFEBEBEB)
-val TON: LongArray get() = if (Renk.sb) TON_SB else TON_RENKLI
+/** 5.12 KÖK DÜZELTME ("Kağıtta düğmeler görünmüyor"): TON_SB beyaz/açık gri — açık zeminli temalarda başlıklar, simgeler, "Ayarla ›" kayboluyordu.
+ *  Açık zeminli temalarda koyu tonlar: Açık = grafit, Kağıt = sıcak kahve, Pastel = renklerin koyusu. */
+private val TON_ACIK = longArrayOf(0xFF2F333A, 0xFF3D424B, 0xFF353A42, 0xFF454A53, 0xFF3A3F47)
+private val TON_KAGIT = longArrayOf(0xFF4A3B2C, 0xFF5A4632, 0xFF3F3326, 0xFF6A4E36, 0xFF52402F)
+private val TON_PASTEL = longArrayOf(0xFF7B7841, 0xFF52704B, 0xFF2E706B, 0xFF836049, 0xFF7C505D)
+val TON: LongArray get() = when { !Renk.sb -> TON_RENKLI; Renk.tema == 7 -> TON_KAGIT; Renk.pastel -> TON_PASTEL; Renk.acik -> TON_ACIK; else -> TON_SB }
 fun tonRenk(sira: Int, metin: String): Color = Color(TON[(if (sira >= 0) sira else (metin.hashCode() and 0x7fffffff)) % TON.size])
 
 /** Başındaki ◀ ▶ ✂ ♪ gibi işaretleri atar. */

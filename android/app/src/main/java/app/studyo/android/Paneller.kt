@@ -146,7 +146,7 @@ private fun AltyaziRozet(stil: String) {
         "kutu" -> Box(m.clip(sk).background(Color(0xFF15171A)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color.White, fontSize = 13.sp) }
         "kenarli" -> Box(m.clip(sk).background(Color(0xFF3A3D42)).border(1.2.dp, Color.White.copy(alpha = 0.8f), sk).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
             Text("Abc", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-        "sari" -> Box(m.clip(sk).border(1.2.dp, Color(0xFFFFD400), sk).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color(0xFFFFD400), fontSize = 13.sp) }
+        "sari" -> Box(m.clip(sk).background(if (Renk.acik) Color(0xFF30343A) else Color.Transparent).border(1.2.dp, Color(0xFFFFD400), sk).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color(0xFFFFD400), fontSize = 13.sp) }
         "kisa" -> Box(m.clip(sk).background(Color(0xFF3A3D42)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black) }
         else -> Box(m.clip(sk).background(Color(0x40EC1763)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color(0xFFFF5FA2), fontSize = 13.sp) }
     }
@@ -1656,8 +1656,10 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             if (kp.ofsX != 0f || kp.ofsY != 0f || kp.olcek != 1f) TonHap("Yerine al", "h_odak", false, pembe) { vm.kapanisDegis { it.copy(ofsX = 0f, ofsY = 0f, olcek = 1f) } }   // 4.43
         }
         Spacer(Modifier.height(6.dp))
-        OnizlemeBandi(p, listOf("cam" to "Cam kartlar", "cta" to "Renkli haplar", "sade" to "Sade"), kp.stil, turkuaz, kp.copy(stil = "") to p.logo,
-            { s, W, H -> Cizim.kapanis(kp.copy(acik = true, stil = s), p.logo, W, H, null) }) { s -> vm.kapanisDegis { it.copy(stil = s) }; vm.sablonGoster("kapanis") }
+        val ctxKL = LocalContext.current
+        val kapLogo by produceState(p.logo, p.logo) { value = withContext(Dispatchers.IO) { Disa.kapanisLogo(ctxKL, p) } }   // 5.12: logo yoksa son kullanılan
+        OnizlemeBandi(p, listOf("cam" to "Cam kartlar", "cta" to "Renkli haplar", "sade" to "Sade"), kp.stil, turkuaz, kp.copy(stil = "") to kapLogo,
+            { s, W, H -> Cizim.kapanis(kp.copy(acik = true, stil = s), kapLogo, W, H, null) }) { s -> vm.kapanisDegis { it.copy(stil = s) }; vm.sablonGoster("kapanis") }
         var kn by remember(p.id) { mutableStateOf(kp.kanal) }
         LaunchedEffect(kp.kanal) { if (kp.kanal != kn) kn = kp.kanal }
         OutlinedTextField(kn, { kn = it; vm.kapanisDegis(false) { k -> k.copy(kanal = it) } }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Kanal adı") }, singleLine = true)

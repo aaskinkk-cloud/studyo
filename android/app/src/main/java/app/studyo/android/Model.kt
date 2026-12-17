@@ -139,7 +139,7 @@ data class YuzTuru(
     /** 3.76: öne çıkarma çizgisi (odaklanan kişinin etrafında ince çizgi dolaşıp kaybolur) · isim kutusu · isimDurak: kutu durak boyunca (false = 2 sn) */
     val vurgu: Boolean = true, val isim: Boolean = true, val isimDurak: Boolean = false,
     /** 3.87: öne çıkarma biçimi — "siluet": ışık kişinin dış hattını iki alt uçtan başın tepesine doğru izler (Samsung Galeri efekti) · "cizgi": baş çevresinde ince çizgi (3.76) */
-    val vurguTur: String = "siluet", val siluetArandi: Boolean = false,
+    val vurguTur: String = "parlak", val siluetArandi: Boolean = false,   // 5.12: varsayılan Parlak silüet (Google Fotoğraflar ışığı)
 )
 
 @Serializable

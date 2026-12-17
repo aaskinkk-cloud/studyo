@@ -14,6 +14,7 @@ object Varsayilan {
     val MADDELER = listOf(
         listOf("kadraj", "Kadrajı doldur", "kadraj", "Kare dolar · yüz/nesne kesilmez"),
         listOf("yuz", "Yüze yaklaş", "kisi", "Fotoğraf ve videoda yüz kadrajda kalır"),
+        listOf("parlak", "Parlak silüet", "yildiz", "Yüzlere yaklaşınca kişinin çevresinde ışık (Google Fotoğraflar gibi)"),   // 5.12
         listOf("giris", "Giriş başlığı", "baslik", "Kırmızı alıntı · tarih · konum"),   // 4.80 (A6)
         listOf("abone", "Abone ol", "zil", "Kanalıma abone ol · zili aç"),
         listOf("kapanis", "Kapanış", "kalp", "Cam kartlar · teşekkür"),
@@ -29,7 +30,7 @@ object Varsayilan {
     val ACILIS = setOf("nokta", "logobuyu", "bokeh")
     /** 4.80 (A4): gruplu görünümün grupları — ad, ton sırası, maddeler. */
     val GRUPLAR = listOf(
-        Triple("Kadraj", 0, listOf("kadraj", "yuz")),
+        Triple("Kadraj", 0, listOf("kadraj", "yuz", "parlak")),
         Triple("Giriş", 1, listOf("giris")),
         Triple("Açılış efekti", 2, listOf("nokta", "logobuyu", "bokeh")),
         Triple("Logo", 3, listOf("logo", "logogecis")),
@@ -41,6 +42,7 @@ object Varsayilan {
     val BOLUM = mapOf(
         "kadraj" to Triple("duzenle", "klip", "kadraj"),
         "yuz" to Triple("nesne", "yuz", "yuzler"),
+        "parlak" to Triple("nesne", "yuz", "yuzler"),
         "giris" to Triple("gorunum", "sablon", "giris"),
         "abone" to Triple("gorunum", "sablon", "abone"),
         "kapanis" to Triple("gorunum", "sablon", "kapanis"),
@@ -52,7 +54,7 @@ object Varsayilan {
         "bokeh" to Triple("hazirb", "hazirlar", "acilis"),
     )
     /** Sonradan eklenen maddeler: eski kayıtlı seçime bir kez eklenir (kullanıcı sonra kapatabilir). */
-    private val YENI_MADDELER = listOf("logo", "muzik", "logogecis", "bokeh")   // 5.03: Bokeh açılış varsayılan olarak açılır (kapatılabilir)
+    private val YENI_MADDELER = listOf("logo", "muzik", "logogecis", "bokeh", "parlak")   // 5.12: Parlak silüet varsayılan açık   // 5.03: Bokeh açılış varsayılan olarak açılır (kapatılabilir)
     fun secili(ctx: Context): Set<String> {
         val ay = ctx.getSharedPreferences("ayar", 0)
         val kayitli = ay.getStringSet("varsayilan", null)?.toSet() ?: return MADDELER.map { it[0] }.filter { it !in ACILIS || it == "bokeh" }.toSet()

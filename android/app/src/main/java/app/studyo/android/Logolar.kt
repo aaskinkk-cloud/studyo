@@ -1,5 +1,6 @@
 package app.studyo.android
 
+import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -117,6 +118,12 @@ object LogoKutup {
         ogeler.value.firstOrNull { it.id == id }?.let { File(it.yol).delete() }
         yaz(ogeler.value.filter { it.id != id })
     }
+
+    /** 5.12: projede logo seçili değilken kapanış kartında kullanılan logo — son kullanılan kütüphane logosu, yoksa en yeni eklenen. */
+    fun varsayilanLogo(ctx: Context): Logo? = runCatching {
+        yukle(); val l = ogeler.value; val son = Varsayilan.sonLogo(ctx)
+        (l.firstOrNull { it.id == son } ?: l.maxByOrNull { it.eklenme })?.takeIf { File(it.yol).exists() }?.let { Logo(yol = it.yol, kutupId = it.id) }
+    }.getOrNull()
 
     /** Projede kullanılacak kopya (aynı logo için tek dosya; projeler paylaşır). */
     fun projeKopyasi(k: LogoKaydi): File? {

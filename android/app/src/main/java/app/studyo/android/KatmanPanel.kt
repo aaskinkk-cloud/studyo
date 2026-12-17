@@ -297,10 +297,14 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
             val v = Color(if (h.renk == 0xFFFFFFFFL) 0xFFF5A524 else h.renk)
             val ilk = h.metin.substringBefore('\n')
             val on = secO != null && secO.stil == h.stil && secO.renk == h.renk
-            Column(Modifier.width(96.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B242D)).border(if (on) 2.dp else 0.5.dp, if (on) Color.White else v.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+            val kt = Duzen.kutulu   // 5.05: büyük kutu kartlar, seçili tema renginde
+            val ks = RoundedCornerShape(if (kt) 14.dp else 10.dp)
+            Column(Modifier.width(if (kt) 136.dp else 96.dp).clip(ks)
+                .background(if (kt) (if (on) Renk.turuncu.copy(alpha = 0.12f) else Renk.kart2.copy(alpha = 0.55f)) else Color(0xFF1B242D))
+                .border(if (on) (if (kt) 1.8.dp else 2.dp) else if (kt) 1.dp else 0.5.dp, if (on) (if (kt) Renk.turuncu else Color.White) else if (kt) Renk.cizgi else v.copy(alpha = 0.6f), ks)
                 .clickable { uygula(h, "kay") }
-                .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
+                .padding(if (kt) 10.dp else 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(if (kt) 50.dp else 34.dp).then(if (kt) Modifier.graphicsLayer { scaleX = 1.3f; scaleY = 1.3f } else Modifier), contentAlignment = Alignment.Center) {
                     when (h.stil) {
                         "konum" -> Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xD9121A22)).padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(7.dp).clip(CircleShape).background(v)); Spacer(Modifier.width(4.dp))
@@ -316,13 +320,14 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
                             Box(Modifier.width(26.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(v)) }
                     }
                 }
-                Text(h.ad, color = Renk.soluk, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(h.ad, color = Renk.soluk, fontSize = if (Duzen.kutulu) 13.sp else 10.sp, modifier = Modifier.padding(top = if (Duzen.kutulu) 6.dp else 2.dp))
             }
         }
     }
     // 3.64: hareketli yazılar (Ahmet'in örneği: turuncu kareden sağa açılan alıntı) — farklı renkler; renk sonra Renk ayarından değişir
     if (!hareketli) return
-    if (duz) Text("Hareketli ve şablon yazılar", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+    if (duz) Text("Hareketli ve şablon yazılar", color = if (Duzen.kutulu) Renk.yazi else Renk.soluk, fontSize = if (Duzen.kutulu) 16.sp else 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = if (Duzen.kutulu) 18.dp else 10.dp, bottom = if (Duzen.kutulu) 8.dp else 4.dp))
     val hl = remember { listOf(
         HazirYazi("Alıntı açılır", "acilan", "tam sertifikalı organik ürünler", 0.5f, 0.72f, 0.042f, 4000, 0xFFF08A24),
         HazirYazi("Alıntı · mavi", "acilan", "doğanın kalbinden", 0.5f, 0.72f, 0.042f, 4000, 0xFF27D3FF),
@@ -347,13 +352,17 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
             val ornek = remember(h) { KatmanOge(tur = "metin", metin = h.metin, stil = h.stil, renk = h.renk, olcek = h.olcek * 1.6f) }
             val bmp by produceState<android.graphics.Bitmap?>(null, h) { value = withContext(Dispatchers.Default) { KatmanCizim.bitmap(ornek, 360, 640) } }
             val on = secO != null && secO.stil == h.stil && secO.renk == h.renk
-            Column(Modifier.width(120.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2F35)).border(if (on) 2.dp else 0.5.dp, if (on) Color.White else Color(h.renk).copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+            val kt = Duzen.kutulu
+            val ks = RoundedCornerShape(if (kt) 14.dp else 10.dp)
+            Column(Modifier.width(if (kt) 168.dp else 120.dp).clip(ks)
+                .background(if (kt) (if (on) Renk.turuncu.copy(alpha = 0.12f) else Renk.kart2.copy(alpha = 0.55f)) else Color(0xFF2A2F35))
+                .border(if (on) (if (kt) 1.8.dp else 2.dp) else if (kt) 1.dp else 0.5.dp, if (on) (if (kt) Renk.turuncu else Color.White) else if (kt) Renk.cizgi else Color(h.renk).copy(alpha = 0.6f), ks)
                 .clickable { uygula(h, "yok") }
-                .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
+                .padding(if (kt) 10.dp else 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(if (kt) 66.dp else 46.dp), contentAlignment = Alignment.Center) {
                     bmp?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
                 }
-                Text(h.ad, color = Renk.soluk, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                Text(h.ad, color = Renk.soluk, fontSize = if (Duzen.kutulu) 13.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (Duzen.kutulu) 6.dp else 2.dp))
             }
         }
     }
@@ -432,6 +441,18 @@ fun YaziSayfasi(vm: EditorDurum, p: Proje, sec: Int, alt: String? = null) {
     val secYazi = yazilar.firstOrNull { it.id == secId }
     if (secYazi != null || alt == null || alt == "ekle" || alt == "hareketli") Kart(if (secYazi != null) "Yazıyı düzenle" else "Yazı ekle") {
         if (secYazi != null) YaziDuzenleBlok(vm, secYazi)
+        if (Duzen.kutulu) {
+            // 5.05 (Ahmet'in örnek ekranı): iki kutu düğme + tema renginde çerçeveli ipucu kutusu
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KutuDugme("metin", if (secYazi != null) "Yeni yazı" else "Yazı ekle", Modifier.width(92.dp).fillMaxHeight()) { vm.katmanMetinEkle() }
+                KutuDugme("kanca", "Kanca yazısı", Modifier.width(92.dp).fillMaxHeight()) { vm.kancaEkle() }
+                Text("💡 " + if (secYazi != null) "Aşağıdaki stile dokun = seçili yazı o stile geçer." else "Yeni yazı oynatıcının olduğu andan başlar. Düzenlemek için ekrandaki yazıya dokun.",
+                    color = Renk.yazi.copy(alpha = 0.85f), fontSize = 12.5.sp, lineHeight = 17.sp,
+                    modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(Renk.turuncu.copy(alpha = 0.08f))
+                        .border(1.dp, Renk.turuncu.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(10.dp))
+            }
+            Text("Stiller", color = Renk.yazi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+        } else
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SimgeDugme("metin", if (secYazi != null) "Yeni yazı" else "Yazı ekle", Modifier.width(72.dp), renk = tonRenk(0, "")) { vm.katmanMetinEkle() }
             // 3.74: Kanca yazısı (web Kareden Videoya) — girişten hemen sonra 3 sn, ortada, dikkat çeken kısa söz
@@ -439,7 +460,7 @@ fun YaziSayfasi(vm: EditorDurum, p: Proje, sec: Int, alt: String? = null) {
             Text(if (secYazi != null) "Aşağıdaki stile dokun = seçili yazı o stile geçer." else "Yeni yazı oynatıcının olduğu andan başlar; ekrandaki yazıya dokun = düzenle.",
                 color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
         }
-        Text("Stiller", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        if (!Duzen.kutulu) Text("Stiller", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         HazirYazilar(vm)
     }
     yazilar.firstOrNull { it.id == secId }?.let { KatmanAyarlari(vm, p, it, konum) }

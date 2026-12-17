@@ -383,13 +383,15 @@ fun Dugme(metin: String, modifier: Modifier = Modifier, renk: Color = Renk.kart2
         }
         return
     }
+    val kt = Duzen.kutulu && !Duzen.yaziliMenu   // 5.05: kutuluda büyük, tema renginde parlak geçişli ana düğme
     Box(
-        modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (etkin) renk else renk.copy(alpha = 0.35f))
+        modifier.heightIn(min = if (kt) 54.dp else 46.dp).clip(RoundedCornerShape(if (kt) 14.dp else 12.dp))
+            .then(if (kt && renk == Renk.turuncu && etkin) Modifier.background(Brush.horizontalGradient(listOf(renk, renk.copy(red = (renk.red * 0.97f), green = renk.green * 0.80f))))
+                else Modifier.background(if (etkin) renk else renk.copy(alpha = 0.35f)))
             .clickable(enabled = etkin, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(metin, color = if (etkin) yaziRenk else yaziRenk.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(metin, color = if (etkin) yaziRenk else yaziRenk.copy(alpha = 0.5f), fontWeight = if (kt) FontWeight.Bold else FontWeight.SemiBold, fontSize = if (kt) 16.sp else 14.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -509,12 +511,12 @@ fun InceSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier 
     }
     val rk = if (enabled) renk else Renk.soluk.copy(alpha = 0.4f)
     Slider(value = value, onValueChange = onValueChange, modifier = modifier, valueRange = valueRange, steps = steps, onValueChangeFinished = onValueChangeFinished, enabled = enabled,
-        thumb = { Box(Modifier.size(14.dp).clip(CircleShape).background(rk)) },
+        thumb = { Box(Modifier.size(if (Duzen.kutulu) 20.dp else 14.dp).clip(CircleShape).background(rk)) },   // 5.05: kutuluda büyük tutamaç, kalın çubuk
         track = { st ->
             val span = (st.valueRange.endInclusive - st.valueRange.start).takeIf { it > 0f } ?: 1f
             val f = ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
             val pasif = Renk.cizgi
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(3.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 5.dp else 3.dp)) {
                 val y = size.height / 2
                 drawLine(pasif, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
                 drawLine(rk, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width * f, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)

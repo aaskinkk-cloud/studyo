@@ -107,6 +107,10 @@ object Simgeler {
         "yinele" to "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",
         "cogalt" to "M9 9h11v11H9zM5 15H4V4h11v1",
         "sil" to "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
+        "dalga" to "M3 10v4M7 7v10M11 4v16M15 7v10M19 10v4",   // 5.05: ses dalgası
+        "konumalt" to "M4 13v6h16v-6M9 16h6",   // 5.05: Altta · Ortada · Üstte
+        "konumorta" to "M5 7h14M8 12h8M5 17h14",
+        "konumust" to "M4 19h16M7 11l5-5 5 5",
         "bulutindir" to "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2M12 12v9M8 17l4 4 4-4",   // 5.04
         "kapat" to "M18 6L6 18M6 6l12 12",
         "degistir" to "M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5",

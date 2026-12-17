@@ -70,7 +70,8 @@ private val kaydiriciRenk: SliderColors @Composable get() = SliderDefaults.color
 
 /** Seçenek hapları: eşit genişlikte, gerekirse iki sıra (boş hücre yok). */
 @Composable
-fun Secenekler(liste: List<Pair<String, String>>, secili: String, sutun: Int = 3, sec: (String) -> Unit) {
+fun Secenekler(liste: List<Pair<String, String>>, secili: String, sutun: Int = 3, rozet: (@Composable (String, Boolean) -> Unit)? = null, sec: (String) -> Unit) {
+    if (Duzen.kutulu && !Duzen.yaziliMenu) { SeceneklerKutulu(liste, secili, sutun, rozet, sec); return }
     liste.chunked(sutun).forEach { sira ->
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             sira.forEach { (k, ad) ->
@@ -97,9 +98,78 @@ fun Secenekler(liste: List<Pair<String, String>>, secili: String, sutun: Int = 3
     }
 }
 
+/** 5.05 (Ahmet'in örnek ekranları): kutulu seçenekler — çerçeveli haplar (seçili = tema renginde çerçeve, beyaz kalın yazı); isteğe bağlı rozet
+ *  (ör. altyazı stilinin "Abc" örneği). Altta · Ortada · Üstte üçlüsü tek parça bölümlü seçici olarak çizilir. */
+@Composable
+private fun SeceneklerKutulu(liste: List<Pair<String, String>>, secili: String, sutun: Int, rozet: (@Composable (String, Boolean) -> Unit)?, sec: (String) -> Unit) {
+    val konumlu = liste.map { it.first }.toSet() == setOf("alt", "orta", "ust")
+    if (konumlu) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(Renk.kart2.copy(alpha = 0.7f)).padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            liste.forEach { (k, ad) ->
+                val on = k == secili
+                Row(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(19.dp)).background(if (on) Renk.cizgi else Color.Transparent).clickable { sec(k) },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Simge(when (k) { "alt" -> "konumalt"; "orta" -> "konumorta"; else -> "konumust" }, if (on) Renk.yazi else Renk.soluk, 17.dp)
+                    Text(ad, color = if (on) Renk.yazi else Renk.soluk, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                        modifier = Modifier.padding(start = 7.dp))
+                }
+            }
+        }
+        return
+    }
+    liste.chunked(sutun).forEach { sira ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            sira.forEach { (k, ad) ->
+                val on = k == secili
+                val sekil = RoundedCornerShape(23.dp)
+                Row(Modifier.weight(1f).height(46.dp).clip(sekil).background(if (on) Renk.turuncu.copy(alpha = 0.10f) else Renk.kart2.copy(alpha = 0.55f))
+                    .border(if (on) 1.8.dp else 1.dp, if (on) Renk.turuncu else Renk.cizgi, sekil).clickable { sec(k) }.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (rozet != null) Arrangement.Start else Arrangement.Center) {
+                    rozet?.let { it(k, on); Spacer(Modifier.width(9.dp)) }
+                    Text(ad, color = Renk.yazi, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            repeat(sutun - sira.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** 5.05: altyazı stilinin küçük "Abc" örneği (seçeneklerin solunda). */
+@Composable
+private fun AltyaziRozet(stil: String) {
+    val sk = RoundedCornerShape(6.dp)
+    val m = Modifier.height(26.dp).widthIn(min = 44.dp)
+    when (stil) {
+        "bant" -> Box(m.clip(sk).background(Color.Black).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+        "kutu" -> Box(m.clip(sk).background(Color(0xFF15171A)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color.White, fontSize = 13.sp) }
+        "kenarli" -> Box(m.clip(sk).background(Color(0xFF3A3D42)).border(1.2.dp, Color.White.copy(alpha = 0.8f), sk).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+            Text("Abc", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+        "sari" -> Box(m.clip(sk).border(1.2.dp, Color(0xFFFFD400), sk).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color(0xFFFFD400), fontSize = 13.sp) }
+        "kisa" -> Box(m.clip(sk).background(Color(0xFF3A3D42)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black) }
+        else -> Box(m.clip(sk).background(Color(0x40EC1763)).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) { Text("Abc", color = Color(0xFFFF5FA2), fontSize = 13.sp) }
+    }
+}
+
 @Composable
 private fun Kaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, yazi: (Float) -> String, bitti: (Float) -> Unit) {
     var v by remember(deger) { mutableFloatStateOf(deger) }
+    if (Duzen.kutulu && !Duzen.yaziliMenu) {
+        // 5.05: ad solda, değer sağda rozet; yazı boyutunda kaydırıcının iki ucunda A− / A+
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(etiket, color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(yazi(v), color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Renk.kart2).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        val harf = etiket.lowercase(java.util.Locale("tr")).contains("boyut")
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (harf) Text("A−", color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
+            InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, onValueChangeFinished = { bitti(v) }, modifier = Modifier.weight(1f))
+            if (harf) Text("A+", color = Renk.soluk, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
+        }
+        return
+    }
     Etiketli(etiket, yazi(v))
     InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, onValueChangeFinished = { bitti(v) }, colors = kaydiriciRenk)
 }
@@ -1947,7 +2017,9 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
             LinearProgressIndicator(progress = { o.second }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Renk.turuncu, trackColor = Renk.cizgi)
             Dugme("İptal", Modifier.fillMaxWidth()) { vm.altyaziIptal() }
         } else {
-            Secenekler(listOf("klip" to "Videoların sesi", "ses" to "Seslendirmem"), kaynak, sutun = 2) { kaynak = it }
+            if (Duzen.kutulu) Text("Ses kaynağını seç ve altyazıları oluştur", color = Renk.soluk, fontSize = 13.5.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Secenekler(listOf("klip" to "Videoların sesi", "ses" to "Seslendirmem"), kaynak, sutun = 2,
+                rozet = { k, on -> Simge(if (k == "klip") "dalga" else "mikrofon", if (on) Renk.turuncu else Renk.soluk, 19.dp) }) { kaynak = it }   // rozet yalnız kutulu görünümde çizilir
             Dugme("▶ Altyazıyı oluştur", Modifier.fillMaxWidth().padding(top = 6.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.altyaziOtomatik(kaynak) }
             Not("Konuşma telefonun içinde yazıya dökülür; ses dışarı gitmez. İlk kullanımda Türkçe model (~35 MB) bir kez iner, Wi-Fi önerilir. " +
                 "Kelime zamanları tutulur: “Kelime vurgulu” görünümde o an söylenen kelime renklenir. Elle yazdığın satırlar silinmez.")
@@ -1988,7 +2060,8 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
     val st = p.altyaziStil
     if (sekme == "gorunum") Kart("Altyazı görünümü") {
         AnahtarSatiri("Altyazıları videoya yaz", st.acik) { v -> vm.altyaziStilDegis { it.copy(acik = v) } }
-        Secenekler(listOf("bant" to "İnce siyah bant", "kutu" to "Koyu kutu", "kenarli" to "Kenarlı", "sari" to "Sarı kenarlı", "kisa" to "Kelime vurgulu", "pembe" to "Pembe vurgu"), st.stil, sutun = 2) { s ->
+        Secenekler(listOf("bant" to "İnce siyah bant", "kutu" to "Koyu kutu", "kenarli" to "Kenarlı", "sari" to "Sarı kenarlı", "kisa" to "Kelime vurgulu", "pembe" to "Pembe vurgu"), st.stil, sutun = 2,
+            rozet = { k, _ -> AltyaziRozet(k) }) { s ->
             vm.altyaziStilDegis { it.copy(stil = s, vurgu = if (s == "pembe" && it.vurgu == 0xFFFFD400) 0xFFEC1763 else it.vurgu) } }
         if (st.stil == "kisa" || st.stil == "pembe") Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(0xFFFFD400, 0xFF35E06B, 0xFF27D3FF, 0xFFFF5FA2, 0xFFEC1763, 0xFFFFFFFF).forEach { r ->
@@ -1997,6 +2070,7 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
                     .clickable { vm.altyaziStilDegis { it.copy(vurgu = r) } })
             }
         }
+        if (Duzen.kutulu) Text("Konum", color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
         Secenekler(listOf("alt" to "Altta", "orta" to "Ortada", "ust" to "Üstte"), st.konum) { s -> vm.altyaziStilDegis { it.copy(konum = s) } }
         Kaydirici("Yazı boyutu", st.boyut, 0.03f..0.09f, { "%${(it * 100).roundToInt()}" }) { v -> vm.altyaziStilDegis { it.copy(boyut = v) } }
     }

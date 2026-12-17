@@ -2,9 +2,26 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.04 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.05 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.05 (17.12.2026): Metin › Yazı, Altyazı › Otomatik ve Görünüm (Ahmet'in örnek ekranları)
+
+Bu değişiklikler yalnız kutulu görünümde geçerli; önceki görünüm Ayarlar'dan seçilebilir.
+
+- **Metin › Yazı:** Yazı ekle ve Kanca yazısı kutu düğme oldu; yanlarında tema renginde çerçeveli 💡 ipucu kutusu var. "Stiller" ve "Hareketli ve şablon yazılar" başlıkları beyaz ve büyük. Stil kartları büyüdü; seçili olan tema renginde çerçeveli.
+- **Altyazı › Otomatik:**
+  - Kartın altında "Ses kaynağını seç…" açıklaması var.
+  - Kaynak seçimi simgeli hap: ses dalgası (videoların sesi) ve mikrofon (seslendirme).
+  - "Altyazıyı oluştur" büyük, tema renginde parlak geçişli düğme oldu. Tüm dolu ana düğmeler aynı biçimde.
+- **Altyazı › Görünüm:**
+  - Stiller iki sütunlu hap; solunda stilin "Abc" örneği var.
+  - "Konum" başlığı ve Altta · Ortada · Üstte tek parça bölümlü seçici (simgeli).
+  - Yazı boyutu: değer sağda rozette, kaydırıcının iki ucunda A− / A+.
+- **Bütün panellerde:**
+  - Seçenek hapları aynı kutulu biçimde. Altta/Ortada/Üstte üçlüsü her yerde bölümlü seçici.
+  - Kaydırıcılar daha kalın, tutamaç büyük, değer rozette.
 
 ## Yerel 5.04 (17.12.2026): Kutulu görünüm (Ahmet'in örnek ekranı)
 

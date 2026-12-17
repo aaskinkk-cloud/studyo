@@ -2,9 +2,25 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.08 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.09 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.09 (17.12.2026): Görünüm › Fragman — yalnız şekil (Ahmet'in örnek ekranları)
+
+Yazılar, adlar ve işlevler aynen kaldı. Daha önce düzenlenen yerlere (anahtarlar, kart başlığı) dokunulmadı.
+
+- **Fragman sayfası:**
+  - Bölümler çerçeveli gruplarda: süre · yeri · geçişi · fotoğraf kesiti · rengi · süsler · seçili klip.
+  - Başlıklar beyaz ve büyük. Anahtarların arasında ince çizgi var.
+  - "✓ Uygula" geniş, tema renginde çerçeveli düğme. "Kapalı…" açıklaması hafif zeminli kutuda.
+  - Yazı alanları yuvarlak köşeli.
+- **Seçiciler (`TonSecici`, bütün sayfalarda):**
+  - En çok 3 seçenek: yan yana hap, simge solda.
+  - 4–5 seçenek: çerçeveli kutular, simge üstte.
+  - 6 ve üstü seçenek: birleşik bölmeli şerit.
+  - Seçili olan tema renginde çerçeveli ve dolgulu. Renk seçeneklerinde (Kırmızı/Sarı/Mavi) simge yerine o rengin noktası.
+- **Süre satırları (`TonKaydirici`):** − / + düğmeleri büyük, değer çerçeveli rozette.
 
 ## Yerel 5.08 (17.12.2026): Örnek ekranlardan yalnız şekil (Ahmet'in isteği)
 

@@ -1520,14 +1520,23 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         Kart("Fragman", ton = turkuaz, anahtar = frKes.isNotEmpty(), anahtarDegis = { v -> if (v) vm.fragmanKur() else vm.fragmanKaldir() }) {
             if (uretiyor) { Text("Fragman hazırlanıyor… klipler taranıyor", color = turkuaz, fontSize = 13.sp); return@Kart }
             // 4.86: üstte Uygula — uygulanınca "Uygulandı · videoda" durumu (fragmanın yayında olduğu açıkça görünsün)
-            if (frKes.isEmpty()) TonHap("✓ Uygula", "uygula", true, turkuaz, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { vm.fragmanKur() }
+            val kt = Duzen.kutulu   // 5.09: yalnız şekil — bölümler çerçeveli gruplarda, başlıklar beyaz; yazılar ve işlevler aynen
+            @Composable fun Bas(t: String, soluk: Boolean = false) = Text(t, color = if (kt && !soluk) Renk.yazi else Renk.soluk, fontSize = if (kt) 16.sp else 12.sp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = if (kt) 2.dp else 10.dp, bottom = if (kt) 6.dp else 2.dp))
+            @Composable fun Ayrac() { if (kt) Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Renk.cizgi)) }
+            if (frKes.isEmpty() && kt) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(52.dp).clip(RoundedCornerShape(14.dp)).background(Renk.turuncu.copy(alpha = 0.14f))
+                .border(1.dp, Renk.turuncu.copy(alpha = 0.6f), RoundedCornerShape(14.dp)).clickable { vm.fragmanKur() },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text("✓ Uygula", color = Renk.turuncu, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            else if (frKes.isEmpty()) TonHap("✓ Uygula", "uygula", true, turkuaz, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { vm.fragmanKur() }
             else Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("✓ Uygulandı · videoda", color = turkuaz, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TonHap("Kaldır", "sil", false, turkuaz) { vm.fragmanKaldir() }
             }
             if (frKes.isEmpty()) {
                 Text("Kapalı. Açınca videodaki en çarpıcı anlardan ${p.fragman.sureSn} saniyelik, yazısız bir fragman giriş başlığından hemen sonra eklenir.",
-                    color = Renk.soluk, fontSize = 13.sp, lineHeight = 18.sp)
+                    color = Renk.soluk, fontSize = 13.sp, lineHeight = 18.sp,
+                    modifier = if (kt) Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Renk.kart2.copy(alpha = 0.5f)).padding(12.dp) else Modifier)
             } else {
                 val top = frKes.sumOf { p.zKlip(it.index).sureMs }
                 Text("${frKes.size} kesit · ${sureYaz(top)} · giriş başlığından sonra", color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -1539,60 +1548,81 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
                     TonHap("Yeniden seç", "sihir", false, turkuaz, Modifier.weight(1f)) { vm.fragmanKur() }
                 }
             }
+            IcKutu {
             TonSecici(listOf(Triple("10", "10 sn", "klip"), Triple("15", "15 sn", "klip"), Triple("20", "20 sn", "klip")), p.fragman.sureSn.toString()) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(sureSn = v.toInt())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            }
             // 4.92: fragmanın yeri — varsayılan başta (açılıştan hemen sonra)
-            Text("Fragmanın yeri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            IcKutu {
+            Bas("Fragmanın yeri")
             TonSecici(listOf(Triple("bas", "Başta", "klip"), Triple("orta", "Ortada", "klip"), Triple("son", "Sonda", "klip")), p.fragman.konum) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(konum = v)) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            }
             // 4.89: fragmanın kendi geçişi ve süresi (projenin geçişlerinden bağımsız)
-            Text("Fragman geçişi", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            IcKutu {
+            Bas("Fragman geçişi")
             val frG = p.fragman.gecis
             val gSec: (String) -> Unit = { v -> vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecis = v)) }; vm.fragmanHizala(); if (frKes.isNotEmpty()) vm.sablonGoster("fragman") }
             TonSecici(listOf(Triple("yok", "Kesme", "g_yok"), Triple("erime", "Erime", "g_erime"), Triple("capraz", "Yumuşak", "g_capraz"), Triple("akis", "Akış", "g_akis")), frG, onSec = gSec)
             TonSecici(listOf(Triple("kaydir", "Kaydır", "g_kaydir"), Triple("siyah", "Siyahtan", "g_siyah"), Triple("beyaz", "Parlama", "g_beyaz"), Triple("yakincapraz", "Büyüyerek", "g_buyu")), frG, ilkSira = 4, onSec = gSec)
             if (frG != "yok") TonKaydirici("Geçiş süresi", p.fragman.gecisMs / 1000f, 0.2f..1.5f, 0.1f, turkuaz, { String.format(TR, "%.1f sn", it) }) { v ->
                 vm.guncelle(true) { it.copy(fragman = it.fragman.copy(gecisMs = (v * 1000).roundToLong())) }; vm.fragmanHizala() }
+            }
             // 4.87: fotoğraf kesiti süresi (otomatik ya da elle)
-            Text("Fotoğraf kesiti (sn)", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            IcKutu {
+            Bas("Fotoğraf kesiti (sn)")
             TonSecici(listOf(Triple("0", "Oto", "sihir"), Triple("1000", "1", "klip"), Triple("1500", "1,5", "klip"), Triple("2000", "2", "klip"), Triple("2500", "2,5", "klip"), Triple("3000", "3", "klip")),
                 p.fragman.fotoKesitMs.toString()) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(fotoKesitMs = v.toLong())) }; if (frKes.isNotEmpty()) vm.fragmanKur() }
+            }
             // 4.86: alt bant yazısı · siyah nokta (iris) · açılış yazısı — önizleme ve dışa aktarmada aynı
             val fr = p.fragman
             // 4.88: canlı renk + vinyet (kesitlerin kendi rengine eklenir; kapatınca iz kalmaz)
-            Text("Fragman rengi", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            IcKutu {
+            Bas("Fragman rengi")
             TonSecici(listOf(Triple("yok", "Doğal", "gozkapali"), Triple("hafif", "Hafif canlı", "palet"), Triple("orta", "Orta canlı", "palet")), fr.canli) { v ->
                 vm.guncelle { it.copy(fragman = it.fragman.copy(canli = v)) } }
+            Ayrac()
             AnahtarSatiri("Kenarları hafif karart (vinyet)", fr.vinyet) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(vinyet = v)) } }
+            Ayrac()
             AnahtarSatiri("✓✓ Tüm fotoğraf ve videolara da uygula", fr.tumune) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(tumune = v)) } }   // 4.92 (kapatınca iz kalmaz)
-            Text("Fragman süsleri", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            }
+            IcKutu {
+            Bas("Fragman süsleri")
             AnahtarSatiri("Altta bant yazısı", fr.yaziAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(yaziAcik = v)) } }
             if (fr.yaziAcik) {
                 var fy by remember(p.id) { mutableStateOf(fr.yazi) }
                 LaunchedEffect(fr.yazi) { if (fr.yazi != fy) fy = fr.yazi }
-                OutlinedTextField(fy, { fy = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(yazi = it)) } }, Modifier.fillMaxWidth(), label = { Text("Bant yazısı") }, singleLine = true)
+                OutlinedTextField(fy, { fy = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(yazi = it)) } }, Modifier.fillMaxWidth(), label = { Text("Bant yazısı") }, singleLine = true,
+                    shape = RoundedCornerShape(if (kt) 14.dp else 4.dp))
                 TonSecici(listOf(Triple("hap", "Renkli hap", "palet"), Triple("sade", "Sade", "metin")), fr.bantStil) { v ->
                     vm.guncelle { it.copy(fragman = it.fragman.copy(bantStil = v)) }; if (frKes.isNotEmpty()) vm.sablonGoster("fragman") }
                 TonSecici(listOf(Triple("-1754827", "Kırmızı", "palet"), Triple("-16121", "Sarı", "palet"), Triple("-11549705", "Mavi", "palet")), fr.renk.toString()) { v ->
                     vm.guncelle { it.copy(fragman = it.fragman.copy(renk = v.toInt())) } }
             }
+            Ayrac()
             AnahtarSatiri("Bitince siyah nokta açılışı", fr.iris) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(iris = v)) } }
+            Ayrac()
             AnahtarSatiri("Ardından açılış yazısı", fr.baslaAcik) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(baslaAcik = v)) } }
             if (fr.baslaAcik) {
                 TonKaydirici("Açılış süresi", fr.baslaMs / 1000f, 1f..6f, 0.5f, turkuaz, { String.format(TR, "%.1f sn", it) }) { v ->
                     vm.guncelle { it.copy(fragman = it.fragman.copy(baslaMs = (v * 1000).roundToLong())) } }
+                Ayrac()
                 AnahtarSatiri("Büyük logo da gelsin", fr.logo) { v -> vm.guncelle { it.copy(fragman = it.fragman.copy(logo = v)) } }
                 if (fr.logo && p.gecisLogoYol.isEmpty()) Text("Logo seçili değil — Logo panelinden bir logo seç.", color = Renk.soluk, fontSize = 12.sp)
                 var bz by remember(p.id) { mutableStateOf(fr.basla) }
                 LaunchedEffect(fr.basla) { if (fr.basla != bz) bz = fr.basla }
-                OutlinedTextField(bz, { bz = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(basla = it)) } }, Modifier.fillMaxWidth(), label = { Text("Açılış yazısı") }, singleLine = true)
+                OutlinedTextField(bz, { bz = it; vm.guncelle { q -> q.copy(fragman = q.fragman.copy(basla = it)) } }, Modifier.fillMaxWidth(), label = { Text("Açılış yazısı") }, singleLine = true,
+                    shape = RoundedCornerShape(if (kt) 14.dp else 4.dp))
+            }
             }
             // seçili klip: fragmana otomatik / her zaman al / alma
             p.klipler.getOrNull(secK)?.takeIf { !it.fragman }?.let { sk ->
-                Text("Seçili klip (${secK + 1}) fragmanda", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                IcKutu {
+                Bas("Seçili klip (${secK + 1}) fragmanda", soluk = true)
                 TonSecici(listOf(Triple("0", "Otomatik", "sihir"), Triple("1", "Al", "uygula"), Triple("-1", "Alma", "gozkapali")), sk.fragmanSecim.toString()) { v ->
                     vm.klipGuncelleId(sk.id) { it.copy(fragmanSecim = v.toInt()) }
                     if (frKes.isNotEmpty()) { vm.fragmanKur() } else { vm.mesaj.value = if (v == "1") "Bu klip fragmana alınacak" else if (v == "-1") "Bu klip fragmana alınmayacak" else "Otomatik seçim" }
+                }
                 }
             }
             Not("Kesitler: videolarda netliği, rengi ve hareketi en güçlü ~2 saniye; fotoğraflarda en net, en canlı ve yüzlü olanlar. Klip başına bir kesit, videodaki sırayla; aralarda erime geçişi. Videoların sesi kapalı, müzik kesintisiz akar. Kesitler zaman çizelgesinde \"Fragman ·\" adıyla görünür, tek tek kısaltılıp silinebilir. Sonradan klip eklersen \"Yeniden seç\". Yazılı Özet ayrı sayfada, isteğe bağlı.")
@@ -1648,6 +1678,7 @@ private fun Bolum(m: String) = Text(m, color = Renk.soluk.copy(alpha = 0.85f), f
 /** Varsayılan ayarlardaki seçici biçimi: renk tonlu simge + ad (+ küçük açıklama), seçilende renkli ve altında nokta. */
 @Composable
 internal fun TonSecici(liste: List<Triple<String, String, String>>, secili: String, ilkSira: Int = 0, alt: List<String>? = null, onSec: (String) -> Unit) {
+    if (Duzen.kutulu && !Duzen.yaziliMenu) { TonSeciciKutulu(liste, secili, alt, onSec); return }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         liste.forEachIndexed { i, (k, ad, simge) ->
             val on = secili == k
@@ -1659,6 +1690,52 @@ internal fun TonSecici(liste: List<Triple<String, String, String>>, secili: Stri
                 Text(ad, color = r, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
                 alt?.getOrNull(i)?.let { Text(it, color = Renk.soluk, fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 10.5.sp, maxLines = 2) }
                 Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(if (on) ton else Color.Transparent))
+            }
+        }
+    }
+}
+
+/** 5.09 (yalnız şekil): kutulu seçici — ≤3 seçenek yan yana hap (simge solda), 4–5 kutu (simge üstte), 6+ birleşik bölmeli şerit.
+ *  Seçili = tema renginde çerçeve, hafif dolgu, kalın yazı. Renk değerli seçeneklerde (ör. Kırmızı) simge yerine o rengin noktası. */
+@Composable
+private fun TonSeciciKutulu(liste: List<Triple<String, String, String>>, secili: String, alt: List<String>?, onSec: (String) -> Unit) {
+    val n = liste.size
+    @Composable fun Isaret(k: String, simge: String, r: Color, boy: androidx.compose.ui.unit.Dp) {
+        val renkDeger = k.toLongOrNull()?.takeIf { simge == "palet" && it < 0 }
+        if (renkDeger != null) Box(Modifier.size(boy * 0.7f).clip(CircleShape).background(Color(renkDeger.toInt())))
+        else Simge(simge, r, boy)
+    }
+    if (n >= 6) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(14.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(14.dp))) {
+            liste.forEachIndexed { i, (k, ad, simge) ->
+                val on = secili == k
+                val r = if (on) Renk.turuncu else Renk.soluk
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Renk.cizgi))
+                Column(Modifier.weight(1f).background(if (on) Renk.turuncu.copy(alpha = 0.16f) else Color.Transparent).clickable { onSec(k) }.padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Isaret(k, simge, r, 20.dp)
+                    Text(ad, color = if (on) Renk.turuncu else Renk.yazi.copy(alpha = 0.8f), fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        liste.forEachIndexed { i, (k, ad, simge) ->
+            val on = secili == k
+            val r = if (on) Renk.turuncu else Renk.soluk
+            val sk = RoundedCornerShape(14.dp)
+            val m = Modifier.weight(1f).clip(sk).background(if (on) Renk.turuncu.copy(alpha = 0.14f) else Color.Transparent)
+                .border(if (on) 1.5.dp else 1.dp, if (on) Renk.turuncu else Renk.cizgi, sk).clickable { onSec(k) }
+            if (n <= 3 && alt == null) Row(m.height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Isaret(k, simge, r, 18.dp); Spacer(Modifier.width(7.dp))
+                Text(ad, color = if (on) Renk.turuncu else Renk.yazi.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            } else Column(m.heightIn(min = 70.dp).padding(vertical = 9.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Isaret(k, simge, r, 22.dp)
+                Text(ad, color = if (on) Renk.turuncu else Renk.yazi.copy(alpha = 0.8f), fontSize = 12.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+                alt?.getOrNull(i)?.let { Text(it, color = Renk.soluk, fontSize = 9.5.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 2) }
             }
         }
     }
@@ -1697,6 +1774,19 @@ internal fun KonumSecici(secili: String, ton: Color, onSec: (String) -> Unit) {
 internal fun TonKaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, adim: Float, ton: Color, yaz: (Float) -> String, bitti: (Float) -> Unit) {
     var v by remember(deger) { mutableFloatStateOf(deger) }
     fun ayarla(x: Float) { val y = (Math.round(x / adim) * adim).coerceIn(aralik.start, aralik.endInclusive); v = y; bitti(y) }
+    if (Duzen.kutulu && !Duzen.yaziliMenu) {
+        // 5.09 (yalnız şekil): büyük − / + düğmeleri, değer çerçeveli rozette
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(etiket, color = Renk.soluk, fontSize = 14.sp, maxLines = 2, lineHeight = 17.sp, modifier = Modifier.width(84.dp))
+            Box(Modifier.size(38.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { ayarla(v - adim) }, contentAlignment = Alignment.Center) { Simge("eksi", Renk.yazi, 16.dp) }
+            InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, onValueChangeFinished = { ayarla(v) }, renk = Renk.yazi.copy(alpha = 0.9f),
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
+            Box(Modifier.size(38.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { ayarla(v + adim) }, contentAlignment = Alignment.Center) { Simge("ekle", Renk.yazi, 16.dp) }
+            Text(yaz(v), color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp).widthIn(min = 64.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 8.dp))
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(etiket, color = Renk.soluk, fontSize = 12.5.sp, maxLines = 1, modifier = Modifier.width(64.dp))
         Box(Modifier.size(30.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { ayarla(v - adim) }, contentAlignment = Alignment.Center) { Simge("eksi", Renk.yazi, 15.dp) }

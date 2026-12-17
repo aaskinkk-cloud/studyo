@@ -72,7 +72,7 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         }
     }
     // 4.06: sabit Düzenle düğmesinin görünümü (önceki kutulu görünüm seçenek olarak kalır)
-    Kart("Menü görünümü") {
+    Kart(if (Duzen.kutulu) "Arayüz ayarları" else "Menü görünümü") {
         // 4.17: menü boyutu — dört seçenek, her birinde o boydaki örnek simge; seçili = tema renginde çerçeve
         Text("Menü boyutu", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -89,28 +89,52 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         }
         // 4.18: menü görünümü — simge + yazı · yalnız simge · yalnız yazı (bütün menülerde)
         Text("Menü görünümü", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        val stiller = listOf("ikisi" to "Simge + Yazı", "simge" to "Simge", "yazi" to "Yazı", "renkli" to "Renkli", "buyuk" to "BÜYÜK")
+        if (Duzen.kutulu) {
+            // 5.07: ayrı haplar, yana kayar (yazılar kesilmez — önceki eşit bölmede "Simge+ya" kesiliyordu)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                stiller.forEach { (v, ad) ->
+                    val on = Duzen.menuStil == v
+                    Box(Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(if (on) Renk.turuncu else Color.Transparent)
+                        .border(1.dp, if (on) Renk.turuncu else Renk.cizgi, RoundedCornerShape(19.dp)).clickable { Duzen.menuStilSec(ctx, v) }.padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(ad, color = if (on) Renk.turuncuM else Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        } else
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(Renk.kart2).padding(3.dp)) {
-            listOf("ikisi" to "Simge+yazı", "simge" to "Simge", "yazi" to "Yazı", "renkli" to "Renkli", "buyuk" to "BÜYÜK").forEach { (v, ad) ->
+            stiller.forEach { (v, ad) ->
                 val on = Duzen.menuStil == v
                 Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) Renk.turuncu else Color.Transparent)
                     .clickable { Duzen.menuStilSec(ctx, v) }, contentAlignment = Alignment.Center) {
-                    Text(ad, color = if (on) Renk.turuncuM else Renk.yazi, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    Text(ad.replace(" + ", "+"), color = if (on) Renk.turuncuM else Renk.yazi, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                 }
             }
         }
-        AnahtarSatiri("Kutulu görünüm (çerçeveli düğmeler, hap sekmeler) · kapalı = önceki sade görünüm", Duzen.kutulu) { Duzen.kutuluSec(ctx, it) }   // 5.04
-        AnahtarSatiri("Oynatma düğmeleri ve kare çizgisi tema renginde", Duzen.oynaticiTema) { Duzen.oynaticiTemaSec(ctx, it) }
-        AnahtarSatiri("Oynatıcı sade (Başa · Önceki · Sonraki gizli)", Duzen.oynaticiSade) { Duzen.oynaticiSadeSec(ctx, it) }   // 4.19
-        AnahtarSatiri("Önizlemedeki hızlı düğmeleri gizle", Duzen.hizliGizli) { Duzen.hizliGizli = it; Duzen.hizliKaydet(ctx) }
-        AnahtarSatiri("Sabit Düzenle düğmesi sade (çerçevesiz)", Duzen.duzenleSade) { Duzen.duzenleSadeSec(ctx, it) }
-        AnahtarSatiri("Alt menüler üstte, ana menü altta sabit", Duzen.altUstte) { Duzen.altUstteSec(ctx, it) }
-        AnahtarSatiri("Alt menüler panelin başında sekme (altta yalnız ana menü)", Duzen.menuSekme) { Duzen.menuSekme = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("menuSekme", it).apply() }   // 4.52
-        AnahtarSatiri("Ana menü solda dikey ray (alt menüler panelin üstünde)", Duzen.menuRay) { Duzen.menuRay = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("menuRay", it).apply() }   // 4.53
-        AnahtarSatiri("Sayfa düğmeleri tek satırda (alt menünün yanında)", Duzen.cipTekSatir) { Duzen.cipTekSatirSec(ctx, it) }   // 4.16: kapalı = ayrı satır
-        AnahtarSatiri("Alt menünün yanındaki sayfa düğmeleri renkli ve simgeli", Duzen.cipRenkli) { Duzen.cipRenkli = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("cipRenkli", it).apply() }   // 4.47
-        AnahtarSatiri("Elektrik ışığı: eski bulanık ışıma (4K'da dışa aktarma yavaşlar)", Duzen.elektrikBulanik) { Duzen.elektrikBulanik = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("elektrikBulanik", it).apply() }   // 4.45
-        AnahtarSatiri("Geçiş ışık ölçümü (teşhis, Hata kaydına yazar)", Duzen.isikTeshis) { Duzen.isikTeshis = it; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("isikTeshis2", it).apply() }   // 4.30
-        AnahtarSatiri("Kesilenler: önceki liste görünümü", Duzen.kesilenEski) { Duzen.kesilenEskiSec(ctx, it) }   // 4.15   // 4.14 (kapalı = önceki düzen)
+        // 5.07: anahtarlar başlık + açıklama; kutuluda çerçeveli tek grup, aralarında ince çizgi
+        val sp = ctx.getSharedPreferences("ayar", 0)
+        val anahtarlar: List<Triple<Pair<String, String>, Boolean, (Boolean) -> Unit>> = listOf(
+            Triple("Kutulu Görünüm" to "Çerçeveli düğmeler, hap sekmeler (kapalı = önceki sade görünüm)", Duzen.kutulu) { v: Boolean -> Duzen.kutuluSec(ctx, v) },   // 5.04
+            Triple("Oynatma Düğmeleri ve Kare Çizgisi" to "Tema renginde göster", Duzen.oynaticiTema) { v: Boolean -> Duzen.oynaticiTemaSec(ctx, v) },
+            Triple("Sade Oynatıcı" to "Başa · Önceki · Sonraki düğmelerini gizle", Duzen.oynaticiSade) { v: Boolean -> Duzen.oynaticiSadeSec(ctx, v) },   // 4.19
+            Triple("Hızlı Düğmeleri Gizle" to "Önizlemedeki hızlı düğmeleri gizle", Duzen.hizliGizli) { v: Boolean -> Duzen.hizliGizli = v; Duzen.hizliKaydet(ctx) },
+            Triple("Sade Düzenle Düğmesi" to "Sabit Düzenle düğmesini çerçevesiz yap", Duzen.duzenleSade) { v: Boolean -> Duzen.duzenleSadeSec(ctx, v) },
+            Triple("Alt Menüler Üstte" to "Ana menü altta sabit, alt menüler üstte", Duzen.altUstte) { v: Boolean -> Duzen.altUstteSec(ctx, v) },
+            Triple("Sekmeli Alt Menü" to "Alt menüler panelin başında sekme (altta yalnız ana menü)", Duzen.menuSekme) { v: Boolean -> Duzen.menuSekme = v; sp.edit().putBoolean("menuSekme", v).apply() },   // 4.52
+            Triple("Dikey Ana Menü" to "Ana menü solda dikey ray (alt menüler panelin üstünde)", Duzen.menuRay) { v: Boolean -> Duzen.menuRay = v; sp.edit().putBoolean("menuRay", v).apply() },   // 4.53
+            Triple("Tek Satır Sayfa Düğmeleri" to "Sayfa düğmelerini alt menünün yanında göster", Duzen.cipTekSatir) { v: Boolean -> Duzen.cipTekSatirSec(ctx, v) },   // 4.16
+            Triple("Renkli Sayfa Düğmeleri" to "Alt menünün yanındaki sayfa düğmeleri renkli ve simgeli", Duzen.cipRenkli) { v: Boolean -> Duzen.cipRenkli = v; sp.edit().putBoolean("cipRenkli", v).apply() },   // 4.47
+            Triple("Eski Elektrik Işığı" to "Bulanık ışıma (4K'da dışa aktarma yavaşlar)", Duzen.elektrikBulanik) { v: Boolean -> Duzen.elektrikBulanik = v; sp.edit().putBoolean("elektrikBulanik", v).apply() },   // 4.45
+            Triple("Geçiş Işık Ölçümü" to "Teşhis; Hata kaydına yazar", Duzen.isikTeshis) { v: Boolean -> Duzen.isikTeshis = v; sp.edit().putBoolean("isikTeshis2", v).apply() },   // 4.30
+            Triple("Önceki Kesilenler Listesi" to "Kesilenler sayfasında önceki liste görünümü", Duzen.kesilenEski) { v: Boolean -> Duzen.kesilenEskiSec(ctx, v) },   // 4.15
+        )
+        IcKutu {
+            anahtarlar.forEachIndexed { i, (ad, deger, degis) ->
+                if (i > 0 && Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.8f)))
+                AnahtarSatiri(ad.first, ad.second, deger, degis)
+            }
+        }
     }
     // 4.39: yüz turunda durakta bekleme — 4.50: Nesne › Yüzler › Yüz turu'na taşındı; burada bağlantı (önceki yerleşim seçenek)
     if (Duzen.yuzBekleEski) YuzBekleKarti("Yüz turu · durakta bekleme")

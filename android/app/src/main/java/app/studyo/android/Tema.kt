@@ -519,7 +519,30 @@ fun Etiketli(etiket: String, deger: String) {
 
 /** Küçük açma-kapama: 32×18, açıkken ton renginde. */
 @Composable
-fun AnahtarSatiri(metin: String, deger: Boolean, degis: (Boolean) -> Unit) {
+fun AnahtarSatiri(metin: String, deger: Boolean, degis: (Boolean) -> Unit) = AnahtarSatiri(metin, "", deger, degis)
+
+/** 5.07: başlık + açıklama satırlı anahtar (kutulu görünümde büyük başlık, soluk açıklama, büyük anahtar — Ahmet'in Arayüz Ayarları örneği). */
+@Composable
+fun AnahtarSatiri(metin: String, alt: String, deger: Boolean, degis: (Boolean) -> Unit) {
+    if (Duzen.kutulu && !Duzen.yaziliMenu) {
+        Row(Modifier.fillMaxWidth().clickable { degis(!deger) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(metin, color = Renk.yazi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (alt.isNotBlank()) Text(alt, color = Renk.soluk, fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
+            }
+            Box(Modifier.size(46.dp, 26.dp).clip(CircleShape).background(if (deger) Color(0xFF66666B) else Color(0xFF2E2E31)),
+                contentAlignment = if (deger) Alignment.CenterEnd else Alignment.CenterStart) {
+                Box(Modifier.padding(3.dp).size(20.dp).clip(CircleShape).background(Color.White))
+            }
+        }
+        return
+    }
+    if (alt.isNotBlank()) { AnahtarSatiri0("$metin · $alt", deger, degis); return }
+    AnahtarSatiri0(metin, deger, degis)
+}
+
+@Composable
+private fun AnahtarSatiri0(metin: String, deger: Boolean, degis: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { degis(!deger) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(metin, color = Renk.yazi, fontSize = 13.sp, modifier = Modifier.weight(1f))
         if (Duzen.yaziliMenu) { Switch(checked = deger, onCheckedChange = degis, colors = SwitchDefaults.colors(checkedTrackColor = Renk.turuncu, checkedThumbColor = Renk.turuncuM)); return@Row }

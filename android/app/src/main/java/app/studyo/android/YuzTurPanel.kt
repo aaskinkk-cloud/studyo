@@ -341,10 +341,8 @@ fun YuzTuruKatmani(vm: EditorDurum, p: Proje, k: Klip, modifier: Modifier = Modi
             }
         }
         // 5.06 KÖK DÜZELTME: ipucu ortadaydı → sağ üstteki oynat / tam ekran düğmelerinin altında kalıyordu. Artık solda, sağda düğmelere yer bırakır, sığmazsa iki satır (yazı aynen).
-        Text(if (secimK != null) "Yanaşılacak numaralara dokun" else if (t.noktalar.isEmpty()) "Yüze ya da yere dokun = durak ekle" else "Dokun = durak ekle · numarayı sürükle = taşı",
-            color = Color.White, fontSize = 11.sp, maxLines = 2,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).clip(RoundedCornerShape(10.dp))
-                .background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
+        // 5.11 (Ahmet'in isteği): ipucu artık videonun üstünde değil, videonun altındaki satırda
+        OnizlemeIpucu("yuztur", if (secimK != null) "Yanaşılacak numaralara dokun" else if (t.noktalar.isEmpty()) "Yüze ya da yere dokun = durak ekle" else "Dokun = durak ekle · numarayı sürükle = taşı")
     }
 }
 

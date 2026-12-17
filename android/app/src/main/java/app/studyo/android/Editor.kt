@@ -406,6 +406,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 val pl = m.measure(c.copy(minHeight = c.maxHeight + ustPx, maxHeight = c.maxHeight + ustPx))
                 layout(c.maxWidth, c.maxHeight) { pl.place(0, -ustPx) }
             }.background(Renk.zemin)) {
+            OnizlemeIpucuSatiri()   // 5.11: önizleme açıklamaları videonun altında (oynatıcının üstünde yazı yok)
             ekranDuzen?.let { t -> EkranYaziDuzenleyici(vm, p, t) }
             // 4.18 KÖK NEDEN ("çift dokununca yazıyı düzenleyemiyorum"): 4.13'te yazı kutusu Katman sayfasından kaldırılmıştı; çift dokunuş yazıyı
             // seçiyor ama kutu yalnız Metin › Yazı'da görünüyordu. Standart: seçili yazı varken düzenleme kutusu HER bölümde önizlemenin hemen altında

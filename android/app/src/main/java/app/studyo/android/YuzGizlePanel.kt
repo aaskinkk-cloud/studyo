@@ -192,8 +192,6 @@ fun YuzGizleKatmani(vm: EditorDurum, k: Klip, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Text(if (ariyor) "Aranıyor…" else if (g.yuzler.isEmpty()) "Kaçan yüze basılı tut = elle ekle" else "Ovale dokun = gizle / göster · boşa basılı tut = yüz ekle",
-            color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
-                .background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
+        OnizlemeIpucu("yuzgizle", if (ariyor) "Aranıyor…" else if (g.yuzler.isEmpty()) "Kaçan yüze basılı tut = elle ekle" else "Ovale dokun = gizle / göster · boşa basılı tut = yüz ekle")   // 5.11
     }
 }

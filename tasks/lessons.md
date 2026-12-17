@@ -10,3 +10,4 @@
 - 17.12.2026 · Yeni örnek ekran gelince yalnız o ekrandaki farkları uygula; önceki sürümlerde yapılmış arayüz düzenlemelerini yeniden yapma, değiştirme ya da tekrar anlatma.
 - 17.12.2026 · Örnek (taslak) ekranlar yalnız ŞEKİL içindir: düğme/başlık/anahtar adlarını, açıklama yazılarını, menü yapısını ve işlevleri değiştirme; örnekteki farklı adları uygulama. Yalnız renk, çerçeve, boyut, yerleşim, simge.
 - 17.12.2026 · Daha önce kutulu biçime getirilmiş bir yere (ör. anahtar düğmeleri, kart başlığı) yeni örnekte farklı görünse de yeniden dokunma; yalnız henüz düzenlenmemiş bölümleri biçimlendir.
+- 17.12.2026 · Video oynatıcının (önizlemenin) üstüne hiçbir bölümde açıklama/ipucu yazısı koyma; açıklamalar `OnizlemeIpucu(...)` ile videonun altındaki satıra yazılır.

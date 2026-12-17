@@ -323,8 +323,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         }.then(if (gauss) Modifier.blur(bulanikDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier),
                             contentScale = ContentScale.Fit,
                             colorFilter = if (gauss) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToScale(0.9f, 0.9f, 0.9f, 1f) }) else null)
-                        if (renkPaneli) Text(if (onceGoster) "Önce" else "Basılı tut = önce", color = Color.White, fontSize = 11.sp,
-                            modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+                        OnizlemeIpucu("renk", if (renkPaneli) (if (onceGoster) "Önce" else "Basılı tut = önce") else null)   // 5.11: videonun altında
                     }
                 }
             }
@@ -757,8 +756,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 Box(Modifier.fillMaxSize().background(Color(0x332EC5D3)).pointerInput(k.id) {
                     detectTapGestures { o -> Geometri.kaynaga(k, o.x / olcek, o.y / olcek, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.takipNoktaSec(sira, it.first, it.second) } }
                 }) {
-                    Text("Takip edilecek yere dokun", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.TopCenter).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp))
+                    OnizlemeIpucu("takip", "Takip edilecek yere dokun")   // 5.11: videonun altında
                 }
             } else if (takipPanel && k != null && k.takip != null && !k.foto) {
                 // 4.95: takip yazısı paneli açıkken yazıyı parmakla tut ve taşı; bırakınca o konumda noktayı izlemeye devam eder.
@@ -940,8 +938,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         }
                     } else Modifier))
                 val duzenAcik by vm.ekranDuzen.collectAsState()
-                if (duzenAcik == null) Text(when (sablonSayfa) { "ozet" -> "Sürükle = taşı · iki parmak = boyut"; "kapanis" -> "Yazıya dokun = düzenle · sürükle = taşı (bırakınca yerleşir) · iki parmak = boyut"; else -> "Yazıya dokun = düzenle · sürükle = taşı · iki parmak = boyut" }, color = Color.White, fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
+                OnizlemeIpucu("sablon", if (duzenAcik == null) when (sablonSayfa) { "ozet" -> "Sürükle = taşı · iki parmak = boyut"; "kapanis" -> "Yazıya dokun = düzenle · sürükle = taşı (bırakınca yerleşir) · iki parmak = boyut"; else -> "Yazıya dokun = düzenle · sürükle = taşı · iki parmak = boyut" } else null)   // 5.11
             } else if (k != null && sira < p.klipler.size) {
                 // izlerken de: parmakla sürükle = fotoğrafı/videoyu kadraj içinde kaydır (yalnız taşan kısım kadar); çift dokun = ortala
                 val gw = constraints.maxWidth.toFloat(); val gh = constraints.maxHeight.toFloat()
@@ -2616,9 +2613,10 @@ fun PanelRenk(vm: EditorDurum, k: Klip) {
             Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black)
                 .pointerInput(Unit) { detectTapGestures(onPress = { once = true; tryAwaitRelease(); once = false }) }) {
                 Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                Text(if (once) "Önce" else "Sonra · basılı tut = önce", color = Color.White, fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp))
             }
+            // 5.11: açıklama görüntünün üstünde değil, altında
+            Text(if (once) "Önce" else "Sonra · basılı tut = önce", color = Renk.soluk, fontSize = 12.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
         // hazır ayarlar
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

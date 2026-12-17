@@ -135,10 +135,8 @@ fun KadrajYoluKatmani(vm: EditorDurum, p: Proje, i: Int, k: Klip, modifier: Modi
             }
         }
         // 4.79: yol boşken kısa yönerge; nokta varken yalnız küçük zaman çipi sol üstte (dokunulan yerleri örtmez)
-        if (k.yol.isEmpty()) Text("İstediğin ana getir · göstermek istediğin yere dokun",
-            color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
-                .background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
-        else Text("${sureOndalik(yerel)} sn", color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+        OnizlemeIpucu("kadrajyolu", if (k.yol.isEmpty()) "İstediğin ana getir · göstermek istediğin yere dokun" else null)   // 5.11: videonun altında
+        if (k.yol.isNotEmpty()) Text("${sureOndalik(yerel)} sn", color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
             .clip(RoundedCornerShape(8.dp)).background(Color(0x80000000)).padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }

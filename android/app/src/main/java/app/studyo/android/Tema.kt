@@ -463,6 +463,26 @@ fun KucukHap(simge: String, metin: String, modifier: Modifier = Modifier, etkin:
     }
 }
 
+/** 5.11 (Ahmet'in isteği): video oynatıcının üstüne hiçbir bölümde açıklama yazısı konmaz; açıklamalar videonun altındaki satırda.
+ *  Önizlemedeki her bölüm kendi ipucunu buraya yazar (anahtar başına bir tane); bölüm kapanınca kendiliğinden silinir. */
+object OnizIpucu { val liste = androidx.compose.runtime.mutableStateMapOf<String, String>() }
+
+@Composable
+fun OnizlemeIpucu(anahtar: String, metin: String?) {
+    androidx.compose.runtime.DisposableEffect(anahtar, metin) {
+        if (metin.isNullOrBlank()) OnizIpucu.liste.remove(anahtar) else OnizIpucu.liste[anahtar] = metin
+        onDispose { OnizIpucu.liste.remove(anahtar) }
+    }
+}
+
+/** Videonun hemen altındaki açıklama satırı (yalnız bir ipucu varken görünür). */
+@Composable
+fun OnizlemeIpucuSatiri() {
+    val m = OnizIpucu.liste.values.lastOrNull() ?: return
+    Text(m, color = Renk.soluk, fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.Center, maxLines = 2,
+        modifier = Modifier.fillMaxWidth().background(Renk.zemin).padding(horizontal = 12.dp, vertical = 5.dp))
+}
+
 /** Sade düğme, simgesi açıkça verilir (Dugme gibi: arka plan yok, simge + küçük ince yazı). */
 @Composable
 fun SimgeDugme(simge: String, metin: String, modifier: Modifier = Modifier, renk: Color = Renk.yazi, etkin: Boolean = true, onClick: () -> Unit) {

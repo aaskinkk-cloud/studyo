@@ -2017,7 +2017,6 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
             LinearProgressIndicator(progress = { o.second }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Renk.turuncu, trackColor = Renk.cizgi)
             Dugme("İptal", Modifier.fillMaxWidth()) { vm.altyaziIptal() }
         } else {
-            if (Duzen.kutulu) Text("Ses kaynağını seç ve altyazıları oluştur", color = Renk.soluk, fontSize = 13.5.sp, modifier = Modifier.padding(bottom = 6.dp))
             Secenekler(listOf("klip" to "Videoların sesi", "ses" to "Seslendirmem"), kaynak, sutun = 2,
                 rozet = { k, on -> Simge(if (k == "klip") "dalga" else "mikrofon", if (on) Renk.turuncu else Renk.soluk, 19.dp) }) { kaynak = it }   // rozet yalnız kutulu görünümde çizilir
             Dugme("▶ Altyazıyı oluştur", Modifier.fillMaxWidth().padding(top = 6.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.altyaziOtomatik(kaynak) }
@@ -2070,7 +2069,6 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
                     .clickable { vm.altyaziStilDegis { it.copy(vurgu = r) } })
             }
         }
-        if (Duzen.kutulu) Text("Konum", color = Renk.soluk, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
         Secenekler(listOf("alt" to "Altta", "orta" to "Ortada", "ust" to "Üstte"), st.konum) { s -> vm.altyaziStilDegis { it.copy(konum = s) } }
         Kaydirici("Yazı boyutu", st.boyut, 0.03f..0.09f, { "%${(it * 100).roundToInt()}" }) { v -> vm.altyaziStilDegis { it.copy(boyut = v) } }
     }

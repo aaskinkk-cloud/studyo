@@ -340,9 +340,9 @@ fun YuzTuruKatmani(vm: EditorDurum, p: Proje, k: Klip, modifier: Modifier = Modi
                 }
             }
         }
-        // 5.06 KÖK DÜZELTME: ipucu ortada ve uzundu → sağ üstteki oynat / tam ekran düğmelerinin altında kalıyordu. Artık solda, kısa, sağda düğmelere yer bırakır.
-        Text(if (secimK != null) "Yanaşılacak numaralara dokun" else if (t.noktalar.isEmpty()) "Yüze ya da yere dokun = durak ekle" else "Dokun = durak ekle · Sürükle = taşı",
-            color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        // 5.06 KÖK DÜZELTME: ipucu ortadaydı → sağ üstteki oynat / tam ekran düğmelerinin altında kalıyordu. Artık solda, sağda düğmelere yer bırakır, sığmazsa iki satır (yazı aynen).
+        Text(if (secimK != null) "Yanaşılacak numaralara dokun" else if (t.noktalar.isEmpty()) "Yüze ya da yere dokun = durak ekle" else "Dokun = durak ekle · numarayı sürükle = taşı",
+            color = Color.White, fontSize = 11.sp, maxLines = 2,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).clip(RoundedCornerShape(10.dp))
                 .background(Color(0x99000000)).padding(horizontal = 9.dp, vertical = 3.dp))
     }

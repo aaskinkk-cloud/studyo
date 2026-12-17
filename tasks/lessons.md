@@ -8,3 +8,4 @@
 - 12.12.2026 · Klip kırpma, uzatma ve kesme Katmanlar'da klibin üstünde yapılır (iki yanında kalın tutamaç, Başı kes / Böl / Sonu kes). Aynı işi ayrı bir sayfaya ya da menüye koyma; kullanıcı bunu defalarca istedi.
 - 16.12.2026 · Bir örnekteki efekti (CapCut bokeh, Google ışığı) yaparken önce örnek karelerden ölç: çekirdek biçimi, süre/eğri, koyuluk oranı. Gauss + üstüne çizilen süs gibi yaklaşık taklitler reddedildi; ölçülen değerlerle kur ve örnekle yan yana karşılaştır.
 - 17.12.2026 · Yeni örnek ekran gelince yalnız o ekrandaki farkları uygula; önceki sürümlerde yapılmış arayüz düzenlemelerini yeniden yapma, değiştirme ya da tekrar anlatma.
+- 17.12.2026 · Örnek (taslak) ekranlar yalnız ŞEKİL içindir: düğme/başlık/anahtar adlarını, açıklama yazılarını, menü yapısını ve işlevleri değiştirme; örnekteki farklı adları uygulama. Yalnız renk, çerçeve, boyut, yerleşim, simge.

@@ -999,10 +999,10 @@ fun UcDugmeleri(vm: EditorDurum, o: KatmanOge) {
         @Composable fun Cift(a: () -> Unit, b: () -> Unit, m: Modifier) {
             Row(m.height(38.dp).clip(RoundedCornerShape(11.dp)).background(Renk.kart2), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = e, onClick = a), contentAlignment = Alignment.Center) {
-                    Text("−0,5s", color = if (e) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                    Text("−0,5", color = if (e) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                 Box(Modifier.width(1.dp).height(18.dp).background(Renk.cizgi))
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = e, onClick = b), contentAlignment = Alignment.Center) {
-                    Text("+0,5s", color = if (e) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                    Text("+0,5", color = if (e) Renk.yazi else Renk.soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

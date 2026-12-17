@@ -2,9 +2,25 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.07 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.08 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.08 (17.12.2026): Örnek ekranlardan yalnız şekil (Ahmet'in isteği)
+
+5.05–5.07'de örneklerden gelen ad ve yazı değişiklikleri geri alındı. Şekil değişiklikleri kalıyor.
+
+- **Ayarlar:**
+  - Kart adı yine "Menü görünümü".
+  - Anahtarların yazıları önceki gibi; açıklama satırı yok, yalnız çerçeveli grup, çizgiler ve büyük anahtar düğmesi.
+  - "Simge+yazı" önceki adıyla; artık kesilmiyor.
+- **Seçili katman:**
+  - "Bu klip boyunca / Şimdiden sona / Baştan şimdiye / Gizle" adları ve simgeleri önceki gibi; haplar iki satırda.
+  - ±0,5 yazıları önceki gibi.
+- **Altyazı:** Otomatik'e eklenen açıklama satırı ve Görünüm'e eklenen "Konum" başlığı kaldırıldı.
+- **Yazı:** İpucu yazısı önceki sözlerle.
+- **Yüzler:** Önizleme ipucu önceki sözlerle; yalnız yeri değişti (solda; sığmazsa iki satır, düğmelere binmez).
+- **Menüler:** Örneklerdeki menü yapısı (Efekt, Proje 01, Yazı Tipi) uygulanmadı.
 
 ## Yerel 5.07 (17.12.2026): Ayarlar › Arayüz ayarları (Ahmet'in örnek ekranı)
 

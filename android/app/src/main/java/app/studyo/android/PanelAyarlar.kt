@@ -72,7 +72,7 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         }
     }
     // 4.06: sabit Düzenle düğmesinin görünümü (önceki kutulu görünüm seçenek olarak kalır)
-    Kart(if (Duzen.kutulu) "Arayüz ayarları" else "Menü görünümü") {
+    Kart("Menü görünümü") {
         // 4.17: menü boyutu — dört seçenek, her birinde o boydaki örnek simge; seçili = tema renginde çerçeve
         Text("Menü boyutu", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -89,7 +89,7 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         }
         // 4.18: menü görünümü — simge + yazı · yalnız simge · yalnız yazı (bütün menülerde)
         Text("Menü görünümü", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        val stiller = listOf("ikisi" to "Simge + Yazı", "simge" to "Simge", "yazi" to "Yazı", "renkli" to "Renkli", "buyuk" to "BÜYÜK")
+        val stiller = listOf("ikisi" to "Simge+yazı", "simge" to "Simge", "yazi" to "Yazı", "renkli" to "Renkli", "buyuk" to "BÜYÜK")
         if (Duzen.kutulu) {
             // 5.07: ayrı haplar, yana kayar (yazılar kesilmez — önceki eşit bölmede "Simge+ya" kesiliyordu)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -108,26 +108,26 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
                 val on = Duzen.menuStil == v
                 Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) Renk.turuncu else Color.Transparent)
                     .clickable { Duzen.menuStilSec(ctx, v) }, contentAlignment = Alignment.Center) {
-                    Text(ad.replace(" + ", "+"), color = if (on) Renk.turuncuM else Renk.yazi, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    Text(ad, color = if (on) Renk.turuncuM else Renk.yazi, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                 }
             }
         }
-        // 5.07: anahtarlar başlık + açıklama; kutuluda çerçeveli tek grup, aralarında ince çizgi
+        // 5.07: kutuluda çerçeveli tek grup, aralarında ince çizgi (yazılar aynen — yalnız şekil)
         val sp = ctx.getSharedPreferences("ayar", 0)
         val anahtarlar: List<Triple<Pair<String, String>, Boolean, (Boolean) -> Unit>> = listOf(
-            Triple("Kutulu Görünüm" to "Çerçeveli düğmeler, hap sekmeler (kapalı = önceki sade görünüm)", Duzen.kutulu) { v: Boolean -> Duzen.kutuluSec(ctx, v) },   // 5.04
-            Triple("Oynatma Düğmeleri ve Kare Çizgisi" to "Tema renginde göster", Duzen.oynaticiTema) { v: Boolean -> Duzen.oynaticiTemaSec(ctx, v) },
-            Triple("Sade Oynatıcı" to "Başa · Önceki · Sonraki düğmelerini gizle", Duzen.oynaticiSade) { v: Boolean -> Duzen.oynaticiSadeSec(ctx, v) },   // 4.19
-            Triple("Hızlı Düğmeleri Gizle" to "Önizlemedeki hızlı düğmeleri gizle", Duzen.hizliGizli) { v: Boolean -> Duzen.hizliGizli = v; Duzen.hizliKaydet(ctx) },
-            Triple("Sade Düzenle Düğmesi" to "Sabit Düzenle düğmesini çerçevesiz yap", Duzen.duzenleSade) { v: Boolean -> Duzen.duzenleSadeSec(ctx, v) },
-            Triple("Alt Menüler Üstte" to "Ana menü altta sabit, alt menüler üstte", Duzen.altUstte) { v: Boolean -> Duzen.altUstteSec(ctx, v) },
-            Triple("Sekmeli Alt Menü" to "Alt menüler panelin başında sekme (altta yalnız ana menü)", Duzen.menuSekme) { v: Boolean -> Duzen.menuSekme = v; sp.edit().putBoolean("menuSekme", v).apply() },   // 4.52
-            Triple("Dikey Ana Menü" to "Ana menü solda dikey ray (alt menüler panelin üstünde)", Duzen.menuRay) { v: Boolean -> Duzen.menuRay = v; sp.edit().putBoolean("menuRay", v).apply() },   // 4.53
-            Triple("Tek Satır Sayfa Düğmeleri" to "Sayfa düğmelerini alt menünün yanında göster", Duzen.cipTekSatir) { v: Boolean -> Duzen.cipTekSatirSec(ctx, v) },   // 4.16
-            Triple("Renkli Sayfa Düğmeleri" to "Alt menünün yanındaki sayfa düğmeleri renkli ve simgeli", Duzen.cipRenkli) { v: Boolean -> Duzen.cipRenkli = v; sp.edit().putBoolean("cipRenkli", v).apply() },   // 4.47
-            Triple("Eski Elektrik Işığı" to "Bulanık ışıma (4K'da dışa aktarma yavaşlar)", Duzen.elektrikBulanik) { v: Boolean -> Duzen.elektrikBulanik = v; sp.edit().putBoolean("elektrikBulanik", v).apply() },   // 4.45
-            Triple("Geçiş Işık Ölçümü" to "Teşhis; Hata kaydına yazar", Duzen.isikTeshis) { v: Boolean -> Duzen.isikTeshis = v; sp.edit().putBoolean("isikTeshis2", v).apply() },   // 4.30
-            Triple("Önceki Kesilenler Listesi" to "Kesilenler sayfasında önceki liste görünümü", Duzen.kesilenEski) { v: Boolean -> Duzen.kesilenEskiSec(ctx, v) },   // 4.15
+            Triple("Kutulu görünüm (çerçeveli düğmeler, hap sekmeler) · kapalı = önceki sade görünüm" to "", Duzen.kutulu) { v: Boolean -> Duzen.kutuluSec(ctx, v) },   // 5.04
+            Triple("Oynatma düğmeleri ve kare çizgisi tema renginde" to "", Duzen.oynaticiTema) { v: Boolean -> Duzen.oynaticiTemaSec(ctx, v) },
+            Triple("Oynatıcı sade (Başa · Önceki · Sonraki gizli)" to "", Duzen.oynaticiSade) { v: Boolean -> Duzen.oynaticiSadeSec(ctx, v) },   // 4.19
+            Triple("Önizlemedeki hızlı düğmeleri gizle" to "", Duzen.hizliGizli) { v: Boolean -> Duzen.hizliGizli = v; Duzen.hizliKaydet(ctx) },
+            Triple("Sabit Düzenle düğmesi sade (çerçevesiz)" to "", Duzen.duzenleSade) { v: Boolean -> Duzen.duzenleSadeSec(ctx, v) },
+            Triple("Alt menüler üstte, ana menü altta sabit" to "", Duzen.altUstte) { v: Boolean -> Duzen.altUstteSec(ctx, v) },
+            Triple("Alt menüler panelin başında sekme (altta yalnız ana menü)" to "", Duzen.menuSekme) { v: Boolean -> Duzen.menuSekme = v; sp.edit().putBoolean("menuSekme", v).apply() },   // 4.52
+            Triple("Ana menü solda dikey ray (alt menüler panelin üstünde)" to "", Duzen.menuRay) { v: Boolean -> Duzen.menuRay = v; sp.edit().putBoolean("menuRay", v).apply() },   // 4.53
+            Triple("Sayfa düğmeleri tek satırda (alt menünün yanında)" to "", Duzen.cipTekSatir) { v: Boolean -> Duzen.cipTekSatirSec(ctx, v) },   // 4.16
+            Triple("Alt menünün yanındaki sayfa düğmeleri renkli ve simgeli" to "", Duzen.cipRenkli) { v: Boolean -> Duzen.cipRenkli = v; sp.edit().putBoolean("cipRenkli", v).apply() },   // 4.47
+            Triple("Elektrik ışığı: eski bulanık ışıma (4K'da dışa aktarma yavaşlar)" to "", Duzen.elektrikBulanik) { v: Boolean -> Duzen.elektrikBulanik = v; sp.edit().putBoolean("elektrikBulanik", v).apply() },   // 4.45
+            Triple("Geçiş ışık ölçümü (teşhis, Hata kaydına yazar)" to "", Duzen.isikTeshis) { v: Boolean -> Duzen.isikTeshis = v; sp.edit().putBoolean("isikTeshis2", v).apply() },   // 4.30
+            Triple("Kesilenler: önceki liste görünümü" to "", Duzen.kesilenEski) { v: Boolean -> Duzen.kesilenEskiSec(ctx, v) },   // 4.15
         )
         IcKutu {
             anahtarlar.forEachIndexed { i, (ad, deger, degis) ->

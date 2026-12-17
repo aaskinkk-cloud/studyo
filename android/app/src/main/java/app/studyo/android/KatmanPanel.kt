@@ -219,11 +219,13 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
         if (kt) {
             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(Renk.cizgi))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                KucukHap("klip", "Bu klip", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "klip") } }
-                KucukHap("sure", "Şimdiden", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "sona") } }
-                KucukHap("basa", "Baştan", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "basa") } }
+                KucukHap("klip", "Bu klip boyunca", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "klip") } }
+                KucukHap("sonraki", "Şimdiden sona", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "sona") } }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                KucukHap("basa", "Baştan şimdiye", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "basa") } }
                 if (o.tur == "ses") KucukHap(if (o.ses <= 0.001f) "sessiz" else "ses", if (o.ses <= 0.001f) "Sesi aç" else "Sessiz", Modifier.weight(1f), e) { d { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) } }
-                else KucukHap("goz", if (o.gizli) "Göster" else "Gizle", Modifier.weight(1f), e, secili = o.gizli) { d { it.copy(gizli = !it.gizli) } }
+                else KucukHap("gorunum", if (o.gizli) "Göster" else "Gizle", Modifier.weight(1f), e, secili = o.gizli) { d { it.copy(gizli = !it.gizli) } }
             }
         } else
         Row(Modifier.fillMaxWidth()) {
@@ -481,7 +483,7 @@ fun YaziSayfasi(vm: EditorDurum, p: Proje, sec: Int, alt: String? = null) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KutuDugme("metin", if (secYazi != null) "Yeni yazı" else "Yazı ekle", Modifier.width(92.dp).fillMaxHeight()) { vm.katmanMetinEkle() }
                 KutuDugme("kanca", "Kanca yazısı", Modifier.width(92.dp).fillMaxHeight()) { vm.kancaEkle() }
-                Text("💡 " + if (secYazi != null) "Aşağıdaki stile dokun = seçili yazı o stile geçer." else "Yeni yazı oynatıcının olduğu andan başlar. Düzenlemek için ekrandaki yazıya dokun.",
+                Text("💡 " + if (secYazi != null) "Aşağıdaki stile dokun = seçili yazı o stile geçer." else "Yeni yazı oynatıcının olduğu andan başlar; ekrandaki yazıya dokun = düzenle.",
                     color = Renk.yazi.copy(alpha = 0.85f), fontSize = 12.5.sp, lineHeight = 17.sp,
                     modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(Renk.turuncu.copy(alpha = 0.08f))
                         .border(1.dp, Renk.turuncu.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(10.dp))

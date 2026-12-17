@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -34,21 +36,63 @@ object Renk {
      *  grafit zemin, kehribar vurgu, sıcak kırık beyaz yazı; ana sayfa o uygulamaların düzeninde). */
     var tema by mutableIntStateOf(0)
     /** 5.10: 5 = Açık tema (Ahmet'in isteği) — InShot temasının düzeni ve renk paleti, açık zemin; yazı ve simgeler koyu. Koyu tema (4) aynen durur. */
-    val acik get() = tema == 5
-    val gunduz get() = tema == 1 || tema == 5
+    /** 5.11: 6 = Ambiyans (zemin seçili klibin baskın renginden türeyen koyu ton), 7 = Kağıt (krem, sıcak), 8 = Pastel (bölüm renkleri).
+     *  Kağıt ve Pastel açık temanın düzeniyle çalışır (acik = true); Ambiyans koyu temanın düzeniyle. */
+    val acik get() = tema == 5 || tema == 7 || tema == 8
+    val pastel get() = tema == 8
+    val gunduz get() = tema == 1 || acik
     /** 3.91: 4 = InShot (koyu grafit, gri/beyaz simgeler, turkuaz vurgu) — VITA düzeniyle (sb) aynı yerleşim. */
-    val sb get() = tema == 2 || tema == 4 || tema == 5
+    val sb get() = tema == 2 || tema >= 4
     val ko get() = tema == 3
-    val ins get() = tema == 4 || tema == 5
-    private fun s(gece: Long, gun: Long, sbr: Long, kor: Long, ins: Long, ack: Long = gun) = Color(when (tema) { 1 -> gun; 2 -> sbr; 3 -> kor; 4 -> ins; 5 -> ack; else -> gece })
-    val zemin get() = s(0xFF121A21, 0xFFF2F5F8, 0xFF000000, 0xFF0F1213, 0xFF1C1C1C, 0xFFF3F4F6)
-    val kart get() = s(0xFF1B2833, 0xFFFFFFFF, 0xFF141414, 0xFF171B1D, 0xFF252525, 0xFFFFFFFF)
-    val kart2 get() = s(0xFF243444, 0xFFE6ECF1, 0xFF242424, 0xFF21262A, 0xFF2F2F2F, 0xFFEFF1F4)
-    val cizgi get() = s(0xFF2E4153, 0xFFC5D1DB, 0xFF343434, 0xFF2D3337, 0xFF3A3A3A, 0xFFDDE0E5)
-    val yazi get() = s(0xFFE6EDF3, 0xFF15212C, 0xFFFFFFFF, 0xFFE8E6E0, 0xFFFFFFFF, 0xFF1E2128)
-    val soluk get() = s(0xFF8AA0B2, 0xFF5A6E80, 0xFF9E9E9E, 0xFF8A939A, 0xFF9A9A9A, 0xFF6B7280)
-    /** 5.10: zaman çizelgesinin zemini ve çubuk yazıları (açık temada açık zemin, koyu yazı) */
-    val cizelgeZemin get() = if (acik) Color(0xFFF7F8FA) else Color(0xFF14191E)
+    val ins get() = tema >= 4
+    private fun s(gece: Long, gun: Long, sbr: Long, kor: Long, ins: Long, ack: Long = gun) = Color(when (tema) { 1 -> gun; 2 -> sbr; 3 -> kor; 4, 6 -> ins; 5, 7, 8 -> ack; else -> gece })
+    /** 5.11: yeni temaların ana renkleri — 0 zemin, 1 kart, 2 kart2, 3 çizgi, 4 yazı, 5 soluk */
+    private fun ozel(i: Int): Color? = when (tema) {
+        6 -> ambRenkler[i]
+        7 -> Color(longArrayOf(0xFFF3ECDF, 0xFFFFFBF3, 0xFFEAE1D0, 0xFFD9CDB8, 0xFF3A2E22, 0xFF7D6E5C)[i])
+        8 -> bolumRenk.let { c -> when (i) {
+            0 -> lerp(Color(0xFFF3F4F6), c, 0.10f); 1 -> lerp(Color.White, c, 0.06f); 2 -> lerp(Color(0xFFEFF1F4), c, 0.18f)
+            3 -> lerp(Color(0xFFDDE0E5), c, 0.32f); 4 -> Color(0xFF1E2128); else -> Color(0xFF5F6673) } }
+        else -> null
+    }
+    val zemin get() = ozel(0) ?: s(0xFF121A21, 0xFFF2F5F8, 0xFF000000, 0xFF0F1213, 0xFF1C1C1C, 0xFFF3F4F6)
+    val kart get() = ozel(1) ?: s(0xFF1B2833, 0xFFFFFFFF, 0xFF141414, 0xFF171B1D, 0xFF252525, 0xFFFFFFFF)
+    val kart2 get() = ozel(2) ?: s(0xFF243444, 0xFFE6ECF1, 0xFF242424, 0xFF21262A, 0xFF2F2F2F, 0xFFEFF1F4)
+    val cizgi get() = ozel(3) ?: s(0xFF2E4153, 0xFFC5D1DB, 0xFF343434, 0xFF2D3337, 0xFF3A3A3A, 0xFFDDE0E5)
+    val yazi get() = ozel(4) ?: s(0xFFE6EDF3, 0xFF15212C, 0xFFFFFFFF, 0xFFE8E6E0, 0xFFFFFFFF, 0xFF1E2128)
+    val soluk get() = ozel(5) ?: s(0xFF8AA0B2, 0xFF5A6E80, 0xFF9E9E9E, 0xFF8A939A, 0xFF9A9A9A, 0xFF6B7280)
+
+    /** 5.11 Ambiyans: seçili klibin baskın rengi → koyu, doygunluğu sınırlı zemin tonları (yazılar hep okunur). Editör yumuşak geçişle günceller. */
+    var ambRenkler by mutableStateOf(ambHesapla(Color(0xFF3A5068)))
+    fun ambAyarla(c: Color) { ambRenkler = ambHesapla(c) }
+    private fun ambHesapla(c: Color): List<Color> {
+        val h = FloatArray(3); android.graphics.Color.colorToHSV(c.toArgb(), h)
+        val s2 = (h[1] * 0.6f).coerceAtMost(0.4f)
+        fun t(v: Float, sk: Float = 1f) = Color.hsv(h[0], (s2 * sk).coerceIn(0f, 1f), v)
+        return listOf(t(0.11f), t(0.155f), t(0.205f, 0.95f), t(0.30f, 0.85f), Color(0xFFF4F4F4), t(0.70f, 0.35f))
+    }
+    /** Küçük resmin baskın rengi: doygun ve parlak pikseller ağır basar (gri alanlar zemini soldurmasın). */
+    fun baskin(b: android.graphics.Bitmap): Color {
+        val w = b.width; val hh = b.height; val px = IntArray(w * hh); b.getPixels(px, 0, w, 0, 0, w, hh)
+        var r = 0.0; var g = 0.0; var bl = 0.0; var top = 0.0; val hsv = FloatArray(3)
+        for (q in px) { android.graphics.Color.colorToHSV(q, hsv); val a = 0.05 + hsv[1] * hsv[2]
+            r += a * ((q shr 16) and 255); g += a * ((q shr 8) and 255); bl += a * (q and 255); top += a }
+        if (top <= 0.0) return Color(0xFF3A5068)
+        return Color((r / top / 255).toFloat(), (g / top / 255).toFloat(), (bl / top / 255).toFloat())
+    }
+
+    /** 5.11 Pastel: açık bölümün rengi (zemin, kart ve çizgilere hafifçe siner); alt menü haplarının renkleri. */
+    var bolumRenk by mutableStateOf(Color(0xFFB9A3E3))
+    fun bolumPastel(anahtar: String): Color = Color(when (anahtar) {
+        "duzenle" -> 0xFFB9A3E3; "nesne" -> 0xFFF2B49A; "gorunum" -> 0xFF9FD3AE; "hazirb" -> 0xFF9EC3EE; "katman" -> 0xFFF3D27A
+        "renk" -> 0xFFF2A7B5; "efekt" -> 0xFF9AD6D2; "ses" -> 0xFFC2B4F0; "metin" -> 0xFFF5C08C; else -> 0xFFB9C3D0 })
+    /** Renkli hap yazısı: açık zeminli temalarda rengin koyulaştırılmışı (soluk kalmasın), koyuda rengin kendisi. */
+    fun cipYazi(c: Color): Color = if (acik) lerp(c, Color(0xFF1E2128), 0.62f) else c
+
+    /** 5.10: zaman çizelgesinin zemini ve çubuk yazıları (açık temada açık zemin, koyu yazı) · 5.11: yeni temalarda kendi tonları */
+    val cizelgeZemin get() = when { tema == 5 -> Color(0xFFF7F8FA); acik -> lerp(zemin, kart, 0.5f); tema == 6 -> lerp(zemin, Color.Black, 0.25f); else -> Color(0xFF14191E) }
+    /** 5.11: önizleme alanının (videonun dışında kalan yerin) zemini */
+    val onizZemin get() = when { tema == 5 -> Color(0xFFE7E9ED); acik -> kart2; tema == 6 -> lerp(zemin, Color.Black, 0.3f); else -> Color(0xFF1C1E22) }
     val cubukYazi get() = if (acik) Color(0xFF1E2128) else Color.White
     /** 4.01: InShot temasında vurgu rengi (Ayarlar › Tema rengi; varsayılan turkuaz). Yalnız turkuaz olan yerler değişir. */
     var vurgu by mutableStateOf(0xFF3FC1B8L)
@@ -66,6 +110,9 @@ object Renk {
         return when { l > 0.85f -> Color(0xFF3D424B); l > 0.68f -> Color(c.red * 0.82f, c.green * 0.82f, c.blue * 0.82f); else -> c }
     }
     private val vurguKoyu get() = vurguR.let { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue } > 0.55f
+    /** 5.11 KÖK DÜZELTME: açık temada koyulaştırılan vurgu videonun üstünde gri/siyah kalıyordu (oynat, numaralar, tutamaçlar).
+     *  Videonun üstündeki her şey paletin ham rengini kullanır; koyu temalarda turuncu ile aynıdır. */
+    val vurguV get() = if (ins || vurguElle) Color(vurgu) else turuncu
     val turuncu get() = if (ins || vurguElle) vurguR else s(0xFFF5A524, 0xFFEE9A0C, 0xFFFFFFFF, 0xFFF0993C, 0xFF3FC1B8)
     val turuncuM get() = if (ins || vurguElle) Color(if (vurguKoyu) 0xFF0E1414 else 0xFFFFFFFF) else s(0xFF1B1204, 0xFF1B1204, 0xFF000000, 0xFF1B1206, 0xFF06201E)
     val turkuaz get() = if (ins || vurguElle) vurguR else s(0xFF2EC5D3, 0xFF0E9FAD, 0xFFD6D6D6, 0xFF6CB8AC, 0xFF3FC1B8)
@@ -73,7 +120,7 @@ object Renk {
     val yesil get() = s(0xFF4CC38A, 0xFF16915A, 0xFF4CC38A, 0xFF7FD3A1, 0xFF4CC38A, 0xFF2E9E6A)
 
     /** Siyah-beyaz temada renkli simge tonları beyaza döner (5.10: açık temada koyu griye); diğer temalarda renk aynen kalır. */
-    fun tonla(c: Color): Color = if (sb) Color(if (acik) 0xFF3D424B else if (ins) 0xFFDADADA else 0xFFEDEDED) else c
+    fun tonla(c: Color): Color = if (sb) Color(if (tema == 7) 0xFF4A3B2C else if (acik) 0xFF3D424B else if (ins) 0xFFDADADA else 0xFFEDEDED) else c
 
     fun yukle(ctx: Context) {
         val sp = ctx.getSharedPreferences("ayar", 0)
@@ -82,9 +129,9 @@ object Renk {
         vurguElle = sp.getBoolean("vurguElle", false)
         // 3.91 (Ahmet'in isteği): InShot renkleri ve düğmeleri temel tema — bir kez geçilir; önceki temalar seçilebilir
         if (!sp.getBoolean("temaIns1", false)) { tema = 4; sp.edit().putInt("tema", 4).putBoolean("gunduz", false).putBoolean("temaIns1", true).apply() }
-        tema = if (sp.getInt("tema", 4) == 5) 5 else 4   // 4.62: tek tema InShot · 5.10: açık tema seçilebilir (Ayarlar › Tema)
+        tema = sp.getInt("tema", 4).let { if (it in 5..8) it else 4 }   // 4.62: tek tema InShot · 5.10: açık tema · 5.11: Ambiyans, Kağıt, Pastel
     }
-    fun sec(ctx: Context, t: Int) { tema = t.coerceIn(0, 5); ctx.getSharedPreferences("ayar", 0).edit().putInt("tema", tema).putBoolean("gunduz", tema == 1).apply() }
+    fun sec(ctx: Context, t: Int) { tema = t.coerceIn(0, 8); ctx.getSharedPreferences("ayar", 0).edit().putInt("tema", tema).putBoolean("gunduz", tema == 1).apply() }
     fun degistir(ctx: Context) = sec(ctx, if (tema == 1) 0 else 1)
 }
 

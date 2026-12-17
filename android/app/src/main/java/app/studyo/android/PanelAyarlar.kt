@@ -54,17 +54,20 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
     // 4.01: tema rengi (InShot temasındaki turkuaz vurgunun yerine)
     Kart("Tema rengi") {
         // 5.10: Koyu / Açık tema — renkler (vurgu, yazı ve simgeler) aşağıdaki paletten seçilen renge göre değişir
+        // 5.11: Ambiyans · Kağıt · Pastel ikinci satırda
+        listOf(listOf(4 to "Koyu tema", 5 to "Açık tema"), listOf(6 to "Ambiyans", 7 to "Kağıt", 8 to "Pastel")).forEach { satir ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(4 to "Koyu tema", 5 to "Açık tema").forEach { (t, ad) ->
+            satir.forEach { (t, ad) ->
                 val on = Renk.tema == t
                 Row(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Renk.turuncu.copy(alpha = 0.14f) else Color.Transparent)
                     .border(if (on) 1.5.dp else 1.dp, if (on) Renk.turuncu else Renk.cizgi, RoundedCornerShape(14.dp)).clickable { Renk.sec(ctx, t) },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    Box(Modifier.size(18.dp).clip(CircleShape).background(Color(if (t == 5) 0xFFF3F4F6 else 0xFF1C1C1C)).border(1.dp, Renk.cizgi, CircleShape))
-                    Spacer(Modifier.width(8.dp))
-                    Text(ad, color = if (on) Renk.turuncu else Renk.yazi, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                    Box(Modifier.size(18.dp).clip(CircleShape).background(Color(when (t) { 5 -> 0xFFF3F4F6; 6 -> 0xFF2C4A5E; 7 -> 0xFFF3ECDF; 8 -> 0xFFB9A3E3; else -> 0xFF1C1C1C })).border(1.dp, Renk.cizgi, CircleShape))
+                    Spacer(Modifier.width(if (satir.size > 2) 6.dp else 8.dp))
+                    Text(ad, color = if (on) Renk.turuncu else Renk.yazi, fontSize = if (satir.size > 2) 13.sp else 14.sp, maxLines = 1, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
+        }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // 4.26: "Tema" = temanın kendi rengi (elle seçim kalkar)

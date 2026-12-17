@@ -118,7 +118,7 @@ fun KadrajYoluKatmani(vm: EditorDurum, p: Proje, i: Int, k: Klip, modifier: Modi
             // seçili noktanın göstereceği alan (kesik çerçeve)
             noktalar.getOrNull(secN)?.let { n ->
                 val (po, ps) = pencereRect(n.x, n.y)
-                drawRect(Renk.turuncu, po, ps, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))))
+                drawRect(Renk.vurguV, po, ps, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))))
             }
             for (j in 0 until noktalar.size - 1) drawLine(Color.White.copy(alpha = 0.6f), ekrana(noktalar[j].x, noktalar[j].y), ekrana(noktalar[j + 1].x, noktalar[j + 1].y), 1.5.dp.toPx())
             val r = 13.dp.toPx()
@@ -128,7 +128,7 @@ fun KadrajYoluKatmani(vm: EditorDurum, p: Proje, i: Int, k: Klip, modifier: Modi
             noktalar.forEachIndexed { j, n ->
                 val c = ekrana(n.x, n.y); val on = j == secN
                 drawCircle(Color.Black.copy(alpha = 0.35f), r + 3.dp.toPx(), c)
-                drawCircle(if (on) Renk.turuncu else Color.White, r, c)
+                drawCircle(if (on) Renk.vurguV else Color.White, r, c)
                 yazi.color = android.graphics.Color.BLACK
                 drawContext.canvas.nativeCanvas.drawText("${j + 1}", c.x, c.y - (yazi.descent() + yazi.ascent()) / 2f, yazi)
                 drawContext.canvas.nativeCanvas.drawText(sureOndalik(n.ms) + " sn", c.x, c.y + r + 13.sp.toPx(), zaman)

@@ -2,9 +2,21 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.11 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.12 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.12 (17.12.2026): Üç yeni tema, açık tema düzeltmeleri
+
+- Ayarlar › Tema rengi bölümüne ikinci satır eklendi: Ambiyans, Kağıt, Pastel. Koyu ve açık tema aynen duruyor.
+  - **Ambiyans:** Zemin, kartlar ve çizgiler seçili klibin baskın renginden türetilen koyu tonlarda. Klip değişince renk yumuşak bir geçişle değişir. Doygunluk sınırlı olduğu için yazılar hep okunur.
+  - **Kağıt:** Krem zemin, sıcak kahve yazılar ve simgeler.
+  - **Pastel:** Ana menüde her bölüm kendi pastel renginde hap olarak görünür; Düzenle mor, Nesne şeftali, Görünüm yeşil, Hazır mavi. Alt menü düğmeleri ve çipler de kendi renklerinde dolgulu. Açık olan bölümün rengi zemine ve kartlara hafifçe siner.
+  - Vurgu rengi her temada paletten seçilen renk olarak kalıyor.
+- Açık tema düzeltmeleri:
+  - **Videonun üstündeki öğeler:** Oynat düğmesi, ilerleme çubuğu, yüz turu numaraları, kamera yolu noktaları ve seçim çerçeveleri artık paletin ham rengini kullanıyor (`Renk.vurguV`). Daha önce koyulaştırılmış renk yüzünden gri kalıyorlardı.
+  - **Renkli alt menü hapları ve sayfa çipleri:** Yazılar rengin koyu tonunda, zemin biraz daha dolgun. Soluk görünmüyorlar.
+  - **Önizleme alanı:** Videonun dışında kalan zemin temaya göre boyanıyor (`Renk.onizZemin`).
 
 ## Yerel 5.11 (17.12.2026): Oynatıcının üstünde açıklama yok
 

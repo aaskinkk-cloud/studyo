@@ -209,7 +209,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val seciliNesne by vm.seciliNesne.collectAsState()
     val k = p.klipler.getOrNull(sira)
     // kare dışı koyu gri, kare sınırı ince açık çizgi: videonun nerede bittiği görünür
-    Box(modifier.background(if (Renk.acik) Color(0xFFE7E9ED) else Color(0xFF1C1E22)), contentAlignment = Alignment.TopCenter) {   // 5.10: açık temada açık gri   // 4.19: önizleme büyütülünce videonun üstü sabit kalır
+    Box(modifier.background(Renk.onizZemin), contentAlignment = Alignment.TopCenter) {   // 5.10: açık temada açık gri   // 4.19: önizleme büyütülünce videonun üstü sabit kalır
         if (p.klipler.isEmpty()) {
             Text("",   // 4.36: klip yokken ortada büyük Play düğmesi (Editor) — dokun = video/fotoğraf ekle
                 color = Renk.soluk, textAlign = TextAlign.Center, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
@@ -656,7 +656,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                                 Modifier.offset { IntOffset((x * RW * olcek - w / 2f).roundToInt(), (y * RH * olcek - h / 2f).roundToInt()) }
                                     .size(with(yog) { w.toDp() }, with(yog) { h.toDp() })
                                     .graphicsLayer { scaleX = sk; scaleY = sk; rotationZ = aci; this.alpha = alfa }
-                                    .then(if (secili) Modifier.border(1.dp, if (o.kilitli) Renk.soluk else Renk.turuncu) else Modifier))
+                                    .then(if (secili) Modifier.border(1.dp, if (o.kilitli) Renk.soluk else Renk.vurguV) else Modifier))
                         }
                     }
                 }
@@ -1119,7 +1119,7 @@ private fun NesneCerceve(sol: Float, ust: Float, w: Float, h: Float) {
         listOf(tl, Offset(sol + w, ust), Offset(sol, ust + h), Offset(sol + w, ust + h)).forEach { k ->
             drawCircle(Color(0x66000000), tut + 2.5f, k)
             drawCircle(Color.White, tut, k)
-            drawCircle(Renk.turuncu, tut * 0.45f, k)
+            drawCircle(Renk.vurguV, tut * 0.45f, k)
         }
     }
     val r = with(yog) { 15.dp.toPx() }

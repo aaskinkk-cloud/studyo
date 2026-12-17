@@ -314,18 +314,18 @@ fun YuzTuruKatmani(vm: EditorDurum, p: Proje, k: Klip, modifier: Modifier = Modi
             }
             // sıra çizgisi
             val altin = Duzen.kutulu   // 5.06: numaralar tema renginde (parlayan halka), sıra çizgisi de
-            for (j in 0 until noktalar.size - 1) drawLine((if (altin) Renk.turuncu else Color.White).copy(alpha = 0.55f), ekrana(noktalar[j].x, noktalar[j].y), ekrana(noktalar[j + 1].x, noktalar[j + 1].y), 1.5.dp.toPx())
+            for (j in 0 until noktalar.size - 1) drawLine((if (altin) Renk.vurguV else Color.White).copy(alpha = 0.55f), ekrana(noktalar[j].x, noktalar[j].y), ekrana(noktalar[j + 1].x, noktalar[j + 1].y), 1.5.dp.toPx())
             // numaralı duraklar
             val r = 13.dp.toPx()
             val yazi = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 13.sp.toPx(); typeface = android.graphics.Typeface.DEFAULT_BOLD }
             noktalar.forEachIndexed { j, n ->
                 val c = ekrana(n.x, n.y); val on = secimK?.let { j in it } ?: (j == secN)
                 if (altin) {
-                    drawCircle(Renk.turuncu.copy(alpha = 0.22f), r + 7.dp.toPx(), c)
-                    drawCircle(Renk.turuncu.copy(alpha = 0.35f), r + 3.5.dp.toPx(), c)
-                    drawCircle(if (on) Color(0xFF1A1A1A) else Renk.turuncu, r, c)
-                    drawCircle(if (on) Renk.turuncu else Color(0x66000000), r, c, style = Stroke(if (on) 2.dp.toPx() else 1.dp.toPx()))
-                    yazi.color = if (on) Renk.turuncu.toArgb() else android.graphics.Color.rgb(26, 20, 4)
+                    drawCircle(Renk.vurguV.copy(alpha = 0.22f), r + 7.dp.toPx(), c)
+                    drawCircle(Renk.vurguV.copy(alpha = 0.35f), r + 3.5.dp.toPx(), c)
+                    drawCircle(if (on) Color(0xFF1A1A1A) else Renk.vurguV, r, c)
+                    drawCircle(if (on) Renk.vurguV else Color(0x66000000), r, c, style = Stroke(if (on) 2.dp.toPx() else 1.dp.toPx()))
+                    yazi.color = if (on) Renk.vurguV.toArgb() else android.graphics.Color.rgb(26, 20, 4)
                 } else {
                 drawCircle(Color.Black.copy(alpha = 0.35f), r + 3.dp.toPx(), c)
                 drawCircle(if (on) Color.Black else Color.White, r, c)

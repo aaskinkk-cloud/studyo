@@ -66,7 +66,7 @@ fun MetinEditoru(
             }
             if (renkler != null && renkSec != null) renkler.forEach { r ->
                 Box(Modifier.size(26.dp).clip(CircleShape).background(Color(r))
-                    .border(if (seciliRenk == r) 2.5.dp else 0.5.dp, if (seciliRenk == r) Color.White else Renk.cizgi, CircleShape).clickable { renkSec(r) })
+                    .border(if (seciliRenk == r) 2.5.dp else 0.5.dp, if (seciliRenk == r) Renk.yazi else Renk.cizgi, CircleShape).clickable { renkSec(r) })
             }
         }
         OutlinedTextField(

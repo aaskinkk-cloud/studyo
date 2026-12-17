@@ -33,18 +33,23 @@ object Renk {
     /** 0 = gece (varsayılan), 1 = gündüz, 2 = siyah-beyaz, 3 = Karanlık Oda (3.84: Karanlık Oda + Kareden Videoya'nın ortak görünümü:
      *  grafit zemin, kehribar vurgu, sıcak kırık beyaz yazı; ana sayfa o uygulamaların düzeninde). */
     var tema by mutableIntStateOf(0)
-    val gunduz get() = tema == 1
+    /** 5.10: 5 = Açık tema (Ahmet'in isteği) — InShot temasının düzeni ve renk paleti, açık zemin; yazı ve simgeler koyu. Koyu tema (4) aynen durur. */
+    val acik get() = tema == 5
+    val gunduz get() = tema == 1 || tema == 5
     /** 3.91: 4 = InShot (koyu grafit, gri/beyaz simgeler, turkuaz vurgu) — VITA düzeniyle (sb) aynı yerleşim. */
-    val sb get() = tema == 2 || tema == 4
+    val sb get() = tema == 2 || tema == 4 || tema == 5
     val ko get() = tema == 3
-    val ins get() = tema == 4
-    private fun s(gece: Long, gun: Long, sbr: Long, kor: Long, ins: Long) = Color(when (tema) { 1 -> gun; 2 -> sbr; 3 -> kor; 4 -> ins; else -> gece })
-    val zemin get() = s(0xFF121A21, 0xFFF2F5F8, 0xFF000000, 0xFF0F1213, 0xFF1C1C1C)
-    val kart get() = s(0xFF1B2833, 0xFFFFFFFF, 0xFF141414, 0xFF171B1D, 0xFF252525)
-    val kart2 get() = s(0xFF243444, 0xFFE6ECF1, 0xFF242424, 0xFF21262A, 0xFF2F2F2F)
-    val cizgi get() = s(0xFF2E4153, 0xFFC5D1DB, 0xFF343434, 0xFF2D3337, 0xFF3A3A3A)
-    val yazi get() = s(0xFFE6EDF3, 0xFF15212C, 0xFFFFFFFF, 0xFFE8E6E0, 0xFFFFFFFF)
-    val soluk get() = s(0xFF8AA0B2, 0xFF5A6E80, 0xFF9E9E9E, 0xFF8A939A, 0xFF9A9A9A)
+    val ins get() = tema == 4 || tema == 5
+    private fun s(gece: Long, gun: Long, sbr: Long, kor: Long, ins: Long, ack: Long = gun) = Color(when (tema) { 1 -> gun; 2 -> sbr; 3 -> kor; 4 -> ins; 5 -> ack; else -> gece })
+    val zemin get() = s(0xFF121A21, 0xFFF2F5F8, 0xFF000000, 0xFF0F1213, 0xFF1C1C1C, 0xFFF3F4F6)
+    val kart get() = s(0xFF1B2833, 0xFFFFFFFF, 0xFF141414, 0xFF171B1D, 0xFF252525, 0xFFFFFFFF)
+    val kart2 get() = s(0xFF243444, 0xFFE6ECF1, 0xFF242424, 0xFF21262A, 0xFF2F2F2F, 0xFFEFF1F4)
+    val cizgi get() = s(0xFF2E4153, 0xFFC5D1DB, 0xFF343434, 0xFF2D3337, 0xFF3A3A3A, 0xFFDDE0E5)
+    val yazi get() = s(0xFFE6EDF3, 0xFF15212C, 0xFFFFFFFF, 0xFFE8E6E0, 0xFFFFFFFF, 0xFF1E2128)
+    val soluk get() = s(0xFF8AA0B2, 0xFF5A6E80, 0xFF9E9E9E, 0xFF8A939A, 0xFF9A9A9A, 0xFF6B7280)
+    /** 5.10: zaman çizelgesinin zemini ve çubuk yazıları (açık temada açık zemin, koyu yazı) */
+    val cizelgeZemin get() = if (acik) Color(0xFFF7F8FA) else Color(0xFF14191E)
+    val cubukYazi get() = if (acik) Color(0xFF1E2128) else Color.White
     /** 4.01: InShot temasında vurgu rengi (Ayarlar › Tema rengi; varsayılan turkuaz). Yalnız turkuaz olan yerler değişir. */
     var vurgu by mutableStateOf(0xFF3FC1B8L)
     val VURGULAR = listOf(0xFF3FC1B8L to "Turkuaz", 0xFF4C8DF6L to "Mavi", 0xFF9B7BF7L to "Mor", 0xFF4CC38AL to "Yeşil",
@@ -54,15 +59,21 @@ object Renk {
     var vurguElle by mutableStateOf(false)
     fun vurguSec(ctx: Context, v: Long) { vurgu = v; vurguElle = true; ctx.getSharedPreferences("ayar", 0).edit().putLong("vurguIns", v).putBoolean("vurguElle", true).apply() }
     fun vurguTema(ctx: Context) { vurguElle = false; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("vurguElle", false).apply() }
-    private val vurguKoyu get() = (androidx.compose.ui.graphics.Color(vurgu).let { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }) > 0.55f
-    val turuncu get() = if (ins || vurguElle) Color(vurgu) else s(0xFFF5A524, 0xFFEE9A0C, 0xFFFFFFFF, 0xFFF0993C, 0xFF3FC1B8)
+    /** 5.10: seçilen paletin rengi; açık temada çok açık renkler (sarı, beyaz) beyaz zeminde okunsun diye koyulaştırılır. */
+    private val vurguR: Color get() {
+        val c = Color(vurgu); if (!acik) return c
+        val l = 0.299f * c.red + 0.587f * c.green + 0.114f * c.blue
+        return when { l > 0.85f -> Color(0xFF3D424B); l > 0.68f -> Color(c.red * 0.82f, c.green * 0.82f, c.blue * 0.82f); else -> c }
+    }
+    private val vurguKoyu get() = vurguR.let { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue } > 0.55f
+    val turuncu get() = if (ins || vurguElle) vurguR else s(0xFFF5A524, 0xFFEE9A0C, 0xFFFFFFFF, 0xFFF0993C, 0xFF3FC1B8)
     val turuncuM get() = if (ins || vurguElle) Color(if (vurguKoyu) 0xFF0E1414 else 0xFFFFFFFF) else s(0xFF1B1204, 0xFF1B1204, 0xFF000000, 0xFF1B1206, 0xFF06201E)
-    val turkuaz get() = if (ins || vurguElle) Color(vurgu) else s(0xFF2EC5D3, 0xFF0E9FAD, 0xFFD6D6D6, 0xFF6CB8AC, 0xFF3FC1B8)
-    val kirmizi get() = s(0xFFEF5350, 0xFFD93A36, 0xFFEF5350, 0xFFE0645A, 0xFFEF5350)
-    val yesil get() = s(0xFF4CC38A, 0xFF16915A, 0xFF4CC38A, 0xFF7FD3A1, 0xFF4CC38A)
+    val turkuaz get() = if (ins || vurguElle) vurguR else s(0xFF2EC5D3, 0xFF0E9FAD, 0xFFD6D6D6, 0xFF6CB8AC, 0xFF3FC1B8)
+    val kirmizi get() = s(0xFFEF5350, 0xFFD93A36, 0xFFEF5350, 0xFFE0645A, 0xFFEF5350, 0xFFE5484D)
+    val yesil get() = s(0xFF4CC38A, 0xFF16915A, 0xFF4CC38A, 0xFF7FD3A1, 0xFF4CC38A, 0xFF2E9E6A)
 
-    /** Siyah-beyaz temada renkli simge tonları beyaza döner; diğer temalarda renk aynen kalır. */
-    fun tonla(c: Color): Color = if (sb) Color(if (ins) 0xFFDADADA else 0xFFEDEDED) else c
+    /** Siyah-beyaz temada renkli simge tonları beyaza döner (5.10: açık temada koyu griye); diğer temalarda renk aynen kalır. */
+    fun tonla(c: Color): Color = if (sb) Color(if (acik) 0xFF3D424B else if (ins) 0xFFDADADA else 0xFFEDEDED) else c
 
     fun yukle(ctx: Context) {
         val sp = ctx.getSharedPreferences("ayar", 0)
@@ -71,9 +82,9 @@ object Renk {
         vurguElle = sp.getBoolean("vurguElle", false)
         // 3.91 (Ahmet'in isteği): InShot renkleri ve düğmeleri temel tema — bir kez geçilir; önceki temalar seçilebilir
         if (!sp.getBoolean("temaIns1", false)) { tema = 4; sp.edit().putInt("tema", 4).putBoolean("gunduz", false).putBoolean("temaIns1", true).apply() }
-        tema = 4   // 4.62 (Ahmet'in isteği, deneme): tek tema InShot; diğer temalar menüden kaldırıldı (kod duruyor)
+        tema = if (sp.getInt("tema", 4) == 5) 5 else 4   // 4.62: tek tema InShot · 5.10: açık tema seçilebilir (Ayarlar › Tema)
     }
-    fun sec(ctx: Context, t: Int) { tema = t.coerceIn(0, 4); ctx.getSharedPreferences("ayar", 0).edit().putInt("tema", tema).putBoolean("gunduz", tema == 1).apply() }
+    fun sec(ctx: Context, t: Int) { tema = t.coerceIn(0, 5); ctx.getSharedPreferences("ayar", 0).edit().putInt("tema", tema).putBoolean("gunduz", tema == 1).apply() }
     fun degistir(ctx: Context) = sec(ctx, if (tema == 1) 0 else 1)
 }
 
@@ -220,6 +231,14 @@ fun StudyoTema(icerik: @Composable () -> Unit) {
         surfaceVariant = Renk.kart2, onSurfaceVariant = Renk.soluk, error = Renk.kirmizi,
         surfaceContainerHigh = Renk.kart, surfaceContainer = Renk.kart,
     )
+    // 5.10: açık temada durum/gezinme çubuğu simgeleri koyu (kaydırınca görünen çubuklar okunur)
+    val gorunum = androidx.compose.ui.platform.LocalView.current
+    val acikT = Renk.gunduz
+    if (!gorunum.isInEditMode) androidx.compose.runtime.SideEffect {
+        (gorunum.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, gorunum).apply { isAppearanceLightStatusBars = acikT; isAppearanceLightNavigationBars = acikT }
+        }
+    }
     MaterialTheme(colorScheme = renkler, content = icerik)
 }
 
@@ -530,7 +549,7 @@ fun AnahtarSatiri(metin: String, alt: String, deger: Boolean, degis: (Boolean) -
                 Text(metin, color = Renk.yazi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 if (alt.isNotBlank()) Text(alt, color = Renk.soluk, fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
             }
-            Box(Modifier.size(46.dp, 26.dp).clip(CircleShape).background(if (deger) Color(0xFF66666B) else Color(0xFF2E2E31)),
+            Box(Modifier.size(46.dp, 26.dp).clip(CircleShape).background(if (deger) Color(if (Renk.acik) 0xFF8E939B else 0xFF66666B) else Color(if (Renk.acik) 0xFFD3D6DB else 0xFF2E2E31)),
                 contentAlignment = if (deger) Alignment.CenterEnd else Alignment.CenterStart) {
                 Box(Modifier.padding(3.dp).size(20.dp).clip(CircleShape).background(Color.White))
             }

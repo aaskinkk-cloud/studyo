@@ -209,7 +209,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val seciliNesne by vm.seciliNesne.collectAsState()
     val k = p.klipler.getOrNull(sira)
     // kare dışı koyu gri, kare sınırı ince açık çizgi: videonun nerede bittiği görünür
-    Box(modifier.background(Color(0xFF1C1E22)), contentAlignment = Alignment.TopCenter) {   // 4.19: önizleme büyütülünce videonun üstü sabit kalır
+    Box(modifier.background(if (Renk.acik) Color(0xFFE7E9ED) else Color(0xFF1C1E22)), contentAlignment = Alignment.TopCenter) {   // 5.10: açık temada açık gri   // 4.19: önizleme büyütülünce videonun üstü sabit kalır
         if (p.klipler.isEmpty()) {
             Text("",   // 4.36: klip yokken ortada büyük Play düğmesi (Editor) — dokun = video/fotoğraf ekle
                 color = Renk.soluk, textAlign = TextAlign.Center, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
@@ -2155,7 +2155,7 @@ fun PanelAltyazi(vm: EditorDurum, p: Proje, alt: String? = null) {
         if (st.stil == "kisa" || st.stil == "pembe") Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(0xFFFFD400, 0xFF35E06B, 0xFF27D3FF, 0xFFFF5FA2, 0xFFEC1763, 0xFFFFFFFF).forEach { r ->
                 Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
-                    .border(if (st.vurgu == r) 2.dp else 0.5.dp, if (st.vurgu == r) Color.White else Renk.cizgi, RoundedCornerShape(9.dp))
+                    .border(if (st.vurgu == r) 2.dp else 0.5.dp, if (st.vurgu == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
                     .clickable { vm.altyaziStilDegis { it.copy(vurgu = r) } })
             }
         }
@@ -2316,7 +2316,7 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     YAZI_RENK.forEach { r ->
                         Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
-                            .border(if (t.renk == r) 2.dp else 0.5.dp, if (t.renk == r) Color.White else Renk.cizgi, RoundedCornerShape(9.dp))
+                            .border(if (t.renk == r) 2.dp else 0.5.dp, if (t.renk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
                             .clickable { vm.takipDegis { it.copy(renk = r) } })
                     }
                 }
@@ -2326,7 +2326,7 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0xFFF2C94C, 0xFFFFFFFF, 0xFF2EC5D3, 0xFFFF6B6B, 0xFF86C06E).forEach { r ->
                             Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
-                                .border(if (t.cizgiRenk == r) 2.dp else 0.5.dp, if (t.cizgiRenk == r) Color.White else Renk.cizgi, RoundedCornerShape(9.dp))
+                                .border(if (t.cizgiRenk == r) 2.dp else 0.5.dp, if (t.cizgiRenk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
                                 .clickable { vm.takipDegis { it.copy(cizgiRenk = r) } })
                         }
                     }

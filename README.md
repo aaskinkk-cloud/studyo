@@ -2,9 +2,25 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.09 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.10 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.10 (17.12.2026): Açık tema · ferah Katmanlar
+
+- **Açık tema (Ayarlar › Tema rengi › Koyu tema / Açık tema):**
+  - Bütün uygulama açık zemine geçer: ana sayfa, editör, paneller, çizelge, menüler, durum çubuğu simgeleri.
+  - Yazı ve simgeler koyu. Vurgu rengi paletten seçilen renk; çok açık renkler (Sarı, Beyaz) okunsun diye koyulaştırılır. Vurgulu düğmelerin yazısı renge göre siyah ya da beyaz.
+  - Açık zeminde görünmeyecek beyaz çerçeveler (renk seçimleri) koyu oldu. Yazı stili örnekleri video gibi koyu zeminde.
+  - Koyu tema aynen duruyor ve varsayılan.
+- **Katmanlar (kutulu görünüm, yalnız şekil):**
+  - Başlık büyük; geri al / yinele çerçeveli kare düğmeler.
+  - Araçlar çerçeveli kutular (simge üstte); Yazı ekle tema renginde.
+  - Satırlar yüksek, etiket sütunu geniş; etiketler hap içinde, "Klip ekle" tema renginde çerçeveli hap.
+  - Cetvel büyük; "Zaman" kronometre simgeli.
+  - Oynatma çizgisi tema renginde; zaman rozeti cetvelde, çizginin ortasında.
+  - Katman çubuklarının köşeleri yuvarlak, kendi renginde çerçeve var, başta tür simgesi.
+  - Çizelge zemini ve çubuk yazıları temaya göre (açık temada açık).
 
 ## Yerel 5.09 (17.12.2026): Görünüm › Fragman — yalnız şekil (Ahmet'in örnek ekranları)
 

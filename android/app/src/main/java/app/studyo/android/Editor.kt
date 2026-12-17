@@ -311,7 +311,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     val etkin = p.klipler.isNotEmpty()
                     Text("Kaydet", color = Renk.soluk, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).clickable { vm.kaydetSimdi() }.padding(horizontal = 8.dp, vertical = 6.dp))
-                    Text("Dışa aktar", color = if (etkin) Color.White else Renk.soluk.copy(alpha = 0.4f), fontSize = 13.sp, fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false,   // 3.72: üst çubukta kalın yazı yok
+                    Text("Dışa aktar", color = if (etkin) Renk.yazi else Renk.soluk.copy(alpha = 0.4f), fontSize = 13.sp, fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false,   // 3.72: üst çubukta kalın yazı yok
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = etkin) { disaAcik = true }.padding(start = 8.dp, end = 10.dp, top = 6.dp, bottom = 6.dp))
                 } else {
                     InceDugme("Kaydet", Renk.turkuaz, mod = Modifier.weight(1f, fill = false)) { vm.kaydetSimdi() }   // 4.46: yer daralırsa önce bu kısalır; Dışa Aktar hep tam
@@ -1949,7 +1949,7 @@ fun PanelYazi(vm: EditorDurum, k: Klip) {
             RENKLER.forEach { (r, _) ->
                 Box(
                     Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
-                        .border(if (y.renk == r) 2.dp else 0.5.dp, if (y.renk == r) Color.White else Renk.cizgi, RoundedCornerShape(9.dp))
+                        .border(if (y.renk == r) 2.dp else 0.5.dp, if (y.renk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
                         .clickable { vm.klipGuncelle { it.copy(yazi = (it.yazi ?: Yazi()).copy(renk = r)) } },
                 )
             }
@@ -2155,7 +2155,7 @@ private fun AltKucuk(o: AltOge) {
 
 @Composable
 private fun AltDugme(o0: AltOge) {
-    val o = if (Renk.ins) AltOge(o0.ad, o0.simge, if (o0.secili) Color.White else Color(0xFFB4B4B4), o0.secili, o0.isaret, o0.tik)   // 3.91: InShot — gri, seçili beyaz
+    val o = if (Renk.ins) AltOge(o0.ad, o0.simge, if (o0.secili) (if (Renk.acik) Renk.yazi else Color.White) else (if (Renk.acik) Renk.soluk else Color(0xFFB4B4B4)), o0.secili, o0.isaret, o0.tik)   // 3.91: InShot — gri, seçili beyaz
         else if (Renk.sb) AltOge(o0.ad, o0.simge, Renk.tonla(o0.renk), o0.secili, o0.isaret, o0.tik) else o0
     Column(Modifier.width(76.dp * Duzen.menuOlcek).clip(RoundedCornerShape(10.dp)).clickable(onClick = o.tik).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2166,7 +2166,7 @@ private fun AltDugme(o0: AltOge) {
             if (o.isaret) OnayIsareti(Modifier.padding(start = 3.dp), 11.dp)
         }
         // 3.91: InShot temasında seçili alt menünün altında çizgi (sekme gibi); diğerlerinde nokta
-        if (Renk.ins) Box(Modifier.padding(top = 3.dp).width(26.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (o.secili) Color.White else Color.Transparent))
+        if (Renk.ins) Box(Modifier.padding(top = 3.dp).width(26.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (o.secili) (if (Renk.acik) Renk.yazi else Color.White) else Color.Transparent))
         else Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (o.secili) o.renk else Color.Transparent))
     }
 }

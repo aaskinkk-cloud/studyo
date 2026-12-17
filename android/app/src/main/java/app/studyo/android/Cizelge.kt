@@ -23,6 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
@@ -47,10 +49,12 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val SATIR_VIDEO = 52.dp
-private val SATIR = 36.dp
-private val ETIKET = 62.dp
-private val CETVEL = 18.dp
+// 5.10 (Ahmet'in örneği, yalnız şekil): kutulu görünümde ferah çizelge — yüksek satırlar, geniş etiket sütunu, büyük cetvel
+private val SATIR_VIDEO get() = if (Duzen.kutulu) 64.dp else 52.dp
+private val SATIR get() = if (Duzen.kutulu) 48.dp else 36.dp
+private val ETIKET get() = if (Duzen.kutulu) 100.dp else 62.dp
+private val CETVEL get() = if (Duzen.kutulu) 30.dp else 18.dp
+private val cubukSekil get() = RoundedCornerShape(if (Duzen.kutulu) 10.dp else 6.dp)
 
 private fun katRenk(t: String): Color = when (t) {
     "metin" -> Color(0xFF7E57C2); "gorsel" -> Color(0xFF2EC5D3); "cikartma" -> Color(0xFFF5A524); "ses" -> Color(0xFF4CC38A); else -> Color(0xFF8AA0B2)
@@ -121,47 +125,61 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
         val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
         var ikiSatir by remember { mutableStateOf(tercih.getBoolean("katmanIkiSatir", false)) }
         val aktifKlip = p.klipler.getOrNull(secKlip)
+        // 5.10: araç düğmesi — kutuluda çerçeveli kutu (simge üstte), önceki görünümde ince simge düğmesi
+        @Composable fun AD(simge: String, ad: String, renk: Color, etkin: Boolean = true, onClick: () -> Unit) {
+            if (!Duzen.kutulu) { SimgeDugme(simge, ad, Modifier.width(62.dp), renk = renk, etkin = etkin, onClick = onClick); return }
+            val ana = renk == Renk.turuncu
+            val r = when { !etkin -> Renk.soluk.copy(alpha = 0.35f); ana -> Renk.turuncu; renk == Renk.kirmizi -> Renk.kirmizi; else -> Renk.yazi }
+            val sk = RoundedCornerShape(14.dp)
+            Column(Modifier.padding(end = 8.dp).width(72.dp).height(76.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
+                .border(if (ana && etkin) 1.5.dp else 1.dp, if (ana && etkin) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Simge(simge, r, 24.dp)
+                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 12.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
         val araclar: @Composable () -> Unit = {
             // 3.42: yazı ekleme her zaman ilk sırada; sıra sağa kayar
-            SimgeDugme("metin", "Yazı ekle", Modifier.width(62.dp), renk = Renk.turuncu) { vm.katmanMetinEkle() }
+            AD("metin", "Yazı ekle", renk = Renk.turuncu) { vm.katmanMetinEkle() }
             // 3.45: oynatıcının üstündeki klibi tek dokunuşla kadraja doldur / eski haline (Sığdır) döndür
-            if (aktifKlip != null) SimgeDugme("kadraj", if (aktifKlip.doldur) "Sığdır" else "Doldur", Modifier.width(62.dp), renk = tonRenk(2, "")) {
+            if (aktifKlip != null) AD("kadraj", if (aktifKlip.doldur) "Sığdır" else "Doldur", renk = tonRenk(2, "")) {
                 vm.klipGuncelle { it.copy(doldur = !it.doldur) }; vm.mesaj.value = if (aktifKlip.doldur) "Klip sığdırıldı" else "Klip kadraja dolduruldu"
             }
             if (kl != null) {
                 val n = p.klipler.size
-                SimgeDugme("basa", "Başı kes", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipUcKes(bas = true) }   // 4.98: Kırp sayfası kalktı
-                SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.klipBolSecili() }
-                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {   // 5.01: Böl'ün yanında
+                AD("basa", "Başı kes", renk = tonRenk(6, "")) { vm.klipUcKes(bas = true) }   // 4.98: Kırp sayfası kalktı
+                AD("makas", "Böl", renk = tonRenk(0, "")) { vm.klipBolSecili() }
+                AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi) {   // 5.01: Böl'ün yanında
                     if (silOnay) { vm.klipSil(); silOnay = false; if (vm.proje.value.klipler.isEmpty()) klipSecili = false } else silOnay = true
                 }
-                SimgeDugme("sonraki", "Sonu kes", Modifier.width(62.dp), renk = tonRenk(7, "")) { vm.klipUcKes(bas = false) }
-                SimgeDugme("cogalt", "Çoğalt", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.klipCogalt() }
-                SimgeDugme("yinele", "Döndür", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.klipDondur(kl.don + 90) }   // 4.72: 90° sağa
-                SimgeDugme("yukle", "Öne al", Modifier.width(62.dp), renk = tonRenk(2, ""), etkin = secKlip > 0) { vm.tasi(-1) }
-                SimgeDugme("asagi", "Sona al", Modifier.width(62.dp), renk = tonRenk(3, ""), etkin = secKlip < n - 1) { vm.tasi(1) }
-                SimgeDugme(if (kl.sessiz) "sessiz" else "ses", if (kl.sessiz) "Sesi aç" else "Sessiz", Modifier.width(62.dp), renk = tonRenk(4, ""),
+                AD("sonraki", "Sonu kes", renk = tonRenk(7, "")) { vm.klipUcKes(bas = false) }
+                AD("cogalt", "Çoğalt", renk = tonRenk(1, "")) { vm.klipCogalt() }
+                AD("yinele", "Döndür", renk = tonRenk(6, "")) { vm.klipDondur(kl.don + 90) }   // 4.72: 90° sağa
+                AD("yukle", "Öne al", renk = tonRenk(2, ""), etkin = secKlip > 0) { vm.tasi(-1) }
+                AD("asagi", "Sona al", renk = tonRenk(3, ""), etkin = secKlip < n - 1) { vm.tasi(1) }
+                AD(if (kl.sessiz) "sessiz" else "ses", if (kl.sessiz) "Sesi aç" else "Sessiz", renk = tonRenk(4, ""),
                     etkin = !kl.foto && kl.sesVar) { vm.sesAcKapat() }
                 // 4.20: fotoğraf klibini üst katman yap (PNG gibi, başka klibin üstünde durur)
-                if (kl.foto) SimgeDugme("h_yukari", "Katman yap", Modifier.width(62.dp), renk = Renk.turuncu) { vm.klipUsteAl(); klipSecili = false }
-                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(5, "")) { klipSecili = false }
+                if (kl.foto) AD("h_yukari", "Katman yap", renk = Renk.turuncu) { vm.klipUsteAl(); klipSecili = false }
+                AD("kapat", "Bırak", renk = tonRenk(5, "")) { klipSecili = false }
             } else if (sesO != null || muzikSec) {
                 // 4.68: seçili seslendirme kaydı ya da müzik
                 val m = p.muzik
                 val kapali = if (sesO != null) sesO.ses <= 0.001f else (m?.ses ?: 1f) <= 0.001f
-                SimgeDugme("oynat", "Dinle", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.git(sesO?.basMs ?: 0L); vm.player.play() }
-                SimgeDugme(if (kapali) "sessiz" else "ses", if (kapali) "Sesi aç" else "Sessiz", Modifier.width(62.dp), renk = if (kapali) Renk.kirmizi else tonRenk(4, "")) {
+                AD("oynat", "Dinle", renk = tonRenk(0, "")) { vm.git(sesO?.basMs ?: 0L); vm.player.play() }
+                AD(if (kapali) "sessiz" else "ses", if (kapali) "Sesi aç" else "Sessiz", renk = if (kapali) Renk.kirmizi else tonRenk(4, "")) {
                     if (sesO != null) vm.sesDegis(sesO.id) { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) }
                     else vm.muzikDegis { it.copy(ses = if (it.ses <= 0.001f) 0.5f else 0f) }
                 }
                 if (sesO != null) {
-                    SimgeDugme("geri", "−0,5 sn", Modifier.width(62.dp), renk = tonRenk(2, "")) { vm.sesKaydir(sesO.id, -500) }
-                    SimgeDugme("ileri", "+0,5 sn", Modifier.width(62.dp), renk = tonRenk(3, "")) { vm.sesKaydir(sesO.id, 500) }
-                    SimgeDugme("basa", "Başı=şimdi", Modifier.width(62.dp), renk = tonRenk(6, "")) { vm.sesKaydir(sesO.id, buraya = true) }
+                    AD("geri", "−0,5 sn", renk = tonRenk(2, "")) { vm.sesKaydir(sesO.id, -500) }
+                    AD("ileri", "+0,5 sn", renk = tonRenk(3, "")) { vm.sesKaydir(sesO.id, 500) }
+                    AD("basa", "Başı=şimdi", renk = tonRenk(6, "")) { vm.sesKaydir(sesO.id, buraya = true) }
                 }
-                SimgeDugme("menu", "Ayarlar", Modifier.width(62.dp), renk = tonRenk(5, "")) { if (sesO != null) acSes() else acMuzik() }
-                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.seciliSes.value = null }
-                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {
+                AD("menu", "Ayarlar", renk = tonRenk(5, "")) { if (sesO != null) acSes() else acMuzik() }
+                AD("kapat", "Bırak", renk = tonRenk(1, "")) { vm.seciliSes.value = null }
+                AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi) {
                     if (silOnay) {
                         if (sesO != null) { vm.sesSil(sesO.id); vm.mesaj.value = "Seslendirme silindi · geri al ile döner" }
                         else { vm.muzikKaldir(); vm.mesaj.value = "Müzik kaldırıldı · geri al ile döner" }
@@ -170,13 +188,12 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 }
             } else if (hzO != null) {
                 // 4.73: seçili hazır öğe — başına git · ayarlar · (giriş başlığı) katmana kopyala · bırak · kaldır/gizle
-                SimgeDugme("oynat", "Başına git", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.git(hzO.a + 1) }
-                SimgeDugme("menu", "Ayarlar", Modifier.width(62.dp), renk = tonRenk(5, "")) { val (b, h, a) = hzO.yer; ayarAc(b, h, a) }
-                if (hzO.anahtar == "giris") SimgeDugme("cogalt", "Katmana kopyala", Modifier.width(62.dp), renk = Renk.turuncu) { vm.girisKatmanaKopyala(); projeSec = null }
-                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(1, "")) { projeSec = null }
-                if (hzO.anahtar == "altyazi") SimgeDugme(if (hzO.kapali) "goz" else "gozkapali", if (hzO.kapali) "Göster" else "Gizle", Modifier.width(62.dp),
-                    renk = if (hzO.kapali) Renk.kirmizi else tonRenk(4, "")) { vm.altyaziStilDegis { it.copy(acik = !it.acik) } }
-                else SimgeDugme("sil", if (silOnay) "Emin misin?" else "Kaldır", Modifier.width(62.dp), renk = Renk.kirmizi) {
+                AD("oynat", "Başına git", renk = tonRenk(0, "")) { vm.git(hzO.a + 1) }
+                AD("menu", "Ayarlar", renk = tonRenk(5, "")) { val (b, h, a) = hzO.yer; ayarAc(b, h, a) }
+                if (hzO.anahtar == "giris") AD("cogalt", "Katmana kopyala", renk = Renk.turuncu) { vm.girisKatmanaKopyala(); projeSec = null }
+                AD("kapat", "Bırak", renk = tonRenk(1, "")) { projeSec = null }
+                if (hzO.anahtar == "altyazi") AD(if (hzO.kapali) "goz" else "gozkapali", if (hzO.kapali) "Göster" else "Gizle", renk = if (hzO.kapali) Renk.kirmizi else tonRenk(4, "")) { vm.altyaziStilDegis { it.copy(acik = !it.acik) } }
+                else AD("sil", if (silOnay) "Emin misin?" else "Kaldır", renk = Renk.kirmizi) {
                     if (silOnay) {
                         when (hzO.anahtar) {
                             "giris" -> vm.girisDegis { it.copy(acik = false) }
@@ -191,27 +208,27 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 }
             } else if (nesO != null) {
                 // 4.68: seçili kesilen nesne (önceden yalnız uzun basınca menüden)
-                SimgeDugme("oynat", "Başına git", Modifier.width(62.dp), renk = tonRenk(0, "")) { vm.git(nesO.basMs + 1) }
-                SimgeDugme(if (nesO.gizli) "goz" else "gozkapali", if (nesO.gizli) "Etkinleştir" else "Devre dışı", Modifier.width(62.dp), renk = if (nesO.gizli) Renk.kirmizi else tonRenk(4, "")) { vm.nesneGizle(nesO.id) }
-                SimgeDugme("cogalt", "Kopyala", Modifier.width(62.dp), renk = tonRenk(1, "")) { vm.nesneCogalt(nesO.id) }
-                SimgeDugme("kapat", "Bırak", Modifier.width(62.dp), renk = tonRenk(5, "")) { vm.seciliNesne.value = null }
-                SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi) {
+                AD("oynat", "Başına git", renk = tonRenk(0, "")) { vm.git(nesO.basMs + 1) }
+                AD(if (nesO.gizli) "goz" else "gozkapali", if (nesO.gizli) "Etkinleştir" else "Devre dışı", renk = if (nesO.gizli) Renk.kirmizi else tonRenk(4, "")) { vm.nesneGizle(nesO.id) }
+                AD("cogalt", "Kopyala", renk = tonRenk(1, "")) { vm.nesneCogalt(nesO.id) }
+                AD("kapat", "Bırak", renk = tonRenk(5, "")) { vm.seciliNesne.value = null }
+                AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi) {
                     if (silOnay) { vm.nesneSil(nesO.id); silOnay = false; vm.mesaj.value = "Nesne silindi · geri al ile döner" } else silOnay = true
                 }
             } else {
-            SimgeDugme("makas", "Böl", Modifier.width(62.dp), renk = tonRenk(0, ""), etkin = e) { ko?.let { vm.katmanBol(it.id) } }
-            SimgeDugme("sil", if (silOnay) "Emin misin?" else "Sil", Modifier.width(62.dp), renk = Renk.kirmizi, etkin = e) {   // 5.01: Böl'ün yanında
+            AD("makas", "Böl", renk = tonRenk(0, ""), etkin = e) { ko?.let { vm.katmanBol(it.id) } }
+            AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi, etkin = e) {   // 5.01: Böl'ün yanında
                 if (silOnay) { ko?.let { vm.katmanSil(it.id) }; silOnay = false } else silOnay = true
             }
             // 4.20: katman sırası (üstteki öndedir) ve görsel katmanı yeniden klip yapma
-            SimgeDugme("h_yukari", "Üste al", Modifier.width(62.dp), renk = tonRenk(1, ""), etkin = ko != null && ki < p.katmanlar.lastIndex) { vm.katmanTasi(ki, ki + 1) }
-            SimgeDugme("h_asagi", "Alta al", Modifier.width(62.dp), renk = tonRenk(2, ""), etkin = ko != null && ki > 0) { vm.katmanTasi(ki, ki - 1) }
-            if (ko?.tur == "gorsel") SimgeDugme("klip", "Klip yap", Modifier.width(62.dp), renk = Renk.turuncu) { vm.katmanAltaAl(ko.id) }
-            SimgeDugme("kadraj", "Tüm video", Modifier.width(62.dp), renk = tonRenk(3, ""), etkin = e) { ko?.let { vm.katmanDegis(it.id) { o -> vm.katmanAralik(o, "tum") } } }
+            AD("h_yukari", "Üste al", renk = tonRenk(1, ""), etkin = ko != null && ki < p.katmanlar.lastIndex) { vm.katmanTasi(ki, ki + 1) }
+            AD("h_asagi", "Alta al", renk = tonRenk(2, ""), etkin = ko != null && ki > 0) { vm.katmanTasi(ki, ki - 1) }
+            if (ko?.tur == "gorsel") AD("klip", "Klip yap", renk = Renk.turuncu) { vm.katmanAltaAl(ko.id) }
+            AD("kadraj", "Tüm video", renk = tonRenk(3, ""), etkin = e) { ko?.let { vm.katmanDegis(it.id) { o -> vm.katmanAralik(o, "tum") } } }
             // 3.50: uçlar menüsü her zaman araç sırasında (çubuğun ucuna dokunmak da açar) + süreyi düğmeyle genişlet/daralt
             Box {
                 var acUc by remember { mutableStateOf(false) }
-                SimgeDugme("sonraki", "Uçlar", Modifier.width(62.dp), renk = tonRenk(5, ""), etkin = e) { acUc = true }
+                AD("sonraki", "Uçlar", renk = tonRenk(5, ""), etkin = e) { acUc = true }
                 androidx.compose.material3.DropdownMenu(expanded = acUc && ko != null, onDismissRequest = { acUc = false }, containerColor = Renk.kart) {
                     listOf("klipBas" to "Klip başı  |‹", "videoBas" to "Video başı  |«", "klipSon" to "Klip sonu  ›|", "videoSon" to "Video sonu  »|", "basaTasi" to "Videonun başına taşı  |◀").forEach { (t, ad) ->
                         androidx.compose.material3.DropdownMenuItem(text = { Text(ad, color = Renk.yazi) }, onClick = {
@@ -219,30 +236,33 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     }
                 }
             }
-            SimgeDugme("eksi", "Kısalt", Modifier.width(62.dp), renk = tonRenk(6, ""), etkin = e) { ko?.let { vm.katmanUcKaydir(it.id, 0, -500) } }
-            SimgeDugme("ekle", "Uzat", Modifier.width(62.dp), renk = tonRenk(7, ""), etkin = e) { ko?.let { vm.katmanUcKaydir(it.id, 0, 500) } }
-            SimgeDugme("basa", "Başı=şimdi", Modifier.width(62.dp), renk = tonRenk(6, ""), etkin = e && konum < (ko?.sonMs ?: 0) - 300) { ko?.let { vm.katmanDegis(it.id) { o -> o.copy(basMs = konum.coerceAtLeast(0)) } } }
-            SimgeDugme("sonraki", "Sonu=şimdi", Modifier.width(62.dp), renk = tonRenk(7, ""), etkin = e && konum > (ko?.basMs ?: Long.MAX_VALUE) + 300) { ko?.let { vm.katmanDegis(it.id) { o -> o.copy(sonMs = konum.coerceAtMost(toplam)) } } }
-            SimgeDugme("cogalt", "Çoğalt", Modifier.width(62.dp), renk = tonRenk(1, ""), etkin = ko != null) { ko?.let { vm.katmanCogalt(it.id) } }
-            SimgeDugme("yukle", "Öne al", Modifier.width(62.dp), renk = tonRenk(2, ""), etkin = e && ki < p.katmanlar.size - 1) { vm.katmanTasi(ki, ki + 1) }
-            SimgeDugme("asagi", "Arkaya al", Modifier.width(62.dp), renk = tonRenk(3, ""), etkin = e && ki > 0) { vm.katmanTasi(ki, ki - 1) }
-            SimgeDugme("gorunum", if (ko?.gizli == true) "Videoda göster" else "Videoda gizle", Modifier.width(62.dp), renk = tonRenk(4, ""), etkin = e) { ko?.let { vm.katmanDegis(it.id) { o -> o.copy(gizli = !o.gizli) } } }
+            AD("eksi", "Kısalt", renk = tonRenk(6, ""), etkin = e) { ko?.let { vm.katmanUcKaydir(it.id, 0, -500) } }
+            AD("ekle", "Uzat", renk = tonRenk(7, ""), etkin = e) { ko?.let { vm.katmanUcKaydir(it.id, 0, 500) } }
+            AD("basa", "Başı=şimdi", renk = tonRenk(6, ""), etkin = e && konum < (ko?.sonMs ?: 0) - 300) { ko?.let { vm.katmanDegis(it.id) { o -> o.copy(basMs = konum.coerceAtLeast(0)) } } }
+            AD("sonraki", "Sonu=şimdi", renk = tonRenk(7, ""), etkin = e && konum > (ko?.basMs ?: Long.MAX_VALUE) + 300) { ko?.let { vm.katmanDegis(it.id) { o -> o.copy(sonMs = konum.coerceAtMost(toplam)) } } }
+            AD("cogalt", "Çoğalt", renk = tonRenk(1, ""), etkin = ko != null) { ko?.let { vm.katmanCogalt(it.id) } }
+            AD("yukle", "Öne al", renk = tonRenk(2, ""), etkin = e && ki < p.katmanlar.size - 1) { vm.katmanTasi(ki, ki + 1) }
+            AD("asagi", "Arkaya al", renk = tonRenk(3, ""), etkin = e && ki > 0) { vm.katmanTasi(ki, ki - 1) }
+            AD("gorunum", if (ko?.gizli == true) "Videoda göster" else "Videoda gizle", renk = tonRenk(4, ""), etkin = e) { ko?.let { vm.katmanDegis(it.id) { o -> o.copy(gizli = !o.gizli) } } }
             // 3.47: yalnız çizelgede satırı gizle — katman videoda görünür/çalar (geniş çalışma alanı için)
-            SimgeDugme("katman", if (ko?.satirGizli == true) "Satırı göster" else "Satırı gizle", Modifier.width(62.dp), renk = tonRenk(6, ""), etkin = ko != null) {
+            AD("katman", if (ko?.satirGizli == true) "Satırı göster" else "Satırı gizle", renk = tonRenk(6, ""), etkin = ko != null) {
                 ko?.let { vm.katmanDegis(it.id) { o -> o.copy(satirGizli = !o.satirGizli) }; if (!it.satirGizli) { vm.seciliKatman.value = null; vm.mesaj.value = "Satır gizlendi · videoda görünmeye devam eder" } }
             }
-            SimgeDugme(if (ko?.kilitli == true) "uygula" else "kapat", if (ko?.kilitli == true) "Kilidi aç" else "Kilitle", Modifier.width(62.dp), renk = tonRenk(5, ""), etkin = ko != null) {
+            AD(if (ko?.kilitli == true) "uygula" else "kapat", if (ko?.kilitli == true) "Kilidi aç" else "Kilitle", renk = tonRenk(5, ""), etkin = ko != null) {
                 ko?.let { vm.katmanDegis(it.id) { o -> o.copy(kilitli = !o.kilitli) } }
             }
             }
-                    SimgeDugme("katman", if (ikiSatir) "Tek satır" else "Alt alta", Modifier.width(62.dp), renk = Renk.soluk) {
+                    AD("katman", if (ikiSatir) "Tek satır" else "Alt alta", renk = Renk.soluk) {
                 ikiSatir = !ikiSatir; tercih.edit().putBoolean("katmanIkiSatir", ikiSatir).apply()
             }
         }
-        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) { araclar() }
-        else Row(Modifier.fillMaxWidth().height(50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { araclar() }
+        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { araclar() }
+        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 96.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
+            verticalAlignment = Alignment.CenterVertically) { araclar() }
+        if (Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.7f)))
 
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Color(0xFF14191E))) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Renk.cizelgeZemin)) {
             val izGen = with(yog) { (maxWidth - ETIKET).toPx() }
             val merkez = izGen / 2f
             fun xMs(ms: Long): Float = merkez + (ms - konum) * pxMs
@@ -288,7 +308,8 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     // 3.47: köşe = gizli satırları göster/gizle (gizli satır varsa)
                     Box(Modifier.width(ETIKET).fillMaxHeight().then(if (gizliSay > 0) Modifier.clickable { gizliGoster = !gizliGoster } else Modifier),
                         contentAlignment = Alignment.Center) {
-                        if (gizliSay == 0) Text("Zaman", color = Renk.soluk, fontSize = 10.sp)
+                        if (gizliSay == 0) { if (Duzen.kutulu) Row(verticalAlignment = Alignment.CenterVertically) { Simge("sure", Renk.soluk, 15.dp); Text(" Zaman", color = Renk.soluk, fontSize = 12.sp) }
+                            else Text("Zaman", color = Renk.soluk, fontSize = 10.sp) }
                         else Text(if (gizliGoster) "◉ Gizle" else "◌ Gizli $gizliSay", color = Renk.turuncu, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Canvas(Modifier.weight(1f).fillMaxHeight()) {
@@ -296,11 +317,11 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         val enAz = 56.dp.toPx()
                         val adim = adimlar.firstOrNull { it * pxMs >= enAz } ?: 600000L
                         var t = ((konum - merkez / pxMs).toLong() / adim).coerceAtLeast(0) * adim
-                        val paint = android.graphics.Paint().apply { color = 0xFF8AA0B2.toInt(); textSize = 9.sp.toPx(); isAntiAlias = true }
+                        val paint = android.graphics.Paint().apply { color = Renk.soluk.toArgb(); textSize = (if (Duzen.kutulu) 11.sp else 9.sp).toPx(); isAntiAlias = true }
                         while (true) {
                             val x = xMs(t); if (x > size.width) break
                             if (t <= toplam) {
-                                drawLine(Color(0xFF8AA0B2), Offset(x, size.height * 0.55f), Offset(x, size.height), 1.5f)
+                                drawLine(Renk.soluk, Offset(x, size.height * 0.55f), Offset(x, size.height), 1.5f)
                                 drawContext.canvas.nativeCanvas.drawText(sureYaz(t), x + 3f, size.height * 0.5f, paint)
                             }
                             t += adim
@@ -333,9 +354,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                                 val gt = p.gecisAt(i).tur
                                 val r = with(yog) { 11.dp.toPx() }
                                 Box(Modifier.align(Alignment.CenterStart).offset { IntOffset((x1 - araPx / 2 - r).roundToInt(), 0) }.size(22.dp).clip(CircleShape)
-                                    .background(if (gt != "yok") Renk.turuncu else Color(0xFF2A3540)).border(1.dp, Color(0x55FFFFFF), CircleShape)
+                                    .background(if (gt != "yok") Renk.turuncu else Renk.kart2).border(1.dp, Renk.cizgi, CircleShape)
                                     .clickable { gecisI = i }, contentAlignment = Alignment.Center) {
-                                    Simge("gecis", if (gt != "yok") Renk.turuncuM else Color.White, 12.dp)
+                                    Simge("gecis", if (gt != "yok") Renk.turuncuM else Renk.yazi, 12.dp)
                                 }
                             }
                         }
@@ -432,10 +453,19 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 }
             }
             // ---- oynatma çizgisi (ortada sabit) + zaman ----
-            Box(Modifier.offset { IntOffset((with(yog) { ETIKET.toPx() } + merkez - 1.5f).roundToInt(), 0) }.width(3.dp).fillMaxHeight().background(Color.White))
+            if (Duzen.kutulu) {
+                // 5.10: tema renginde çizgi; zaman rozeti cetvelde, çizginin tam ortasında
+                Box(Modifier.offset { IntOffset((with(yog) { ETIKET.toPx() } + merkez - 1.5f).roundToInt(), 0) }.width(3.dp).fillMaxHeight().background(Renk.turuncu))
+                Text(sureOndalik(konum), color = Renk.turuncuM, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.offset { IntOffset((with(yog) { ETIKET.toPx() } + merkez).roundToInt(), with(yog) { 2.dp.toPx() }.roundToInt()) }
+                        .layout { m, c -> val pl = m.measure(c); layout(pl.width, pl.height) { pl.place(-pl.width / 2, 0) } }
+                        .clip(RoundedCornerShape(9.dp)).background(Renk.turuncu).padding(horizontal = 8.dp, vertical = 2.dp))
+            } else {
+            Box(Modifier.offset { IntOffset((with(yog) { ETIKET.toPx() } + merkez - 1.5f).roundToInt(), 0) }.width(3.dp).fillMaxHeight().background(Renk.yazi))
             Text(sureOndalik(konum), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.offset { IntOffset((with(yog) { ETIKET.toPx() } + merkez + 6f).roundToInt(), 0) }
                     .clip(RoundedCornerShape(4.dp)).background(Color(0xCC000000)).padding(horizontal = 4.dp, vertical = 1.dp))
+            }
         }
     }
 }
@@ -450,19 +480,26 @@ private fun IzSatiri(simge: String, ad: String, yuk: androidx.compose.ui.unit.Dp
     var dy by remember { mutableFloatStateOf(0f) }
     val satirPx = with(LocalDensity.current) { yuk.toPx() }
     Row(Modifier.fillMaxWidth().height(yuk).zIndex(if (dy != 0f) 1f else 0f).graphicsLayer { translationY = dy; if (dy != 0f) { shadowElevation = 12f } }
-        .background(if (dy != 0f) Color(0xFF22303C) else Color.Transparent).padding(vertical = 2.dp)) {
-        Row(Modifier.width(ETIKET).fillMaxHeight().background(Color(0xFF14191E)).clickable(onClick = onClick)
+        .background(if (dy != 0f) Renk.kart2 else Color.Transparent).padding(vertical = if (Duzen.kutulu) 4.dp else 2.dp)) {
+        val kt = Duzen.kutulu; val ekleHap = kt && simge == "ekle"
+        Row(Modifier.width(ETIKET).fillMaxHeight().background(Renk.cizelgeZemin)
+            .then(if (kt) Modifier.padding(start = 6.dp, end = 6.dp, top = if (ekleHap) 8.dp else 0.dp, bottom = if (ekleHap) 8.dp else 0.dp)
+                .clip(RoundedCornerShape(if (ekleHap) 20.dp else 12.dp))
+                .background(if (ekleHap) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.55f))
+                .then(if (ekleHap) Modifier.border(1.dp, Renk.turuncu.copy(alpha = 0.7f), RoundedCornerShape(20.dp)) else Modifier) else Modifier)
+            .clickable(onClick = onClick)
             .then(if (tasi == null) Modifier else Modifier.pointerInput(tasi) {
                 detectVerticalDragGestures(
                     onDragEnd = { val a = (dy / satirPx).roundToInt(); dy = 0f; if (a != 0) tasi(a) },
                     onDragCancel = { dy = 0f },
                 ) { ch, d -> ch.consume(); dy += d }
             })
-            .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Simge(simge, renk, 14.dp)
-            Spacer(Modifier.width(3.dp))
-            Text(ad, color = Color(0xFFC9D4DE), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            .padding(horizontal = if (kt) 8.dp else 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (ekleHap) Arrangement.Center else Arrangement.Start) {
+            Simge(simge, renk, if (kt) 17.dp else 14.dp)
+            Spacer(Modifier.width(if (kt) 6.dp else 3.dp))
+            Text(ad, color = if (ekleHap) Renk.turuncu else if (kt) Renk.yazi.copy(alpha = 0.9f) else Renk.yazi.copy(alpha = 0.8f), fontSize = if (kt) 12.5.sp else 10.sp,
+                fontWeight = if (ekleHap) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), content = icerik)
     }
@@ -490,7 +527,7 @@ private fun NesneCubugu(vm: EditorDurum, n: Nesne, x: Float, w: Float, secili: B
     val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw)
     if (vw <= 0f && sl == 0f && sr == 0f) return
     val renk = Color(0xFFFF8A65)
-    val sekil = RoundedCornerShape(6.dp)
+    val sekil = cubukSekil
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.coerceAtLeast(1f).toDp() }).fillMaxHeight().clip(sekil)
         .background(renk.copy(alpha = (if (secili) 0.85f else 0.5f) * (if (n.gizli) 0.45f else 1f)))
         .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, sekil)
@@ -538,7 +575,7 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
     val ctx = LocalContext.current
     val yog = LocalDensity.current
     val resim by produceState<ImageBitmap?>(null, k.uri, k.basMs) { value = Medya.kucukResim(ctx, k, 160)?.asImageBitmap() }
-    val sekil = RoundedCornerShape(6.dp)
+    val sekil = cubukSekil
     // 4.98 (Ahmet: "Kırp bölümü gereksiz; Katmanlar'da klibi seçince sağında solunda kalın çizgiler olsun, sağdan ve soldan kesip kısaltayım"):
     // seçili klibin iki yanında kalın tutamaç. Sol = başı kısalt/uzat, sağ = sonu kısalt/uzat. Sürüklerken çubuk canlı değişir ve süre görünür,
     // bırakınca kırpılır (geri al çalışır). Sınırlar: video kaynağın başı/sonu, en az 0,3 sn; fotoğrafta süre 0,5–60 sn.
@@ -556,8 +593,8 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
     val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw)
     Box(Modifier.offset { IntOffset((vx + surDx).roundToInt(), if (surIyor) -6 else 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
         .graphicsLayer { if (surIyor) { alpha = 0.85f; scaleY = 1.06f } }
-        .padding(horizontal = 1.dp).clip(sekil).background(Color(0xFF243444))
-        .border(if (secili || surIyor) 2.dp else 0.5.dp, if (surIyor) Renk.turuncu else if (secili) Color.White else Color(0x55FFFFFF), sekil)
+        .padding(horizontal = 1.dp).clip(sekil).background(Renk.kart2)
+        .border(if (secili || surIyor) 2.dp else 0.5.dp, if (surIyor) Renk.turuncu else if (secili) Renk.yazi else Renk.cizgi, sekil)
         .pointerInput(k.id) { detectTapGestures(onTap = { sec() }) }
         .then(if (!secili || kirpUc == null || pxMs <= 0f) Modifier else Modifier.pointerInput(k.id, secili, k.basMs, k.sonMs, k.fotoSureMs, pxMs) {
             awaitEachGesture {
@@ -597,9 +634,9 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
             }
         }
         val tutVar = secili && kirpUc != null && pxMs > 0f
-        if (kay > -4f) Text("${i + 1}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = if (tutVar) 17.dp else 3.dp, top = 3.dp, end = 3.dp, bottom = 3.dp)
-                .clip(RoundedCornerShape(4.dp)).background(Color(0xAA000000)).padding(horizontal = 3.dp))
+        if (kay > -4f) Text("${i + 1}", color = Color.White, fontSize = if (Duzen.kutulu) 11.sp else 9.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = if (tutVar) 17.dp else if (Duzen.kutulu) 5.dp else 3.dp, top = if (Duzen.kutulu) 5.dp else 3.dp, end = 3.dp, bottom = 3.dp)
+                .clip(RoundedCornerShape(if (Duzen.kutulu) 6.dp else 4.dp)).background(Color(0xAA000000)).padding(horizontal = if (Duzen.kutulu) 5.dp else 3.dp))
         if (tutVar) {
             // kalın kesme tutamaçları (eski Kırp sayfasındaki çubuklar gibi) + ortada tutma çizgisi; çerçeve vurgu renginde
             Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, sekil))
@@ -624,7 +661,7 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
     val (sl, sr, dy) = gec ?: Triple(0f, 0f, 0f)
     val ucPx = with(yog) { 20.dp.toPx() }
     val satirPx = with(yog) { SATIR.toPx() }
-    val sekil = RoundedCornerShape(6.dp)
+    val sekil = cubukSekil
     val kucuk by produceState<ImageBitmap?>(null, o.yol, o.tur) {
         value = if (o.tur == "gorsel" && o.yol.isNotEmpty()) withContext(Dispatchers.IO) {
             try {
@@ -643,8 +680,8 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
     val solGor = kay > -1f; val sagGor = vx + vw >= gx + gw - 1f
     Box(
         Modifier.offset { IntOffset(vx.roundToInt(), dy.roundToInt()) }.width(with(yog) { vw.coerceAtLeast(1f).toDp() }).fillMaxHeight()
-            .clip(sekil).background(renk.copy(alpha = (if (secili) 0.85f else 0.55f) * (if (o.gizli) 0.5f else 1f)))
-            .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, sekil)
+            .clip(sekil).background(renk.copy(alpha = (if (secili) 0.85f else if (Duzen.kutulu) 0.42f else 0.55f) * (if (o.gizli) 0.5f else 1f)))
+            .border(if (secili) 2.dp else if (Duzen.kutulu) 1.5.dp else 0.dp, if (secili) Renk.yazi else if (Duzen.kutulu) renk.copy(alpha = 0.9f) else Color.Transparent, sekil)
             .pointerInput(o.id, secili) { detectTapGestures(
                 // 4.17 (kalıcı kural, bütün katmanlarda): dokun = yalnız seç (uçlarda kalın tutamaçlar çıkar) · seçiliyken sürükle = sağa/sola taşı,
                 // uçtan sürükle = kısalt/uzat · uzun bas = menü (başına git, klip/video başı-sonu, başa taşı, ses, Sil; basılan uca göre sıralı) ·
@@ -712,7 +749,12 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
             }
         }
         val yazi = when (o.tur) { "metin" -> o.metin.lineSequence().firstOrNull() ?: ""; "cikartma" -> o.metin; else -> o.ad }
-        Text(yazi, color = Color.White, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
+        val cy = Renk.cubukYazi
+        if (Duzen.kutulu && o.tur != "gorsel") Row(Modifier.align(Alignment.CenterStart).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Simge(turSimgeC(o.tur), cy, 16.dp); Spacer(Modifier.width(7.dp))   // 5.10: başta tür simgesi
+            Text(yazi, color = cy, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+        } else
+        Text(yazi, color = cy, fontSize = if (Duzen.kutulu) 12.5.sp else 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = if (o.tur == "gorsel" && solGor) 40.dp else 12.dp, end = 12.dp))
         if (secili && !o.kilitli) {
             if (solGor) Box(Modifier.align(Alignment.CenterStart).width(8.dp).fillMaxHeight().background(Color.White))
@@ -751,8 +793,8 @@ private fun EkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: Color,
     val (vx, vw, _) = gorunur(x, w.coerceAtLeast(6f), izGen)
     if (vw <= 0f) return
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
-        .clip(RoundedCornerShape(6.dp)).background(renk.copy(alpha = 0.5f)).clickable(onClick = ac)) {
-        Text(yazi, color = Color.White, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
+        .clip(cubukSekil).background(renk.copy(alpha = 0.5f)).clickable(onClick = ac)) {
+        Text(yazi, color = Renk.cubukYazi, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp))
     }
 }
@@ -800,11 +842,11 @@ private fun SeciliEkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: 
     val yog = LocalDensity.current
     val (vx, vw, _) = gorunur(x, w.coerceAtLeast(6f), izGen)
     if (vw <= 0f) return
-    val sekil = RoundedCornerShape(6.dp)
+    val sekil = cubukSekil
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight().clip(sekil)
         .background(renk.copy(alpha = if (secili) 0.85f * renk.alpha else 0.5f * renk.alpha))
-        .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, sekil).clickable(onClick = sec)) {
-        if (yazi.isNotEmpty()) Text(yazi, color = Color.White, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
+        .border(if (secili) 2.dp else 0.dp, if (secili) Renk.yazi else Color.Transparent, sekil).clickable(onClick = sec)) {
+        if (yazi.isNotEmpty()) Text(yazi, color = Renk.cubukYazi, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp))
     }
 }
@@ -827,8 +869,8 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
     val ucPx = with(yog) { 20.dp.toPx() }
     if (vw <= 0f) return
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
-        .clip(RoundedCornerShape(6.dp)).background(renk.copy(alpha = (if (secili) 0.85f else 0.45f) * (if (sessiz) 0.45f else 1f)))
-        .border(if (secili) 2.dp else 0.dp, if (secili) Color.White else Color.Transparent, RoundedCornerShape(6.dp))
+        .clip(cubukSekil).background(renk.copy(alpha = (if (secili) 0.85f else 0.45f) * (if (sessiz) 0.45f else 1f)))
+        .border(if (secili) 2.dp else 0.dp, if (secili) Renk.yazi else Color.Transparent, cubukSekil)
         // 4.17: dokununca menü açılmaz; uzun bas / çift dokun = ayarlar · 4.68: dokun = seç (araç sırası bu sese uygulanır)
         .pointerInput(ac, sec) { detectTapGestures(onTap = { sec?.invoke() }, onLongPress = { ac() }, onDoubleTap = { ac() }) }
         .then(if (kirp == null || !secili) Modifier else Modifier.pointerInput(secili, x, w) {
@@ -904,16 +946,20 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
     Column(Modifier.fillMaxSize()) {
         // 4.13: başlık ve çizelge yalnız Katman › Katmanlar sayfasında; diğer alt sayfalar (Ekle, Ses · görünür) kendi içerikleriyle
         val cizelgeli = sayfa == "katmanlar" || sayfa.isEmpty()
-        if (cizelgeli) Row(Modifier.fillMaxWidth().height(40.dp).background(Renk.kart).clickable { acik = !acik }.padding(horizontal = 12.dp),
+        val kt = Duzen.kutulu   // 5.10: ferah başlık — büyük ad, geri al / yinele çerçeveli kare düğmeler
+        if (cizelgeli) Row(Modifier.fillMaxWidth().height(if (kt) 56.dp else 40.dp).background(Renk.kart).clickable { acik = !acik }.padding(horizontal = if (kt) 14.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Simge("katman", Renk.turuncu, 18.dp)
-            Spacer(Modifier.width(8.dp))
-            Text("Katmanlar · ${p.katmanlar.size}", color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Simge("katman", Renk.turuncu, if (kt) 22.dp else 18.dp)
+            Spacer(Modifier.width(if (kt) 10.dp else 8.dp))
+            Text("Katmanlar · ${p.katmanlar.size}", color = Renk.yazi, fontSize = if (kt) 17.sp else 14.sp, fontWeight = if (kt) FontWeight.Bold else FontWeight.SemiBold, modifier = Modifier.weight(1f))
             // 3.47: geri al / yinele (başlıkta)
             val geriVar by vm.geriVar.collectAsState(); val ileriVar by vm.ileriVar.collectAsState()
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).clickable(enabled = geriVar) { vm.geriAl() }, contentAlignment = Alignment.Center) {
+            val ks = RoundedCornerShape(if (kt) 11.dp else 17.dp)
+            Box(Modifier.padding(end = if (kt) 8.dp else 0.dp).size(if (kt) 40.dp else 34.dp).clip(ks).then(if (kt) Modifier.border(1.dp, Renk.cizgi, ks) else Modifier)
+                .clickable(enabled = geriVar) { vm.geriAl() }, contentAlignment = Alignment.Center) {
                 Simge("gerial", if (geriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), 18.dp) }
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).clickable(enabled = ileriVar) { vm.yinele() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (kt) 40.dp else 34.dp).clip(ks).then(if (kt) Modifier.border(1.dp, Renk.cizgi, ks) else Modifier)
+                .clickable(enabled = ileriVar) { vm.yinele() }, contentAlignment = Alignment.Center) {
                 Simge("yinele", if (ileriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), 18.dp) }
             Spacer(Modifier.width(6.dp))
             GizleGosterDugmesi(acik, Renk.turuncu) { acik = !acik }   // 3.57

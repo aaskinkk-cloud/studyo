@@ -341,7 +341,9 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
                 .border(if (on) (if (kt) 1.8.dp else 2.dp) else if (kt) 1.dp else 0.5.dp, if (on) (if (kt) Renk.turuncu else Color.White) else if (kt) Renk.cizgi else v.copy(alpha = 0.6f), ks)
                 .clickable { uygula(h, "kay") }
                 .padding(if (kt) 10.dp else 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(if (kt) 50.dp else 34.dp).then(if (kt) Modifier.graphicsLayer { scaleX = 1.3f; scaleY = 1.3f } else Modifier), contentAlignment = Alignment.Center) {
+                // 5.10: açık temada örnek, video gibi koyu bir zeminde (beyaz yazılar görünsün)
+                Box(Modifier.fillMaxWidth().height(if (kt) 50.dp else 34.dp).then(if (Renk.acik) Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF30343A)) else Modifier)
+                    .then(if (kt) Modifier.graphicsLayer { scaleX = 1.3f; scaleY = 1.3f } else Modifier), contentAlignment = Alignment.Center) {
                     when (h.stil) {
                         "konum" -> Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xD9121A22)).padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(7.dp).clip(CircleShape).background(v)); Spacer(Modifier.width(4.dp))
@@ -396,7 +398,7 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
                 .border(if (on) (if (kt) 1.8.dp else 2.dp) else if (kt) 1.dp else 0.5.dp, if (on) (if (kt) Renk.turuncu else Color.White) else if (kt) Renk.cizgi else Color(h.renk).copy(alpha = 0.6f), ks)
                 .clickable { uygula(h, "yok") }
                 .padding(if (kt) 10.dp else 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(if (kt) 66.dp else 46.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(if (kt) 66.dp else 46.dp).then(if (Renk.acik) Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF30343A)) else Modifier), contentAlignment = Alignment.Center) {
                     bmp?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
                 }
                 Text(h.ad, color = Renk.soluk, fontSize = if (Duzen.kutulu) 13.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (Duzen.kutulu) 6.dp else 2.dp))

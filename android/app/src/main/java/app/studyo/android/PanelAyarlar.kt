@@ -98,6 +98,7 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
                 }
             }
         }
+        AnahtarSatiri("Kutulu görünüm (çerçeveli düğmeler, hap sekmeler) · kapalı = önceki sade görünüm", Duzen.kutulu) { Duzen.kutuluSec(ctx, it) }   // 5.04
         AnahtarSatiri("Oynatma düğmeleri ve kare çizgisi tema renginde", Duzen.oynaticiTema) { Duzen.oynaticiTemaSec(ctx, it) }
         AnahtarSatiri("Oynatıcı sade (Başa · Önceki · Sonraki gizli)", Duzen.oynaticiSade) { Duzen.oynaticiSadeSec(ctx, it) }   // 4.19
         AnahtarSatiri("Önizlemedeki hızlı düğmeleri gizle", Duzen.hizliGizli) { Duzen.hizliGizli = it; Duzen.hizliKaydet(ctx) }

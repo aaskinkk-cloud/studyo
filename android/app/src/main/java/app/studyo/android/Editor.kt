@@ -295,7 +295,17 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 Box(Modifier.size(ub).clip(CircleShape).clickable(enabled = ileriVar) { vm.yinele() }, contentAlignment = Alignment.Center) {
                     Simge("yinele", if (ileriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), us) }
                 }
-                if (Renk.sb) {
+                if (Renk.sb && Duzen.kutulu) {
+                    // 5.04: Kaydet çerçeveli hap, Dışa aktar tema renginde dolu hap (Ahmet'in örnek ekranı)
+                    val etkin = p.klipler.isNotEmpty()
+                    Box(Modifier.weight(1f, fill = false).height(34.dp).clip(RoundedCornerShape(17.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(17.dp))
+                        .clickable { vm.kaydetSimdi() }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                        Text("Kaydet", color = Renk.yazi.copy(alpha = 0.85f), fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (etkin) Renk.turuncu else Renk.kart2)
+                        .clickable(enabled = etkin) { disaAcik = true }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                        Text("Dışa aktar", color = if (etkin) Renk.turuncuM else Renk.soluk.copy(alpha = 0.5f), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+                } else if (Renk.sb) {
                     // 3.72: Kaydet ve Dışa aktar düğme değil, küçük yazı (Ahmet'in isteği)
                     val etkin = p.klipler.isNotEmpty()
                     Text("Kaydet", color = Renk.soluk, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -610,7 +620,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 if (yeniAlt && panelAcik && altlar.isNotEmpty() && !sekmeMod) {   // 4.52: sekme düzeninde bu satır panelin başında
                     Row(Modifier.fillMaxWidth().background(Renk.zemin).padding(start = 6.dp, end = 6.dp, top = 3.dp, bottom = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                         // 4.17: yalnız simge (yazısız, dar)
-                        Box(Modifier.size(32.dp * Duzen.menuOlcek).clip(CircleShape).background(Renk.turuncu.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(32.dp * Duzen.menuOlcek).clip(CircleShape).background(if (Duzen.kutulu) Color.Transparent else Renk.turuncu.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                             Simge(b.simge, Renk.turuncu, 17.dp * Duzen.menuOlcek)
                         }
                         Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(22.dp).background(Renk.cizgi))
@@ -637,7 +647,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                         val oncu = bb.anahtar == "duzenle"   // 3.87: Düzenle öncü menü — vurgu renginde, hafif dolgulu · 3.89: daha küçük (84 → 70 dp)
                         Column(
                             Modifier.width((if (oncu) 70.dp else 74.dp) * Duzen.menuOlcek).clip(RoundedCornerShape(12.dp))
-                                .background(if (on) Renk.turuncu.copy(alpha = if (oncu) 0.22f else 0.12f) else if (oncu) Renk.turuncu.copy(alpha = 0.08f) else Color.Transparent)
+                                .background(if (on && (oncu || !Duzen.kutulu)) Renk.turuncu.copy(alpha = if (oncu) 0.22f else 0.12f) else if (oncu) Renk.turuncu.copy(alpha = 0.08f) else Color.Transparent)   // 5.04: kutuluda seçili = yalnız renk + alt çizgi
                                 .then(if (oncu) Modifier.border(1.dp, Renk.turuncu.copy(alpha = if (on) 0.7f else 0.35f), RoundedCornerShape(12.dp)) else Modifier).clickable {
                                 bolum = bb.anahtar; if (bb.anahtar == "duzenle") haplar["duzenle"] = "klip"; if (bb.anahtar == "katman") haplar["katman"] = "katmanlar";   // 4.20: önce Katmanlar panelAcik = true; altMod = true
                             }.padding(vertical = 6.dp),
@@ -783,7 +793,9 @@ private fun OynaticiKatman(vm: EditorDurum, p: Proje, modifier: Modifier, tamEkr
     val konum by vm.konum.collectAsState()
     val oyn by vm.oynuyor.collectAsState()
     val toplam = p.toplamMs.coerceAtLeast(1)
-    val beyaz = if (Duzen.oynaticiTema) Renk.turuncu else Color(0xF2FFFFFF)   // 4.18: tema renginde seçeneği
+    // 5.04: kutulu görünümde simgeler ve süre beyaz; oynat ve zaman çubuğu tema renginde
+    val beyaz = if (Duzen.oynaticiTema && !Duzen.kutulu) Renk.turuncu else Color(0xF2FFFFFF)   // 4.18: tema renginde seçeneği
+    val oynatR = if (Duzen.kutulu) Renk.turuncu else beyaz
     // 3.71: şeffaf arka plan (koyu şerit yok); düğmeler parlak görüntüde de seçilsin diye hafif saydam yuvarlak üstünde
     val dz = Color(0x40000000)
     // 3.72: kontroller hep görünür (kendiliğinden gizlenme kaldırıldı — kontrollerin kaybolduğu sanılıyordu)
@@ -800,7 +812,7 @@ private fun OynaticiKatman(vm: EditorDurum, p: Proje, modifier: Modifier, tamEkr
                 Spacer(Modifier.weight(1f))   // 3.72: gruplar kendi boyunda — tam ekran düğmesi taşıp kaybolmaz
                 if (!Duzen.oynaticiSade) Box(Modifier.size(34.dp).clip(CircleShape).clickable { vm.git(0) }, contentAlignment = Alignment.Center) { Simge("basa", beyaz, 15.dp) }
                 if (!Duzen.oynaticiSade) Box(Modifier.size(34.dp).clip(CircleShape).clickable { vm.onceki() }, contentAlignment = Alignment.Center) { Simge("onceki", beyaz, 17.dp) }
-                Box(Modifier.size(42.dp).clip(CircleShape).clickable { vm.oynatDurdur() }, contentAlignment = Alignment.Center) { Simge(if (oyn) "durdur" else "oynat", beyaz, 26.dp) }
+                Box(Modifier.size(42.dp).clip(CircleShape).clickable { vm.oynatDurdur() }, contentAlignment = Alignment.Center) { Simge(if (oyn) "durdur" else "oynat", oynatR, if (Duzen.kutulu) 28.dp else 26.dp) }
                 if (!Duzen.oynaticiSade) Box(Modifier.size(34.dp).clip(CircleShape).clickable { vm.sonraki() }, contentAlignment = Alignment.Center) { Simge("sonraki", beyaz, 17.dp) }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -822,9 +834,15 @@ private fun OynaticiKatman(vm: EditorDurum, p: Proje, modifier: Modifier, tamEkr
                 contentAlignment = Alignment.CenterStart,
             ) {
                 val w = maxWidth
+                if (Duzen.kutulu) {   // 5.04: tema renginde kalın çubuk, beyaz halkalı yuvarlak tutamaç
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF)))
+                    Box(Modifier.width(w * f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Renk.turuncu))
+                    Box(Modifier.offset(x = (w * f - 7.dp).coerceIn(0.dp, w - 14.dp)).size(14.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)).padding(2.dp).clip(CircleShape).background(Renk.turuncu))
+                } else {
                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
                 Box(Modifier.width(w * f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
                 Box(Modifier.offset(x = (w * f - 5.dp).coerceIn(0.dp, w - 10.dp)).size(10.dp).clip(CircleShape).background(Color.White))
+                }
             }
         }
         return
@@ -916,7 +934,7 @@ private fun OynaticiSatiriSB(vm: EditorDurum, p: Proje, tamEkran: () -> Unit = {
     val oyn by vm.oynuyor.collectAsState()
     val geriVar by vm.geriVar.collectAsState(); val ileriVar by vm.ileriVar.collectAsState()
     val toplam = p.toplamMs.coerceAtLeast(1)
-    val yz = if (Duzen.oynaticiTema) Renk.turuncu else Renk.yazi   // 4.19: düğmeler tema renginde
+    val yz = if (Duzen.oynaticiTema && !Duzen.kutulu) Renk.turuncu else Renk.yazi   // 4.19: düğmeler tema renginde · 5.04: kutuluda beyaz, oynat tema renginde
     Column(Modifier.fillMaxWidth().background(Renk.zemin).padding(horizontal = 12.dp)) {
         // 3.72 KÖK DÜZELTME: sağ grup (geri al · yinele · ▴ · ⛶) eşit "weight" payına sığmıyordu → son iki düğme (▴ üste al, ⛶ tam ekran)
         // ekranın dışında kalıp hiç görünmüyordu. Gruplar artık kendi boylarında, aradaki boşluk esnek; hepsi her ekranda sığar.
@@ -925,7 +943,7 @@ private fun OynaticiSatiriSB(vm: EditorDurum, p: Proje, tamEkran: () -> Unit = {
             Spacer(Modifier.weight(1f))
             if (!Duzen.oynaticiSade) Box(Modifier.size(34.dp).clip(CircleShape).clickable { vm.git(0) }, contentAlignment = Alignment.Center) { Simge("basa", yz, 16.dp) }
             if (!Duzen.oynaticiSade) Box(Modifier.size(34.dp).clip(CircleShape).clickable { vm.onceki() }, contentAlignment = Alignment.Center) { Simge("onceki", yz, 18.dp) }
-            Box(Modifier.size(42.dp).clip(CircleShape).clickable { vm.oynatDurdur() }, contentAlignment = Alignment.Center) { Simge(if (oyn) "durdur" else "oynat", yz, 28.dp) }
+            Box(Modifier.size(42.dp).clip(CircleShape).clickable { vm.oynatDurdur() }, contentAlignment = Alignment.Center) { Simge(if (oyn) "durdur" else "oynat", if (Duzen.kutulu) Renk.turuncu else yz, 28.dp) }
             if (!Duzen.oynaticiSade) Box(Modifier.size(34.dp).clip(CircleShape).clickable { vm.sonraki() }, contentAlignment = Alignment.Center) { Simge("sonraki", yz, 18.dp) }
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(32.dp).clip(CircleShape).clickable(enabled = geriVar) { vm.geriAl() }, contentAlignment = Alignment.Center) {
@@ -1954,6 +1972,7 @@ private class CipVeri(val liste: List<AltSayfa>, val secili: String, val isaret:
 /** 4.15: seçili alt menünün sayfaları — hafif zeminli tek grup, içinde küçük çipler; sonra varsa bağlantılar (ad ›). */
 @Composable
 private fun SatirCipleri(c: CipVeri) {
+    if (Duzen.kutulu) { SatirCipleriKutulu(c); return }   // 5.04
     if (Duzen.cipRenkli) { SatirCipleriRenkli(c); return }   // 4.47
     Row(Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(Renk.kart).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2068,6 +2087,25 @@ private fun PanelSekmeleri(altlar: List<AltOge>, c: CipVeri?) {
     }
 }
 
+/** 5.04: kutulu görünüm — her alt sayfa ayrı çerçeveli hap (grup kutusu ve "›" yok); seçili = beyaz çerçeve, kalın yazı. */
+@Composable
+private fun SatirCipleriKutulu(c: CipVeri) {
+    val m = Duzen.menuOlcek
+    c.liste.forEach { a ->
+        val on = a.anahtar == c.secili
+        val sekil = RoundedCornerShape(16.dp)
+        Row(Modifier.height(32.dp * m).clip(sekil).background(if (on) Renk.yazi.copy(alpha = 0.08f) else Color.Transparent)
+            .border(1.dp, if (on) Renk.yazi.copy(alpha = 0.75f) else Renk.cizgi, sekil).clickable { c.sec(a.anahtar) }
+            .padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") Simge(a.simge, if (on) Renk.yazi else Renk.soluk, 15.dp * m)
+            if (Duzen.menuStil != "simge") Text(menuAd(a.ad), color = Renk.yazi, fontSize = 12.sp * m * menuYaziK, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                modifier = Modifier.padding(start = 5.dp))
+            if (c.isaret(a.anahtar)) OnayIsareti(Modifier.padding(start = 4.dp), 11.dp)
+        }
+    }
+    c.bag.forEach { (ad, simge, tik) -> BaglantiCipi(ad, simge, tik) }
+}
+
 /** 4.47: alt menünün yanındaki sayfa düğmeleri — renkli, simgeli; başta "›" ve ince çerçeveli grup (alt menünün alt menüsü olduğu belli). */
 @Composable
 private fun SatirCipleriRenkli(c: CipVeri) {
@@ -2104,8 +2142,8 @@ private fun AltKucuk(o: AltOge) {
         }
         return
     }
-    Row(Modifier.height(32.dp * m).clip(sekil).background(if (o.secili) Renk.turuncu.copy(alpha = 0.12f) else Renk.kart2)
-        .border(1.dp, if (o.secili) Renk.turuncu.copy(alpha = 0.75f) else Color.Transparent, sekil).clickable(onClick = o.tik).padding(horizontal = 11.dp),
+    Row(Modifier.height(32.dp * m).clip(sekil).background(if (o.secili) Renk.turuncu.copy(alpha = 0.12f) else if (Duzen.kutulu) Color.Transparent else Renk.kart2)
+        .border(1.dp, if (o.secili) Renk.turuncu.copy(alpha = 0.75f) else if (Duzen.kutulu) Renk.cizgi else Color.Transparent, sekil).clickable(onClick = o.tik).padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(o.simge, if (o.secili) Renk.turuncu else Renk.soluk, 15.dp * m)
         if (Duzen.menuStil != "simge") Text(menuAd(o.ad), color = if (o.secili) Renk.turuncu else Renk.yazi, fontSize = 12.sp * m * menuYaziK, fontWeight = if (o.secili) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,

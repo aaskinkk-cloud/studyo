@@ -145,7 +145,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 color = Renk.soluk, textAlign = TextAlign.Center, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
             return@Box
         }
-        BoxWithConstraints(Modifier.aspectRatio(oran).clipToBounds().background(Color.Black).border(1.dp, if (Duzen.oynaticiTema) Renk.turuncu.copy(alpha = 0.85f) else Color(0x99FFFFFF))) {
+        BoxWithConstraints(Modifier.aspectRatio(oran).clipToBounds().background(Color.Black).then(if (Duzen.kutulu) Modifier else Modifier.border(1.dp, if (Duzen.oynaticiTema) Renk.turuncu.copy(alpha = 0.85f) else Color(0x99FFFFFF)))) {   // 5.04: kutuluda kare çizgisi yok
             // Akıcı önizleme (oynarken): dışa aktarmanın aynısı tek boru hattında; düzenleme çizimleri gerekmez
             // Yüzey en altta durur; ilk kare çizilene kadar düzenleme önizlemesi üstte kalır (siyah ekran görünmez),
             // ilk kare gelince yalnız yüzey kalır.

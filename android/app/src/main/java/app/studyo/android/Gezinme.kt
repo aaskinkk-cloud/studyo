@@ -101,11 +101,14 @@ fun AltSayfaCipleri(liste: List<AltSayfa>, secili: String, isaret: (String) -> B
         liste.forEach { a ->
             val on = a.anahtar == secili
             val sekil = RoundedCornerShape(16.dp)
-            Row(Modifier.height(32.dp * Duzen.menuOlcek).clip(sekil).background(if (on) Renk.yazi else Renk.kart2).border(1.dp, if (on) Renk.yazi else Renk.cizgi, sekil)
+            val kt = Duzen.kutulu   // 5.04: kutuluda seçili dolu beyaz değil — beyaz çerçeve, kalın yazı
+            val ky = if (kt) Renk.yazi else Renk.zemin
+            Row(Modifier.height(32.dp * Duzen.menuOlcek).clip(sekil).background(if (on) (if (kt) Renk.yazi.copy(alpha = 0.08f) else Renk.yazi) else if (kt) Color.Transparent else Renk.kart2)
+                .border(1.dp, if (on) Renk.yazi.copy(alpha = if (kt) 0.75f else 1f) else Renk.cizgi, sekil)
                 .clickable { sec(a.anahtar) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(a.simge, if (on) Renk.zemin else Renk.soluk, 15.dp * Duzen.menuOlcek)
+                if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(a.simge, if (on) ky else Renk.soluk, 15.dp * Duzen.menuOlcek)
                 if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") && Duzen.menuStil != "simge") Spacer(Modifier.width(5.dp))
-                if (Duzen.menuStil != "simge") Text(menuAd(a.ad), color = if (on) Renk.zemin else Renk.yazi, fontSize = 12.5.sp * Duzen.menuOlcek * menuYaziK, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                if (Duzen.menuStil != "simge") Text(menuAd(a.ad), color = if (on) ky else Renk.yazi, fontSize = 12.5.sp * Duzen.menuOlcek * menuYaziK, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                 if (isaret(a.anahtar)) OnayIsareti(Modifier.padding(start = 5.dp), 13.dp)
             }
         }

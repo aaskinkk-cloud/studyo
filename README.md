@@ -2,9 +2,28 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.03 (yerel, deneme; 16.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.04 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.04 (17.12.2026): Kutulu görünüm (Ahmet'in örnek ekranı)
+
+Paylaşılan bileşenlerde yapıldı, bu yüzden bütün panellerde geçerli.
+
+- **Panel düğmeleri (`Dugme`, `DugmeSirasi` → `KutuDugme`):** Çerçeveli kutu; ortada beyaz simge, altında yazı. Satırlar eşit genişlikte.
+- **Seçim kartları (`SecimKarti`):** Aynı kutu biçiminde; seçili olan tema renginde çerçeve ve yazıyla.
+- **Kart başlığı:** Beyaz ve biraz büyük; soldaki çizgi tema renginde. Kartın ince bir çerçevesi var. "Nasıl çalışır?" tema renginde.
+- **Üst çubuk:** Kaydet çerçeveli hap, Dışa aktar tema renginde dolu hap.
+- **Oynatıcı:**
+  - Simgeler ve süre beyaz.
+  - Oynat düğmesi ve zaman çubuğu tema renginde; çubuk kalın, tutamaç yuvarlak.
+  - Önizleme karesinin çevresindeki çizgi yok.
+- **Alt menü satırı:**
+  - Bölüm simgesi yuvarlak zeminsiz.
+  - Alt menü ve alt sayfa çipleri ayrı çerçeveli haplar. Grup kutusu ve "›" yok; seçili alt sayfa beyaz çerçeveli.
+- **Ana menü:** Seçili bölümün kutu zemini yok; yalnız tema rengi ve alt çizgi.
+- **Simgeler:** "Tümünü sil" (ve "… sil") çöp kutusu, "SRT yükle" bulut-indir simgesiyle.
+- **Önceki görünüm:** Ayarlar › "Kutulu görünüm" kapatılınca önceki sade görünüm geri gelir.
 
 ## Yerel 5.03 (16.12.2026): Bokeh açılış (gerçek mercek) · Parlak silüet (Google Fotoğraflar ışığı)
 

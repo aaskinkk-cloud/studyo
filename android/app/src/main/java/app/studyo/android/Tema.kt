@@ -123,6 +123,7 @@ object Duzen {
         menuOlcek = sp.getFloat("menuOlcek", 0.92f).coerceIn(0.7f, 1.2f)
         menuStil = sp.getString("menuStil", "ikisi") ?: "ikisi"
         oynaticiTema = sp.getBoolean("oynaticiTema2", true)   // 4.19: varsayılan tema renginde
+        kutulu = sp.getBoolean("kutulu", true)   // 5.04
         oynaticiSade = sp.getBoolean("oynaticiSade", false)
         hizliGizli = sp.getBoolean("hizliGizli", false); hizliYer = sp.getString("hizliYer", "oto") ?: "oto"
         duzenleSade = sp.getBoolean("duzenleSade", true)   // 4.06: sabit Düzenle sade (çerçevesiz); eski kutulu görünüm Ayarlar'da seçenek
@@ -182,6 +183,11 @@ object Duzen {
     /** 4.19: oynatıcı sade — Başa / Önceki / Sonraki gizli (oynat, süre, geri al, tam ekran kalır). */
     var oynaticiSade by mutableStateOf(false)
     fun oynaticiSadeSec(ctx: Context, b: Boolean) { oynaticiSade = b; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("oynaticiSade", b).apply() }
+    /** 5.04 (Ahmet'in örnek ekranı): kutulu görünüm — panel düğmeleri çerçeveli kutu (simge + yazı), seçimler kutu, alt sayfa çipleri ayrı
+     *  çerçeveli haplar, Kaydet/Dışa aktar hap düğme, oynatıcıda beyaz simgeler + tema renginde oynat ve çubuk, kare çizgisi yok.
+     *  Kapalı = önceki sade görünüm (Ayarlar › Kutulu görünüm). */
+    var kutulu by mutableStateOf(true)
+    fun kutuluSec(ctx: Context, b: Boolean) { kutulu = b; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("kutulu", b).apply() }
     fun oynaticiTemaSec(ctx: Context, b: Boolean) { oynaticiTema = b; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("oynaticiTema2", b).apply() }
     /** 4.18: önizlemenin üstündeki hızlı düğmeler (katman seçiliyken): gizli mi, yeri ("oto" · "ust" · "alt" · "sol" · "sag"). */
     var hizliGizli by mutableStateOf(false)
@@ -271,7 +277,8 @@ fun Kart(baslik: String, baslangicAcik: Boolean = true, hepsine: (() -> Unit)? =
          yildiz: Int? = null, yildizDegis: (() -> Unit)? = null, icerik: @Composable ColumnScope.() -> Unit) {
     val vurgu = ton ?: Renk.turuncu
     var acik by rememberSaveable(baslik) { mutableStateOf(baslangicAcik) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Renk.kart)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Renk.kart)
+        .then(if (Duzen.kutulu) Modifier.border(1.dp, Renk.cizgi.copy(alpha = 0.7f), RoundedCornerShape(14.dp)) else Modifier)) {
         Row(
             Modifier.fillMaxWidth().clickable { acik = !acik }.padding(horizontal = 14.dp, vertical = 18.dp),   // 3.68: bant dikeyde daha kalın (12 → 18)
             verticalAlignment = Alignment.CenterVertically,
@@ -281,7 +288,8 @@ fun Kart(baslik: String, baslangicAcik: Boolean = true, hepsine: (() -> Unit)? =
             // ✓✓ başlığın başında: tüm kliplere uygula
             if (hepsine != null) Box(Modifier.padding(end = 6.dp).size(30.dp).clip(CircleShape).clickable { hepsine() }, contentAlignment = Alignment.Center) {
                 Simge("cift", Renk.turuncu, 20.dp) }   // 4.14: tema renginde
-            Text(baslik, color = if (acik || ton != null) vurgu else Renk.yazi, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            // 5.04: kutulu görünümde başlık beyaz (vurgu yalnız soldaki çizgide); renkli kartlar (ton) kendi renginde
+            Text(baslik, color = if (ton != null || (acik && !Duzen.kutulu)) vurgu else Renk.yazi, fontWeight = FontWeight.Bold, fontSize = if (Duzen.kutulu) 16.sp else 15.sp, modifier = Modifier.weight(1f))
             // 4.80 (A2): ★ Varsayılan yap — bütün ayar kartlarında aynı yerde: dolu = bu değerler yeni projelerde varsayılan · soluk = işaretli ama değer değişti
             if (yildiz != null && yildizDegis != null) Box(Modifier.padding(end = 4.dp).size(30.dp).clip(CircleShape).clickable { yildizDegis() }, contentAlignment = Alignment.Center) {
                 Simge("yildiz", when (yildiz) { 1 -> Renk.turuncu; 2 -> Renk.turuncu.copy(alpha = 0.45f); else -> Renk.soluk.copy(alpha = 0.45f) }, 19.dp) }
@@ -303,9 +311,10 @@ fun AcilirNot(metin: String, baslik: String = "Nasıl çalışır?") {
     var acik by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { acik = !acik }.padding(vertical = 4.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(baslik, color = Renk.soluk.copy(alpha = 0.8f), fontSize = 11.5.sp)
+            val nr = if (Duzen.kutulu) Renk.turuncu.copy(alpha = 0.9f) else Renk.soluk.copy(alpha = 0.8f)   // 5.04: tema renginde
+            Text(baslik, color = nr, fontSize = if (Duzen.kutulu) 12.5.sp else 11.5.sp)
             Spacer(Modifier.width(4.dp))
-            Simge(if (acik) "h_yukari" else "h_asagi", Renk.soluk.copy(alpha = 0.55f), 11.dp)
+            Simge(if (acik) "h_yukari" else "h_asagi", if (Duzen.kutulu) nr else Renk.soluk.copy(alpha = 0.55f), if (Duzen.kutulu) 13.dp else 11.dp)
         }
         if (acik) Text(metin, color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
     }
@@ -345,7 +354,8 @@ fun otoSimge(m: String): String {
     fun h(vararg k: String) = k.any { t.contains(it) }
     return when {
         h("sola") -> "geri"; h("sağa") -> "sag"; h("çoğalt") -> "cogalt"
-        t == "sil" || h("kaldır", "emin misin") -> "sil"
+        h("srt yükle") -> "bulutindir"   // 5.04
+        t == "sil" || t.startsWith("sil ") || t.endsWith(" sil") || h("kaldır", "emin misin") -> "sil"   // 5.04: "Tümünü sil" de çöp kutusu
         h("iptal", "vazgeç", "kapat") -> "kapat"; h("değiştir") -> "degistir"
         h("yükle") -> "yukle"; h("kaydet") -> "kaydet"
         h("duraklat", "durdur") -> "durdur"; h("dinle", "oynat") -> "oynat"
@@ -363,6 +373,7 @@ fun otoSimge(m: String): String {
 /** Sade düğme: üstte simge, altta küçük ince yazı, arka plan yok (renk = ton). Dolgulu renk verilirse eski vurgulu kutu. */
 @Composable
 fun Dugme(metin: String, modifier: Modifier = Modifier, renk: Color = Renk.kart2, yaziRenk: Color = Renk.yazi, etkin: Boolean = true, sira: Int = -1, onClick: () -> Unit) {
+    if (renk == Renk.kart2 && !Duzen.yaziliMenu && Duzen.kutulu) { KutuDugme(otoSimge(metin), temizYazi(metin), modifier, etkin, onClick = onClick); return }
     if (renk == Renk.kart2 && !Duzen.yaziliMenu) {
         val r = tonRenk(sira, metin).let { if (etkin) it else it.copy(alpha = 0.3f) }
         Column(modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 4.dp, vertical = 5.dp),
@@ -382,6 +393,24 @@ fun Dugme(metin: String, modifier: Modifier = Modifier, renk: Color = Renk.kart2
     }
 }
 
+/** 5.04: kutulu düğme — çerçeveli kutu, ortada simge, altında yazı (Ahmet'in örnek ekranı). secili: tema renginde çerçeve ve renk. */
+@Composable
+fun KutuDugme(simge: String, metin: String, modifier: Modifier = Modifier, etkin: Boolean = true, secili: Boolean = false, alt: String = "",
+              ozel: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    val sekil = RoundedCornerShape(14.dp)
+    val r = when { !etkin -> Renk.soluk.copy(alpha = 0.4f); secili -> Renk.turuncu; else -> Renk.yazi }
+    Column(modifier.heightIn(min = 72.dp).clip(sekil).background(if (secili) Renk.turuncu.copy(alpha = 0.10f) else Renk.kart2.copy(alpha = 0.55f))
+        .border(if (secili) 1.5.dp else 1.dp, if (secili) Renk.turuncu else Renk.cizgi, sekil)
+        .clickable(enabled = etkin, onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        if (ozel != null) ozel() else Simge(simge, r, 24.dp)
+        Text(metin, color = r, fontSize = 13.5.sp, fontWeight = if (secili) FontWeight.SemiBold else FontWeight.Normal, textAlign = TextAlign.Center,
+            maxLines = 2, lineHeight = 16.sp, modifier = Modifier.padding(top = 6.dp))
+        val a = alt.trim().replace("\n", " ")
+        if (a.isNotEmpty()) Text(a, color = Renk.soluk, fontSize = 10.sp, textAlign = TextAlign.Center, lineHeight = 12.sp, maxLines = 2)
+    }
+}
+
 /** Sade düğme, simgesi açıkça verilir (Dugme gibi: arka plan yok, simge + küçük ince yazı). */
 @Composable
 fun SimgeDugme(simge: String, metin: String, modifier: Modifier = Modifier, renk: Color = Renk.yazi, etkin: Boolean = true, onClick: () -> Unit) {
@@ -396,7 +425,7 @@ fun SimgeDugme(simge: String, metin: String, modifier: Modifier = Modifier, renk
 /** Eşit genişlikte düğme sırası (boş hücre bırakmaz), her düğme ayrı ton. */
 @Composable
 fun DugmeSirasi(vararg d: Pair<String, () -> Unit>) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = if (Duzen.kutulu) 5.dp else 4.dp), horizontalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 10.dp else 8.dp)) {
         d.forEachIndexed { i, (m, f) -> Dugme(m, Modifier.weight(1f), sira = i, onClick = f) }
     }
 }
@@ -405,6 +434,16 @@ fun DugmeSirasi(vararg d: Pair<String, () -> Unit>) {
 @Composable
 fun SecimKarti(baslik: String, alt: String, secili: Boolean, modifier: Modifier = Modifier, etkin: Boolean = true, sira: Int = -1, simge: String? = null, onClick: () -> Unit) {
     if (Duzen.yaziliMenu) { SecimKartiEski(baslik, alt, secili, modifier, etkin, onClick); return }
+    if (Duzen.kutulu) {
+        val oran = Regex("""^(\d+):(\d+)$""").find(baslik)
+        val r = when { !etkin -> Renk.soluk.copy(alpha = 0.4f); secili -> Renk.turuncu; else -> Renk.yazi }
+        val oz: (@Composable () -> Unit)? = if (oran == null) null else { {
+            val (a, b) = oran.destructured; val w = a.toFloat(); val h = b.toFloat(); val k = 22f / maxOf(w, h)
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size((w * k).dp, (h * k).dp).border(1.8.dp, r, RoundedCornerShape(2.dp))) }
+        } }
+        KutuDugme(simge ?: otoSimge(baslik), baslik, modifier, etkin, secili, alt, ozel = oz, onClick = onClick)
+        return
+    }
     val ton = tonRenk(sira, baslik)
     val r = if (!etkin) Renk.soluk.copy(alpha = 0.4f) else if (secili) ton else ton.copy(alpha = 0.55f)
     Column(modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = etkin, onClick = onClick).padding(vertical = 5.dp, horizontal = 2.dp),

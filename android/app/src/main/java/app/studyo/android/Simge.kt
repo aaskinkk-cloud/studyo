@@ -107,6 +107,7 @@ object Simgeler {
         "yinele" to "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",
         "cogalt" to "M9 9h11v11H9zM5 15H4V4h11v1",
         "sil" to "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
+        "bulutindir" to "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2M12 12v9M8 17l4 4 4-4",   // 5.04
         "kapat" to "M18 6L6 18M6 6l12 12",
         "degistir" to "M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5",
         "yukle" to "M12 3v12M7 10l5 5 5-5M5 21h14",

@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.97 · 18.12.2026 (Karanlık Oda 7.47, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.98 · 18.12.2026 (Karanlık Oda 7.48, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.98 (18.12.2026): Sulu boya › Pastel hale; filtre başlığı sade (Karanlık Oda 7.48)
+
+- **Yeni: Filtreler › Sulu boya › Pastel hale** (Ahmet'in kar fotoğrafı örneği): pastel leylak ton (açıklar leylak, gölgeler mavi-mor), ayrıntı netliği, kenarları yumuşak, hafif düzensiz beyaz oval çerçeve. Örnekten ölçüldü: çerçeve elips uzaklığı ≈0,7'de başlar, ≈0,95'te tam beyaz. Kaydırıcılar: Yoğunluk · Renk · Netlik · Beyaz çerçeve. Kayıt tam çözünürlükte (küçültülmez; `sumieHale`).
+- **Filtreler başlığındaki uzun filtre adı kaldırıldı** (başlık kırılıp "Fi" kalıyordu). Seçili filtre şeritte işaretli ve altında adı yazılı.
 
 ## 2.97 (18.12.2026): Filtre küçük resimleri Lightroom boyutunda (Karanlık Oda 7.47)
 

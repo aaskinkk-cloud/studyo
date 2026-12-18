@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.47" data-ad="Karanlık Oda" data-tarih="18.12.2026">
+<meta name="surum" content="7.48" data-ad="Karanlık Oda" data-tarih="18.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -3956,7 +3956,7 @@ function renderPanel0(){
     add(el("p",{class:"note"},`%100 önerilen düzeltmedir, %150 etkiyi artırır. Değerler bu fotoğraftan hesaplanır (tahmini gürültü: ${A.calc&&A.calc.noise!=null?A.calc.noise:"—"}). "Nerede uygulansın" ile her etkiyi gökyüzünden ya da fırçayla seçtiğin yerden kaldırabilirsin; en fazla 4 etkiye ayrı maske verilebilir. Analizler cihaz üstünde klasik görüntü işlemeyle yapılır.`));
     break; }
   case "filters":{
-    add(panelHead("Filtreler ve hazır ayarlar", s.look.id&&resolveLook(s.look)?el("span",{class:"mono",style:"color:var(--muted);font-size:12px"},resolveLook(s.look).n):null));
+    add(panelHead("Filtreler ve hazır ayarlar"));   /* 7.48 (Ahmet): başlıkta uzayıp giden filtre adı kalktı; seçili filtre şeritte işaretli */
     add(el("div",{class:"subhead"},"Hazır ayarlarım"));
     add(presetIO());   /* 7.45: İçe aktar · Dışa aktar · .atn / Hald en üstte (Ahmet'in isteği) */
     add(presetList(true));
@@ -5471,6 +5471,9 @@ const _yzM={key:null,O:null,w:0,h:0};
    Çok büyük kayıtta (uzun kenar > 2600) boya 2600'de hesaplanır, büyütülür; kâğıt dokusu tam çözünürlükte eklenir.
    Durum: ED.state.sumie = {id, amt (yoğunluk %), sat (renk 0–1.2), ink (mürekkep 0–1)} ya da null. */
 var SUMIE_HAZIR = [
+  /* 7.48 (Ahmet'in kar fotoğrafı örneği): pastel leylak ton, ayrıntı netliği, kenarları yumuşak beyaz oval çerçeve.
+     Örnekten ölçüldü: çerçeve elips uzaklığı ≈0,68'de başlar ≈0,92'de tam beyaz; açıklar (232,222,239), gölgeler (57,53,73) */
+  {id: 'hale', n: 'Pastel hale', mode: 'hale', sat: 0.8, ink: 0.6, kenar: 0.6, ton: 0},
   /* 2.44: mürekkep yıkama (gri tonlar, krem kâğıt, yalnız kızıl renk kalır, kenarlar kâğıda dağılır) */
   {id: 'yikama', n: 'Mürekkep yıkama', mode: 'yikama', sat: 0.6, ink: 0.8, kenar: 0.6, ton: 0},
   {id: 'kizil', n: 'Kızıl vurgu', mode: 'yikama', sat: 1.1, ink: 0.7, kenar: 0.5, ton: 0},
@@ -5554,6 +5557,7 @@ function sumieCanny(g, w, h, lo, hi){
   var out = new Float32Array(n); for (var i = 0; i < n; i++) out[i] = e[i] === 2 ? 255 : 0; return out; }
 /* ana işlem: ImageData (RGBA) → yeni ImageData; o = {sat, ink}; dokuYok = kâğıt dokusu ve kenar açılması eklenmez (büyük kayıtta sonra eklenir) */
 function sumieIsle(im, o, dokuYok){
+  if (o.mode === 'hale') return sumieHale(im, o);
   var w = im.width, h = im.height, n = w * h, d = im.data, K = Math.max(w, h) / SUMIE_REF, rnd = sumieRng(7);
   var R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), gray = new Float32Array(n);
   for (var i = 0, j = 0; i < n; i++, j += 4){ R[i] = d[j]; G[i] = d[j + 1]; B[i] = d[j + 2]; gray[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; }
@@ -5715,7 +5719,7 @@ function sumieDoku(R, G, B, w, h, K, rnd, vinyetYok){
 function sumieTuvale(cv, o){
   var W = cv.width, H = cv.height, uz = Math.max(W, H), x = cv.getContext('2d', {willReadFrequently: true}), amt = (o.amt == null ? 100 : o.amt) / 100, mask = null;
   var orj = amt < 1 ? x.getImageData(0, 0, W, H) : null;
-  if (uz <= SUMIE_ISLEM){ var r0 = sumieIsle(x.getImageData(0, 0, W, H), o); mask = r0.maske || null; x.putImageData(r0, 0, 0); }
+  if (uz <= SUMIE_ISLEM || o.mode === 'hale'){ var r0 = sumieIsle(x.getImageData(0, 0, W, H), o); mask = r0.maske || null; x.putImageData(r0, 0, 0); }   /* 7.48: hale tam çözünürlükte */
   else { var k = SUMIE_ISLEM / uz, w = Math.round(W * k), h = Math.round(H * k), c = document.createElement('canvas'); c.width = w; c.height = h; var cx = c.getContext('2d', {willReadFrequently: true}); cx.imageSmoothingQuality = 'high'; cx.drawImage(cv, 0, 0, w, h);
     var r1 = sumieIsle(cx.getImageData(0, 0, w, h), o, true); cx.putImageData(r1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); c.width = 0;
     if (o.seffaf && r1.maske){ var mc = document.createElement('canvas'); mc.width = w; mc.height = h; var mi = new ImageData(w, h); for (var q0 = 0; q0 < w * h; q0++){ var mv = r1.maske[q0] * 255; mi.data[q0 * 4] = mi.data[q0 * 4 + 1] = mi.data[q0 * 4 + 2] = mv; mi.data[q0 * 4 + 3] = 255; }
@@ -5739,6 +5743,29 @@ function sumieSeffaf(x, W, H, mask, yikama){ var im = x.getImageData(0, 0, W, H)
     for (var c2 = 0; c2 < 3; c2++){ var cc = (d[p4 + c2] - P[c2] * (1 - A)) / A; d[p4 + c2] = cc < 0 ? 0 : cc > 255 ? 255 : cc; }
     d[p4 + 3] = Math.round(A * d[p4 + 3]); }
   x.putImageData(im, 0, 0); }
+/* 7.48: Pastel hale — boyama yok; renk/ton + netlik + beyaz oval çerçeve. sat: renk (0–1,2) · ink: netlik · kenar: çerçeve genişliği */
+function sumieHale(im, o){
+  var w = im.width, h = im.height, n = w * h, d = im.data, uz = Math.max(w, h), i, j;
+  var L = new Float32Array(n), t1 = new Float32Array(n), b1 = new Float32Array(n), b2 = new Float32Array(n);
+  for (i = 0, j = 0; i < n; i++, j += 4) L[i] = (0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]) / 255;
+  function bulanik(src, dst, r){ dst.set(src); for (var k = 0; k < 3; k++){ sumieKutu(dst, t1, w, h, r, true); sumieKutu(t1, dst, w, h, r, false); } }
+  bulanik(L, b1, Math.max(1, Math.round(uz / 900)));   // ince ayrıntı
+  bulanik(L, b2, Math.max(2, Math.round(uz / 110)));   // yerel kontrast
+  var ink = o.ink == null ? 0.6 : o.ink, sat = o.sat == null ? 0.8 : o.sat, kenar = o.kenar == null ? 0.6 : o.kenar;
+  var a0 = 0.98 - 0.45 * kenar, a1 = a0 + 0.24, gur = sumieGurultu(sumieRng(5), w, h, Math.max(4, uz / 7));
+  var out = new ImageData(w, h), od = out.data;
+  for (i = 0, j = 0; i < n; i++, j += 4){
+    var dl = (L[i] - b1[i]) * 1.6 * ink + (L[i] - b2[i]) * 0.55 * ink;   // netlik (parlaklık kanalında)
+    var r = d[j] / 255 + dl, g = d[j + 1] / 255 + dl, b = d[j + 2] / 255 + dl, lu = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = lu + (r - lu) * sat; g = lu + (g - lu) * sat; b = lu + (b - lu) * sat;
+    r = 0.04 + 0.96 * Math.pow(Math.min(1, Math.max(0, r)), 0.86); g = 0.04 + 0.96 * Math.pow(Math.min(1, Math.max(0, g)), 0.86); b = 0.04 + 0.96 * Math.pow(Math.min(1, Math.max(0, b)), 0.86);
+    var lv = Math.min(1, Math.max(0, lu)), gs = (1 - lv) * (1 - lv), ys = lv * lv;   // gölge: mavi-mor · açık: leylak (yeşil az)
+    r += -0.012 * gs + 0.015 * ys; g += -0.030 * gs - 0.060 * ys; b += 0.070 * gs + 0.035 * ys;
+    var px = i % w, py = (i - px) / w, nx = (px + 0.5 - w / 2) / (w / 2), ny = (py + 0.5 - h / 2) / (h / 2);
+    var e = Math.sqrt(nx * nx + ny * ny) + 0.05 * (gur[i] - 0.5), t = Math.min(1, Math.max(0, (e - a0) / (a1 - a0))); t = t * t * (3 - 2 * t);
+    r = r + (1 - r) * t; g = g + (1 - g) * t; b = b + (1 - b) * t;
+    od[j] = r * 255; od[j + 1] = g * 255; od[j + 2] = b * 255; od[j + 3] = 255; }
+  return out; }
 function sumieAyar(s){ var z = s && s.sumie; if (!z || !z.id) return null; var hz = SUMIE_HAZIR.find(function(q){ return q.id === z.id; }) || SUMIE_HAZIR[0];
   return {id: z.id, n: hz.n, mode: hz.mode || '', amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink, kenar: z.kenar == null ? (hz.kenar || 0) : z.kenar, ton: hz.ton || 0, sizma: !!hz.sizma, seffaf: !!z.seffaf}; }
 /* --- 2.43: Mürekkep & Sulu Boya — önizleme katmanı, kayıt, filtre paneli --- */
@@ -5772,9 +5799,9 @@ function sumiePanel(add){ const s=ED.state, z=sumieAyar(s);
   const items=[mk("","Kapalı"),...SUMIE_HAZIR.map(q=>mk(q.id,q.n))]; strip.append(...items); add(strip);
   if(z){ const hz=SUMIE_HAZIR.find(q=>q.id===z.id)||SUMIE_HAZIR[0];
     add(slider({id:"smamt",label:"Yoğunluk",min:0,max:100,get:()=>s.sumie.amt!=null?s.sumie.amt:100,set:v=>{ s.sumie.amt=v; },def:100,fmt:v=>v+"%",commitLabel:"Sulu boya yoğunluğu"}));
-    add(slider({id:"smsat",label:hz.mode?"Renk vurgusu":"Renk",min:0,max:120,get:()=>Math.round((s.sumie.sat!=null?s.sumie.sat:hz.sat)*100),set:v=>{ s.sumie.sat=v/100; },def:Math.round(hz.sat*100),fmt:v=>v+"%",commitLabel:"Sulu boya rengi"}));
-    add(slider({id:"smink",label:"Mürekkep",min:0,max:100,get:()=>Math.round((s.sumie.ink!=null?s.sumie.ink:hz.ink)*100),set:v=>{ s.sumie.ink=v/100; },def:Math.round(hz.ink*100),fmt:v=>v+"%",commitLabel:"Mürekkep çizgisi"}));
-    if(hz.mode) add(slider({id:"smken",label:"Kenar dağılması",min:0,max:100,get:()=>Math.round((s.sumie.kenar!=null?s.sumie.kenar:hz.kenar)*100),set:v=>{ s.sumie.kenar=v/100; },def:Math.round(hz.kenar*100),fmt:v=>v+"%",commitLabel:"Kenar dağılması"}));
+    add(slider({id:"smsat",label:hz.mode==="hale"?"Renk":hz.mode?"Renk vurgusu":"Renk",min:0,max:120,get:()=>Math.round((s.sumie.sat!=null?s.sumie.sat:hz.sat)*100),set:v=>{ s.sumie.sat=v/100; },def:Math.round(hz.sat*100),fmt:v=>v+"%",commitLabel:"Sulu boya rengi"}));
+    add(slider({id:"smink",label:hz.mode==="hale"?"Netlik":"Mürekkep",min:0,max:100,get:()=>Math.round((s.sumie.ink!=null?s.sumie.ink:hz.ink)*100),set:v=>{ s.sumie.ink=v/100; },def:Math.round(hz.ink*100),fmt:v=>v+"%",commitLabel:"Mürekkep çizgisi"}));
+    if(hz.mode) add(slider({id:"smken",label:hz.mode==="hale"?"Beyaz çerçeve":"Kenar dağılması",min:0,max:100,get:()=>Math.round((s.sumie.kenar!=null?s.sumie.kenar:hz.kenar)*100),set:v=>{ s.sumie.kenar=v/100; },def:Math.round(hz.kenar*100),fmt:v=>v+"%",commitLabel:"Kenar dağılması"}));
     { const sf=!!s.sumie.seffaf; add(el("div",{class:"btn-row"},el("button",{class:"btn"+(sf?" pri":""),"aria-pressed":sf,onclick:()=>{ s.sumie.seffaf=!sf; commit(sf?"Şeffaf kâğıt kapalı":"Şeffaf kâğıt açık"); renderPanel(); if(!sf&&ED.exp.fmt!=="png") toast("Şeffaflık yalnız PNG kayıtta olur (Kaydet › biçim: PNG)."); }},(sf?"✓ ":"")+"Şeffaf kâğıt (PNG)"))); }
     add(el("p",{class:"note",style:"margin:0"},"Önizleme küçük boyutta hesaplanır; kayıt tam çözünürlükte, sohbetteki örnekle aynı yöntemle yapılır. Yazı ve imza bu efektin üstünde kalır.")); }
   requestAnimationFrame(()=>sumieKucukler(items)); }

@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.96 · 12.12.2026 (Karanlık Oda 7.46, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.97 · 18.12.2026 (Karanlık Oda 7.47, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.97 (18.12.2026): Filtre küçük resimleri Lightroom boyutunda (Karanlık Oda 7.47)
+
+- **Pro düzeninde Filtreler şeridi** (Ahmet'in Lightroom ekranı örnek): kare küçük resim ekran genişliğinin ≈%30'u (412 px telefonda ≈124 px; 96–160 px arası), aralık ≈%4 (≈16 px), altında 13 px ad. Satırda ~3 resim, şerit yana kayar. Önceki: 72 px.
+- Küçük resimler 160 yerine 240 px çiziliyor (büyük karede bulanık kalmasın); tuval 152 → 240. Lightroom koleksiyonu dahil bütün filtre şeritleri.
+- Diğer görünümler (Klasik, Pastel kart/ızgara/liste) değişmedi.
 
 ## 2.96 (12.12.2026): Lightroom koleksiyonu gerçek Lightroom tablolarıyla (Karanlık Oda 7.46)
 

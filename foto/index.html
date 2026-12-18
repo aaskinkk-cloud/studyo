@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.46" data-ad="Karanlık Oda" data-tarih="12.12.2026">
+<meta name="surum" content="7.47" data-ad="Karanlık Oda" data-tarih="18.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -3974,7 +3974,7 @@ function renderPanel0(){
         el("img",{src:HUZUN_SIMGE,alt:"",width:52,height:52}),
         el("div",{style:"flex:1;min-width:0"},el("b",null,on?"✓ Orman hüznü uygulandı":"🌲 Orman hüznü"),el("span",null,on?"Aşağıdaki Yoğunluk ile ayarla · kaldırmak için yeniden dokun":"Koyu sonbahar: derin gölge, sönük sarı-yeşil, bordo-sıcak ton, vinyet")))); }
     const strip=el("div",{class:"presets"});
-    const mk=(id,name)=>{ const c=el("canvas",{width:152,height:152}); const b=el("button",{class:"pz"+((s.look.id||null)===id?" on":""),onclick:()=>{ s.look={id,amt:s.look.amt||100}; commit(id?`Filtre: ${name}`:"Filtre kaldırıldı"); renderPanel(); requestRender(); markTabs(); }},c,name); b._c=c; b._id=id; return b; };
+    const mk=(id,name)=>{ const c=el("canvas",{width:240,height:240}); const b=el("button",{class:"pz"+((s.look.id||null)===id?" on":""),onclick:()=>{ s.look={id,amt:s.look.amt||100}; commit(id?`Filtre: ${name}`:"Filtre kaldırıldı"); renderPanel(); requestRender(); markTabs(); }},c,name); b._c=c; b._id=id; return b; };
     const items=[mk(null,"Yok"),...LOOKS.filter(l=>!l.cat).map(l=>mk(l.id,l.n))]; strip.append(...items);
     if(s.look.id){ add(slider({id:"lookamt",label:"Yoğunluk",min:0,max:150,get:()=>s.look.amt,set:v=>{s.look.amt=v;},def:100,fmt:v=>v+"%"})); }
     if(s.look.id){ const lk=resolveLook(s.look); add(el("div",{class:"eff-list"},effectRow("look","Nerede uygulansın ("+(lk?lk.n:"filtre")+")"))); }
@@ -4304,7 +4304,7 @@ function thumbCiz(id,w,h){ const st=deep(ED.state); st.look={id,amt:100}; const 
     t.getContext("2d").putImageData(im,0,0); }
   catch(e){ t.getContext("2d").drawImage($("#gl"),0,0,rw,rh); } return t; }
 function drawLookThumbs(items,kanal){ kanal=kanal||"f";
-  if(!ED.pipe||ED.pipe.gl.isContextLost()) return; const gen=_thumbKanal[kanal]=(_thumbKanal[kanal]||0)+1, g0=_thumbGen; const [ow,oh]=outDims(); const sc=160/Math.max(ow,oh); const w=Math.round(ow*sc), h=Math.round(oh*sc);
+  if(!ED.pipe||ED.pipe.gl.isContextLost()) return; const gen=_thumbKanal[kanal]=(_thumbKanal[kanal]||0)+1, g0=_thumbGen; const [ow,oh]=outDims(); const sc=240/Math.max(ow,oh); const w=Math.round(ow*sc), h=Math.round(oh*sc);
   const st0=deep(ED.state); st0.look={id:null,amt:100}; const key=JSON.stringify(st0)+"|"+(ED.rec&&ED.rec.id)+"|"+w+"x"+h;
   if(_thumbC.anahtar!==key){ _thumbC.clear(); _thumbC.anahtar=key; }
   const todo=[]; for(const b of items){ const t=_thumbC.get(b._id); if(t) thumbBoya(b,t); else todo.push(b); }
@@ -5767,7 +5767,7 @@ function sumieKucukler(btns){ if(!ED.pipe||!ED.state||ED.pipe.gl.isContextLost()
 function sumiePanel(add){ const s=ED.state, z=sumieAyar(s);
   add(el("div",{class:"subhead"},"🖌️ Sulu boya · Sumi-e"));
   const strip=el("div",{class:"presets"});
-  const mk=(id,name)=>{ const c=el("canvas",{width:152,height:152}); const on=(z?z.id:"")===id;
+  const mk=(id,name)=>{ const c=el("canvas",{width:240,height:240}); const on=(z?z.id:"")===id;
     const b=el("button",{class:"pz"+(on?" on":""),"aria-pressed":on,onclick:()=>{ if(!id||on){ s.sumie=null; commit("Sulu boya kaldırıldı"); } else { const hz=SUMIE_HAZIR.find(q=>q.id===id); s.sumie={id,amt:(s.sumie&&s.sumie.amt!=null)?s.sumie.amt:100,sat:hz.sat,ink:hz.ink}; if(hz.mode) s.sumie.kenar=hz.kenar; commit("Sulu boya: "+name); } renderPanel(); requestRender(); markTabs(); }},c,name); b._c=c; b._id=id; return b; };
   const items=[mk("","Kapalı"),...SUMIE_HAZIR.map(q=>mk(q.id,q.n))]; strip.append(...items); add(strip);
   if(z){ const hz=SUMIE_HAZIR.find(q=>q.id===z.id)||SUMIE_HAZIR[0];
@@ -13839,10 +13839,11 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
     /* ayar grubu kartları: çerçevesiz, ince ayraçla */
     'html.st-pastel.st-pro.st-pro #panelIn .bgrp:not([hidden]){background:none!important;border:0!important;border-radius:0!important;padding:4px 0!important}',
     /* filtreler: Lightroom ön ayar şeridi — küçük kare görsel, altında ince ad, tek sıra kayar */
-    'html.st-pastel.st-pro.st-pro #panelIn .presets.presets{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden!important;gap:8px!important;padding:2px 0 8px!important;scrollbar-width:none}',
+    /* 7.47 (Ahmet, Lightroom ekranı): kare küçük resim ekran genişliğinin ≈%30'u (satırda ~3, üçüncüsü kayar), aralık ≈%4, altında 13 px ad */
+    'html.st-pastel.st-pro.st-pro #panelIn .presets.presets{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden!important;gap:clamp(10px,4vw,18px)!important;padding:2px 0 10px!important;scrollbar-width:none}',
     'html.st-pastel.st-pro.st-pro #panelIn .presets.presets::-webkit-scrollbar{display:none}',
-    'html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz{flex:none!important;width:72px!important;padding:0!important;gap:5px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#8a93a1!important;font:400 10.5px/1.2 var(--f-ui)!important;text-align:center;display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important}',
-    'html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz canvas,html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz .ph,html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz img{width:72px!important;height:72px!important;margin:0!important;aspect-ratio:auto!important;border:0!important;border-radius:6px!important;object-fit:cover}',
+    'html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz{flex:none!important;width:clamp(96px,30vw,160px)!important;padding:0!important;gap:8px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#a3abb7!important;font:400 13px/1.25 var(--f-ui)!important;text-align:center;display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important}',
+    'html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz canvas,html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz .ph,html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz img{width:clamp(96px,30vw,160px)!important;height:clamp(96px,30vw,160px)!important;margin:0!important;aspect-ratio:auto!important;border:0!important;border-radius:6px!important;object-fit:cover}',
     'html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz.on{color:var(--accent)!important;box-shadow:none!important}',
     'html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz.on canvas,html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz.on .ph,html.st-pastel.st-pro.st-pro #panelIn .presets.presets>.pz.on img{outline:2px solid var(--accent);outline-offset:1px}',
     'html.st-pastel.st-pro #stGor{display:none!important}',   /* Pro'da görünüm tek: şerit; değiştirecek bir şey yok */

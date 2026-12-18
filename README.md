@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.14 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.15 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.15 (18.12.2026): Abone kartında logo
+
+- **Abone hatırlatıcı (Koyu hap ve Kırmızı bant):** projede köşe logosu seçili değilse kartın solunda logo yerine kanal adının baş harfi ("Ş") çıkıyordu; aynı videoda logo geçişinde logo olduğu hâlde.
+  - Kök neden: abone kartı yalnız köşe logosuna (`p.logo`) bakıyordu; 5.13'te kapanışa eklenen yedek logo buraya bağlanmamıştı.
+  - Çözüm: kapanış ve abone kartı tek işlevi kullanır (`Disa.kapanisLogo`). Sıra: köşe logosu → bu videonun logo geçişindeki logo → kütüphanedeki son kullanılan logo. Önizleme, panel bandı ve dışa aktarma üçü de aynı logoyu alır.
+  - Kapanış kartı da artık önce videonun kendi logo geçişi logosunu kullanır.
 
 ## Yerel 5.14 (18.12.2026): Dikey kapanış kartları, seçili menüde çerçeve
 

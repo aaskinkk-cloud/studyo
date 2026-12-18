@@ -15,3 +15,4 @@
 - 17.12.2026 · Yeni tema eklerken ortak tonları (`TON`, `Renk.tonla`) ve sabit renkleri o temanın zemininde kontrol et. Açık zeminli temada beyaz/açık gri ton kullanılırsa başlıklar, simgeler ve "Ayarla ›" kaybolur (Kağıt teması).
 - 18.12.2026 · Kartın içine çizilen simge/rozet, kartın kenar çizgisinden iç boşlukla başlar; konum yalnız rozet yarıçapına göre verilmez (dikey kapanışta daire sol çizgiyi kapatıyordu). Her yönelimi (dikey/yatay) ayrı kontrol et.
 - 18.12.2026 · Seçili menü/alt menü/çip her temada ve her menü stilinde çerçeveyle belli olur; yeni menü bileşeni eklerken `Modifier.aktifCerceve` kullan, seçiliyi yalnız dolgu rengiyle ayırma.
+- 18.12.2026 · Logo/kanal bilgisi kullanan her kart (kapanış, abone hatırlatıcı, ileride eklenecekler) aynı kaynaktan alır: `Disa.kapanisLogo`. Bir kartta yapılan yedek-logo düzeltmesi aynı gün diğer kartlara da uygulanır. Ekran görüntüsünde kullanıcının söylemediği görünür hataları (harf yerine logo vb.) kendin yakala.

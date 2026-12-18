@@ -173,7 +173,10 @@ object Disa {
     const val HDR_SDR_GIBI = Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR
 
     /** 5.12 (Ahmet'in isteği): kapanışta logo hep olsun — projede logo yoksa kütüphanedeki son kullanılan logo (yalnız baş harf kalmasın). */
-    fun kapanisLogo(ctx: Context, p: Proje): Logo? = p.logo?.takeIf { it.yol.isNotEmpty() && File(it.yol).exists() } ?: LogoKutup.varsayilanLogo(ctx)
+    /** Kapanış ve abone kartının logosu: köşe logosu → bu videonun logo geçişindeki logo (5.14) → kütüphanedeki son kullanılan. */
+    fun kapanisLogo(ctx: Context, p: Proje): Logo? = p.logo?.takeIf { it.yol.isNotEmpty() && File(it.yol).exists() }
+        ?: p.gecis.logoYol.takeIf { it.isNotEmpty() && File(it).exists() }?.let { Logo(yol = it) }
+        ?: LogoKutup.varsayilanLogo(ctx)
 
     /** Kapanış kartını çıktı çözünürlüğünde JPEG olarak yazar (görüntü klibi olarak eklenir). */
     fun kapanisDosyasi(ctx: Context, p: Proje, W: Int, H: Int, ad: String): File {
@@ -256,9 +259,9 @@ object Disa {
         val seritler = if (p.giris.acik && p.giris.reels) Reels.seritler(p.giris, W, H) else emptyList()
         if (!p.giris.reels) Cizim.giris(p.giris, W, H)?.let { zamanli += Triple(it, gA, gB) }
         // "Abone ol": kart stilinde canlı (soldan açılır, dokunulur, "Abone olundu"); klasikte eski durağan bant
-        val hatKart = if (p.hatirlatici.acik && p.hatirlatici.stil != "klasik") Cizim.hatirlaticiKartSet(p.hatirlatici, W, H, p.logo, p.kapanis.kanal) else null
+        val hatKart = if (p.hatirlatici.acik && p.hatirlatici.stil != "klasik") Cizim.hatirlaticiKartSet(p.hatirlatici, W, H, kapanisLogo(ctx, p), p.kapanis.kanal)   // 5.14: logo yoksa son kullanılan else null
         val (hA, hB) = Zaman.hatirlaticiAralik(p)
-        if (hatKart == null) Cizim.hatirlatici(p.hatirlatici, W, H, p.logo, p.kapanis.kanal)?.let { zamanli += Triple(it, hA, hB) }
+        if (hatKart == null) Cizim.hatirlatici(p.hatirlatici, W, H, kapanisLogo(ctx, p), p.kapanis.kanal)?.let { zamanli += Triple(it, hA, hB) }
         // 4.39: yerinde duran nesneler artık kendi bindirmesinde (giriş/çıkış/bekleme hareketi) — katmanlar() içinde
         val sabitNesneler = p.nesneler.filter { !it.gizli && !it.hareketli && !it.bagli && !it.isik }.mapNotNull { ns -> Katman.nesne(ns, W, H)?.let { ns to it } }
         // Serbest katmanlar (metin/görsel/çıkartma): bitmap bir kez çizilir, kliplere paylaştırılır

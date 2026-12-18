@@ -605,13 +605,16 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                     if (a > 0.05f) { val (x0, y0) = it.solUst(RW, RH); girisKutular += androidx.compose.ui.geometry.Rect(x0 * olcek, y0 * olcek, (x0 + it.bmp.width) * olcek, (y0 + it.bmp.height) * olcek) }
                 }
             }
+            // 5.14: abone kartında logo yoksa kütüphanedeki son kullanılan logo (kapanıştaki gibi) — harf yerine logo
+            val ctxHL = LocalContext.current
+            val hatLogo by produceState(p.logo, p.logo, p.gecis.logoYol) { value = withContext(Dispatchers.IO) { Disa.kapanisLogo(ctxHL, p) } }
             if (p.hatirlatici.stil == "klasik") {
-                val hatY = remember(p.hatirlatici, p.logo, p.kapanis.kanal, ref) { Cizim.hatirlatici(p.hatirlatici, RW, RH, p.logo, p.kapanis.kanal) }
+                val hatY = remember(p.hatirlatici, hatLogo, p.kapanis.kanal, ref) { Cizim.hatirlatici(p.hatirlatici, RW, RH, hatLogo, p.kapanis.kanal) }
                 val hs = if (sablonSayfa == "abone") girisSur else Offset.Zero   // 4.43: sürüklerken canlı
                 hatY?.let { y -> val (a, b) = Zaman.hatirlaticiAralik(p); Ciz(if (hs == Offset.Zero) y else Yerlesim(y.bmp, y.zx + hs.x * 2f, y.zy - hs.y * 2f, y.kx, y.ky, y.alfa), Zaman.solma(konum, a, b)) }
             } else if (p.hatirlatici.acik) {
                 // canlı kart: dışa aktarmadaki HatAnim hesabının aynısı
-                val hk = remember(p.hatirlatici, p.logo, p.kapanis.kanal, ref) { Cizim.hatirlaticiKartSet(p.hatirlatici, RW, RH, p.logo, p.kapanis.kanal) }
+                val hk = remember(p.hatirlatici, hatLogo, p.kapanis.kanal, ref) { Cizim.hatirlaticiKartSet(p.hatirlatici, RW, RH, hatLogo, p.kapanis.kanal) }
                 val (ha, hb) = Zaman.hatirlaticiAralik(p)
                 HatAnim.an(konum - ha, hb - ha, hk.normal.width.toFloat() / RW)?.let { x ->
                     val hs = if (sablonSayfa == "abone") girisSur else Offset.Zero   // 4.43: ox/oy + sürüklerken canlı
@@ -1633,8 +1636,10 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             if (h.ofsX != 0f || h.ofsY != 0f || h.olcek != 1f) TonHap("Yerine al", "h_odak", false, turkuaz) { vm.hatirlaticiDegis { it.copy(ofsX = 0f, ofsY = 0f, olcek = 1f) } }   // 4.43
         }
         Spacer(Modifier.height(6.dp))
-        OnizlemeBandi(p, listOf("kart" to "Koyu hap", "klasik" to "Kırmızı bant"), h.stil, pembe, h.copy(stil = "") to p.logo,
-            { s, W, H -> Cizim.hatirlatici(h.copy(acik = true, stil = s), W, H, p.logo, p.kapanis.kanal)?.let { yerlesimBmp(it, W, H) } }) { s -> vm.hatirlaticiDegis { it.copy(stil = s) }; vm.sablonGoster("abone") }
+        val ctxHB = LocalContext.current
+        val hatLogoB by produceState(p.logo, p.logo, p.gecis.logoYol) { value = withContext(Dispatchers.IO) { Disa.kapanisLogo(ctxHB, p) } }   // 5.14
+        OnizlemeBandi(p, listOf("kart" to "Koyu hap", "klasik" to "Kırmızı bant"), h.stil, pembe, h.copy(stil = "") to hatLogoB,
+            { s, W, H -> Cizim.hatirlatici(h.copy(acik = true, stil = s), W, H, hatLogoB, p.kapanis.kanal)?.let { yerlesimBmp(it, W, H) } }) { s -> vm.hatirlaticiDegis { it.copy(stil = s) }; vm.sablonGoster("abone") }
         var y by remember(p.id) { mutableStateOf(h.yazi) }
         LaunchedEffect(h.yazi) { if (h.yazi != y) y = h.yazi }   // 3.72: ekranda düzenleme buraya da yansısın
         OutlinedTextField(y, { y = it; vm.hatirlaticiDegis { hh -> hh.copy(yazi = it) } }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Yazı") }, singleLine = true)
@@ -1657,7 +1662,7 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         }
         Spacer(Modifier.height(6.dp))
         val ctxKL = LocalContext.current
-        val kapLogo by produceState(p.logo, p.logo) { value = withContext(Dispatchers.IO) { Disa.kapanisLogo(ctxKL, p) } }   // 5.12: logo yoksa son kullanılan
+        val kapLogo by produceState(p.logo, p.logo, p.gecis.logoYol) { value = withContext(Dispatchers.IO) { Disa.kapanisLogo(ctxKL, p) } }   // 5.12: logo yoksa son kullanılan
         OnizlemeBandi(p, listOf("cam" to "Cam kartlar", "cta" to "Renkli haplar", "sade" to "Sade"), kp.stil, turkuaz, kp.copy(stil = "") to kapLogo,
             { s, W, H -> Cizim.kapanis(kp.copy(acik = true, stil = s), kapLogo, W, H, null) }) { s -> vm.kapanisDegis { it.copy(stil = s) }; vm.sablonGoster("kapanis") }
         var kn by remember(p.id) { mutableStateOf(kp.kanal) }

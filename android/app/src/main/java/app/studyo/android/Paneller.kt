@@ -464,7 +464,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 if (pts != null) Canvas(Modifier.fillMaxSize()) {
                     val nc = drawContext.canvas.nativeCanvas
                     nc.save(); nc.scale(olcek, olcek)
-                    TurVurgu.parlakCiz(nc, pts, kbF * D, pa, kotlin.math.min(RW, RH).toFloat(), RW, RH, k.efektGuc.coerceIn(0f, 1f))
+                    TurVurgu.parlakCiz(nc, pts, kbF * D, pa, kotlin.math.min(RW, RH).toFloat(), RW, RH, k.efektGuc.coerceIn(0f, 1f), sure = D)
                     nc.restore()
                 }
             }

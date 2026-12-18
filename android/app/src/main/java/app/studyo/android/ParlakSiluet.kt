@@ -50,7 +50,7 @@ class ParlakBindirme(private val k: Klip, private val W: Int, private val H: Int
         sira = 1 - sira
         val b = nobet[sira]?.takeIf { it.width == bw && it.height == bh }?.also { it.eraseColor(0) } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { nobet[sira] = it }
         val c = Canvas(b); c.scale(o, o)
-        TurVurgu.parlakCiz(c, p, sn, 1f, kisa, W, H, k.efektGuc.coerceIn(0f, 1f))
+        TurVurgu.parlakCiz(c, p, sn, 1f, kisa, W, H, k.efektGuc.coerceIn(0f, 1f), sure = D)   // 5.19: kayan yıldız klip boyunca gidip döner
         bmp = b
     }
     override fun getBitmap(presentationTimeUs: Long): Bitmap = try { hazirla(presentationTimeUs); bmp } catch (e: Throwable) { Kayit.hata("parlak silüet çizimi", e); bos }

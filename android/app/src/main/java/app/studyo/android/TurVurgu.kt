@@ -208,6 +208,28 @@ object TurVurgu {
         return p.copyOfRange(2 * i0, 2 * i1 + 2)
     }
 
+    /** 5.17: GÖVDE HATTI (kesmeden) — yüz kutusundan omuz → boyun → baş → boyun → omuz açık hattı (çıkış pikseli, x,y sırayla).
+     *  Kontrol noktaları yüz yüksekliğine (yh) oranla; Catmull-Rom ile yumuşatılır. Uçlar omuzdan aşağı iner (kare dışına taşan kırpılır). */
+    fun govdeHatti(cx: Float, cy: Float, yh: Float): FloatArray {
+        val ox = cx; val oy = cy - yh * 0.16f; val rx = yh * 0.62f; val ry = yh * 0.80f
+        fun bas(derece: Double): Pair<Float, Float> { val t = Math.toRadians(derece); return (ox + rx * cos(t).toFloat()) to (oy + ry * sin(t).toFloat()) }
+        val sol = listOf(-2.05f to 2.45f, -1.75f to 1.62f, -1.15f to 1.18f, -0.58f to 1.00f, -0.40f to 0.82f).map { (x, y) -> (cx + x * yh) to (cy + y * yh) }
+        val kafa = (0..12).map { bas(118.0 + 304.0 * it / 12) }   // sol boyundan tepeden sağ boyuna (y aşağı: 90° = çene)
+        val sag = sol.reversed().map { (x, y) -> (2 * cx - x) to y }
+        val k = sol + kafa + sag
+        val adim = 6; val out = ArrayList<Float>((k.size - 1) * adim * 2 + 2)
+        for (i in 0 until k.size - 1) {
+            val p0 = k[max(0, i - 1)]; val p1 = k[i]; val p2 = k[i + 1]; val p3 = k[min(k.size - 1, i + 2)]
+            for (q in 0 until adim) {
+                val t = q.toFloat() / adim; val t2 = t * t; val t3 = t2 * t
+                fun cr(a: Float, b: Float, c: Float, d: Float) = 0.5f * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+                out += cr(p0.first, p1.first, p2.first, p3.first); out += cr(p0.second, p1.second, p2.second, p3.second)
+            }
+        }
+        out += k.last().first; out += k.last().second
+        return out.toFloatArray()
+    }
+
     fun parlakCiz(c: Canvas, p: FloatArray, sn: Float, alfa: Float, kisa: Float, W: Int, H: Int, karart: Float, kalin: Boolean = false, sure: Float = 0f, sade: Boolean = false) {
         val n = p.size / 2
         if (n < 3 || alfa <= 0.002f) return

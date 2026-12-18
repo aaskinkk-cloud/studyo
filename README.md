@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.19 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.20 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.20 (18.12.2026): Parlak silüet Google örneğindeki gibi
+
+- Ahmet'in Google Fotoğraflar videosu kare kare ölçüldü: ışık hattın **iki alt ucundan aynı anda** doğar, iki yandan yükselir, **başın tepesinde buluşur**, orada parlayıp söner; sonra ince hat ve gri arka plan kalır. Işık kalın (≈8 px / 1080 px).
+- Uygulandı: iki yıldız başlı ışık (5.19 topuzu) iki uçtan yükselir; yükselme süresi = durak − 1,4 sn (1,0–2,4 sn; 3 sn durakta 1,6 sn — örnekten yavaş), tepede buluşma parlaması, 0,9 sn'de sönme. Hareket eden ışık 2,2 kat kalın, kuyruk yarım hattın yarısı.
+- 5.19'daki tek ışığın gidip dönmesi kaldırıldı. Küçük önizleme resminde (süresiz) eski akış kalır. Gövde çizgisi seçeneği de aynı hareketi kullanır.
 
 ## Yerel 5.19 (18.12.2026): Parlak silüette kayan yıldız
 

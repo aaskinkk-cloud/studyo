@@ -21,3 +21,4 @@
 - 18.12.2026 · "Kişinin etrafında ışık" = gövde hattı (omuz-baş-omuz), yuvarlak/oval halka değil. Yüz çevresine yuvarlak çizgi önerme/yapma; Ahmet reddetti.
 - 18.12.2026 · Ahmet'in referans videosu/ekranı neyi gösteriyorsa onu hedefle; yapılamıyorsa yaklaşık bir taklidi varsayılan yapma — önce söyle, taklit yalnız seçenek olur (5.16-5.17 gövde/oval çizgisi reddedildi).
 - 18.12.2026 · Uygulamada zaten var olan daha iyi bir araç (ör. Nesne kesmedeki Subject Segmentation) benzer işi yapan modüllerde de kullanılıyor mu, kontrol et; aynı iş için zayıf araçta kalma.
+- 18.12.2026 · Ahmet örnek video gönderdiğinde önce videoyu kare kare ölç (ışığın nereden doğduğu, yönü, süresi, kalınlığı) ve onu uygula; tahminle animasyon kurma (5.19 tek yönlü hızlı ve ince kaldı, reddedildi).

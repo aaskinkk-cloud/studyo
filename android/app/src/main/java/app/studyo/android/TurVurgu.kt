@@ -247,15 +247,41 @@ object TurVurgu {
             val (bx, by) = nokta(s1); y.lineTo(bx, by); return y
         }
         val kuyrukL = L * (if (kalin) 0.30f else 0.24f)
-        // 5.19 KAYAN YILDIZ (Ahmet): gösterim süresince (sure) ışık hattın bir ucundan öbürüne YAVAŞ gider ve bir kez GERİ döner;
-        // önünde yıldız topuzu, arkasında solan kuyruk (hareket yönünün tersinde). sure = 0 (ör. küçük önizleme resmi): eski sürekli akış.
-        val bas: Float; val yon: Float
+        // 5.20 GOOGLE ÖRNEĞİ (Ahmet'in videosundan ölçüldü, 30 kare/sn): ışık hattın İKİ alt ucundan aynı anda doğar, iki yandan YAVAŞ
+        // yükselir (yarım hat 1,0-2,4 sn = durak − 1,4 sn), başın tepesinde buluşur, orada parlayıp ≈0,9 sn'de söner; sonra ince hat
+        // ve gri arka plan kalır. Işık kalın (örnekte ≈8 px / 1080 px), kuyruk yarım hattın ≈yarısı, önünde yıldız topuzu (5.19).
+        // sure = 0 (ör. küçük önizleme resmi): eski sürekli akış.
         if (sure > 0.05f) {
-            val u = ((sn - 0.3f) / (sure - 0.6f).coerceAtLeast(0.4f)).coerceIn(0f, 1f)
-            val git = u < 0.5f
-            val t0 = if (git) u * 2f else 2f - u * 2f
-            bas = (t0 * t0 * (3f - 2f * t0)) * L; yon = if (git) 1f else -1f
-        } else { bas = (((sn / PARLAK_TUR) % 1f) * (L + kuyrukL)).coerceAtMost(L + kuyrukL); yon = 1f }
+            var tp = 0; for (i in 1 until n) if (p[2 * i + 1] < p[2 * tp + 1]) tp = i   // tepe: en üst nokta
+            val Ls = uz[tp]; val Lg = L - uz[tp]
+            if (Ls < 1f || Lg < 1f) return
+            val yuksel = (sure - 1.4f).coerceIn(1.0f, 2.4f); val son = 0.9f   // 3 sn durakta 1,6 sn yükselir
+            val u0 = ((sn - 0.3f) / yuksel).coerceIn(0f, 1f); val u = u0 * u0 * (3f - 2f * u0) * 0.35f + u0 * 0.65f
+            val sol = ((sn - 0.3f - yuksel) / son).coerceIn(0f, 1f)
+            if (sol >= 1f) return
+            val f = 1f - sol * sol
+            val swI = sw * (if (kalin) 1.3f else 2.2f)   // hareket eden ışık kalın
+            for (yan in 0..1) {
+                val uzun = if (yan == 0) Ls else Lg
+                val kL = uzun * 0.5f * (1f - sol)
+                val bas = if (yan == 0) u * Ls else L - u * Lg   // baş (yol konumu)
+                val dilim = 10
+                for (q in 0 until dilim) {
+                    val d0 = kL * (1f - q.toFloat() / dilim); val d1 = kL * (1f - (q + 1f) / dilim)
+                    val e0 = if (yan == 0) bas - d0 else bas + d0; val e1 = if (yan == 0) bas - d1 else bas + d1
+                    val s0 = max(0f, min(e0, e1)); val s1 = min(L, max(e0, e1)); if (s1 - s0 < 0.5f) continue
+                    val k = (q + 1f) / dilim; val yol = parca(s0, s1)
+                    for ((gen, opak) in listOf(6f to 0.10f, 3.2f to 0.24f, 1.8f to 0.62f, 1f to 1f)) {
+                        pn.strokeWidth = swI * gen; pn.alpha = (255 * opak * k * k * f * a).roundToInt().coerceIn(0, 255); c.drawPath(yol, pn)
+                    }
+                }
+                val (hx, hy) = nokta(bas); yildizTopuz(c, hx, hy, sw * 1.5f, a * f, sn)
+            }
+            if (u0 >= 1f) { val (tx, ty) = nokta(uz[tp]); val fl = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }   // buluşma parlaması
+                fl.alpha = (255 * 0.30f * f * a).roundToInt().coerceIn(0, 255); c.drawCircle(tx, ty, sw * 16f * (0.6f + 0.4f * f), fl) }
+            return
+        }
+        val bas = (((sn / PARLAK_TUR) % 1f) * (L + kuyrukL)).coerceAtMost(L + kuyrukL); val yon = 1f
         val dilim = 8
         for (q in 0 until dilim) {
             val e0 = bas - yon * kuyrukL * (1f - q.toFloat() / dilim); val e1 = bas - yon * kuyrukL * (1f - (q + 1f) / dilim)

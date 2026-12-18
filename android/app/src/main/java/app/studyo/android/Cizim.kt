@@ -453,16 +453,17 @@ object Cizim {
             c.drawRoundRect(rc, k * 0.035f, k * 0.035f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF })
             c.drawRoundRect(rc, k * 0.035f, k * 0.035f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66FFFFFF; style = Paint.Style.STROKE; strokeWidth = k * 0.003f })
             val rozet = kh * (if (dikey) 0.26f else 0.2f)
-            val rx = if (dikey) x0 + rozet * 0.9f else rc.centerX()
+            val ic = kh * 0.12f   // 5.14: rozet kartın içinde, soldan iç boşluklu (eskiden sol çizginin üstüne taşıyordu)
+            val rx = if (dikey) x0 + ic + rozet else rc.centerX()
             val ry = if (dikey) rc.centerY() else y0 + kh * 0.08f + rozet
             c.drawCircle(rx, ry, rozet, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = m.third })
             yolCiz(c, yol, rx, ry, rozet * 1.15f, 0xFFFFFFFF.toInt())
             val metin = bloklar(listOf(
                 Blok(m.first, k * 0.05f, 0xFFFFFFFF.toInt(), agir = true, golge = 0x66000000),
                 Blok(m.second, k * 0.028f, 0xE6FFFFFF.toInt(), kalin = false, golge = 0x66000000),
-            ), (if (dikey) kw - rozet * 2.4f else kw * 0.94f).toInt(), sol = dikey, bosluk = 0.12f)
+            ), (if (dikey) kw - ic * 3.2f - rozet * 2f else kw * 0.94f).toInt(), sol = dikey, bosluk = 0.12f)
             metin?.let { t ->
-                if (dikey) c.drawBitmap(t, rx + rozet * 1.3f, rc.centerY() - t.height / 2f, null)
+                if (dikey) c.drawBitmap(t, rx + rozet + ic * 1.2f, rc.centerY() - t.height / 2f, null)
                 else c.drawBitmap(t, rc.centerX() - t.width / 2f, ry + rozet + kh * 0.05f, null)
             }
         }

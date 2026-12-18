@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,6 +95,12 @@ fun YolSatiri(parcalar: List<String>, anaMenu: () -> Unit, ara: () -> Unit) {
     }
 }
 
+/** 5.14: seçili ana menü / alt menü / çip = zarif ince çerçeve (hangi menüde olduğun her temada belli). Tek yerden: kalınlık burada. */
+val AKTIF_CIZGI = 1.5.dp
+/** Dolgulu seçili düğmenin çerçeve rengi: temanın yazı rengi (koyuda açık, açıkta koyu). */
+val aktifRenk: Color get() = Renk.yazi.copy(alpha = 0.85f)
+fun Modifier.aktifCerceve(on: Boolean, sekil: Shape, renk: Color = aktifRenk): Modifier = if (on) this.border(AKTIF_CIZGI, renk, sekil) else this
+
 /** 3. katman çipleri (yana kayar): seçili = dolu, ayarı değişmiş = ✓. */
 @Composable
 fun AltSayfaCipleri(liste: List<AltSayfa>, secili: String, isaret: (String) -> Boolean, baglantilar: List<Triple<String, String, () -> Unit>> = emptyList(), sec: (String) -> Unit) {
@@ -104,7 +111,7 @@ fun AltSayfaCipleri(liste: List<AltSayfa>, secili: String, isaret: (String) -> B
             val kt = Duzen.kutulu   // 5.04: kutuluda seçili dolu beyaz değil — beyaz çerçeve, kalın yazı
             val ky = if (kt) Renk.yazi else Renk.zemin
             Row(Modifier.height(32.dp * Duzen.menuOlcek).clip(sekil).background(if (on) (if (kt) Renk.yazi.copy(alpha = 0.08f) else Renk.yazi) else if (kt) Color.Transparent else Renk.kart2)
-                .border(1.dp, if (on) Renk.yazi.copy(alpha = if (kt) 0.75f else 1f) else Renk.cizgi, sekil)
+                .border(if (on) AKTIF_CIZGI else 1.dp, if (on) Renk.yazi.copy(alpha = if (kt) 0.85f else 1f) else Renk.cizgi, sekil)
                 .clickable { sec(a.anahtar) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(a.simge, if (on) ky else Renk.soluk, 15.dp * Duzen.menuOlcek)
                 if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") && Duzen.menuStil != "simge") Spacer(Modifier.width(5.dp))

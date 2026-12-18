@@ -583,7 +583,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 // 4.06: sade görünüm — kutu/çerçeve yok, diğer menülerle aynı boyda; yalnız açıkken vurgu renginde; sabit olduğu ince ayırıcıyla belli
                 if (Duzen.duzenleSade) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(54.dp).clip(RoundedCornerShape(10.dp))
+                        Column(Modifier.width(54.dp).clip(RoundedCornerShape(10.dp)).aktifCerceve(on, RoundedCornerShape(10.dp), if (Renk.pastel) aktifRenk else Renk.turuncu.copy(alpha = 0.85f))   // 5.14
                             .background(if (Renk.pastel) Renk.bolumPastel("duzenle").copy(alpha = if (on) 1f else 0.42f) else Color.Transparent).clickable { bolum = "duzenle"; haplar["duzenle"] = "klip"; panelAcik = true; altMod = true }.padding(vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge("makas", if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else if (on) Renk.turuncu else Renk.yazi, 20.dp * Duzen.menuOlcek)
@@ -596,7 +596,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 }
                 Column(Modifier.padding(end = 4.dp).width(62.dp).clip(RoundedCornerShape(11.dp))
                     .background(if (Renk.pastel) Renk.bolumPastel("duzenle").copy(alpha = if (on) 1f else 0.42f) else Renk.turuncu.copy(alpha = if (on) 0.22f else 0.08f))
-                    .border(1.dp, if (Renk.pastel) Color.Transparent else Renk.turuncu.copy(alpha = if (on) 0.7f else 0.35f), RoundedCornerShape(11.dp))
+                    .border(if (on) AKTIF_CIZGI else 1.dp, if (Renk.pastel) (if (on) aktifRenk else Color.Transparent) else Renk.turuncu.copy(alpha = if (on) 0.85f else 0.35f), RoundedCornerShape(11.dp))
                     .clickable { bolum = "duzenle"; haplar["duzenle"] = "klip"; panelAcik = true; altMod = true }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Simge("makas", if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else Renk.turuncu, 21.dp)
                     Text("Düzenle", color = if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else Renk.turuncu, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
@@ -665,6 +665,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                         val oncu = bb.anahtar == "duzenle"   // 3.87: Düzenle öncü menü — vurgu renginde, hafif dolgulu · 3.89: daha küçük (84 → 70 dp)
                         Column(
                             Modifier.width((if (oncu) 70.dp else 74.dp) * Duzen.menuOlcek).clip(RoundedCornerShape(12.dp))
+                                .aktifCerceve(on, RoundedCornerShape(12.dp), if (Renk.pastel) aktifRenk else Renk.turuncu.copy(alpha = 0.85f))   // 5.14
                                 .background(if (Renk.pastel) Renk.bolumPastel(bb.anahtar).copy(alpha = if (on) 1f else 0.42f) else if (on && (oncu || !Duzen.kutulu)) Renk.turuncu.copy(alpha = if (oncu) 0.22f else 0.12f) else if (oncu) Renk.turuncu.copy(alpha = 0.08f) else Color.Transparent)   // 5.04: kutuluda seçili = yalnız renk + alt çizgi
                                 .then(if (oncu && !Renk.pastel) Modifier.border(1.dp, Renk.turuncu.copy(alpha = if (on) 0.7f else 0.35f), RoundedCornerShape(12.dp)) else Modifier).clickable {
                                 bolum = bb.anahtar; if (bb.anahtar == "duzenle") haplar["duzenle"] = "klip"; if (bb.anahtar == "katman") haplar["katman"] = "katmanlar";   // 4.20: önce Katmanlar panelAcik = true; altMod = true
@@ -1996,7 +1997,7 @@ private fun SatirCipleri(c: CipVeri) {
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         c.liste.forEach { a ->
             val on = a.anahtar == c.secili
-            Row(Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (on) Renk.yazi else Color.Transparent).clickable { c.sec(a.anahtar) }
+            Row(Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (on) Renk.yazi else Color.Transparent).aktifCerceve(on, RoundedCornerShape(13.dp), Renk.turuncu.copy(alpha = 0.85f)).clickable { c.sec(a.anahtar) }
                 .padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(a.simge, if (on) Renk.zemin else Renk.soluk, 13.dp)
                 if (Duzen.menuStil != "simge") Text(menuAd(a.ad), color = if (on) Renk.zemin else Renk.yazi, fontSize = 11.5.sp * menuYaziK, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
@@ -2052,7 +2053,7 @@ private fun PanelRayUst(altlar: List<AltOge>, c: CipVeri?) {
                         val i = r * 2 + j
                         val on = a.anahtar == c.secili
                         val renk = Color(ALT_RENK[(i + 2) % ALT_RENK.size])
-                        Row(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(10.dp)).background(renk.copy(alpha = if (on) 0.95f else 0.14f)).clickable { c.sec(a.anahtar) }
+                        Row(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(10.dp)).background(renk.copy(alpha = if (on) 0.95f else 0.14f)).aktifCerceve(on, RoundedCornerShape(10.dp)).clickable { c.sec(a.anahtar) }
                             .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Simge(a.simge, if (on) Color(0xFF111111) else renk, 13.dp)
                             Text(" " + menuAd(a.ad), color = if (on) Color(0xFF111111) else renk, fontSize = 11.sp * menuYaziK, fontWeight = FontWeight.SemiBold,
@@ -2090,7 +2091,7 @@ private fun PanelSekmeleri(altlar: List<AltOge>, c: CipVeri?) {
                 c.liste.forEachIndexed { i, a ->
                     val on = a.anahtar == c.secili
                     val renk = Color(ALT_RENK[(i + 2) % ALT_RENK.size])
-                    Row(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(9.dp)).background(renk.copy(alpha = if (on) 0.95f else 0.14f)).clickable { c.sec(a.anahtar) }
+                    Row(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(9.dp)).background(renk.copy(alpha = if (on) 0.95f else 0.14f)).aktifCerceve(on, RoundedCornerShape(9.dp)).clickable { c.sec(a.anahtar) }
                         .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         Simge(a.simge, if (on) Color(0xFF111111) else renk, 13.dp)
                         Text(" " + menuAd(a.ad), color = if (on) Color(0xFF111111) else renk, fontSize = 11.sp * menuYaziK, fontWeight = FontWeight.SemiBold,
@@ -2114,7 +2115,7 @@ private fun SatirCipleriKutulu(c: CipVeri) {
         val sekil = RoundedCornerShape(16.dp)
         val pr = if (Renk.pastel) Color(ALT_RENK[(i + 2) % ALT_RENK.size]) else null   // 5.11 Pastel: her çip kendi renginde
         Row(Modifier.height(32.dp * m).clip(sekil).background(if (pr != null) pr.copy(alpha = if (on) 0.62f else 0.24f) else if (on) Renk.yazi.copy(alpha = 0.08f) else Color.Transparent)
-            .border(1.dp, if (pr != null) (if (on) Renk.cipYazi(pr).copy(alpha = 0.55f) else Color.Transparent) else if (on) Renk.yazi.copy(alpha = 0.75f) else Renk.cizgi, sekil).clickable { c.sec(a.anahtar) }
+            .border(if (on) AKTIF_CIZGI else 1.dp, if (pr != null) (if (on) Renk.cipYazi(pr).copy(alpha = 0.85f) else Color.Transparent) else if (on) Renk.yazi.copy(alpha = 0.85f) else Renk.cizgi, sekil).clickable { c.sec(a.anahtar) }
             .padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             if (Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") Simge(a.simge, if (on) Renk.yazi else Renk.soluk, 15.dp * m)
             if (Duzen.menuStil != "simge") Text(menuAd(a.ad), color = Renk.yazi, fontSize = 12.sp * m * menuYaziK, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
@@ -2135,7 +2136,7 @@ private fun SatirCipleriRenkli(c: CipVeri) {
         c.liste.forEachIndexed { i, a ->
             val on = a.anahtar == c.secili
             val renk = Color(ALT_RENK[(i + 2) % ALT_RENK.size])
-            Row(Modifier.height(27.dp * m).clip(RoundedCornerShape(14.dp)).background(renk.copy(alpha = if (on) 0.95f else if (Renk.acik) 0.28f else 0.16f)).clickable { c.sec(a.anahtar) }
+            Row(Modifier.height(27.dp * m).clip(RoundedCornerShape(14.dp)).background(renk.copy(alpha = if (on) 0.95f else if (Renk.acik) 0.28f else 0.16f)).aktifCerceve(on, RoundedCornerShape(14.dp)).clickable { c.sec(a.anahtar) }
                 .padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Simge(a.simge, if (on) Color(0xFF111111) else Renk.cipYazi(renk), 14.dp * m)
                 if (Duzen.menuStil != "simge") Text(menuAd(a.ad), color = if (on) Color(0xFF111111) else Renk.cipYazi(renk), fontSize = 11.5.sp * m * menuYaziK, fontWeight = FontWeight.SemiBold, maxLines = 1,
@@ -2154,7 +2155,7 @@ private fun AltKucuk(o: AltOge) {
     val m = Duzen.menuOlcek
     // 4.21: "renkli" = önceki yazılı renkli alt başlıklar (InShot gibi): her düğme kendi renginde dolgulu hap, seçili tam renk
     if (Duzen.menuStil == "renkli") {
-        Row(Modifier.height(32.dp * m).clip(sekil).background(o.renk.copy(alpha = if (o.secili) 0.95f else if (Renk.acik) 0.30f else 0.22f)).clickable(onClick = o.tik).padding(horizontal = 13.dp),
+        Row(Modifier.height(32.dp * m).clip(sekil).background(o.renk.copy(alpha = if (o.secili) 0.95f else if (Renk.acik) 0.30f else 0.22f)).aktifCerceve(o.secili, sekil).clickable(onClick = o.tik).padding(horizontal = 13.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(o.ad, color = if (o.secili) Color(0xFF111111) else Renk.cipYazi(o.renk), fontSize = 12.5.sp * m, fontWeight = FontWeight.SemiBold, maxLines = 1)
             if (o.isaret) OnayIsareti(Modifier.padding(start = 4.dp), 11.dp)
@@ -2165,7 +2166,7 @@ private fun AltKucuk(o: AltOge) {
     if (Renk.pastel) {
         val ky = Renk.cipYazi(o.renk)
         Row(Modifier.height(32.dp * m).clip(sekil).background(o.renk.copy(alpha = if (o.secili) 0.62f else 0.26f))
-            .border(1.dp, if (o.secili) ky.copy(alpha = 0.55f) else Color.Transparent, sekil).clickable(onClick = o.tik).padding(horizontal = 12.dp),
+            .aktifCerceve(o.secili, sekil, ky.copy(alpha = 0.85f)).clickable(onClick = o.tik).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(o.simge, ky, 15.dp * m)
             if (Duzen.menuStil != "simge") Text(menuAd(o.ad), color = ky, fontSize = 12.5.sp * m * menuYaziK, fontWeight = FontWeight.SemiBold, maxLines = 1,
@@ -2175,7 +2176,7 @@ private fun AltKucuk(o: AltOge) {
         return
     }
     Row(Modifier.height(32.dp * m).clip(sekil).background(if (o.secili) Renk.turuncu.copy(alpha = 0.12f) else if (Duzen.kutulu) Color.Transparent else Renk.kart2)
-        .border(1.dp, if (o.secili) Renk.turuncu.copy(alpha = 0.75f) else if (Duzen.kutulu) Renk.cizgi else Color.Transparent, sekil).clickable(onClick = o.tik).padding(horizontal = 11.dp),
+        .border(if (o.secili) AKTIF_CIZGI else 1.dp, if (o.secili) Renk.turuncu.copy(alpha = 0.85f) else if (Duzen.kutulu) Renk.cizgi else Color.Transparent, sekil).clickable(onClick = o.tik).padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(o.simge, if (o.secili) Renk.turuncu else Renk.soluk, 15.dp * m)
         if (Duzen.menuStil != "simge") Text(menuAd(o.ad), color = if (o.secili) Renk.turuncu else Renk.yazi, fontSize = 12.sp * m * menuYaziK, fontWeight = if (o.secili) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,

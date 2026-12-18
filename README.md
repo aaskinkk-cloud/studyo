@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.13 (yerel, deneme; 17.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.14 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.14 (18.12.2026): Dikey kapanış kartları, seçili menüde çerçeve
+
+- **Kapanış (Cam kartlar), dikey video:** Beğen · Abone olundu · Paylaş simge daireleri kartın sol çizgisinin üstüne taşıyordu. Artık daire kartın içinde, soldan iç boşluklu; yazı alanı buna göre daraltıldı (sağ çizgiye değmez). Önizleme ve dışa aktarma aynı çizimi kullanır (`Cizim.kapanisCam`). Yatay düzen değişmedi.
+- **Seçili menü belli:** Seçili ana menü (Düzenle · Nesne · Görünüm · Hazır, sabit Düzenle dahil), seçili alt menü (ör. Logo · Kapak · Ayarlar) ve seçili 3. seviye çip artık ince, zarif bir çerçeveyle çevrili. Tek yerden: `AKTIF_CIZGI` (1,5 dp) ve `Modifier.aktifCerceve` (Gezinme.kt). Renk: dolgulu düğmelerde temanın yazı rengi, vurgu renkli düğmelerde vurgu rengi. Renkler, adlar ve menü yapısı değişmedi.
 
 ## Yerel 5.13 (17.12.2026): Açık zeminli temalarda düğmeler, kapanış logosu, Parlak silüet varsayılan
 

@@ -13,3 +13,5 @@
 - 17.12.2026 · Video oynatıcının (önizlemenin) üstüne hiçbir bölümde açıklama/ipucu yazısı koyma; açıklamalar `OnizlemeIpucu(...)` ile videonun altındaki satıra yazılır.
 - 17.12.2026 · Videonun üstüne çizilen her şey (oynat, ilerleme çubuğu, numaralar, tutamaçlar, seçim çerçevesi) `Renk.vurguV` kullanır. `Renk.turuncu` açık zeminler için koyulaştırılır; videonun üstünde gri/siyah kalıp kaybolur.
 - 17.12.2026 · Yeni tema eklerken ortak tonları (`TON`, `Renk.tonla`) ve sabit renkleri o temanın zemininde kontrol et. Açık zeminli temada beyaz/açık gri ton kullanılırsa başlıklar, simgeler ve "Ayarla ›" kaybolur (Kağıt teması).
+- 18.12.2026 · Kartın içine çizilen simge/rozet, kartın kenar çizgisinden iç boşlukla başlar; konum yalnız rozet yarıçapına göre verilmez (dikey kapanışta daire sol çizgiyi kapatıyordu). Her yönelimi (dikey/yatay) ayrı kontrol et.
+- 18.12.2026 · Seçili menü/alt menü/çip her temada ve her menü stilinde çerçeveyle belli olur; yeni menü bileşeni eklerken `Modifier.aktifCerceve` kullan, seçiliyi yalnız dolgu rengiyle ayırma.

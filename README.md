@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.17 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.18 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.18 (18.12.2026): Parlak silüet konu kesimiyle; gövde çizgisi yalnız seçenek
+
+- **Kök neden:** Parlak silüet / silüet ışığı kişiyi yalnız ML Kit *Selfie* Segmentation ile arıyordu (yakın özçekim için); uzak, kalabalık, tam gövde fotoğraflarda kişi bulunamıyor, ışık çıkmıyordu.
+- **Çözüm:** Kişi maskesi önce *Subject* Segmentation ile (Nesne kesmenin kullandığı, Google Fotoğraflar çıkartmasıyla aynı aile, ücretsiz, model zaten inmiş) bulunur; boş dönerse ya da model yoksa Selfie yedek (`Siluet.kisiMaskesi`). Yüz turu ve Efekt › Parlak silüet ikisi de kullanır.
+- Daha önce aranıp hattı bulunamayan kişiler bir kez yeniden aranır (`Siluet.SURUM = 2`, `siluetSurum` / `parlakSurum`).
+- **Gövde çizgisi (kesmeden)** (5.17) varsayılandan kaldırıldı; yüz turu › Öne çıkarma › ışık biçimlerinde ayrı seçenek.
+- Parlak silüette hat yine de bulunamazsa yedek çizgi çizilmez (yuvarlak çizgi yok); isim kutusu kalır. Panelde "… kişinin hattı bulunamadı; onlarda ışık çizilmez." yazar.
 
 ## Yerel 5.17 (18.12.2026): Kesmeden gövde ışığı (yuvarlak çizgi kaldırıldı)
 

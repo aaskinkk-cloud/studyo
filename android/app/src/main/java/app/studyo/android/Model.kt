@@ -57,7 +57,7 @@ data class Klip(
     val ekFiltreler: Map<String, Float> = emptyMap(),
     val efekt: String = "yok", val efektGuc: Float = 0.7f,
     /** 5.03: Parlak silüet efekti (yalnız fotoğraf) — ana kişinin hattı (fotoğrafa göre 0…1, x,y sırayla); bir kez aranır. */
-    val parlakHat: List<Float> = emptyList(), val parlakArandi: Boolean = false,
+    val parlakHat: List<Float> = emptyList(), val parlakArandi: Boolean = false, val parlakSurum: Int = 0,
     /** 3.61: arka plan bulanıklığı (ekrandan nesne kesilince kendiliğinden; 0 = yok, 0…1). */
     val arkaBulanik: Float = 0f,
     /** Yüz (fotoğrafta): merkez 0…1 ve yüz yüksekliği (fotoğraf yüksekliğinin oranı). yuzB = 0 → yüz yok/bakılmadı. */
@@ -139,7 +139,7 @@ data class YuzTuru(
     /** 3.76: öne çıkarma çizgisi (odaklanan kişinin etrafında ince çizgi dolaşıp kaybolur) · isim kutusu · isimDurak: kutu durak boyunca (false = 2 sn) */
     val vurgu: Boolean = true, val isim: Boolean = true, val isimDurak: Boolean = false,
     /** 3.87: öne çıkarma biçimi — "siluet": ışık kişinin dış hattını iki alt uçtan başın tepesine doğru izler (Samsung Galeri efekti) · "cizgi": baş çevresinde ince çizgi (3.76) */
-    val vurguTur: String = "parlak", val siluetArandi: Boolean = false,   // 5.12: varsayılan Parlak silüet (Google Fotoğraflar ışığı)
+    val vurguTur: String = "parlak", val siluetArandi: Boolean = false, val siluetSurum: Int = 0,   // 5.12: varsayılan Parlak silüet (Google Fotoğraflar ışığı)
 )
 
 @Serializable

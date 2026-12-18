@@ -5,6 +5,8 @@ import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.Segmentation
 import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -35,6 +37,33 @@ object Siluet {
         addOnSuccessListener { c.resume(it) }; addOnFailureListener { c.resumeWithException(it) }
     }
 
+    /** 5.18: hat bu sürümden önce arandıysa (yalnız selfie kesimiyle) bulunamayanlar bir kez yeniden aranır. */
+    const val SURUM = 2
+    fun arandi(t: YuzTuru): Boolean = t.siluetArandi && t.siluetSurum >= SURUM
+
+    /** 5.18: kişi maskesi (b ile aynı boyut). Önce Subject Segmentation (Google Fotoğraflar çıkartmasıyla aynı aile; Nesne kesmenin
+     *  kullandığı, Play Hizmetleri'nden inen ücretsiz model) — saçı ve kenarları iyi ayırır, uzak/tam gövde fotoğrafta da bulur.
+     *  Model inmemişse ya da boş dönerse eski yol: Selfie Segmentation. */
+    private suspend fun kisiMaskesi(b: Bitmap): BooleanArray {
+        val w = b.width; val h = b.height
+        val konu: BooleanArray? = try {
+            val ay = SubjectSegmentation.getClient(SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build())
+            val r = try { ay.process(InputImage.fromBitmap(b, 0)).bekle() } finally { runCatching { ay.close() } }
+            val fb = r.foregroundConfidenceMask
+            if (fb == null || fb.capacity() < w * h) null else { fb.rewind(); BooleanArray(w * h) { fb.get() > 0.5f } }
+        } catch (e: Throwable) { Kayit.hata("silüet (konu kesimi)", e); null }
+        val say = konu?.count { it } ?: 0
+        if (konu != null && say >= w * h / 200) { Kayit.yaz("Silüet: konu kesimi ($say px)"); return konu }
+        val seg = Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
+        val maske = try { seg.process(InputImage.fromBitmap(b, 0)).bekle() } finally { runCatching { seg.close() } }
+        val mw = maske.width; val mh = maske.height
+        val buf = maske.buffer.order(ByteOrder.nativeOrder()); buf.rewind()
+        val sm = BooleanArray(mw * mh) { buf.float > 0.5f }
+        Kayit.yaz("Silüet: selfie kesimi (yedek)")
+        if (mw == w && mh == h) return sm
+        return BooleanArray(w * h) { i -> sm[((i / w) * mh / h) * mw + (i % w) * mw / w] }
+    }
+
     /** Her yüz için silüet (bulunamazsa boş liste). Sıra yuzler ile aynı. */
     suspend fun hesapla(uri: String, yuzler: List<OdakNoktasi>): List<List<Float>> = withContext(Dispatchers.Default) {
         if (yuzler.none { it.yb > 0f } || !kullanilabilir()) return@withContext yuzler.map { emptyList() }
@@ -45,11 +74,8 @@ object Siluet {
             val kaynak = YuzTur.oku(uri, 1280) ?: return@withContext yuzler.map { emptyList() }
             val sc = min(1f, 640f / max(kaynak.width, kaynak.height))
             val b = if (sc < 1f) Bitmap.createScaledBitmap(kaynak, (kaynak.width * sc).roundToInt().coerceAtLeast(16), (kaynak.height * sc).roundToInt().coerceAtLeast(16), true) else kaynak
-            val seg = Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
-            val maske = try { seg.process(InputImage.fromBitmap(b, 0)).bekle() } finally { runCatching { seg.close() } }
-            val w = maske.width; val h = maske.height
-            val buf = maske.buffer.order(ByteOrder.nativeOrder()); buf.rewind()
-            val m = BooleanArray(w * h) { buf.float > 0.5f }
+            val w = b.width; val h = b.height
+            val m = kisiMaskesi(b)
             if (b !== kaynak) b.recycle(); kaynak.recycle()
             val gen = genislet(m, w, h, max(1, (min(w, h) / 200f).roundToInt()))   // hat kişinin biraz dışında (efektteki gibi)
             yuzler.map { y -> if (y.yb <= 0f) emptyList() else runCatching { hat(gen, w, h, y) }.onFailure { Kayit.hata("silüet hattı", it) }.getOrNull() ?: emptyList() }
@@ -69,11 +95,8 @@ object Siluet {
             val kaynak = YuzTur.oku(uri, 1280) ?: return@withContext emptyList()
             val sc = min(1f, 640f / max(kaynak.width, kaynak.height))
             val b = if (sc < 1f) Bitmap.createScaledBitmap(kaynak, (kaynak.width * sc).roundToInt().coerceAtLeast(16), (kaynak.height * sc).roundToInt().coerceAtLeast(16), true) else kaynak
-            val seg = Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
-            val maske = try { seg.process(InputImage.fromBitmap(b, 0)).bekle() } finally { runCatching { seg.close() } }
-            val w = maske.width; val h = maske.height
-            val buf = maske.buffer.order(ByteOrder.nativeOrder()); buf.rewind()
-            val m = BooleanArray(w * h) { buf.float > 0.5f }
+            val w = b.width; val h = b.height
+            val m = kisiMaskesi(b)
             if (b !== kaynak) b.recycle(); kaynak.recycle()
             val y = anaYuz(m, w, h) ?: return@withContext emptyList<Float>().also { Kayit.yaz("Parlak silüet: kişi bulunamadı") }
             val gen = genislet(m, w, h, max(1, (min(w, h) / 200f).roundToInt()))

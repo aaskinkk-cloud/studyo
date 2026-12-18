@@ -203,7 +203,7 @@ fun YuzTuruSayfasi(vm: EditorDurum, p: Proje, sec: Int, k: Klip) {
             // 3.87: ışık biçimi — silüet (Samsung Galeri'deki gibi: iki alt uçtan omuzları ve başı izleyip tepede buluşur) · ince çizgi (3.76)
             if (t.vurgu && TurVurgu.ISIK_ACIK) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("parlak" to "Parlak silüet", "siluet" to "Silüet ışığı", "cizgi" to "Baş çevresinde çizgi", "elektrik" to "Elektrik tarama").forEach { (v, ad2) ->
+                    listOf("parlak" to "Parlak silüet", "siluet" to "Silüet ışığı", "cizgi" to "Baş çevresinde çizgi", "elektrik" to "Elektrik tarama", "govde" to "Gövde çizgisi (kesmeden)").forEach { (v, ad2) ->
                         val on = t.vurguTur == v
                         Text(ad2, color = if (on) Renk.zemin else Renk.yazi, fontSize = 12.5.sp, modifier = Modifier.clip(RoundedCornerShape(16.dp))
                             .background(if (on) Renk.yazi else Renk.kart2).border(1.dp, if (on) Renk.yazi else Renk.cizgi, RoundedCornerShape(16.dp))
@@ -212,8 +212,8 @@ fun YuzTuruSayfasi(vm: EditorDurum, p: Proje, sec: Int, k: Klip) {
                 }
                 if (t.vurguTur in Siluet.TURLER) {
                     val eksik = t.noktalar.count { it.yb > 0f && it.siluet.isEmpty() }
-                    if (t.siluetArandi && eksik > 0) Text("$eksik kişinin hattı bulunamadı; onlarda baş çevresinde çizgi kullanılır.", color = Renk.soluk, fontSize = 11.5.sp)
-                    else if (!t.siluetArandi && eksik > 0) Text("Kişilerin hattı bulunuyor…", color = Renk.soluk, fontSize = 11.5.sp)
+                    if (Siluet.arandi(t) && eksik > 0) Text(if (t.vurguTur == "parlak") "$eksik kişinin hattı bulunamadı; onlarda ışık çizilmez." else "$eksik kişinin hattı bulunamadı; onlarda baş çevresinde çizgi kullanılır.", color = Renk.soluk, fontSize = 11.5.sp)
+                    else if (!Siluet.arandi(t) && eksik > 0) Text("Kişilerin hattı bulunuyor…", color = Renk.soluk, fontSize = 11.5.sp)
                 }
             }
             AnahtarSatiri("İsim kutusu", t.isim) { v -> vm.turAyar { it.copy(isim = v) } }

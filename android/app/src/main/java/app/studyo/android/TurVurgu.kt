@@ -88,9 +88,9 @@ object TurVurgu {
             val prl = t.vurguTur == "parlak"
             return Durum(a.durak, true, cx, cy, rx, ry, if (prl) 1f else on, alfa, ad, adA2, adDy2, pts, Siluet.tepe(n.siluet), if (prl) 0f else kuyruk, elk && !prl, g, prl)
         }
-        // 5.17: GÖVDE IŞIĞI — Parlak silüet seçili ama kişinin hattı yok (kesilemedi / henüz aranmadı): kesmeden, yüz kutusundan
-        // omuz → baş → omuz hattı üstünde kalın Google ışığı akar (yuvarlak çizgi yok — Ahmet'in isteği). Yüz ekranda kaldıkça (durak boyunca) döner; 0,3 sn'de belirir, sonda söner.
-        if ((t.vurgu && ISIK_ACIK) && yuz && t.vurguTur == "parlak") {
+        // 5.18: GÖVDE ÇİZGİSİ (kesmeden) — yalnız seçenek (ışık biçimi "govde"); varsayılan değil (Ahmet: Google stili değil).
+        // Yüz kutusundan omuz → baş → omuz hattında kalın ışık akar.
+        if ((t.vurgu && ISIK_ACIK) && yuz && t.vurguTur == "govde") {
             val alfaB = min(((g - 0.1f) / 0.3f).coerceIn(0f, 1f), ((h - 0.1f - g) / 0.3f).coerceIn(0f, 1f))
             val adBasB = min(0.35f, h * 0.15f)
             val adSonB = if (t.isimDurak) h - 0.15f else min(adBasB + 2f, h - 0.15f)
@@ -101,11 +101,13 @@ object TurVurgu {
             if (pts.any { !it.isFinite() }) return null
             return Durum(a.durak, true, cx, cy, rx, ry, 1f, alfaB, ad, adAB, adDyB, pts, 0, 0f, false, g, true, govde = true)
         }
+        // 5.18: Parlak silüette hat yoksa yedek çizgi çizilmez (yuvarlak çizgi istenmiyor); yalnız isim kutusu kalır
+        val cizgiYok = t.vurguTur == "parlak"
         // halka zamanlaması (durak kısaysa orantılı sıkışır)
         val c = (min(2.3f, h - 0.15f) / 2.3f).coerceIn(0.3f, 1f)
         val bas = 0.12f * c; val ciz = 1.0f * c; val bek = 0.5f * c; val sol = 0.6f * c
         val sup = yum((g - bas) / ciz)
-        val halkaA = if (!(t.vurgu && ISIK_ACIK) || !yuz || g < bas) 0f else if (g < bas + ciz + bek) 1f else (1f - (g - bas - ciz - bek) / sol).coerceIn(0f, 1f)
+        val halkaA = if (!(t.vurgu && ISIK_ACIK) || !yuz || cizgiYok || g < bas) 0f else if (g < bas + ciz + bek) 1f else (1f - (g - bas - ciz - bek) / sol).coerceIn(0f, 1f)
         // isim kutusu
         val adBas = min(0.35f, h * 0.15f)
         val adSon = if (t.isimDurak) h - 0.15f else min(adBas + 2f, h - 0.15f)

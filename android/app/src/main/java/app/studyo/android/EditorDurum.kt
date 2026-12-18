@@ -889,7 +889,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (siluetIs?.isActive == true || !Siluet.kullanilabilir()) return
         val k = proje.value.klipler.firstOrNull { it.id == klipId }?.takeIf { it.foto } ?: return
         val t = k.yuzTur ?: return
-        if (t.siluetArandi || t.vurguTur !in Siluet.TURLER || !t.vurgu) return
+        if (Siluet.arandi(t) || t.vurguTur !in Siluet.TURLER || !t.vurgu) return
         val hedef = (t.bulunan + t.noktalar).filter { it.yb > 0f && it.siluet.isEmpty() }
         if (hedef.isEmpty()) return
         siluetIs = kapsam.launch { siluetIsle(klipId) }
@@ -899,14 +899,14 @@ class EditorDurum(private val ctx: Context, id: String) {
     val parlakAraniyor = MutableStateFlow(false)
     fun parlakHazirla() {
         if (parlakIs?.isActive == true || !Siluet.kullanilabilir()) return
-        if (proje.value.klipler.none { it.foto && it.efekt == "parlak" && !it.parlakArandi }) return
+        if (proje.value.klipler.none { it.foto && it.efekt == "parlak" && !(it.parlakArandi && it.parlakSurum >= Siluet.SURUM) }) return
         parlakIs = kapsam.launch {
             parlakAraniyor.value = true
             try {
                 while (true) {
-                    val k = proje.value.klipler.firstOrNull { it.foto && it.efekt == "parlak" && !it.parlakArandi } ?: break
+                    val k = proje.value.klipler.firstOrNull { it.foto && it.efekt == "parlak" && !(it.parlakArandi && it.parlakSurum >= Siluet.SURUM) } ?: break
                     val hat = try { Siluet.anaKisi(k.uri) } catch (e: Throwable) { Kayit.hata("parlak silüet", e); emptyList() }
-                    klipGuncelleId(k.id) { it.copy(parlakHat = hat, parlakArandi = true) }
+                    klipGuncelleId(k.id) { it.copy(parlakHat = hat, parlakArandi = true, parlakSurum = Siluet.SURUM) }
                     if (hat.isEmpty()) mesaj.value = "Parlak silüet: fotoğrafta kişi bulunamadı"
                 }
             } finally { parlakAraniyor.value = false }
@@ -917,7 +917,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     private suspend fun siluetIsle(klipId: String) {
         val k = proje.value.klipler.firstOrNull { it.id == klipId }?.takeIf { it.foto } ?: return
         val t = k.yuzTur ?: return
-        if (t.siluetArandi || t.vurguTur !in Siluet.TURLER || !t.vurgu || !Siluet.kullanilabilir()) return
+        if (Siluet.arandi(t) || t.vurguTur !in Siluet.TURLER || !t.vurgu || !Siluet.kullanilabilir()) return
         val hedef = (t.bulunan + t.noktalar).filter { it.yb > 0f && it.siluet.isEmpty() }
         if (hedef.isEmpty()) return
         run {
@@ -928,7 +928,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             val i = proje.value.klipler.indexOfFirst { it.id == klipId }.takeIf { it >= 0 } ?: return
             guncelle { p -> p.copy(klipler = p.klipler.toMutableList().also { kl ->
                 val tt = kl[i].yuzTur ?: return@also
-                kl[i] = kl[i].copy(yuzTur = tt.copy(siluetArandi = true,
+                kl[i] = kl[i].copy(yuzTur = tt.copy(siluetArandi = true, siluetSurum = Siluet.SURUM,
                     bulunan = tt.bulunan.map { n -> if (n.siluet.isEmpty() && n.yb > 0f) eslesen(n)?.let { n.copy(siluet = it) } ?: n else n },
                     noktalar = tt.noktalar.map { n -> if (n.siluet.isEmpty() && n.yb > 0f) eslesen(n)?.let { n.copy(siluet = it) } ?: n else n }))
             }) }
@@ -2310,7 +2310,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             if (sadece != null && "muzik" in sadece && "muzik" !in sec && proje.value.muzik?.ad?.startsWith("Hazır müzik") == true) muzikKaldir()
             mesgul.value = null
             // 5.12: ışık yeni açılan turlarda kişi hattı henüz aranmadıysa sırayla bulunur
-            if (ilgili("parlak") && "parlak" in sec) proje.value.klipler.filter { it.foto && it.yuzTur?.let { t -> t.vurgu && !t.siluetArandi && t.noktalar.isNotEmpty() } == true }
+            if (ilgili("parlak") && "parlak" in sec) proje.value.klipler.filter { it.foto && it.yuzTur?.let { t -> t.vurgu && !Siluet.arandi(t) && t.noktalar.isNotEmpty() } == true }
                 .forEach { runCatching { siluetIsle(it.id) } }
             val yuzSay = proje.value.klipler.count { it.yuzEtkin }
             if (sadece == null) mesaj.value = "Varsayılan ayarlar uygulandı" + logoNotu + (if (bicimDegisti) " · biçim YouTube 16:9" else "") + if ("yuz" in sec && yuzSay > 0) " · $yuzSay fotoğrafta yüze yaklaşılıyor" else ""

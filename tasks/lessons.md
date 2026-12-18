@@ -19,3 +19,5 @@
 - 18.12.2026 · Satır içi kod değiştirirken yorum (`//`) eklenecekse satırın en sonuna konur; ortaya konursa satırın kalanı (ör. `else null`) yoruma düşer ve derleme kırılır. Değişen satırları push'tan önce tek tek gözle kontrol et.
 - 18.12.2026 · Kesim/maske gerektiren bir efekt (Parlak silüet) maske bulunamadığında sessizce kaybolmaz: yüz kutusu gibi her zaman bulunan veriden çalışan bir yedek çizim olur. Yeni efektte "bulunamazsa ne görünür?" sorusunu baştan cevapla.
 - 18.12.2026 · "Kişinin etrafında ışık" = gövde hattı (omuz-baş-omuz), yuvarlak/oval halka değil. Yüz çevresine yuvarlak çizgi önerme/yapma; Ahmet reddetti.
+- 18.12.2026 · Ahmet'in referans videosu/ekranı neyi gösteriyorsa onu hedefle; yapılamıyorsa yaklaşık bir taklidi varsayılan yapma — önce söyle, taklit yalnız seçenek olur (5.16-5.17 gövde/oval çizgisi reddedildi).
+- 18.12.2026 · Uygulamada zaten var olan daha iyi bir araç (ör. Nesne kesmedeki Subject Segmentation) benzer işi yapan modüllerde de kullanılıyor mu, kontrol et; aynı iş için zayıf araçta kalma.

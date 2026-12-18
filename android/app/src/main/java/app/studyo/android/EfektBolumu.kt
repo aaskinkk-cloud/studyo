@@ -152,7 +152,7 @@ fun PanelEfekt(vm: EditorDurum, p: Proje, sec: Int) {
         }
     }
     if (k.efekt != "yok") GucSatiri("Güç", k.efektGuc, ton) { v -> vm.klipGuncelle { it.copy(efektGuc = v) } }
-    if (k.efekt == "parlak") Text(when { araniyor && !k.parlakArandi -> "Kişi bulunuyor…"; k.parlakArandi && k.parlakHat.isEmpty() -> "Bu fotoğrafta kişi bulunamadı."; else -> "" },
+    if (k.efekt == "parlak") Text(when { araniyor && !(k.parlakArandi && k.parlakSurum >= Siluet.SURUM) -> "Kişi bulunuyor…"; k.parlakArandi && k.parlakSurum >= Siluet.SURUM && k.parlakHat.isEmpty() -> "Bu fotoğrafta kişi bulunamadı."; else -> "" },
         color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 4.dp))
     Not2("Efekt klip boyunca sürer; oynatırken ve dışa aktarmada uygulanır. Durağanken sonucu önizlemede görürsün. Bokeh açılış: klibin ilk 3 saniyesinde " +
         "görüntü merceği odaktan çıkmış gibi açılır (parlak noktalar halka olur), sonra netleşir. Parlak silüet (yalnız fotoğraf): kişinin dışı grileşir, hattı parlar ve üzerinde ışık dolaşır.")

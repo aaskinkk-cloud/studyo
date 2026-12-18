@@ -64,7 +64,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.48" data-ad="Karanlık Oda" data-tarih="18.12.2026">
+<meta name="surum" content="7.49" data-ad="Karanlık Oda" data-tarih="18.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -5474,6 +5474,11 @@ var SUMIE_HAZIR = [
   /* 7.48 (Ahmet'in kar fotoğrafı örneği): pastel leylak ton, ayrıntı netliği, kenarları yumuşak beyaz oval çerçeve.
      Örnekten ölçüldü: çerçeve elips uzaklığı ≈0,68'de başlar ≈0,92'de tam beyaz; açıklar (232,222,239), gölgeler (57,53,73) */
   {id: 'hale', n: 'Pastel hale', mode: 'hale', sat: 0.8, ink: 0.6, kenar: 0.6, ton: 0},
+  /* 7.49 (Ahmet: "girintili çıkıntılı olsun"; sohbette gösterilen 4 örneğin hepsi): kenar biçimi kt */
+  {id: 'hale_dalga', n: 'Dalgalı hale', mode: 'hale', kt: 'dalga', sat: 0.8, ink: 0.6, kenar: 0.6, ton: 0},
+  {id: 'hale_firca', n: 'Fırça hale', mode: 'hale', kt: 'firca', sat: 0.8, ink: 0.6, kenar: 0.6, ton: 0},
+  {id: 'hale_yirtik', n: 'Yırtık kâğıt hale', mode: 'hale', kt: 'yirtik', sat: 0.8, ink: 0.6, kenar: 0.6, ton: 0},
+  {id: 'hale_bulut', n: 'Bulut hale', mode: 'hale', kt: 'bulut', sat: 0.8, ink: 0.6, kenar: 0.6, ton: 0},
   /* 2.44: mürekkep yıkama (gri tonlar, krem kâğıt, yalnız kızıl renk kalır, kenarlar kâğıda dağılır) */
   {id: 'yikama', n: 'Mürekkep yıkama', mode: 'yikama', sat: 0.6, ink: 0.8, kenar: 0.6, ton: 0},
   {id: 'kizil', n: 'Kızıl vurgu', mode: 'yikama', sat: 1.1, ink: 0.7, kenar: 0.5, ton: 0},
@@ -5752,7 +5757,19 @@ function sumieHale(im, o){
   bulanik(L, b1, Math.max(1, Math.round(uz / 900)));   // ince ayrıntı
   bulanik(L, b2, Math.max(2, Math.round(uz / 110)));   // yerel kontrast
   var ink = o.ink == null ? 0.6 : o.ink, sat = o.sat == null ? 0.8 : o.sat, kenar = o.kenar == null ? 0.6 : o.kenar;
-  var a0 = 0.98 - 0.45 * kenar, a1 = a0 + 0.24, gur = sumieGurultu(sumieRng(5), w, h, Math.max(4, uz / 7));
+  var kt = o.kt || '', kay = (0.6 - kenar) * 0.45;   // Beyaz çerçeve kaydırıcısı: sınırı içe/dışa kaydırır
+  var A0 = {dalga: 0.70, firca: 0.72, yirtik: 0.76, bulut: 0.74}[kt] || 0.71, A1 = {dalga: 0.86, firca: 0.80, yirtik: 0.785, bulut: 0.84}[kt] || 0.95;
+  var a0 = A0 + kay, a1 = A1 + kay;
+  function gr(olcek, tohum){ return sumieGurultu(sumieRng(tohum), w, h, Math.max(3, olcek)); }
+  /* açıya bağlı kapalı gürültü: [frekans, genlik] çiftleri (girinti çıkıntı) */
+  function aciG(frek, tohum){ var rr = sumieRng(tohum), f = frek.map(function(q){ return [q[0], q[1], rr() * 6.283, rr() * 6.283]; });
+    return function(th){ var v = 0; for (var k = 0; k < f.length; k++) v += f[k][1] * (0.6 * Math.sin(f[k][0] * th + f[k][2]) + 0.4 * Math.sin(f[k][0] * 1.7 * th + f[k][3])); return v; }; }
+  var g1, g2, ag = null, bul = null;
+  if (kt === 'dalga'){ ag = aciG([[5, .035], [11, .025], [23, .012]], 1); g1 = gr(uz / 9, 2); }
+  else if (kt === 'firca'){ ag = aciG([[7, .03], [19, .02], [47, .012], [97, .006]], 5); g1 = gr(uz / 18, 4); g2 = gr(uz / 60, 3); }
+  else if (kt === 'yirtik'){ ag = aciG([[6, .03], [17, .022], [41, .014], [89, .008], [181, .004]], 7); g1 = gr(uz / 40, 8); }
+  else if (kt === 'bulut'){ var rb = sumieRng(9); bul = []; for (var q = 0; q < 46; q++){ var tq = rb() * 6.283, rq = 0.12 + 0.10 * rb(), dq = 0.80 + 0.06 * rb(); bul.push([dq * Math.cos(tq), dq * Math.sin(tq), 0.30 / rq]); } g1 = gr(uz / 25, 10); }
+  else g1 = gr(uz / 7, 5);
   var out = new ImageData(w, h), od = out.data;
   for (i = 0, j = 0; i < n; i++, j += 4){
     var dl = (L[i] - b1[i]) * 1.6 * ink + (L[i] - b2[i]) * 0.55 * ink;   // netlik (parlaklık kanalında)
@@ -5762,12 +5779,18 @@ function sumieHale(im, o){
     var lv = Math.min(1, Math.max(0, lu)), gs = (1 - lv) * (1 - lv), ys = lv * lv;   // gölge: mavi-mor · açık: leylak (yeşil az)
     r += -0.012 * gs + 0.015 * ys; g += -0.030 * gs - 0.060 * ys; b += 0.070 * gs + 0.035 * ys;
     var px = i % w, py = (i - px) / w, nx = (px + 0.5 - w / 2) / (w / 2), ny = (py + 0.5 - h / 2) / (h / 2);
-    var e = Math.sqrt(nx * nx + ny * ny) + 0.05 * (gur[i] - 0.5), t = Math.min(1, Math.max(0, (e - a0) / (a1 - a0))); t = t * t * (3 - 2 * t);
+    var rr0 = Math.sqrt(nx * nx + ny * ny), e;
+    if (kt === 'dalga') e = rr0 + ag(Math.atan2(ny, nx)) + 0.06 * (g1[i] - 0.5);
+    else if (kt === 'firca') e = rr0 + ag(Math.atan2(ny, nx)) + 0.10 * (g1[i] - 0.5) + 0.06 * (g2[i] - 0.5);
+    else if (kt === 'yirtik') e = rr0 + ag(Math.atan2(ny, nx)) + 0.04 * (g1[i] - 0.5);
+    else if (kt === 'bulut'){ e = rr0; if (rr0 > 0.5) for (var qb = 0; qb < bul.length; qb++){ var ddx = nx - bul[qb][0], ddy = ny - bul[qb][1], v2 = Math.sqrt(ddx * ddx + ddy * ddy) * bul[qb][2] + 0.62; if (v2 < e) e = v2; } e += 0.03 * (g1[i] - 0.5); }
+    else e = rr0 + 0.05 * (g1[i] - 0.5);
+    var t = Math.min(1, Math.max(0, (e - a0) / (a1 - a0))); t = t * t * (3 - 2 * t);
     r = r + (1 - r) * t; g = g + (1 - g) * t; b = b + (1 - b) * t;
     od[j] = r * 255; od[j + 1] = g * 255; od[j + 2] = b * 255; od[j + 3] = 255; }
   return out; }
 function sumieAyar(s){ var z = s && s.sumie; if (!z || !z.id) return null; var hz = SUMIE_HAZIR.find(function(q){ return q.id === z.id; }) || SUMIE_HAZIR[0];
-  return {id: z.id, n: hz.n, mode: hz.mode || '', amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink, kenar: z.kenar == null ? (hz.kenar || 0) : z.kenar, ton: hz.ton || 0, sizma: !!hz.sizma, seffaf: !!z.seffaf}; }
+  return {id: z.id, n: hz.n, mode: hz.mode || '', amt: z.amt == null ? 100 : z.amt, sat: z.sat == null ? hz.sat : z.sat, ink: z.ink == null ? hz.ink : z.ink, kenar: z.kenar == null ? (hz.kenar || 0) : z.kenar, ton: hz.ton || 0, sizma: !!hz.sizma, seffaf: !!z.seffaf, kt: hz.kt || ''}; }
 /* --- 2.43: Mürekkep & Sulu Boya — önizleme katmanı, kayıt, filtre paneli --- */
 const _sm={key:null,hazir:false,t:0,kk:null};
 function sumieGLOku(w,h){ const gl=ED.pipe.gl, rw=Math.min(w,gl.drawingBufferWidth), rh=Math.min(h,gl.drawingBufferHeight), px=new Uint8Array(rw*rh*4); gl.readPixels(0,0,rw,rh,gl.RGBA,gl.UNSIGNED_BYTE,px);

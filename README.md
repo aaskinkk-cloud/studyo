@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 2.98 · 18.12.2026 (Karanlık Oda 7.48, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 2.99 · 18.12.2026 (Karanlık Oda 7.49, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 2.99 (18.12.2026): Sulu boya › girintili çıkıntılı hale kenarları (Karanlık Oda 7.49)
+
+- Ahmet "girintili çıkıntılı olsun" dedi; sohbette 4 kenar örneği gösterildi, hepsi istendi. Sulu boya şeridine eklendi (Pastel hale'den sonra): **Dalgalı hale** (yumuşak, iniş çıkışlı) · **Fırça hale** (kısa düzensiz fırça darbeleri) · **Yırtık kâğıt hale** (keskin tırtıklı) · **Bulut hale** (yuvarlak kar topakları).
+- Hepsi aynı ton ve netlik (Pastel hale); yalnız kenar biçimi farklı (`kt`). Kenar: elips uzaklığı + açıya bağlı çok frekanslı gürültü (girinti) + alan gürültüsü; bulutta kenar boyunca 46 topak. Beyaz çerçeve kaydırıcısı sınırı içe/dışa kaydırır. Pastel hale (düz oval) seçenek olarak kaldı.
+- Kayıt tam çözünürlükte; 12 MP fotoğrafta ≈4–5 sn (masaüstü ölçümü).
 
 ## 2.98 (18.12.2026): Sulu boya › Pastel hale; filtre başlığı sade (Karanlık Oda 7.48)
 

@@ -133,7 +133,8 @@ data class OdakNoktasi(val x: Float, val y: Float, val z: Float = 1.8f, val yb: 
 @Serializable
 data class YuzTuru(
     val noktalar: List<OdakNoktasi> = emptyList(),
-    val bekleSn: Float = 3f, val gecis: String = "yavas", val yaklas: Float = 0.12f,
+    val bekleSn: Float = 4f,   // 5.21: 3 → 4 sn (Parlak silüet ışığı yavaş yükselsin)
+    val gecis: String = "yavas", val yaklas: Float = 0.12f,
     val bastaTumu: Boolean = true, val sondaTumu: Boolean = true, val kavis: Boolean = true,
     val bulunan: List<OdakNoktasi> = emptyList(), val arandi: Boolean = false,
     /** 3.76: öne çıkarma çizgisi (odaklanan kişinin etrafında ince çizgi dolaşıp kaybolur) · isim kutusu · isimDurak: kutu durak boyunca (false = 2 sn) */

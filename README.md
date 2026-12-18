@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.20 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.21 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.21 (18.12.2026): Parlak silüet yalnız ışık, omuz ve baş üstünden
+
+- **Yalnız ışık:** yüz turundaki Parlak silüette gri karartma ve sabit ince beyaz hat kaldırıldı; ışıktan önce başın üstünde bir şey görünmez, yalnız hareket eden ışık çizilir.
+- **Işık yolu:** kişinin hattı iki ucundan içeri kırpılır — uçtan dik inen kısımlar (kol, gövde yanı, sarkan saç) atılır, omuz üstünde durulur (`TurVurgu.ustZarf`). Işık omuz uçlarından doğar, omuzların üstünden, boynun ve başın çevresinden yükselip tepede buluşur.
+- **Varsayılan durak süresi 3 → 4 sn** (yeni yüz turlarında; ışık 2,4 sn'de yükselir). Var olan turların süresi değişmez.
+- Efekt › Parlak silüet (fotoğraf efekti) değişmedi: karartma gücü ayarı orada duruyor.
 
 ## Yerel 5.20 (18.12.2026): Parlak silüet Google örneğindeki gibi
 

@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.21 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.22 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.22 (18.12.2026): Takip yazısı kadraj içinde; eski turlar 4 sn
+
+- **Takip yazısı (çizgili/iğne stilleri) kenarlarda kadraj içinde kalır** (`Katman.takipYerlesimG`): seçilen yan kare dışına taşıyorsa ve öbür yan daha az taşıyorsa öbür yana açılır (yan "sabit" değilse); yine taşıyorsa görsel bütünüyle kareye itilir, yazı kesilmez. Önizleme ve dışa aktarma aynı hesap. Kutulu stil zaten kadraj içindeydi.
+- **Var olan projelerde 3 sn'lik yüz turu durakları 4 sn olur** (bir kez, proje açılırken; `Depo.durak4`). Klip süresi turun yeni süresine uzar. Elle başka süre verilmiş turlara ve durağa özel sürelere dokunulmaz. İşaret alanı: `YuzTuru.bekleGoc`.
 
 ## Yerel 5.21 (18.12.2026): Parlak silüet yalnız ışık, omuz ve baş üstünden
 

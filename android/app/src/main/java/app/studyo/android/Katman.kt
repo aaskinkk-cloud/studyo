@@ -176,10 +176,19 @@ object Katman {
     /** Otomatik: nokta sağ kenara yakınsa çizgi sola açılır. Bitmap'in nokta pikseli tam takip noktasına oturur. */
     fun takipYerlesimG(g: TakipGorsel, px: Float, py: Float, W: Int, H: Int): Yerlesim {
         if (g.kutu) return takipYerlesim(g.sag, px, py, W, H, g.yer, g.ofsX, g.ofsY)
-        val sol = !g.sabit && px > W * 0.6f
+        // 5.22: kadraj içinde tut (Ahmet'in onayı). Taşma = görselin kare dışına çıkan pikselleri (dört kenar toplamı).
+        fun tasma(b: Bitmap, dx: Float, dy: Float): Float { val l = px - dx; val t = py - dy
+            return max(0f, -l) + max(0f, l + b.width - W) + max(0f, -t) + max(0f, t + b.height - H) }
+        var sol = !g.sabit && px > W * 0.6f
+        if (!g.sabit) {   // seçilen yan taşıyorsa ve öbür yan daha az taşıyorsa öbür yana açılır
+            val tSag = tasma(g.sag, g.sagX, g.sagY); val tSol = tasma(g.sol, g.solX, g.solY)
+            if (sol && tSol > 0f && tSag < tSol) sol = false else if (!sol && tSag > 0f && tSol < tSag) sol = true
+        }
         val b = if (sol) g.sol else g.sag; val dx = if (sol) g.solX else g.sagX; val dy = if (sol) g.solY else g.sagY
-        val kx = (dx / b.width) * 2f - 1f; val ky = 1f - (dy / b.height) * 2f
-        return Yerlesim(b, ((px / W) * 2f - 1f).coerceIn(-1f, 1f), (1f - (py / H) * 2f).coerceIn(-1f, 1f), kx.coerceIn(-1f, 1f), ky.coerceIn(-1f, 1f))
+        // hâlâ taşıyorsa görsel bütünüyle kareye itilir (nokta takip noktasından en fazla taşma kadar ayrılır; yazı kesilmez)
+        val l = (px - dx).let { if (b.width >= W) (W - b.width) / 2f else it.coerceIn(0f, (W - b.width).toFloat()) }
+        val t = (py - dy).let { if (b.height >= H) (H - b.height) / 2f else it.coerceIn(0f, (H - b.height).toFloat()) }
+        return Yerlesim(b, ((l + b.width / 2f) / W) * 2f - 1f, 1f - ((t + b.height / 2f) / H) * 2f, 0f, 0f)
     }
 
     /** yon: 1 = sağda, -1 = solda, 0 = üstte (dikey iğne). */

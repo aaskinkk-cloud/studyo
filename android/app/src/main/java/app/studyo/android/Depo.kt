@@ -76,10 +76,22 @@ object Depo {
             .mapNotNull { oku(it) }.sortedByDescending { it.guncelleme }
 
     private fun oku(f: File): Proje? = try {
-        JSON.decodeFromString(Proje.serializer(), f.readText())
+        val metin = f.readText()
+        JSON.decodeFromString(Proje.serializer(), metin).let { p -> if (metin.contains("\"bekleGoc\"")) p else durak4(p) }
     } catch (e: Exception) {
         Kayit.hata("Proje okunamadı ${f.name}", e); null
     }
+
+    /** 5.22 (Ahmet'in onayı): eski projelerde 3 sn'lik yüz turu durakları 4 sn olur; klip süresi turun yeni süresine ayarlanır
+     *  (turDegis'teki kuralla aynı). Elle başka süre verilmiş turlara ve durağa özel sürelere dokunulmaz. */
+    private fun durak4(p: Proje): Proje = p.copy(klipler = p.klipler.map { k ->
+        val t = k.yuzTur
+        if (!k.foto || t == null || kotlin.math.abs(t.bekleSn - 3f) > 0.01f) k else {
+            val t2 = t.copy(bekleSn = 4f)
+            if (t2.noktalar.isEmpty()) k.copy(yuzTur = t2)
+            else k.copy(yuzTur = t2, fotoSureMs = kotlin.math.max(k.fotoSureMs, (kotlin.math.ceil(YuzTur.toplamSn(t2) * 10.0) * 100).toLong()))
+        }
+    })
 
     fun yukle(id: String): Proje? = dosya(id).takeIf { it.exists() }?.let { oku(it) }
 

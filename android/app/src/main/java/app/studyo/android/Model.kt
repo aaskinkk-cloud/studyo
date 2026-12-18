@@ -134,6 +134,8 @@ data class OdakNoktasi(val x: Float, val y: Float, val z: Float = 1.8f, val yb: 
 data class YuzTuru(
     val noktalar: List<OdakNoktasi> = emptyList(),
     val bekleSn: Float = 4f,   // 5.21: 3 → 4 sn (Parlak silüet ışığı yavaş yükselsin)
+    /** 5.22: işaret — bu alan dosyada yoksa proje 5.22 öncesidir; 3 sn'lik turlar bir kez 4 sn'ye taşınır (Depo.oku). */
+    val bekleGoc: Int = 1,
     val gecis: String = "yavas", val yaklas: Float = 0.12f,
     val bastaTumu: Boolean = true, val sondaTumu: Boolean = true, val kavis: Boolean = true,
     val bulunan: List<OdakNoktasi> = emptyList(), val arandi: Boolean = false,

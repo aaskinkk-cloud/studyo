@@ -259,7 +259,7 @@ object Disa {
         val seritler = if (p.giris.acik && p.giris.reels) Reels.seritler(p.giris, W, H) else emptyList()
         if (!p.giris.reels) Cizim.giris(p.giris, W, H)?.let { zamanli += Triple(it, gA, gB) }
         // "Abone ol": kart stilinde canlı (soldan açılır, dokunulur, "Abone olundu"); klasikte eski durağan bant
-        val hatKart = if (p.hatirlatici.acik && p.hatirlatici.stil != "klasik") Cizim.hatirlaticiKartSet(p.hatirlatici, W, H, kapanisLogo(ctx, p), p.kapanis.kanal)   // 5.14: logo yoksa son kullanılan else null
+        val hatKart = if (p.hatirlatici.acik && p.hatirlatici.stil != "klasik") Cizim.hatirlaticiKartSet(p.hatirlatici, W, H, kapanisLogo(ctx, p), p.kapanis.kanal) else null   // 5.15: logo yoksa logo geçişi / son kullanılan
         val (hA, hB) = Zaman.hatirlaticiAralik(p)
         if (hatKart == null) Cizim.hatirlatici(p.hatirlatici, W, H, kapanisLogo(ctx, p), p.kapanis.kanal)?.let { zamanli += Triple(it, hA, hB) }
         // 4.39: yerinde duran nesneler artık kendi bindirmesinde (giriş/çıkış/bekleme hareketi) — katmanlar() içinde

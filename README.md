@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.15 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.16 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.16 (18.12.2026): Kesmeden baş ışığı (Parlak silüet)
+
+- **Sorun:** Yüz turunda Parlak silüet yalnız kişinin hattı kesilip bulunabilirse çiziliyordu. Bulunamayan fotoğraflarda (kalabalık, iç içe kişiler, zeminle aynı ton) Google ışığı çıkmıyordu.
+- **Çözüm (kesmeden):** Hat yoksa yüz kutusundan başı saran kapalı oval çıkarılır (saç için yukarı kayık, yüzden geniş, çene tarafı hafif dar). Üstünde kalın Google Fotoğraflar ışığı: yumuşak hale + kalın parlak çekirdek + kesintisiz dönen kuyruklu ışık (1,8 sn'de bir tur). Yüze yaklaşınca 0,3 sn'de belirir, yüz ekranda kaldıkça döner, sonda söner. Arka plan karartılmaz (kesim olmadan gövde de kararırdı).
+- Hattı bulunan fotoğraflarda eski Parlak silüet aynen kalır. Önizleme ve dışa aktarma aynı çizimi kullanır (`TurVurgu.basOvali`, `parlakCiz(kapali = true)`). İsim kutusu bu durumda da çalışır.
 
 ## Yerel 5.15 (18.12.2026): Abone kartında logo
 

@@ -33,7 +33,9 @@ object TurVurgu {
                 /** 4.40: elektrik tarama (silüet hattında) — durağa varıştan beri geçen sn */
                 val elektrik: Boolean = false, val sn: Float = 0f,
                 /** 5.03: Parlak silüet (Google Fotoğraflar çıkartma ışığı) — arka plan grileşip kararır, hat parlar, üzerinde ışık dolaşır */
-                val parlak: Boolean = false)
+                val parlak: Boolean = false,
+                /** 5.16: baş ışığı — kişi kesilemediğinde (hat yok) yüz kutusundan çıkan başı saran kapalı oval; karartma yok, ışık döner */
+                val kapali: Boolean = false)
 
     private fun yum(x: Float): Float { val k = x.coerceIn(0f, 1f); return k * k * (3f - 2f * k) }
 
@@ -86,6 +88,19 @@ object TurVurgu {
             val prl = t.vurguTur == "parlak"
             return Durum(a.durak, true, cx, cy, rx, ry, if (prl) 1f else on, alfa, ad, adA2, adDy2, pts, Siluet.tepe(n.siluet), if (prl) 0f else kuyruk, elk && !prl, g, prl)
         }
+        // 5.16: BAŞ IŞIĞI — Parlak silüet seçili ama kişinin hattı yok (kesilemedi / henüz aranmadı / video): kesmeden, yüz kutusundan
+        // başı saran oval üstünde kalın Google ışığı döner. Yüz ekranda kaldıkça (durak boyunca) döner; 0,3 sn'de belirir, sonda söner.
+        if ((t.vurgu && ISIK_ACIK) && yuz && t.vurguTur == "parlak") {
+            val alfaB = min(((g - 0.1f) / 0.3f).coerceIn(0f, 1f), ((h - 0.1f - g) / 0.3f).coerceIn(0f, 1f))
+            val adBasB = min(0.35f, h * 0.15f)
+            val adSonB = if (t.isimDurak) h - 0.15f else min(adBasB + 2f, h - 0.15f)
+            val adAB = if (!t.isim || ad.isEmpty()) 0f else min((g - adBasB) / 0.4f, (adSonB - g) / 0.4f).coerceIn(0f, 1f)
+            val adDyB = (1f - yum((g - adBasB) / 0.5f)) * kisa * 0.014f
+            if (alfaB <= 0.002f && adAB <= 0.002f) return null
+            val pts = basOvali(cx, cy, n.yb * fh)
+            if (pts.any { !it.isFinite() }) return null
+            return Durum(a.durak, true, cx, cy, rx, ry, 1f, alfaB, ad, adAB, adDyB, pts, 0, 0f, false, g, true, kapali = true)
+        }
         // halka zamanlaması (durak kısaysa orantılı sıkışır)
         val c = (min(2.3f, h - 0.15f) / 2.3f).coerceIn(0.3f, 1f)
         val bas = 0.12f * c; val ciz = 1.0f * c; val bek = 0.5f * c; val sol = 0.6f * c
@@ -104,7 +119,7 @@ object TurVurgu {
     fun halkaCiz(c: Canvas, d: Durum, kisa: Float, W: Int, H: Int) = try { halkaCiz0(c, d, kisa, W, H) } catch (e: Throwable) { hataBir("çizgi", e) }
     private fun halkaCiz0(c: Canvas, d: Durum, kisa: Float, W: Int, H: Int) {
         if (!d.yuz || d.halkaAlfa <= 0.002f || d.sup <= 0.001f) return
-        d.siluet?.let { if (d.parlak) parlakCiz(c, it, d.sn, d.halkaAlfa, kisa, W, H, 0.7f) else if (d.elektrik) Elektrik.cizHat(c, it, d.sn, Renk.ELEKTRIK, kisa / 1080f, d.halkaAlfa) else siluetCiz(c, it, d.tepe, d.sup, d.kuyruk, d.halkaAlfa, kisa); return }
+        d.siluet?.let { if (d.parlak) parlakCiz(c, it, d.sn, d.halkaAlfa, kisa, W, H, if (d.kapali) 0f else 0.7f, d.kapali) else if (d.elektrik) Elektrik.cizHat(c, it, d.sn, Renk.ELEKTRIK, kisa / 1080f, d.halkaAlfa) else siluetCiz(c, it, d.tepe, d.sup, d.kuyruk, d.halkaAlfa, kisa); return }
         val sw = max(1.5f, kisa * 0.0026f)
         val oval = RectF(d.cx - d.rx, d.cy - d.ry, d.cx + d.rx, d.cy + d.ry)
         val aci = 360f * d.sup
@@ -167,7 +182,21 @@ object TurVurgu {
      *  ince beyaz parlar, hat boyunca daha parlak bir ışık dolaşır (1,8 sn'de bir tur). p: hat noktaları (çıkış pikseli, açık hat);
      *  hattın iki ucu karenin altına indirilerek kişi bölgesi kapatılır. karart: 0…1 (arka plan grileşme gücü). Bulanıklık filtresi yok. */
     const val PARLAK_TUR = 1.8f
-    fun parlakCiz(c: Canvas, p: FloatArray, sn: Float, alfa: Float, kisa: Float, W: Int, H: Int, karart: Float) {
+
+    /** 5.16: başı saran kapalı oval (çıkış pikseli, x,y sırayla; ilk nokta = son nokta). Yüz kutusundan: merkez saç için yukarı kayık,
+     *  yüzden geniş; çene tarafı hafif daralır (yumurta). Tepeden başlar, saat yönünde. yh: yüz kutusu yüksekliği (px). */
+    fun basOvali(cx: Float, cy: Float, yh: Float, adet: Int = 72): FloatArray {
+        val ox = cx; val oy = cy - yh * 0.16f; val rx = yh * 0.64f; val ry = yh * 0.80f
+        val p = FloatArray((adet + 1) * 2)
+        for (i in 0..adet) {
+            val t = -Math.PI / 2 + 2 * Math.PI * i / adet
+            val s = sin(t).toFloat(); val dar = 1f - 0.12f * max(0f, s)
+            p[2 * i] = ox + rx * cos(t).toFloat() * dar; p[2 * i + 1] = oy + ry * s
+        }
+        return p
+    }
+
+    fun parlakCiz(c: Canvas, p: FloatArray, sn: Float, alfa: Float, kisa: Float, W: Int, H: Int, karart: Float, kapali: Boolean = false) {
         val n = p.size / 2
         if (n < 3 || alfa <= 0.002f) return
         val a = alfa.coerceIn(0f, 1f)
@@ -184,8 +213,8 @@ object TurVurgu {
             c.drawPath(yol, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; alpha = (255 * 0.43f * karart * a).roundToInt().coerceIn(0, 255) })
             c.restore()
         }
-        // 2) hat: ince beyaz ışıma
-        val sw = max(1.2f, kisa * 0.0022f)
+        // 2) hat: ince beyaz ışıma (5.16 baş ışığında kalın)
+        val sw = max(1.2f, kisa * 0.0022f) * (if (kapali) 1.9f else 1f)
         val tum = android.graphics.Path().apply { moveTo(p[0], p[1]); for (i in 1 until n) lineTo(p[2 * i], p[2 * i + 1]) }
         val pn = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = android.graphics.Color.WHITE }
         for ((gen, opak) in listOf(6f to 0.06f, 3.2f to 0.14f, 1.8f to 0.32f, 0.9f to 0.88f)) {
@@ -204,15 +233,18 @@ object TurVurgu {
             for (j in 0 until n) if (uz[j] > s0 && uz[j] < s1) y.lineTo(p[2 * j], p[2 * j + 1])
             val (bx, by) = nokta(s1); y.lineTo(bx, by); return y
         }
-        val kuyrukL = L * 0.24f
-        val bas = ((sn / PARLAK_TUR) % 1f) * (L + kuyrukL)   // baş, kuyruk da hattan çıkana kadar ilerler
+        val kuyrukL = L * (if (kapali) 0.30f else 0.24f)
+        // açık hatta baş uçtan uca akar (kuyruk da çıkana kadar); 5.16 kapalı ovalde kesintisiz döner (baş L'de sarar)
+        val bas = if (kapali) ((sn / PARLAK_TUR) % 1f) * L else ((sn / PARLAK_TUR) % 1f) * (L + kuyrukL)
         val dilim = 6
         for (q in 0 until dilim) {
             val s0 = bas - kuyrukL * (1f - q.toFloat() / dilim); val s1 = bas - kuyrukL * (1f - (q + 1f) / dilim)
-            if (s1 <= 0f || s0 >= L) continue
-            val y = parca(max(0f, s0), min(L, s1)); val k = (q + 1f) / dilim
+            val k = (q + 1f) / dilim
+            val yollar = if (kapali) {
+                if (s0 >= 0f) listOf(parca(s0, s1)) else if (s1 <= 0f) listOf(parca(s0 + L, s1 + L)) else listOf(parca(s0 + L, L), parca(0f, s1))
+            } else { if (s1 <= 0f || s0 >= L) continue; listOf(parca(max(0f, s0), min(L, s1))) }
             for ((gen, opak) in listOf(9f to 0.10f, 4.5f to 0.22f, 2.2f to 0.55f, 1.2f to 1f)) {
-                pn.strokeWidth = sw * gen; pn.alpha = (255 * opak * k * a).roundToInt().coerceIn(0, 255); c.drawPath(y, pn)
+                pn.strokeWidth = sw * gen; pn.alpha = (255 * opak * k * a).roundToInt().coerceIn(0, 255); yollar.forEach { c.drawPath(it, pn) }
             }
         }
         if (bas in 0f..L) {
@@ -302,7 +334,7 @@ class TurHalkaBindirme(private val k: Klip, private val W: Int, private val H: I
         sNobet = 1 - sNobet
         val b = sBmp[sNobet]?.takeIf { it.width == bw && it.height == bh }?.also { it.eraseColor(0) } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { sBmp[sNobet] = it }
         val c = Canvas(b); c.scale(o, o)
-        TurVurgu.parlakCiz(c, p, d.sn, 1f, kisa, W, H, 0.7f)
+        TurVurgu.parlakCiz(c, p, d.sn, 1f, kisa, W, H, if (d.kapali) 0f else 0.7f, d.kapali)
         bmp = b; sCx = W / 2f; sCy = H / 2f; sOlcek = 1f / o
     }
     private fun hazirla(us: Long): TurVurgu.Durum? {

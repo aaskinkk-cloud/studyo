@@ -1635,6 +1635,35 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
 
     /** InShot tarzı uç seçimi (3.44): klipSon | videoSon | klipBas | videoBas. Klip sonu zaten seçiliyse bir sonraki klibin sonuna uzar. */
+    /** 5.36: uç menüsü hedefi (ms) — katmanUc ile aynı mantık: zaten klip sınırındaysa bir önceki/sonraki klibe geçer. */
+    fun ucHedef(tur: String, bas: Long, son: Long): Long {
+        val p = proje.value; val T = p.toplamMs.coerceAtLeast(500)
+        fun sinir(ms: Long): Pair<Long, Long> {
+            var b = 0L
+            for (i in p.klipler.indices) { val d = p.zKlip(i).sureMs; if (ms < b + d) return b to b + d; b += d }
+            return b to T
+        }
+        return when (tur) {
+            "klipSon" -> { var b = sinir(bas).second; if (b <= son + 50 && b < T) b = sinir(b).second; b }
+            "videoSon" -> T
+            "klipBas" -> { var a = sinir(bas).first; if (a >= bas - 50 && a > 0) a = sinir(a - 1).first; a }
+            else -> 0L
+        }
+    }
+    /** 5.36: müziğin sarı ucu → klip/video başı-sonu. Baş: şarkının öncesi yetmezse müzik oraya kaydırılır. */
+    fun muzikUca(tur: String) {
+        val p = proje.value; val m = p.muzik ?: return; val T = p.toplamMs
+        val hedef = ucHedef(tur, m.videoBasMs, muzikBitis(m, T))
+        if (tur.endsWith("Son")) muzikUcDegis(1, hedef - muzikBitis(m, T))
+        else { val d = hedef - m.videoBasMs; muzikUcDegis(if (d < 0 && m.kaynakBasMs < -d) 0 else -1, d) }
+    }
+    /** 5.36: seslendirmenin sarı ucu → klip/video başı-sonu. */
+    fun sesUca(id: String, tur: String) {
+        val s = proje.value.sesler.firstOrNull { it.id == id } ?: return
+        val hedef = ucHedef(tur, s.basMs, s.basMs + s.sureMs)
+        if (tur.endsWith("Son")) sesUcDegis(id, 1, hedef - (s.basMs + s.sureMs))
+        else { val d = hedef - s.basMs; sesUcDegis(id, if (d < 0 && s.kesMs < -d) 0 else -1, d) }
+    }
     fun katmanUc(o: KatmanOge, tur: String): KatmanOge {
         val p = proje.value; val T = p.toplamMs.coerceAtLeast(500)
         fun sinir(ms: Long): Pair<Long, Long> {

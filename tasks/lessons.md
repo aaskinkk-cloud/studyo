@@ -37,3 +37,4 @@
 - 19.12.2026 · Çizelge çubuklarında taşıma basılı tutmayla başlar (CapCut kuralı); tutamaç alanı taşımayı tetiklemez. Nereden eklenirse eklensin (kayıt, prompter, müzik, ayrılan ses) her ses aynı araçları alır (tutamaç, Ses %, kıs, kes, böl).
 - 19.12.2026 · Kullanıcının elle ayarladığı değerlere (tutamaç süresi vb.) keyfi üst sınır koyma; sınır yalnız fiziksel (sesin uzunluğu, öbür tutamaç).
 - 19.12.2026 · Yeni dokunma davranışı eklerken (taşıma, tutamaç) o öğedeki mevcut uzun basma menüsü kaybolmasın; her ses çubuğunda menü erişimi kalır.
+- 19.12.2026 · Kullanıcı arayüzde bir yeri tarif ettiğinde ("sarı nokta" = sarı uç çizgisi idi, açılma noktası değil) emin değilsen evet/hayır ile sor. Composable'a parametre eklerken bütün çağrılarda konumsal argümanları kontrol et (adlandırılmış ver).

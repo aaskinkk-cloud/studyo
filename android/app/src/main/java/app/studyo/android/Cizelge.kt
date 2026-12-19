@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -571,7 +572,7 @@ private fun NesneCubugu(vm: EditorDurum, n: Nesne, x: Float, w: Float, secili: B
         .pointerInput(n.id) { detectTapGestures(
             onTap = { vm.seciliKatman.value = null; vm.seciliNesne.value = n.id },
             onDoubleTap = { vm.seciliNesne.value = n.id; vm.git(n.basMs + 1) },
-            onLongPress = { vm.seciliNesne.value = n.id; menu = true }) }
+            onPress = { uzunBas(2000) { vm.seciliNesne.value = n.id; menu = true } }) }   // 5.30: menü 2 sn basılı tutunca (taşırken açılmasın)
         .then(if (!secili) Modifier else Modifier.pointerInput(n.id, w) {
             detectDragGestures(
                 onDragStart = { t -> val g = t.x - kayG; mod = if (g < ucPx) -1 else if (g > gwG - ucPx) 1 else 0 },
@@ -749,7 +750,7 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
                     vm.seciliKatman.value = o.id
                     when (o.tur) { "ses" -> vm.sesPenceresi.value = o.id; "metin" -> if (!o.kilitli) vm.katmanDuzenle.value = o.id else vm.git(o.basMs); else -> vm.git(o.basMs) }
                 },
-                onLongPress = { t -> vm.seciliKatman.value = o.id; ucMenu = if (t.x - kayG < ucPx * 1.6f) -2 else 2 }) }
+                onPress = { t -> uzunBas(2000) { vm.seciliKatman.value = o.id; ucMenu = if (t.x - kayG < ucPx * 1.6f) -2 else 2 } }) }   // 5.30: menü 2 sn basılı tutunca
             .then(if (o.kilitli) Modifier else Modifier.pointerInput(o.id, w, secili) {
                 var yan = 0
                 // 3.45: seçili değilken basılı tut + sürükle = seç ve taşı (yatay kaydırma çizelgeyi sarar); seçiliyken doğrudan sürükle.
@@ -960,6 +961,15 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
     }
 }
 
+/** 5.30 (Ahmet: "taşımak isterken hemen sağ tık menüsü çıkıyor"): menü ancak parmak `ms` boyunca kıpırdamadan basılı kalırsa açılır.
+ *  Sürükleme başlarsa (başka bir dinleyici hareketi tüketir) ya da parmak kalkarsa iptal. */
+private suspend fun androidx.compose.foundation.gestures.PressGestureScope.uzunBas(ms: Long, ac: () -> Unit) {
+    kotlinx.coroutines.coroutineScope {
+        val is_ = launch { kotlinx.coroutines.delay(ms); ac() }
+        tryAwaitRelease(); is_.cancel()
+    }
+}
+
 /** 5.24 (Ahmet: "katmanlarda yapılsın, dolaştırmayalım"): seçili ses çubuğunun üst köşelerinde açılma / kısılma tutamaçları.
  *  Tutamacı içeri çek = süre uzar; çubuğun üstünde eğik çizgi (ses rampası) ve karartılmış üçgen görünür; sürüklerken süre yazılır.
  *  gw: çubuğun tam genişliği (px) · kay: çubuğun ekran dışında kalan sol kısmı (≤ 0) · değerler ms. */
@@ -967,7 +977,7 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
 internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Float, pxMs: Float, degis: (Boolean, Long) -> Unit) {
     if (pxMs <= 0f || gw < 40f) return
     val yog = LocalDensity.current
-    val ic = with(yog) { 40.dp.toPx() }; val yar = with(yog) { 9.dp.toPx() }   // 5.25: uç kesme alanının (26 dp) içinden başlar
+    val ic = with(yog) { 40.dp.toPx() }; val yar = with(yog) { 13.dp.toPx() }   // 5.25: uç kesme alanının (26 dp) içinden başlar · 5.30: daha büyük
     val uz = (gw / pxMs).toLong()
     var gC by remember(gMs) { mutableLongStateOf(gMs) }; var cC by remember(cMs) { mutableLongStateOf(cMs) }
     var suren by remember { mutableIntStateOf(0) }   // −1 giriş · 1 çıkış
@@ -988,6 +998,9 @@ internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Flo
         val xMerkez = if (bas) kay + ic + gPx else kay + gw - ic - cPx
         // dokunma alanı yalnız üst şerit (alt yarıda uç kesme tutamaçları çalışır)
         Box(Modifier.offset { IntOffset((xMerkez - yar * 1.6f).roundToInt(), 0) }.width(with(yog) { (yar * 3.2f).toDp() }).height(with(yog) { (yar * 2.2f).toDp() })
+            .pointerInput(bas, uz) {   // 5.30: dokun = 0 ↔ 3 sn (kolay seçim)
+                detectTapGestures { val v = if ((if (bas) gC else cC) > 0) 0L else minOf(3000L, (uz / 2 - 200).coerceAtLeast(0)); if (bas) gC = v else cC = v; degis(bas, v) }
+            }
             .pointerInput(bas, uz) {
                 detectHorizontalDragGestures(onDragStart = { suren = if (bas) -1 else 1 },
                     onDragEnd = { suren = 0; degis(bas, if (bas) gC else cC) }, onDragCancel = { suren = 0 }) { ch, dx ->
@@ -996,7 +1009,7 @@ internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Flo
                     else cC = (cC - (dx / pxMs).toLong()).coerceIn(0, (uz - gC - 200).coerceAtLeast(0))
                 }
             }, contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.padding(top = 2.dp).size(with(yog) { (yar * 1.6f).toDp() }).clip(CircleShape).background(Color.White).border(2.dp, Renk.turuncu, CircleShape))
+            Box(Modifier.padding(top = 1.dp).size(with(yog) { (yar * 1.5f).toDp() }).clip(CircleShape).background(Color.White).border(3.dp, Renk.turuncu, CircleShape))
         }
     }
     Tutamac(true); Tutamac(false)

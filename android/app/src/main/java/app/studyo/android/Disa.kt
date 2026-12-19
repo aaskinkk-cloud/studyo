@@ -100,7 +100,7 @@ object Disa {
     private fun muzikIsleyici(p: Proje, m: Muzik, onizleme: Boolean, ofsUs: Long = 0L): AudioProcessor {
         // 5.23: zarf her zaman (başlama anı, geçiş, geri dönüş, son solma — muzikSolma); ofsUs = öğenin videodaki başlangıcı
         // 5.23: geçiş açıkken video sesi zaten süzülür; otomatik kısma (konuşma aralıkları) yalnız geçiş kapalıyken
-        val bir = if (m.otoKis && !m.gecis) konusmaAraliklari(p, sesKatmanlari = true) else emptyList()
+        val bir = if (m.otoKis && !muzikCapraz(m)) konusmaAraliklari(p, sesKatmanlari = true) else emptyList()
         if (bir.isNotEmpty()) Kayit.yaz("  Müzik otomatik kısma: ${bir.size} aralık " + bir.take(6).joinToString { "${it[0] / 1000}-${it[1] / 1000}" } + (if (onizleme) " (önizleme)" else ""))
         return ZarfIsleyici(duyum(m.ses), if (bir.isEmpty()) 1f else MUZIK_KIS, bir, ofsUs, muzik = m, toplamUs = p.toplamMs * 1000)   // 5.29: kulağa göre düzey
     }

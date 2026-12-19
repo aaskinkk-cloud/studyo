@@ -150,6 +150,10 @@ fun MuzikBolumKarti(vm: EditorDurum, p: Proje, m: Muzik) {
             TonKaydirici("Geçişten sonra video sesi", m.videoKalan * 100f, 0f..100f, 5f, Renk.turuncu, { if (it < 1f) "kapalı" else "%${it.roundToInt()}" }) { v ->
                 vm.muzikDegis { it.copy(videoKalan = v / 100f) } }
         }
+        // 5.30: tutamaçlarla açılma/kısılma verilmişse video sesi ters orantılı; müzik tamken kalacak video sesi buradan
+        if (!m.gecis && (m.girisMs > 0 || m.cikisMs > 0))
+            TonKaydirici("Müzik çalarken video sesi", m.videoKalan * 100f, 0f..100f, 5f, Renk.turuncu, { if (it < 1f) "kapalı" else "%${it.roundToInt()}" }) { v ->
+                vm.muzikDegis { it.copy(videoKalan = v / 100f) } }
         Etiketli("Geri dönüş (müzik kısılır, video sesi gelir)", if (m.donusMs >= 0) sureYaz(m.donusMs) else "yok")
         DugmeSirasi(
             "Şu an" to {

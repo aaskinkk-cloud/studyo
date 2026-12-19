@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.29 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.30 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.30 (19.12.2026): Ters orantılı ses geçişi; kolay tutamaç; menü 2 sn
+
+- **Ters orantı:** müziğin açılma/kısılma tutamaçları kullanılınca video sesi müzikle ters çalışır — müzik açılırken video sesi kısılır, müzik kısılırken video sesi geri gelir (`muzikCapraz`, `videoSesKat`). Müzik tamken kalacak video sesi: Müzik › Başlama ve geçiş › "Müzik çalarken video sesi" (varsayılan kapalı). Bu durumda otomatik kısma devre dışı.
+- **Kulağa göre rampa** (`kulak`): doğrusal rampa sonuna kadar yüksek kalıp en sonda düşüyordu ("çok geç, çok yavaş kısılıyor"). Kare eğri: kısılma hemen duyulur. Müzik, klip sesi, ses katmanı.
+- **Tutamaçlar kolay:** yuvarlak büyüdü (≈20 dp, kalın turuncu kenar), dokunma alanı ≈42×29 dp; **dokun = 0 ↔ 3 sn** (tek dokunuşla 3 sn açılma/kısılma), sürükle = ince ayar.
+- **Uzun basma menüsü 2 sn** (katman ve kesilen nesne çubukları): taşımak için basınca menü hemen açılmaz (`uzunBas`).
 
 ## Yerel 5.29 (19.12.2026): Ses düzeyi kulağa göre; dokununca dur; küçük düğmeler
 

@@ -178,21 +178,29 @@ fun muzikBitis(m: Muzik, toplam: Long): Long {
 /** 5.24: bir sesin kendi içindeki yumuşak açılma/kısılma çarpanı (t: sesin başından ms, uz: süresi) */
 fun sesSolma(t: Long, uz: Long, giris: Long, cikis: Long): Float {
     var f = 1f
-    if (giris > 0) f = minOf(f, (t.toFloat() / giris).coerceIn(0f, 1f))
-    if (cikis > 0) f = minOf(f, ((uz - t).toFloat() / cikis).coerceIn(0f, 1f))
+    if (giris > 0) f = minOf(f, kulak(t.toFloat() / giris))   // 5.30: kulağa göre
+    if (cikis > 0) f = minOf(f, kulak((uz - t).toFloat() / cikis))
     return f
 }
 
 private fun rampa(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+/** 5.30 (Ahmet: "çok geç, çok yavaş kısılıyor"): açılma/kısılma kulağa göre — doğrusal genlik rampası kulakta sonuna kadar
+ *  yüksek kalıp en sonda düşer. Kare eğri: kısılma hemen duyulur, açılma dengeli. ilerleme 0…1 → çarpan 0…1. */
+private fun kulak(x: Float) = x.coerceIn(0f, 1f).let { it * it }
+
+/** 5.30: müziğin açılma/kısılma tutamaçları ya da geçiş açıksa video sesi müzikle TERS ORANTILI çalışır (müzik açılırken video
+ *  sesi kısılır, müzik kısılırken geri gelir); otomatik kısma bu durumda devre dışı. */
+fun muzikCapraz(m: Muzik?): Boolean = m != null && (m.gecis || m.girisMs > 0 || m.cikisMs > 0)
 
 /** 3.70 + 5.23: müziğin düzey çarpanı (t: videodaki an, toplam: video süresi; ms) — başlama anı, yumuşak giriş/çıkış, geçiş, geri dönüş, son solma. */
 fun muzikSolma(m: Muzik, t: Long, toplam: Long): Float {
     if (t < m.videoBasMs) return 0f
     val y = t - m.videoBasMs
     var f = 1f
-    if (m.girisMs > 0) f = minOf(f, (y.toFloat() / m.girisMs).coerceIn(0f, 1f))
+    if (m.girisMs > 0) f = minOf(f, kulak(y.toFloat() / m.girisMs))   // 5.30: kulağa göre
     if (m.gecis && m.gecisMs > 0) f = minOf(f, rampa(y.toFloat() / m.gecisMs))
-    if (m.cikisMs > 0 && toplam > 0) f = minOf(f, ((muzikBitis(m, toplam) - t).toFloat() / m.cikisMs).coerceIn(0f, 1f))   // 5.24: müziğin kendi sonuna göre
+    if (m.cikisMs > 0 && toplam > 0) f = minOf(f, kulak((muzikBitis(m, toplam) - t).toFloat() / m.cikisMs))   // 5.24: müziğin kendi sonuna göre · 5.30 kulak
     if (m.sonMs >= 0 && t >= m.sonMs) return 0f
     if (m.donusMs >= 0 && t >= m.donusMs) f *= 1f - rampa((t - m.donusMs).toFloat() / m.gecisMs.coerceAtLeast(1))
     if (m.sonSolmaMs > 0 && toplam > 0) f *= rampa((toplam - t).toFloat() / m.sonSolmaMs)
@@ -203,14 +211,23 @@ fun muzikSolma(m: Muzik, t: Long, toplam: Long): Float {
 fun videoSesKat(m: Muzik?, t: Long, toplam: Long): Float {
     if (m == null) return 1f
     var k = 1f
-    if (m.gecis && t >= m.videoBasMs) k = 1f - rampa((t - m.videoBasMs).toFloat() / m.gecisMs.coerceAtLeast(1)) * (1f - m.videoKalan.coerceIn(0f, 1f))
+    val kalan = m.videoKalan.coerceIn(0f, 1f)
+    if (m.gecis && t >= m.videoBasMs) k = 1f - rampa((t - m.videoBasMs).toFloat() / m.gecisMs.coerceAtLeast(1)) * (1f - kalan)
+    else if (!m.gecis && (m.girisMs > 0 || m.cikisMs > 0) && t >= m.videoBasMs) {
+        // 5.30 ters orantı: müzik açılırken (girisMs) video sesi kısılır; müzik kısılırken (cikisMs) video sesi geri gelir
+        val E = muzikBitis(m, toplam)
+        val ac = if (m.girisMs > 0) ((t - m.videoBasMs).toFloat() / m.girisMs).coerceIn(0f, 1f) else 1f
+        val kis = if (m.cikisMs > 0) ((E - t).toFloat() / m.cikisMs).coerceIn(0f, 1f) else 1f
+        val mz = minOf(ac, kis)                         // müziğin ilerlemesi (0 = susuk, 1 = tam)
+        k = if (t >= E) 1f else 1f - (1f - kalan) * (1f - kulak(1f - mz))   // video: müzik tamken `kalan`, müzik yokken 1
+    }
     if (m.donusMs >= 0 && t >= m.donusMs) k += (1f - k) * rampa((t - m.donusMs).toFloat() / m.gecisMs.coerceAtLeast(1))
     if (m.sonSolmaMs > 0 && toplam > 0) k *= rampa((toplam - t).toFloat() / m.sonSolmaMs)
     return k
 }
 
 /** 5.23: video sesine zarf gerekiyor mu (yoksa eski sabit düzey yolu) */
-fun videoZarfVar(m: Muzik?): Boolean = m != null && (m.gecis || m.sonSolmaMs > 0)
+fun videoZarfVar(m: Muzik?): Boolean = m != null && (muzikCapraz(m) || m.sonSolmaMs > 0)
 
 /** Otomatik kısmada müziğin inen oranı. */
 const val MUZIK_KIS = 0.35f

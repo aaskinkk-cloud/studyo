@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.24 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.25 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.25 (19.12.2026): Müzikte Böl, kolay kesme; çubukta pencere yok
+
+- **Böl** (müzik seçiliyken araç çubuğunda): müzik oynatıcının olduğu yerden ikiye bölünür; ana müzik orada biter, kalan kısım şarkının devamı olarak ses katmanı olur (taşınır, uçtan kesilir, açılma/kısılma tutamaçları) (`muzikBol`).
+- **Başı kes / Sonu kes** (müzikte, klipteki gibi): oynatıcının olduğu yere göre tek dokunuşla.
+- **Müzik çubuğuna dokunmak / uzun basmak / çift dokunmak artık ses penceresini açmaz**, yalnız seçer. Ses düzeyi ve diğer ayarlar araç çubuğundaki Ayarlar'da.
+- **Kesme kolaylığı:** ses çubuklarının (müzik, seslendirme) uç tutamaçları klipteki gibi kalın turuncu (dokunma alanı 26 dp, önce 20), seçiliyken turuncu çerçeve, sürüklerken süre yazar. Açılma/kısılma tutamaçları uç alanının içinden başlar (çakışmaz). Dinle müziğin başladığı yerden çalar.
 
 ## Yerel 5.24 (19.12.2026): Ses işleri doğrudan katmanlarda (çizelge)
 

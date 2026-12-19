@@ -168,7 +168,13 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 // 4.68: seçili seslendirme kaydı ya da müzik
                 val m = p.muzik
                 val kapali = if (sesO != null) sesO.ses <= 0.001f else (m?.ses ?: 1f) <= 0.001f
-                AD("oynat", "Dinle", renk = tonRenk(0, "")) { vm.git(sesO?.basMs ?: 0L); vm.player.play() }
+                AD("oynat", "Dinle", renk = tonRenk(0, "")) { vm.git(sesO?.basMs ?: (m?.videoBasMs ?: 0L)); vm.player.play() }
+                if (sesO == null && m != null) {
+                    // 5.25 (Ahmet): müzikte de Böl ve oynatıcıdan baş/son kesme — klipteki gibi
+                    AD("makas", "Böl", renk = tonRenk(0, "")) { vm.muzikBol() }
+                    AD("basa", "Başı kes", renk = tonRenk(6, "")) { vm.muzikUcDegis(-1, vm.konum.value - m.videoBasMs) }
+                    AD("sonraki", "Sonu kes", renk = tonRenk(7, "")) { vm.muzikUcDegis(1, vm.konum.value - muzikBitis(m, p.toplamMs)) }
+                }
                 AD(if (kapali) "sessiz" else "ses", if (kapali) "Sesi aç" else "Sessiz", renk = if (kapali) Renk.kirmizi else tonRenk(4, "")) {
                     if (sesO != null) vm.sesDegis(sesO.id) { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) }
                     else vm.muzikDegis { it.copy(ses = if (it.ses <= 0.001f) 0.5f else 0f) }
@@ -440,7 +446,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         IzSatiri("nota", (if (m.ses <= 0.001f) "◌ " else "") + "Müzik", SATIR, Color(0xFF4CC38A), onClick = { muzikiSec(); vm.git(0) }) {
                             SesCubugu(m.uri, m.ad, xMs(m.videoBasMs), (son - m.videoBasMs).coerceAtLeast(0) * pxMs, izGen, Color(0xFF4CC38A), m.kaynakBasMs, m.sureMs, 1f, pxMs, secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec,
                                 kirp = { yan, dMs -> vm.muzikUcDegis(yan, dMs) }, solma = m.girisMs to m.cikisMs,
-                                solmaDegis = { bas, v -> vm.muzikDegis { if (bas) it.copy(girisMs = v) else it.copy(cikisMs = v) } }) { vm.sesPenceresi.value = "muzik" }   // 5.23: başlama anı + şarkı bölümü
+                                solmaDegis = { bas, v -> vm.muzikDegis { if (bas) it.copy(girisMs = v) else it.copy(cikisMs = v) } }) { muzikiSec() }   // 5.25: ses penceresi çubuktan açılmaz (Ayarlar araç çubuğunda)   // 5.23: başlama anı + şarkı bölümü
                         }
                     }
                     // ---- seslendirme ----
@@ -896,7 +902,7 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
     val gx = x + sl; val gw = (w - sl + sr).coerceAtLeast(6f)
     val (vx, vw, kay) = gorunur(gx, gw, izGen)
     val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw)
-    val ucPx = with(yog) { 20.dp.toPx() }
+    val ucPx = with(yog) { 26.dp.toPx() }   // 5.25: klipteki gibi geniş uç (eskiden 20 dp)
     if (vw <= 0f) return
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
         .clip(cubukSekil).background(renk.copy(alpha = (if (secili) 0.85f else 0.45f) * (if (sessiz) 0.45f else 1f)))
@@ -917,9 +923,14 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
         if (ad.isNotEmpty()) Text(ad, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp))
         if (secili && solma != null && solmaDegis != null) SolmaTutamaclari(solma.first, solma.second, gw, kay, pxMs, solmaDegis)   // 5.24
-        if (secili && kirp != null) {      // uç tutamaçları (katman çubuğundaki gibi)
-            if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(8.dp).fillMaxHeight().background(Color.White))
-            if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(8.dp).fillMaxHeight().background(Color.White))
+        if (secili && kirp != null) {      // 5.25: kalın turuncu uç tutamaçları + sürüklerken süre (klip çubuğundaki gibi)
+            Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, cubukSekil))
+            if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (gec != null) Text(sureOndalik((gw / pxMs).toLong()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
     }
 }
@@ -931,7 +942,7 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
 internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Float, pxMs: Float, degis: (Boolean, Long) -> Unit) {
     if (pxMs <= 0f || gw < 40f) return
     val yog = LocalDensity.current
-    val ic = with(yog) { 16.dp.toPx() }; val yar = with(yog) { 9.dp.toPx() }
+    val ic = with(yog) { 40.dp.toPx() }; val yar = with(yog) { 9.dp.toPx() }   // 5.25: uç kesme alanının (26 dp) içinden başlar
     val uz = (gw / pxMs).toLong()
     var gC by remember(gMs) { mutableLongStateOf(gMs) }; var cC by remember(cMs) { mutableLongStateOf(cMs) }
     var suren by remember { mutableIntStateOf(0) }   // −1 giriş · 1 çıkış

@@ -1486,6 +1486,23 @@ class EditorDurum(private val ctx: Context, id: String) {
         mesaj.value = when (yan) { 0 -> "Müzik ${sureYaz(yeni.videoBasMs)} anında başlar"; -1 -> "Şarkı ${sureYaz(yeni.kaynakBasMs)}'dan çalar"; else -> "Müzik ${sureYaz(muzikBitis(yeni, T))} anında biter" }
     }
 
+    /** 5.25 (Ahmet: "katmanlarda müziğin üzerindeyken Böl çıksın"): müziği oynatıcının olduğu yerden ikiye böler. Ana müzik orada
+     *  biter; kalan kısım aynı şarkının devamı olarak ses katmanı olur (taşınır, uçtan kesilir, açılma/kısılma tutamaçları var). */
+    fun muzikBol() {
+        val p = proje.value; val m = p.muzik ?: return; val T = p.toplamMs; val t = konum.value
+        val son = muzikBitis(m, T)
+        if (t <= m.videoBasMs + 300 || t >= son - 300) { mesaj.value = "Bölmek için oynatıcıyı müziğin içine getir"; return }
+        val d = m.sureMs
+        var kb = m.kaynakBasMs + (t - m.videoBasMs)
+        if (m.dongu && d > 0 && kb >= d) kb = (kb - d) % d
+        val bitis = if (d > 0) minOf(son, t + (d - kb)) else son   // katman tekrar etmez: şarkı biterse orada biter
+        guncelle { pp -> pp.copy(muzik = m.copy(sonMs = t, cikisMs = 0)) }
+        katmanEkleOge(KatmanOge(tur = "ses", ad = (m.ad.ifBlank { "Müzik" } + " · 2").take(30), yol = m.uri, anim = "yok",
+            basMs = t, sonMs = bitis, kaynakBasMs = kb, kaynakSureMs = d, ses = m.ses, otoKis = m.otoKis, sesCikisMs = m.cikisMs))
+        seciliSes.value = null
+        mesaj.value = "Müzik ${sureYaz(t)} anında bölündü · ikinci parça ses katmanı oldu"
+    }
+
     fun muzikDegis(f: (Muzik) -> Muzik) {
         guncelle { p -> p.copy(muzik = p.muzik?.let(f)) }
         proje.value.muzik?.let {

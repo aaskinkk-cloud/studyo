@@ -151,7 +151,7 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     private fun sesUygula() {
         val k = proje.value.klipler.getOrNull(player.currentMediaItemIndex)
-        player.volume = if (k == null || kaydediyor.value || k.sessiz) 0f else (k.ses * videoSesKat(proje.value.muzik, konum.value, proje.value.toplamMs)).coerceIn(0f, 1f)
+        player.volume = if (k == null || kaydediyor.value || k.sessiz) 0f else klipSesDuzey(k, player.currentMediaItemIndex, konum.value)
         proje.value.muzik?.let { muzikPl.volume = muzikSesi(it, k) }
     }
 
@@ -206,9 +206,11 @@ class EditorDurum(private val ctx: Context, id: String) {
                 proje.value.muzik?.let { m ->
                     muzikPl.volume = muzikSesi(m)
                     if (muzikBekliyor && konum.value >= m.videoBasMs) muzikHizala()   // 5.23: başlama anı geldi
-                    if (videoZarfVar(m)) proje.value.klipler.getOrNull(player.currentMediaItemIndex)?.let { k ->
-                        if (!kaydediyor.value && !k.sessiz) player.volume = (k.ses * videoSesKat(m, konum.value, proje.value.toplamMs)).coerceIn(0f, 1f) }
                 }
+                // 5.23/5.24: video sesi zarfı (müzik geçişi + klibin kendi açılma/kısılması)
+                proje.value.klipler.getOrNull(player.currentMediaItemIndex)?.let { k ->
+                    if (!kaydediyor.value && !k.sessiz && (videoZarfVar(proje.value.muzik) || k.sesGirisMs > 0 || k.sesCikisMs > 0))
+                        player.volume = klipSesDuzey(k, player.currentMediaItemIndex, konum.value) }
                 delay(40)
             }
         }
@@ -438,6 +440,11 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
 
     private var muzikBekliyor = false
+    /** 5.24: klibin o anki ses düzeyi — ses × müzik geçişi × klibin kendi açılma/kısılması */
+    private fun klipSesDuzey(k: Klip, i: Int, t: Long): Float {
+        val p = proje.value; val b = baslangic(i); val uz = p.zKlip(i.coerceIn(0, (p.klipler.size - 1).coerceAtLeast(0))).sureMs
+        return (k.ses * videoSesKat(p.muzik, t, p.toplamMs) * sesSolma(t - b, uz, k.sesGirisMs, k.sesCikisMs)).coerceIn(0f, 1f)
+    }
     private fun muzikHizala() {
         val m = proje.value.muzik ?: return
         if (kaydediyor.value) { muzikPl.pause(); return }
@@ -1377,10 +1384,12 @@ class EditorDurum(private val ctx: Context, id: String) {
                 runCatching {
                     try { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
                     val ad = Medya.adBoyut(ctx, u).first
-                    Muzik(uri = u.toString(), ad = ad, sureMs = Medya.retrieverSure(ctx, u), ses = proje.value.muzik?.ses ?: 0.5f)
+                    val t0 = konum.value.takeIf { it < proje.value.toplamMs - 1000 } ?: 0L   // 5.24: oynatıcının bulunduğu andan başlar
+                    Muzik(uri = u.toString(), ad = ad, sureMs = Medya.retrieverSure(ctx, u), ses = proje.value.muzik?.ses ?: 0.5f, videoBasMs = t0)
                 }
             }
-            r.onSuccess { m -> guncelle { it.copy(muzik = m) }; muzikKur(); muzikHizala() }
+            r.onSuccess { m -> guncelle { it.copy(muzik = m) }; muzikKur(); muzikHizala(); seciliKatman.value = null; seciliSes.value = "muzik"
+                mesaj.value = "Müzik ${sureYaz(m.videoBasMs)} anından başlar · çizelgede sürükleyerek taşı, uçlardan kes" }
                 .onFailure { uyari.value = "Müzik eklenemedi: ${it.message}" }
         }
     }
@@ -1459,6 +1468,22 @@ class EditorDurum(private val ctx: Context, id: String) {
             muzikUretiliyor.value = false
             hazirMuzik(tur)
         }
+    }
+
+    /** 5.24: çizelgede müzik çubuğu — yan 0: taşı (videoda başlama anı) · −1: sol uçtan kes (şarkının başı) · 1: sağ uçtan kısalt/uzat. */
+    fun muzikUcDegis(yan: Int, d: Long) {
+        val p = proje.value; val m = p.muzik ?: return; val T = p.toplamMs
+        val yeni = when (yan) {
+            0 -> { val v = (m.videoBasMs + d).coerceIn(0, (T - 500).coerceAtLeast(0)); val f = v - m.videoBasMs
+                m.copy(videoBasMs = v, sonMs = if (m.sonMs >= 0) (m.sonMs + f).coerceAtMost(T) else -1) }
+            -1 -> { val f = d.coerceAtLeast(-minOf(m.kaynakBasMs, m.videoBasMs)).coerceAtMost((muzikBitis(m, T) - m.videoBasMs - 500).coerceAtLeast(0))
+                m.copy(kaynakBasMs = m.kaynakBasMs + f, videoBasMs = m.videoBasMs + f) }
+            else -> { val tavan = if (m.dongu || m.sureMs <= 0) T else minOf(T, m.videoBasMs + m.sureMs - m.kaynakBasMs)
+                val s = (muzikBitis(m, T) + d).coerceIn(m.videoBasMs + 500, tavan); m.copy(sonMs = if (s >= tavan) -1 else s) }
+        }
+        if (yeni == m) return
+        muzikDegis { yeni }
+        mesaj.value = when (yan) { 0 -> "Müzik ${sureYaz(yeni.videoBasMs)} anında başlar"; -1 -> "Şarkı ${sureYaz(yeni.kaynakBasMs)}'dan çalar"; else -> "Müzik ${sureYaz(muzikBitis(yeni, T))} anında biter" }
     }
 
     fun muzikDegis(f: (Muzik) -> Muzik) {
@@ -1854,7 +1879,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         for (o in aktif) {
             val pl = katmanPl.getOrPut(o.id) { ExoPlayer.Builder(ctx).build() }
             if (pl.currentMediaItem?.localConfiguration?.uri?.toString() != o.yol) { pl.setMediaItem(MediaItem.fromUri(o.yol)); pl.prepare() }
-            pl.volume = (o.ses * (if (o.otoKis && konusmaVar(t)) MUZIK_KIS else 1f)).coerceIn(0f, 1f)   // 3.52: otomatik kısma
+            pl.volume = (o.ses * (if (o.otoKis && konusmaVar(t)) MUZIK_KIS else 1f) * sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs)).coerceIn(0f, 1f)   // 3.52: otomatik kısma · 5.24: açılma/kısılma
             val hiz = o.hiz.coerceIn(0.25f, 4f)
             if (pl.playbackParameters.speed != hiz) pl.setPlaybackSpeed(hiz)
             if (kaydediyor.value) { pl.pause(); continue }

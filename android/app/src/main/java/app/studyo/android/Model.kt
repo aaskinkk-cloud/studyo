@@ -39,6 +39,8 @@ data class Klip(
     val fotoSureMs: Long = 4000,
     val ses: Float = 1f,
     val sessiz: Boolean = false,
+    /** 5.24: klibin kendi sesi — başta yavaşça açılır / sonda yavaşça kısılır (ms; çizelgedeki köşe tutamaçları) */
+    val sesGirisMs: Long = 0, val sesCikisMs: Long = 0,
     val doldur: Boolean = false,
     val kenBurns: Boolean = true,
     val yazi: Yazi? = null,
@@ -158,7 +160,23 @@ data class Muzik(val uri: String, val ad: String = "", val ses: Float = 0.5f, va
     /** 5.23 geri dönüş: donusMs anında (−1 = yok) müzik gecisMs'de kısılıp susar, video sesi geri gelir */
     val donusMs: Long = -1,
     /** 5.23 video sonu solma: son sonSolmaMs'de müzik ve video sesi birlikte süzülerek biter (0 = yok) */
-    val sonSolmaMs: Long = 0)
+    val sonSolmaMs: Long = 0,
+    /** 5.24: müziğin videoda bittiği an (−1 = video sonu ya da şarkı sonu); çizelgede sağ uçtan kısaltılır */
+    val sonMs: Long = -1)
+
+/** 5.24: müziğin videodaki bitişi (ms) */
+fun muzikBitis(m: Muzik, toplam: Long): Long {
+    val sarki = if (m.dongu || m.sureMs <= 0) toplam else m.videoBasMs + m.sureMs - m.kaynakBasMs
+    return minOf(toplam, sarki, if (m.sonMs >= 0) m.sonMs else Long.MAX_VALUE)
+}
+
+/** 5.24: bir sesin kendi içindeki yumuşak açılma/kısılma çarpanı (t: sesin başından ms, uz: süresi) */
+fun sesSolma(t: Long, uz: Long, giris: Long, cikis: Long): Float {
+    var f = 1f
+    if (giris > 0) f = minOf(f, (t.toFloat() / giris).coerceIn(0f, 1f))
+    if (cikis > 0) f = minOf(f, ((uz - t).toFloat() / cikis).coerceIn(0f, 1f))
+    return f
+}
 
 private fun rampa(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
 
@@ -169,7 +187,8 @@ fun muzikSolma(m: Muzik, t: Long, toplam: Long): Float {
     var f = 1f
     if (m.girisMs > 0) f = minOf(f, (y.toFloat() / m.girisMs).coerceIn(0f, 1f))
     if (m.gecis && m.gecisMs > 0) f = minOf(f, rampa(y.toFloat() / m.gecisMs))
-    if (m.cikisMs > 0 && toplam > 0) f = minOf(f, ((toplam - t).toFloat() / m.cikisMs).coerceIn(0f, 1f))
+    if (m.cikisMs > 0 && toplam > 0) f = minOf(f, ((muzikBitis(m, toplam) - t).toFloat() / m.cikisMs).coerceIn(0f, 1f))   // 5.24: müziğin kendi sonuna göre
+    if (m.sonMs >= 0 && t >= m.sonMs) return 0f
     if (m.donusMs >= 0 && t >= m.donusMs) f *= 1f - rampa((t - m.donusMs).toFloat() / m.gecisMs.coerceAtLeast(1))
     if (m.sonSolmaMs > 0 && toplam > 0) f *= rampa((toplam - t).toFloat() / m.sonSolmaMs)
     return f
@@ -370,6 +389,8 @@ data class KatmanOge(
     val filtre: String = "yok",           // yok | sb | sepya | canli | soguk | sicak
     val kirpL: Float = 0f, val kirpT: Float = 0f, val kirpR: Float = 0f, val kirpB: Float = 0f,
     val ses: Float = 1f, val hiz: Float = 1f, val kaynakBasMs: Long = 0, val kaynakSureMs: Long = 0,
+    /** 5.24: ses katmanı — başta yavaşça açılır / sonda yavaşça kısılır (ms; çizelgedeki köşe tutamaçları) */
+    val sesGirisMs: Long = 0, val sesCikisMs: Long = 0,
     /** metin stili (3.42): duz | baslik | konum | altbant | etiket. 2. satır (\n sonrası) stilli yazılarda küçük alt satırdır. */
     val stil: String = "duz",
     /** 3.46: katmanın altyazısı — katmanın hemen altında çizilir, katmanla birlikte taşınır/büyür (altyapı). */

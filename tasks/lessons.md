@@ -25,3 +25,4 @@
 - 18.12.2026 · Dosyada bir bloğu dilimle (index…index) değiştirirken arada başka fonksiyon kalıp kalmadığını kontrol et; değiştirmeden önce aralıktaki `fun` adlarını listele (5.21'de govdeHatti silindi, derleme kırıldı).
 - 19.12.2026 · İstek yeterince açıksa uzun soru listesiyle bekletme; makul varsayılanla yap ve hangi varsayılanı seçtiğini yanıtta söyle. Soru gerekiyorsa tek, kısa, evet/hayır (Ahmet: "soru anlaşılmadı, şimdiye bitirmiş olman lazımdı").
 - 19.12.2026 · Stüdyo Android (yerel-android): değişen kaynak dosyaları sohbette verilmez; yalnız APK bağlantısı verilir (Ahmet yalnız APK kuruyor). main / web dosyaları için eski kural geçerli.
+- 19.12.2026 · Ses/müzik/klip düzenlemeleri önce çizelgede (katmanlarda) doğrudan parmakla yapılabilir olmalı: taşı, uçtan kes, ses çizgisi, açılma/kısılma tutamacı. Panel yalnız ince ayar içindir; özelliği yalnız panele koyma (Ahmet: "dolaştırıyoruz").

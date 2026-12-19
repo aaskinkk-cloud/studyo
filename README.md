@@ -2,9 +2,18 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.23 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.24 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.24 (19.12.2026): Ses işleri doğrudan katmanlarda (çizelge)
+
+- Kök neden ("dosyadan eklediğim müziği istediğim noktaya getiremiyorum"): çizelgedeki müzik çubuğu yalnız dokunmaya cevap veriyordu; sürükleme/kesme yoktu, her şey panellerden yapılıyordu.
+- **Müzik çubuğu:** dokun = seç · seçiliyken ortadan sürükle = videoda istediğin ana taşı · sol uçtan sürükle = şarkının başını kes · sağ uçtan = sonunu kısalt/uzat (`muzikUcDegis`, `Muzik.sonMs`). Çift dokun = ses penceresi.
+- **Yavaşça açılma / kısılma tutamaçları** (`SolmaTutamaclari`): seçili müzik, ses katmanı ve videonun kendi sesinde üst köşelerde beyaz yuvarlak; içeri çek = süre uzar; çubukta eğik rampa çizgisi ve karartılmış üçgen; sürüklerken süre yazar. Uç kesme tutamaçları alt yarıda çalışmaya devam eder.
+- **Videonun sesi:** seçili sesli klipte beyaz ses çizgisi; yukarı/aşağı sürükle = %0–150, en alt = kapalı (çizgi kırmızı). Köşe tutamaçları = klibin sesi yavaşça açılır/kısılır (`Klip.sesGirisMs/sesCikisMs`).
+- **Müzik eklenince** oynatıcının bulunduğu andan başlar ve çizelgede seçili gelir (hemen sürüklenebilir).
+- Önizleme ve dışa aktarma aynı zarf (`ZarfIsleyici(ek = …)`, `sesSolma`, `muzikBitis`). 5.23 Müzik paneli ince ayar için kaldı.
 
 ## Yerel 5.23 (19.12.2026): Instagram gibi müzik; ses geçişleri; yeniden takip üstte
 

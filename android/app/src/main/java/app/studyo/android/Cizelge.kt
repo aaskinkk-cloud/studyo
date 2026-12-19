@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -341,6 +342,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             if (x1 < -50f || x0 > izGen + 50f) continue
                             key(k.id) { KlipCubugu(i, k, x0, (x1 - x0 - araPx).coerceAtLeast(4f), izGen, klipSecili && i == secKlip && secK == null,
                                 pxMs = pxMs, kirpUc = { yan, dMs -> vm.secili.value = i; vm.klipKenarKirp(yan, dMs) },
+                                sesli = !k.foto && k.sesVar,   // 5.24: ses çizgisi + açılma/kısılma tutamaçları
+                                sesDegis = { v -> vm.klipGuncelleId(k.id) { it.copy(ses = if (v <= 0.001f) it.ses else v, sessiz = v <= 0.001f) }; vm.mesaj.value = if (v <= 0.001f) "Klip ${i + 1} sesi kapalı" else "Klip ${i + 1} sesi %${(v * 100).roundToInt()}" },
+                                solmaDegis = { bas, v -> vm.klipGuncelleId(k.id) { if (bas) it.copy(sesGirisMs = v) else it.copy(sesCikisMs = v) } },
                                 tasi = { dx ->
                                     // 3.46: basılı tut + sağa/sola sürükle = klibi taşı; bırakılan yerdeki klibin sırasına geçer
                                     val hedefMs = (b0 + zk.sureMs / 2 + dx / pxMs).toLong().coerceIn(0, toplam - 1)
@@ -431,10 +435,12 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     }
                     // ---- müzik ----
                     p.muzik?.let { m ->
-                        val son = if (m.dongu || m.sureMs <= 0) p.toplamMs else minOf(m.videoBasMs + m.sureMs - m.kaynakBasMs, p.toplamMs)
+                        val son = muzikBitis(m, p.toplamMs)   // 5.24: sağ uçtan kısaltılmış olabilir
                         val muzikiSec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = "muzik" }
                         IzSatiri("nota", (if (m.ses <= 0.001f) "◌ " else "") + "Müzik", SATIR, Color(0xFF4CC38A), onClick = { muzikiSec(); vm.git(0) }) {
-                            SesCubugu(m.uri, m.ad, xMs(m.videoBasMs), (son - m.videoBasMs).coerceAtLeast(0) * pxMs, izGen, Color(0xFF4CC38A), m.kaynakBasMs, m.sureMs, 1f, pxMs, secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec) { vm.sesPenceresi.value = "muzik" }   // 5.23: başlama anı + şarkı bölümü
+                            SesCubugu(m.uri, m.ad, xMs(m.videoBasMs), (son - m.videoBasMs).coerceAtLeast(0) * pxMs, izGen, Color(0xFF4CC38A), m.kaynakBasMs, m.sureMs, 1f, pxMs, secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec,
+                                kirp = { yan, dMs -> vm.muzikUcDegis(yan, dMs) }, solma = m.girisMs to m.cikisMs,
+                                solmaDegis = { bas, v -> vm.muzikDegis { if (bas) it.copy(girisMs = v) else it.copy(cikisMs = v) } }) { vm.sesPenceresi.value = "muzik" }   // 5.23: başlama anı + şarkı bölümü
                         }
                     }
                     // ---- seslendirme ----
@@ -570,7 +576,8 @@ private fun NesneCubugu(vm: EditorDurum, n: Nesne, x: Float, w: Float, secili: B
 /** Video klibi: kareler yan yana, sıra numarası; dokun = seç (araç sırası klibe uygulanır). */
 @Composable
 private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili: Boolean, pxMs: Float = 0f,
-                       kirpUc: ((Int, Long) -> Unit)? = null, tasi: (Float) -> Unit = {}, sec: () -> Unit) {
+                       kirpUc: ((Int, Long) -> Unit)? = null, tasi: (Float) -> Unit = {},
+                       sesli: Boolean = false, sesDegis: ((Float) -> Unit)? = null, solmaDegis: ((Boolean, Long) -> Unit)? = null, sec: () -> Unit) {
     var surDx by remember { mutableFloatStateOf(0f) }; var surIyor by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val yog = LocalDensity.current
@@ -646,6 +653,26 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
                 Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
             if (gec != null) Text(sureOndalik((gw / pxMs).toLong()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+        }
+        // 5.24 (Ahmet: "videonun sesi kısılır, artırarak açılır, tamamen kapatılır — katmanlarda"): seçili, sesli klipte
+        // beyaz ses çizgisi: yukarı/aşağı sürükle = ses düzeyi (%0–150; en alt = kapalı) · üst köşe tutamaçları = yavaşça açılma/kısılma
+        if (tutVar && sesli && gec == null) {
+            var sv by remember(k.ses, k.sessiz) { mutableFloatStateOf(if (k.sessiz) 0f else k.ses) }
+            var surS by remember { mutableStateOf(false) }
+            val ucBos = with(yog) { 28.dp.toPx() }
+            Canvas(Modifier.matchParentSize()) {
+                val h = size.height; val y = h * 0.15f + (h * 0.75f) * (1f - (sv / 1.5f).coerceIn(0f, 1f))
+                drawLine(if (sv <= 0.001f) Renk.kirmizi else Color.White, Offset(kay + ucBos * 0.6f, y), Offset(kay + gw - ucBos * 0.6f, y), 3f)
+            }
+            Box(Modifier.matchParentSize().padding(horizontal = 28.dp).padding(top = 20.dp)
+                .pointerInput(k.id) {
+                    detectVerticalDragGestures(onDragStart = { surS = true }, onDragEnd = { surS = false; sesDegis?.invoke(sv) }, onDragCancel = { surS = false }) { ch, dy ->
+                        ch.consume(); sv = (sv - dy / (size.height * 1.2f) * 1.5f).coerceIn(0f, 1.5f)
+                    }
+                })
+            if (surS) Text(if (sv <= 0.001f) "Ses kapalı" else "Ses %${(sv * 100).roundToInt()}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+            if (solmaDegis != null) SolmaTutamaclari(k.sesGirisMs, k.sesCikisMs, gw, kay, pxMs, solmaDegis)
         }
     }
 }
@@ -760,6 +787,9 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
             if (solGor) Box(Modifier.align(Alignment.CenterStart).width(8.dp).fillMaxHeight().background(Color.White))
             if (sagGor) Box(Modifier.align(Alignment.CenterEnd).width(8.dp).fillMaxHeight().background(Color.White))
         }
+        // 5.24: ses katmanında yavaşça açılma / kısılma tutamaçları (müzik ve klip sesiyle aynı)
+        if (secili && !o.kilitli && o.tur == "ses" && gec == null)
+            SolmaTutamaclari(o.sesGirisMs, o.sesCikisMs, gw, kay, pxMs) { bas, v -> vm.katmanDegis(o.id) { if (bas) it.copy(sesGirisMs = v) else it.copy(sesCikisMs = v) } }
         if (o.kilitli) Simge("kapat", Color.White, 12.dp, Modifier.align(Alignment.TopEnd).padding(2.dp))
         Box(Modifier.align(if (ucMenu < 0) Alignment.BottomStart else Alignment.BottomEnd)) {
             val solUc = ucMenu < 0
@@ -855,7 +885,7 @@ private fun SeciliEkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: 
 @Composable
 private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float, renk: Color, kaynakBas: Long, sure: Long, hiz: Float, pxMs: Float,
                       secili: Boolean = false, sessiz: Boolean = false, sec: (() -> Unit)? = null,
-                      kirp: ((Int, Long) -> Unit)? = null, ac: () -> Unit) {
+                      kirp: ((Int, Long) -> Unit)? = null, solma: Pair<Long, Long>? = null, solmaDegis: ((Boolean, Long) -> Unit)? = null, ac: () -> Unit) {
     val ctx = LocalContext.current
     val yog = LocalDensity.current
     val dalga by produceState<FloatArray?>(null, uri) { value = Dalga.oku(ctx, uri) }
@@ -886,11 +916,56 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
         dalga?.let { DalgaCiz(it, kaynakBas + (-kay / pxMs * hiz).toLong(), hiz, Color.White.copy(alpha = 0.8f), dongu = sure > 0) }
         if (ad.isNotEmpty()) Text(ad, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp))
+        if (secili && solma != null && solmaDegis != null) SolmaTutamaclari(solma.first, solma.second, gw, kay, pxMs, solmaDegis)   // 5.24
         if (secili && kirp != null) {      // uç tutamaçları (katman çubuğundaki gibi)
             if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(8.dp).fillMaxHeight().background(Color.White))
             if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(8.dp).fillMaxHeight().background(Color.White))
         }
     }
+}
+
+/** 5.24 (Ahmet: "katmanlarda yapılsın, dolaştırmayalım"): seçili ses çubuğunun üst köşelerinde açılma / kısılma tutamaçları.
+ *  Tutamacı içeri çek = süre uzar; çubuğun üstünde eğik çizgi (ses rampası) ve karartılmış üçgen görünür; sürüklerken süre yazılır.
+ *  gw: çubuğun tam genişliği (px) · kay: çubuğun ekran dışında kalan sol kısmı (≤ 0) · değerler ms. */
+@Composable
+internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Float, pxMs: Float, degis: (Boolean, Long) -> Unit) {
+    if (pxMs <= 0f || gw < 40f) return
+    val yog = LocalDensity.current
+    val ic = with(yog) { 16.dp.toPx() }; val yar = with(yog) { 9.dp.toPx() }
+    val uz = (gw / pxMs).toLong()
+    var gC by remember(gMs) { mutableLongStateOf(gMs) }; var cC by remember(cMs) { mutableLongStateOf(cMs) }
+    var suren by remember { mutableIntStateOf(0) }   // −1 giriş · 1 çıkış
+    val gPx = gC * pxMs; val cPx = cC * pxMs
+    Canvas(Modifier.matchParentSize()) {
+        val h = size.height; val sx = kay
+        if (gC > 0) {
+            drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(sx, 0f); lineTo(sx + gPx, 0f); lineTo(sx, h); close() }, Color.Black.copy(alpha = 0.35f))
+            drawLine(Color.White, Offset(sx, h), Offset(sx + gPx, 0f), 2.5f)
+        }
+        if (cC > 0) {
+            val ex = sx + gw
+            drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(ex, 0f); lineTo(ex - cPx, 0f); lineTo(ex, h); close() }, Color.Black.copy(alpha = 0.35f))
+            drawLine(Color.White, Offset(ex, h), Offset(ex - cPx, 0f), 2.5f)
+        }
+    }
+    @Composable fun Tutamac(bas: Boolean) {
+        val xMerkez = if (bas) kay + ic + gPx else kay + gw - ic - cPx
+        // dokunma alanı yalnız üst şerit (alt yarıda uç kesme tutamaçları çalışır)
+        Box(Modifier.offset { IntOffset((xMerkez - yar * 1.6f).roundToInt(), 0) }.width(with(yog) { (yar * 3.2f).toDp() }).height(with(yog) { (yar * 2.2f).toDp() })
+            .pointerInput(bas, uz) {
+                detectHorizontalDragGestures(onDragStart = { suren = if (bas) -1 else 1 },
+                    onDragEnd = { suren = 0; degis(bas, if (bas) gC else cC) }, onDragCancel = { suren = 0 }) { ch, dx ->
+                    ch.consume()
+                    if (bas) gC = (gC + (dx / pxMs).toLong()).coerceIn(0, (uz - cC - 200).coerceAtLeast(0))
+                    else cC = (cC - (dx / pxMs).toLong()).coerceIn(0, (uz - gC - 200).coerceAtLeast(0))
+                }
+            }, contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.padding(top = 2.dp).size(with(yog) { (yar * 1.6f).toDp() }).clip(CircleShape).background(Color.White).border(2.dp, Renk.turuncu, CircleShape))
+        }
+    }
+    Tutamac(true); Tutamac(false)
+    if (suren != 0) Text((if (suren < 0) "Açılma " else "Kısılma ") + sureOndalik(if (suren < 0) gC else cC), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
 }
 
 /** Dalga çizimi: çubuğun her pikseli için (kaynak zamanı) tepe değeri. dongu: müzik tekrar ederse dalga başa sarar. */

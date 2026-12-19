@@ -135,13 +135,13 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (!Duzen.kutulu) { SimgeDugme(simge, ad, Modifier.width(62.dp), renk = renk, etkin = etkin, onClick = onClick); return }
             val ana = renk == Renk.turuncu
             val r = when { !etkin -> Renk.soluk.copy(alpha = 0.35f); ana -> Renk.turuncu; renk == Renk.kirmizi -> Renk.kirmizi; else -> Renk.yazi }
-            val sk = RoundedCornerShape(10.dp)   // 5.29 (Ahmet): düğmeler 2/3 boyut (72×76 → 48×51 dp)
-            Column(Modifier.padding(end = 6.dp).width(48.dp).height(51.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
+            val sk = RoundedCornerShape(14.dp)   // 5.38 (Ahmet: "yazılar çok küçük, eski haline getir"): 72×76 dp geri
+            Column(Modifier.padding(end = 8.dp).width(72.dp).height(76.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
                 .border(if (ana && etkin) 1.5.dp else 1.dp, if (ana && etkin) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Simge(simge, r, 16.dp)
-                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 9.sp, lineHeight = 10.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
+                Simge(simge, r, 24.dp)
+                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 12.sp, lineHeight = 13.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
         }
         val araclar: @Composable () -> Unit = {
@@ -285,10 +285,10 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 ikiSatir = !ikiSatir; tercih.edit().putBoolean("katmanIkiSatir", ikiSatir).apply()
             }
         }
-        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 170.dp else 130.dp).verticalScroll(rememberScrollState())
+        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 250.dp else 130.dp).verticalScroll(rememberScrollState())
             .padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { duzenDugme(); araclar() }
-        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 64.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
+        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 96.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically) { duzenDugme(); araclar() }
         if (Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.7f)))
 
@@ -694,9 +694,9 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
             // kalın kesme tutamaçları (eski Kırp sayfasındaki çubuklar gibi) + ortada tutma çizgisi; çerçeve vurgu renginde
             Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, sekil))
             if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
             if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
             if (gec != null) Text(sureOndalik((gw / pxMs).toLong()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
@@ -732,7 +732,7 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
     val oG by rememberUpdatedState(o); val iG by rememberUpdatedState(i)
     var gec by remember { mutableStateOf<Triple<Float, Float, Float>?>(null) }   // (sol px, sağ px, dikey px)
     val (sl, sr, dy) = gec ?: Triple(0f, 0f, 0f)
-    val ucPx = with(yog) { 20.dp.toPx() }
+    val ucPx = with(yog) { 36.dp.toPx() }   // 5.38: kalın sarı uç (22 dp) + geniş dokunma alanı
     val satirPx = with(yog) { SATIR.toPx() }
     val sekil = cubukSekil
     val kucuk by produceState<ImageBitmap?>(null, o.yol, o.tur) {
@@ -765,24 +765,23 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
                     when (o.tur) { "ses" -> vm.sesPenceresi.value = o.id; "metin" -> if (!o.kilitli) vm.katmanDuzenle.value = o.id else vm.git(o.basMs); else -> vm.git(o.basMs) }
                 },
                 onPress = { t -> val g = t.x - kayG
-                    if (secili && (g < ucPx || g > gwG - ucPx)) { if (oG.tur != "ses") uzunBas(3000) { ucMenu = if (g < ucPx) -3 else 3 } }   // 5.36: sarı uç = kısa uç menüsü (ses katmanında sesSurukle açar)
-                    else uzunBas(2000) { vm.seciliKatman.value = o.id; ucMenu = if (g < ucPx * 1.6f) -2 else 2 } }) }   // 5.30: menü 2 sn basılı tutunca
+                    if (!(secili && (g < ucPx || g > gwG - ucPx))) uzunBas(2000) { vm.seciliKatman.value = o.id; ucMenu = if (g < ucPx * 1.6f) -2 else 2 } }) }   // 5.38: uçta dokunma menüsü sesSurukle'de   // 5.30: menü 2 sn basılı tutunca
             .then(if (o.kilitli) Modifier else Modifier.pointerInput(o.id, w, secili) {
                 var yan = 0
                 // 3.45: seçili değilken basılı tut + sürükle = seç ve taşı (yatay kaydırma çizelgeyi sarar); seçiliyken doğrudan sürükle.
                 // Yukarı/aşağı sürükle = satır değiştir (yukarı = öne, aşağı = arkaya)
                 val surukle: suspend androidx.compose.ui.input.pointer.PointerInputScope.(
                     (Offset) -> Unit, () -> Unit, () -> Unit, (androidx.compose.ui.input.pointer.PointerInputChange, Offset) -> Unit) -> Unit =
-                    if (secili && o.tur == "ses") { bas, bit, ipt, h ->   // 5.33: ses katmanı — uçtan kes, gövdeden basılı tutup taşı, tutamaçta oynamaz
-                        val tutY = 32.dp.toPx(); val tutX = 24.dp.toPx(); val ic = 40.dp.toPx()
-                        sesSurukle(uc = { t -> val g = t.x - kayG; if (g < ucPx) -1 else if (g > gwG - ucPx) 1 else 0 }, ucMenu = { y -> ucMenu = 3 * y },
-                            korunan = { t -> val oo = oG; t.y < tutY && (kotlin.math.abs(t.x - (kayG + ic + oo.sesGirisMs * pxMs)) < tutX ||
+                    if (secili) { bas, bit, ipt, h ->   // 5.33/5.38: bütün katmanlar — sarı uca dokun = menü, uçtan sürükle = kes; ses katmanında gövde basılı tutup taşınır
+                        val tutY = 32.dp.toPx(); val tutX = 20.dp.toPx(); val ic = 58.dp.toPx()
+                        sesSurukle(uc = { t -> val g = t.x - kayG; val u = minOf(ucPx, gwG / 3f); if (g < u) -1 else if (g > gwG - u) 1 else 0 }, ucMenu = { y -> ucMenu = 3 * y },
+                            govdeHemen = oG.tur != "ses",
+                            korunan = { t -> val oo = oG; oo.tur == "ses" && t.y < tutY && (kotlin.math.abs(t.x - (kayG + ic + oo.sesGirisMs * pxMs)) < tutX ||
                                 kotlin.math.abs(t.x - (kayG + gwG - ic - oo.sesCikisMs * pxMs)) < tutX) },
                             bas = bas, bit = bit, ipt = ipt, h = h) }
-                    else if (secili) { bas, bit, ipt, h -> detectDragGestures(onDragStart = bas, onDragEnd = bit, onDragCancel = ipt, onDrag = h) }
                     else { _, _, _, _ -> }   // 4.17: önce dokun = seç, sonra sürükle (uzun bas menüye ayrıldı)
                 surukle(
-                    { t -> val g = t.x - kayG; yan = if (!secili) 0 else if (g < ucPx) -1 else if (g > gwG - ucPx) 1 else 0; gec = Triple(0f, 0f, 0f) },
+                    { t -> val g = t.x - kayG; val u = minOf(ucPx, gwG / 3f); yan = if (!secili) 0 else if (g < u) -1 else if (g > gwG - u) 1 else 0; gec = Triple(0f, 0f, 0f) },
                     {
                         val (a, b, v) = gec ?: Triple(0f, 0f, 0f); gec = null
                         val oo = oG
@@ -839,10 +838,10 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
             modifier = Modifier.align(Alignment.CenterStart).padding(start = if (o.tur == "gorsel" && solGor) 40.dp else 12.dp, end = 12.dp))
         if (secili && !o.kilitli) {   // 5.37: her katmanda müzikteki gibi sarı uçlar (3 sn basılı = uç menüsü)
             Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, sekil))
-            if (solGor) Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
-            if (sagGor) Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (solGor) Box(Modifier.align(Alignment.CenterStart).width(22.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (sagGor) Box(Modifier.align(Alignment.CenterEnd).width(22.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
         }
         // 5.24: ses katmanında yavaşça açılma / kısılma tutamaçları (müzik ve klip sesiyle aynı)
         if (secili && !o.kilitli && o.tur == "ses" && gec == null)
@@ -956,7 +955,7 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
     val gx = x + sl; val gw = (w - sl + sr).coerceAtLeast(6f)
     val (vx, vw, kay) = gorunur(gx, gw, izGen)
     val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw)
-    val ucPx = with(yog) { 26.dp.toPx() }   // 5.25: klipteki gibi geniş uç (eskiden 20 dp)
+    val ucPx = with(yog) { 36.dp.toPx() }   // 5.25 · 5.38: kalın sarı uç (22 dp) + geniş dokunma alanı
     val acG by rememberUpdatedState(ac); val secG by rememberUpdatedState(sec); val ucaG by rememberUpdatedState(uca)
     if (vw <= 0f) return
     Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.toDp() }).fillMaxHeight()
@@ -966,13 +965,13 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
         .pointerInput(Unit) { detectTapGestures(onTap = { secG?.invoke() }, onLongPress = { acG() }, onDoubleTap = { acG() }) }   // 5.37: sabit anahtar
         .then(if (kirp == null || !secili) Modifier else Modifier.pointerInput(secili, x, w, solma) {
             var yan = 0
-            val tutY = 32.dp.toPx(); val tutX = 24.dp.toPx(); val ic = 40.dp.toPx()
+            val tutY = 32.dp.toPx(); val tutX = 20.dp.toPx(); val ic = 58.dp.toPx()
             sesSurukle(
-                uc = { t -> val g = t.x - kayG; if (g < ucPx) -1 else if (g > gwG - ucPx) 1 else 0 },
+                uc = { t -> val g = t.x - kayG; val u = minOf(ucPx, gwG / 3f); if (g < u) -1 else if (g > gwG - u) 1 else 0 },
                 ucMenu = { y -> if (ucaG != null) menuAcik = y },
                 korunan = { t -> solma != null && t.y < tutY && (kotlin.math.abs(t.x - (kayG + ic + solma.first * pxMs)) < tutX ||
                     kotlin.math.abs(t.x - (kayG + gwG - ic - solma.second * pxMs)) < tutX) },
-                bas = { t -> val g = t.x - kayG; yan = if (g < ucPx) -1 else if (g > gwG - ucPx) 1 else 0; gec = 0f to 0f },
+                bas = { t -> val g = t.x - kayG; val u = minOf(ucPx, gwG / 3f); yan = if (g < u) -1 else if (g > gwG - u) 1 else 0; gec = 0f to 0f },
                 bit = { val (a, b) = gec ?: (0f to 0f); gec = null; kirp?.invoke(yan, ((if (yan == 1) b else a) / pxMs).toLong()) },
                 ipt = { gec = null }) { _, d ->
                 val (a, b) = gec ?: (0f to 0f)
@@ -986,10 +985,10 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
         if (uca != null) Box(Modifier.align(if (menuAcik < 0) Alignment.BottomStart else Alignment.BottomEnd)) { UcMenu(menuAcik < 0, menuAcik != 0, { menuAcik = 0 }, uca) }
         if (secili && kirp != null) {      // 5.25: kalın turuncu uç tutamaçları + sürüklerken süre (klip çubuğundaki gibi)
             Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, cubukSekil))
-            if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
-            if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight(0.42f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (kay > -1f) Box(Modifier.align(Alignment.CenterStart).width(22.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (vx + vw >= gx + gw - 1f) Box(Modifier.align(Alignment.CenterEnd).width(22.dp).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
             if (gec != null) Text(sureOndalik((gw / pxMs).toLong()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
@@ -1000,12 +999,14 @@ private fun SesCubugu(uri: String, ad: String, x: Float, w: Float, izGen: Float,
  *  sürükleme kuralı — UÇTAN sürükle = kes (hemen) · GÖVDEDEN taşımak için önce ~0,4 sn basılı tut (CapCut/Instagram gibi; kısa dokunuş ya da
  *  hızlı kaydırma çubuğu oynatmaz, çizelge kayar) · korunan alanda (açılma/kısılma tutamaçları) çubuk hiç oynamaz. */
 internal suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sesSurukle(
-    uc: (Offset) -> Int, korunan: (Offset) -> Boolean, ucMenu: ((Int) -> Unit)? = null,
+    uc: (Offset) -> Int, korunan: (Offset) -> Boolean, ucMenu: ((Int) -> Unit)? = null, govdeHemen: Boolean = false,
     bas: (Offset) -> Unit, bit: () -> Unit, ipt: () -> Unit, h: (androidx.compose.ui.input.pointer.PointerInputChange, Offset) -> Unit) {
     awaitEachGesture {
         val ilk = awaitFirstDown(requireUnconsumed = false)
         if (korunan(ilk.position)) return@awaitEachGesture
-        if (uc(ilk.position) == 0) {
+        if (uc(ilk.position) == 0 && govdeHemen) {
+            awaitTouchSlopOrCancellation(ilk.id) { c, _ -> c.consume() } ?: return@awaitEachGesture
+        } else if (uc(ilk.position) == 0) {
             val erken = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 var bitti = false
                 while (!bitti) {
@@ -1016,17 +1017,13 @@ internal suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sesSuru
             }
             if (erken != null) return@awaitEachGesture   // basılı tutulmadı: taşıma yok (çizelge kayar / dokunma seçer)
         } else {
-            // 5.37: uçta 3 sn kıpırdamadan basılı = kısa uç menüsü; önce kayarsa kesme başlar
-            var bitti = false
-            val kay = withTimeoutOrNull(if (ucMenu != null) 3000L else Long.MAX_VALUE / 4) {
-                awaitTouchSlopOrCancellation(ilk.id) { c, _ -> c.consume() }.also { bitti = true }
-            }
-            if (!bitti && ucMenu != null) {
-                ucMenu(uc(ilk.position))
-                do { val ev = awaitPointerEvent(); ev.changes.forEach { it.consume() } } while (ev.changes.any { it.pressed })
+            // 5.38 (Ahmet: "daha stabil… tıkır tıkır"): zamanlayıcı yok — sarı uca DOKUN = uç menüsü · sarı uçtan SÜRÜKLE = kes
+            val kay = awaitTouchSlopOrCancellation(ilk.id) { c, _ -> c.consume() }
+            if (kay == null) {
+                val son = currentEvent.changes.firstOrNull { it.id == ilk.id }
+                if (son != null && !son.pressed && !son.isConsumed && ucMenu != null) { son.consume(); ucMenu(uc(ilk.position)) }
                 return@awaitEachGesture
             }
-            kay ?: return@awaitEachGesture
         }
         bas(ilk.position)
         val tamam = drag(ilk.id) { c -> h(c, c.positionChange()); c.consume() }
@@ -1063,7 +1060,7 @@ private suspend fun androidx.compose.foundation.gestures.PressGestureScope.uzunB
 internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Float, pxMs: Float, degis: (Boolean, Long) -> Unit) {
     if (pxMs <= 0f || gw < 40f) return
     val yog = LocalDensity.current
-    val ic = with(yog) { 40.dp.toPx() }; val yar = with(yog) { 13.dp.toPx() }   // 5.25: uç kesme alanının (26 dp) içinden başlar · 5.30: daha büyük
+    val ic = with(yog) { 58.dp.toPx() }; val yar = with(yog) { 13.dp.toPx() }   // 5.25: uç kesme alanının (26 dp) içinden başlar · 5.30: daha büyük
     val uz = (gw / pxMs).toLong()
     var gC by remember(gMs) { mutableLongStateOf(gMs) }; var cC by remember(cMs) { mutableLongStateOf(cMs) }
     var suren by remember { mutableIntStateOf(0) }   // −1 giriş · 1 çıkış

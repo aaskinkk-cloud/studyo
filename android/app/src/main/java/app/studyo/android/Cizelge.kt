@@ -261,14 +261,20 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 ko?.let { vm.katmanDegis(it.id) { o -> o.copy(kilitli = !o.kilitli) } }
             }
             }
-                    AD("katman", if (ikiSatir) "Tek satır" else "Alt alta", renk = Renk.soluk) {
+        }
+        // 5.28 KÖK NEDEN ("alt alta yaptım, yan yana dönemiyorum, ekranı kaplıyor"): Tek satır / Alt alta düğmesi araçların EN SONUNDAYDI;
+        // alt alta düzende ekranın altında kalıyor, ulaşılamıyordu. Artık her iki düzende de EN BAŞTA. Alt alta düzen en çok ≈2,5 satır
+        // yükseklikte kalır (fazlası kaydırılır) — zaman çizelgesi görünür kalır.
+        val duzenDugme: @Composable () -> Unit = {
+            AD(if (ikiSatir) "sonraki" else "asagi", if (ikiSatir) "Yan yana" else "Alt alta", renk = Renk.turkuaz) {
                 ikiSatir = !ikiSatir; tercih.edit().putBoolean("katmanIkiSatir", ikiSatir).apply()
             }
         }
-        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { araclar() }
+        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 250.dp else 130.dp).verticalScroll(rememberScrollState())
+            .padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { duzenDugme(); araclar() }
         else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 96.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
-            verticalAlignment = Alignment.CenterVertically) { araclar() }
+            verticalAlignment = Alignment.CenterVertically) { duzenDugme(); araclar() }
         if (Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.7f)))
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Renk.cizelgeZemin)) {

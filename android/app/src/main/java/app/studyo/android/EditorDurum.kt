@@ -147,7 +147,15 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     /** Dışa aktarma sırasında donanım çözücüleri boşaltılır (büyük videolarda çakışmayı önler). */
     fun onizlemeBirak() { kompSil(); player.pause(); player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null; muzikPl.stop(); sesPl.stop(); katmanPl.values.forEach { it.stop() } }
-    fun onizlemeGeri() { listeKur(sira.value, 0); muzikKur() }
+    // 5.31 KÖK NEDEN ("kaydettikten sonra taslağa dönünce sesler kayboluyor"): dışa aktarırken ses katmanı ve seslendirme oynatıcıları
+    // durduruluyordu (stop = boşta); dönüşte yeniden hazırlanmıyordu — kaynak aynı olduğu için "zaten yüklü" sanılıp sessiz kalıyordu.
+    // Artık dönüşte bırakılıp sıfırdan kurulur.
+    fun onizlemeGeri() {
+        katmanPl.values.forEach { try { it.release() } catch (_: Exception) {} }; katmanPl.clear()
+        sesAktif = null; try { sesPl.clearMediaItems() } catch (_: Exception) {}
+        MuzikZarf.sar(konum.value)
+        listeKur(sira.value, 0); muzikKur(); sesUygula()
+    }
 
     private fun sesUygula() {
         val k = proje.value.klipler.getOrNull(player.currentMediaItemIndex)

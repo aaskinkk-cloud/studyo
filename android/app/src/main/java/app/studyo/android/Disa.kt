@@ -261,6 +261,9 @@ object Disa {
 
     private fun kompozisyonKur(ctx: Context, p: Proje, W: Int, H: Int, hdrKip: Int, onizleme: Boolean): Composition {
         vZarf = p.muzik?.takeIf { videoZarfVar(it) }; vToplamUs = p.toplamMs * 1000
+        // 5.31 KÖK NEDEN: dışa aktarmada zarf işleyicileri zamanı MuzikZarf'tan alıyor; önizlemede son sarılan an kalmıştı (ör. 30 sn) →
+        // kayıtta açılma/kısılma, geçiş ve müzik bitişi yanlış yerde, sesler kayıp. Dışa aktarma 0'dan sayar.
+        if (!onizleme) MuzikZarf.sar(0)
         val fps = hedefKareHizi(ctx, p)
         Kayit.yaz("  Kare hızı: $fps fps")
         val logo = p.logo?.let { Kaplama.logo(it, W, H) }
@@ -488,7 +491,9 @@ object Disa {
             val mi = MediaItem.Builder().setUri(Uri.parse(o.yol))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(o.kaynakBasMs).setEndPositionMs(kaynakSon).build()).build()
             val ap = ArrayList<AudioProcessor>()
-            if (hiz != 1f) ap += androidx.media3.common.audio.SpeedChangingAudioProcessor(SabitHiz(hiz))
+            // 5.31 KÖK NEDEN ("kaydedince ses hızlanmış, incelmiş"): önizleme ses katmanını perdeyi koruyarak hızlandırıyor (ExoPlayer hız),
+            // dışa aktarma ise SpeedChangingAudioProcessor ile hızlandırıp perdeyi de yükseltiyordu. Artık Sonic: hız = hiz, perde = 1 (ses incelmez).
+            if (hiz != 1f) ap += androidx.media3.common.audio.SonicAudioProcessor().apply { setSpeed(hiz); setPitch(1f) }
             // 3.52: müzik olarak eklenen ses katmanı da videoda ses/konuşma varken otomatik kısılır
             val kis = if (o.otoKis) konusmaAraliklari(p, sesKatmanlari = false) else emptyList()
             // 5.24: ses katmanının kendi açılma/kısılması (çizelgedeki köşe tutamaçları)

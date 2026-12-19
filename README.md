@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.30 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.31 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.31 (19.12.2026): Kayıtta ses hızlanma/incelme ve dönüşte ses kaybı düzeltildi
+
+- **Kayıtta ses incelmesi:** hızı değiştirilmiş ses katmanı (ör. ayrılan klip sesi 1,1×–1,2×) önizlemede perdesi korunarak hızlanıyor, dışa aktarmada `SpeedChangingAudioProcessor` ile perdesi de yükseliyordu. Artık Sonic: hız = katman hızı, perde = 1.
+- **Kayıttan sonra taslakta sesler yok:** dışa aktarırken ses katmanı ve seslendirme oynatıcıları durduruluyor, dönüşte yeniden hazırlanmıyordu. Artık dönüşte sıfırdan kurulur (`onizlemeGeri`).
+- **Kayıtta zarf zamanı:** zarf işleyicileri zamanı MuzikZarf'tan alıyor; önizlemede son sarılan an kalıyordu → kayıtta açılma/kısılma, geçiş ve müzik bitişi kayıyordu. Dışa aktarma artık 0'dan sayar.
 
 ## Yerel 5.30 (19.12.2026): Ters orantılı ses geçişi; kolay tutamaç; menü 2 sn
 

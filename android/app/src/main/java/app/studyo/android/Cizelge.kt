@@ -161,6 +161,8 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 AD("asagi", "Sona al", renk = tonRenk(3, ""), etkin = secKlip < n - 1) { vm.tasi(1) }
                 AD(if (kl.sessiz) "sessiz" else "ses", if (kl.sessiz) "Sesi aç" else "Sessiz", renk = tonRenk(4, ""),
                     etkin = !kl.foto && kl.sesVar) { vm.sesAcKapat() }
+                // 5.26 (Ahmet: "videodan sesi ayırma özelliğini bulamadım"): Katman ekle sayfasındaki Sesi ayır, klip seçiliyken burada da
+                if (!kl.foto && kl.sesVar && kl.ses > 0.001f) AD("sessiz", "Sesi ayır", renk = Renk.turuncu) { vm.sesiAyir(); klipSecili = false }
                 // 4.20: fotoğraf klibini üst katman yap (PNG gibi, başka klibin üstünde durur)
                 if (kl.foto) AD("h_yukari", "Katman yap", renk = Renk.turuncu) { vm.klipUsteAl(); klipSecili = false }
                 AD("kapat", "Bırak", renk = tonRenk(5, "")) { klipSecili = false }

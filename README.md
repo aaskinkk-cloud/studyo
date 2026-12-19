@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.25 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.26 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.26 (19.12.2026): Sesi ayır klip araçlarında
+
+- "Sesi ayır" (4.17) yalnız Katmanlar › Katman ekle sayfasındaydı, bulunamıyordu. Artık çizelgede sesli video klibi seçiliyken araç çubuğunda (Sessiz'in yanında). Klibin sesi ayrı ses katmanı olur, klip sessizleşir; ses katmanı taşınır, kesilir, bölünür, açılma/kısılma tutamaçları var. Eski yerindeki düğme de duruyor.
 
 ## Yerel 5.25 (19.12.2026): Müzikte Böl, kolay kesme; çubukta pencere yok
 

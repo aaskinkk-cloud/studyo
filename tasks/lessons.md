@@ -27,3 +27,4 @@
 - 19.12.2026 · Stüdyo Android (yerel-android): değişen kaynak dosyaları sohbette verilmez; yalnız APK bağlantısı verilir (Ahmet yalnız APK kuruyor). main / web dosyaları için eski kural geçerli.
 - 19.12.2026 · Ses/müzik/klip düzenlemeleri önce çizelgede (katmanlarda) doğrudan parmakla yapılabilir olmalı: taşı, uçtan kes, ses çizgisi, açılma/kısılma tutamacı. Panel yalnız ince ayar içindir; özelliği yalnız panele koyma (Ahmet: "dolaştırıyoruz").
 - 19.12.2026 · Çizelgede bir çubuğa dokunmak yalnız seçer; pencere/menü açmaz. Klipte olan araç (Böl, Başı/Sonu kes) aynı türden her çubukta (müzik, ses) da bulunur.
+- 19.12.2026 · Bir özellik yalnız bir alt sayfada kalmasın: seçili öğeye uygulanan işlem (ör. Sesi ayır) o öğe seçiliyken çıkan araç çubuğunda da bulunur.

@@ -33,75 +33,107 @@ import kotlin.math.roundToInt
  *  BAŞLAMA ANI — müzik videonun başından değil oynatıcının bulunduğu andan başlayabilir.
  *  GEÇİŞ — müzik başlarken video sesi süzülerek kısılır, müzik süzülerek açılır · GERİ DÖNÜŞ — seçilen anda müzik kısılır, video
  *  sesi geri gelir · VİDEO SONU SOLMA — ikisi birlikte söner. Önizleme ve dışa aktarma aynı zarfı kullanır (Model.muzikSolma / videoSesKat). */
+/** 5.27 (Ahmet: "Instagram gibi olsun, basit olsun"): şarkının çalacak kısmını seçen ses dalgası. Pencere = videoda çalacak süre.
+ *  Pencereyi kaydır ya da dalgaya dokun. otoCal: seçili kısım kendiliğinden döngüde çalar (Instagram'daki gibi), bırakınca yeni yerden. */
 @Composable
-fun MuzikBolumKarti(vm: EditorDurum, p: Proje, m: Muzik) {
+fun BolumSecici(vm: EditorDurum, p: Proje, m: Muzik, otoCal: Boolean, buyuk: Boolean = false) {
     val ctx = LocalContext.current
     val dalga by produceState<FloatArray?>(null, m.uri) { value = Dalga.oku(ctx, m.uri) }
     val vurus = remember(dalga) { dalga?.let { Dalga.vuruslar(it) } ?: LongArray(0) }
     val d = if (m.sureMs > 0) m.sureMs else (dalga?.size ?: 0) * Dalga.ADIM_MS
-    val pencere = (p.toplamMs - m.videoBasMs).coerceAtLeast(1000).coerceAtMost(d.coerceAtLeast(1000))
+    val pencere = (muzikBitis(m, p.toplamMs) - m.videoBasMs).coerceAtLeast(1000).coerceAtMost(d.coerceAtLeast(1000))
     val enCok = (d - pencere).coerceAtLeast(0)
     var bas by remember(m.uri, m.kaynakBasMs) { mutableLongStateOf(m.kaynakBasMs.coerceIn(0, enCok)) }
+    var surukle by remember { mutableStateOf(false) }
     fun yaz(v: Long) { val x = v.coerceIn(0, enCok); bas = x; vm.muzikDegis { it.copy(kaynakBasMs = x) } }
 
-    // ▶ Dinle: seçili bölüm tek başına (en çok pencere ya da 30 sn)
     val dinle = remember { ExoPlayer.Builder(ctx).build() }
-    var caliyor by remember { mutableStateOf(false) }
+    var caliyor by remember { mutableStateOf(otoCal) }
     var calKonum by remember { mutableLongStateOf(-1L) }
     DisposableEffect(Unit) { onDispose { dinle.release() } }
-    LaunchedEffect(caliyor) {
-        if (!caliyor) { dinle.pause(); calKonum = -1; return@LaunchedEffect }
+    // seçili kısım çalar; otoCal'da sonuna gelince başa sarar; sürüklerken susar, bırakınca yeni yerden
+    LaunchedEffect(caliyor, bas, surukle) {
+        if (!caliyor || surukle) { dinle.pause(); calKonum = -1; return@LaunchedEffect }
         vm.player.pause()
-        dinle.setMediaItem(MediaItem.fromUri(m.uri)); dinle.volume = 1f; dinle.prepare(); dinle.seekTo(bas); dinle.play()
+        if (dinle.currentMediaItem == null) { dinle.setMediaItem(MediaItem.fromUri(m.uri)); dinle.prepare() }
+        dinle.volume = 1f; dinle.seekTo(bas); dinle.play()
         val son = bas + minOf(pencere, 30_000)
-        while (caliyor) { calKonum = dinle.currentPosition; if (calKonum >= son || (!dinle.isPlaying && dinle.playbackState == androidx.media3.common.Player.STATE_ENDED)) break; delay(50) }
-        dinle.pause(); caliyor = false; calKonum = -1
+        while (caliyor) {
+            calKonum = dinle.currentPosition
+            if (calKonum >= son || dinle.playbackState == androidx.media3.common.Player.STATE_ENDED) {
+                if (otoCal) { dinle.seekTo(bas); dinle.play() } else break
+            }
+            delay(50)
+        }
+        if (!otoCal) { dinle.pause(); caliyor = false; calKonum = -1 }
     }
 
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("${sureYaz(bas)} – ${sureYaz(minOf(bas + pencere, d))}", color = Renk.yazi, fontSize = if (buyuk) 18.sp else 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text("${sureYaz(pencere)} çalar", color = Renk.soluk, fontSize = 12.sp)
+    }
+    val vurgu = Renk.turuncu
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(if (buyuk) 96.dp else 64.dp).clip(RoundedCornerShape(12.dp)).background(Renk.kart2)
+        .pointerInput(d, pencere) {
+            detectTapGestures { o -> if (d > 0) yaz(((o.x / size.width) * d - pencere / 2f).toLong()) }
+        }
+        .pointerInput(d, pencere) {
+            var gecici = 0L
+            detectHorizontalDragGestures(onDragStart = { gecici = bas; surukle = true }, onDragEnd = { surukle = false; yaz(gecici) }, onDragCancel = { surukle = false; yaz(gecici) }) { ch, dx ->
+                ch.consume(); if (d > 0) { gecici = (gecici + (dx / size.width * d).toLong()).coerceIn(0, enCok); bas = gecici }
+            }
+        }) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height; val orta = h / 2f
+            if (d <= 0) return@Canvas
+            val x0 = bas.toFloat() / d * w; val x1 = (bas + pencere).toFloat() / d * w
+            drawRoundRect(vurgu.copy(alpha = 0.22f), Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(2f), h), CornerRadius(10f))
+            dalga?.let { dd ->
+                var x = 0f
+                while (x < w) {
+                    val j = ((x / w) * dd.size).toInt().coerceIn(0, dd.size - 1)
+                    val y = (dd[j] * h * 0.42f).coerceAtLeast(0.8f)
+                    drawRoundRect(if (x in x0..x1) vurgu else Color.White.copy(alpha = 0.45f), Offset(x, orta - y), Size(2f, y * 2), CornerRadius(1f))
+                    x += 3.5f
+                }
+            }
+            for (v in vurus) { val x = v.toFloat() / d * w; drawRect(Color.White.copy(alpha = if (x in x0..x1) 0.55f else 0.22f), Offset(x, h - 7f), Size(1.5f, 7f)) }
+            drawRoundRect(vurgu, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(2f), h), CornerRadius(10f), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+            if (calKonum >= 0) { val x = calKonum.toFloat() / d * w; drawRect(Color.White, Offset(x - 1f, 0f), Size(2f, h)) }
+        }
+    }
+    if (!otoCal) DugmeSirasi(
+        (if (caliyor) "■ Durdur" else "▶ Dinle") to { caliyor = !caliyor },
+        "◀ 1 sn" to { yaz(bas - 1000) }, "1 sn ▶" to { yaz(bas + 1000) },
+        "Ritme oturt" to {
+            val en = vurus.minByOrNull { kotlin.math.abs(it - bas) }
+            if (en != null) { yaz(en); vm.mesaj.value = "Bölüm vuruşa oturdu: ${sureYaz(en)}" } else vm.mesaj.value = "Bu şarkıda belirgin vuruş bulunamadı"
+        },
+    )
+}
+
+/** 5.27: dosyadan müzik eklenince kendiliğinden açılan tek ekran (Instagram gibi): dalgayı kaydır, seçili kısım çalar, Bitti. */
+@Composable
+fun MuzikHizliEkran(vm: EditorDurum, p: Proje) {
+    val acik by vm.muzikHizli.collectAsState()
+    val m = p.muzik
+    if (!acik || m == null) return
+    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.muzikHizli.value = false }) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Renk.kart).padding(18.dp)) {
+            Text("Şarkının hangi kısmı çalsın?", color = Renk.yazi, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(m.ad, color = Renk.soluk, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 10.dp))
+            BolumSecici(vm, p, m, otoCal = true, buyuk = true)
+            Text("Turuncu pencereyi parmağınla kaydır; seçtiğin kısım çalar.", color = Renk.soluk, fontSize = 13.sp, lineHeight = 18.sp)
+            Spacer(Modifier.height(14.dp))
+            Dugme("Bitti", Modifier.fillMaxWidth().height(52.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.muzikHizli.value = false }
+        }
+    }
+}
+
+@Composable
+fun MuzikBolumKarti(vm: EditorDurum, p: Proje, m: Muzik) {
     Kart("Şarkının bölümü") {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("${sureYaz(bas)} – ${sureYaz(minOf(bas + pencere, d))}", color = Renk.yazi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text("videoda ${sureYaz(pencere)}", color = Renk.soluk, fontSize = 12.sp)
-        }
-        // ses dalgası + pencere
-        val vurgu = Renk.turuncu
-        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(64.dp).clip(RoundedCornerShape(10.dp)).background(Renk.kart2)
-            .pointerInput(d, pencere) {
-                detectTapGestures { o -> if (d > 0) yaz(((o.x / size.width) * d - pencere / 2f).toLong()) }
-            }
-            .pointerInput(d, pencere) {
-                var gecici = 0L
-                detectHorizontalDragGestures(onDragStart = { gecici = bas }, onDragEnd = { yaz(gecici) }, onDragCancel = { yaz(gecici) }) { ch, dx ->
-                    ch.consume(); if (d > 0) { gecici = (gecici + (dx / size.width * d).toLong()).coerceIn(0, enCok); bas = gecici }
-                }
-            }) {
-            Canvas(Modifier.fillMaxSize()) {
-                val w = size.width; val h = size.height; val orta = h / 2f
-                if (d <= 0) return@Canvas
-                val x0 = bas.toFloat() / d * w; val x1 = (bas + pencere).toFloat() / d * w
-                drawRoundRect(vurgu.copy(alpha = 0.22f), Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(2f), h), CornerRadius(8f))
-                dalga?.let { dd ->
-                    var x = 0f
-                    while (x < w) {
-                        val j = ((x / w) * dd.size).toInt().coerceIn(0, dd.size - 1)
-                        val y = (dd[j] * h * 0.42f).coerceAtLeast(0.8f)
-                        drawRoundRect(if (x in x0..x1) vurgu else Color.White.copy(alpha = 0.45f), Offset(x, orta - y), Size(2f, y * 2), CornerRadius(1f))
-                        x += 3.5f
-                    }
-                }
-                for (v in vurus) { val x = v.toFloat() / d * w; drawRect(Color.White.copy(alpha = if (x in x0..x1) 0.55f else 0.22f), Offset(x, h - 7f), Size(1.5f, 7f)) }
-                drawRoundRect(vurgu, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(2f), h), CornerRadius(8f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f))
-                if (calKonum >= 0) { val x = calKonum.toFloat() / d * w; drawRect(Color.White, Offset(x - 1f, 0f), Size(2f, h)) }
-            }
-        }
-        DugmeSirasi(
-            (if (caliyor) "■ Durdur" else "▶ Dinle") to { caliyor = !caliyor },
-            "◀ 1 sn" to { yaz(bas - 1000) }, "1 sn ▶" to { yaz(bas + 1000) },
-            "Ritme oturt" to {
-                val en = vurus.minByOrNull { kotlin.math.abs(it - bas) }
-                if (en != null) { yaz(en); vm.mesaj.value = "Bölüm vuruşa oturdu: ${sureYaz(en)}" } else vm.mesaj.value = "Bu şarkıda belirgin vuruş bulunamadı"
-            },
-        )
+        BolumSecici(vm, p, m, otoCal = false)
         Text("Pencereyi parmakla kaydır ya da dalgada bir yere dokun. Alttaki küçük çizgiler ritim noktaları.", color = Renk.soluk, fontSize = 12.sp, lineHeight = 16.sp)
     }
 

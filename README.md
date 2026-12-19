@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.26 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.27 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.27 (19.12.2026): Instagram gibi tek adımda müzik
+
+- Dosyadan müzik eklenince kendiliğinden tek ekran açılır: **"Şarkının hangi kısmı çalsın?"** — büyük ses dalgası, turuncu pencere (videoda çalacak süre). Pencereyi kaydır; seçili kısım kendiliğinden döngüde çalar, bırakınca yeni yerden. **Bitti** ile kapanır (`MuzikHizliEkran`, ortak `BolumSecici`).
+- Müzik videonun başından çalar (Instagram gibi; 5.24'teki "oynatıcının anından başlar" kalktı). Başka ana taşımak, kesmek, bölmek: çizelgede.
+- Müzik panelindeki "Şarkının bölümü" kartı aynı seçiciyi kullanır (Dinle, ±1 sn, Ritme oturt).
 
 ## Yerel 5.26 (19.12.2026): Sesi ayır klip araçlarında
 

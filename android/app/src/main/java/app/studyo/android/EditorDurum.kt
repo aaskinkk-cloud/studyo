@@ -440,6 +440,8 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
 
     private var muzikBekliyor = false
+    /** 5.27: dosyadan müzik eklenince açılan "hangi kısmı çalsın" ekranı */
+    val muzikHizli = MutableStateFlow(false)
     /** 5.24: klibin o anki ses düzeyi — ses × müzik geçişi × klibin kendi açılma/kısılması */
     private fun klipSesDuzey(k: Klip, i: Int, t: Long): Float {
         val p = proje.value; val b = baslangic(i); val uz = p.zKlip(i.coerceIn(0, (p.klipler.size - 1).coerceAtLeast(0))).sureMs
@@ -1384,12 +1386,12 @@ class EditorDurum(private val ctx: Context, id: String) {
                 runCatching {
                     try { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
                     val ad = Medya.adBoyut(ctx, u).first
-                    val t0 = konum.value.takeIf { it < proje.value.toplamMs - 1000 } ?: 0L   // 5.24: oynatıcının bulunduğu andan başlar
-                    Muzik(uri = u.toString(), ad = ad, sureMs = Medya.retrieverSure(ctx, u), ses = proje.value.muzik?.ses ?: 0.5f, videoBasMs = t0)
+                    // 5.27 (Instagram gibi): müzik videonun başından çalar; şarkının hangi kısmı açılan ekranda seçilir. Başka ana taşımak: çizelgede sürükle.
+                    Muzik(uri = u.toString(), ad = ad, sureMs = Medya.retrieverSure(ctx, u), ses = proje.value.muzik?.ses ?: 0.5f)
                 }
             }
             r.onSuccess { m -> guncelle { it.copy(muzik = m) }; muzikKur(); muzikHizala(); seciliKatman.value = null; seciliSes.value = "muzik"
-                mesaj.value = "Müzik ${sureYaz(m.videoBasMs)} anından başlar · çizelgede sürükleyerek taşı, uçlardan kes" }
+                muzikHizli.value = true }   // 5.27: tek ekran — kısmı seç, Bitti
                 .onFailure { uyari.value = "Müzik eklenemedi: ${it.message}" }
         }
     }

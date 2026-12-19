@@ -1786,6 +1786,7 @@ private fun PanelMuzik(vm: EditorDurum, p: Proje, alt: String? = null) {
         }
     }    // 5.23: Instagram gibi bölüm seçme + başlama anı + ses geçişleri (müzik varken; telefondan eklenen ve hazır müzik)
     p.muzik?.let { if (alt == null || alt == "dosya" || alt == "ayar") MuzikBolumKarti(vm, p, it) }
+    MuzikHizliEkran(vm, p)   // 5.27: müzik eklenince kendiliğinden açılır
 }
 
 @Composable

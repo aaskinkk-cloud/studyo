@@ -38,3 +38,4 @@
 - 19.12.2026 · Kullanıcının elle ayarladığı değerlere (tutamaç süresi vb.) keyfi üst sınır koyma; sınır yalnız fiziksel (sesin uzunluğu, öbür tutamaç).
 - 19.12.2026 · Yeni dokunma davranışı eklerken (taşıma, tutamaç) o öğedeki mevcut uzun basma menüsü kaybolmasın; her ses çubuğunda menü erişimi kalır.
 - 19.12.2026 · Kullanıcı arayüzde bir yeri tarif ettiğinde ("sarı nokta" = sarı uç çizgisi idi, açılma noktası değil) emin değilsen evet/hayır ile sor. Composable'a parametre eklerken bütün çağrılarda konumsal argümanları kontrol et (adlandırılmış ver).
+- 19.12.2026 · pointerInput anahtarına her çizimde yeniden oluşan lambda koyma (rememberUpdatedState kullan); aynı bölgede iki ayrı hareket dinleyicisi yarıştırma — uzun basma ile sürüklemeyi tek awaitEachGesture içinde ayır.

@@ -35,3 +35,4 @@
 - 19.12.2026 · Önizleme ile dışa aktarma aynı ses işlemini yapmalı (hız: perde korunur). Dışa aktarmada durdurulan oynatıcılar dönüşte yeniden kurulur. Paylaşılan zaman durumları (MuzikZarf) dışa aktarma başında sıfırlanır.
 - 19.12.2026 · Klipten ayrılan ses (klipId'li ses katmanı) her ses kuralında video sesi gibi ele alınır. Kullanıcının "şu noktadan X sn'de kıs" düşüncesine doğrudan karşılık gelen tek düğme olmalı; yalnız tutamaç sürüklemeye bırakma.
 - 19.12.2026 · Çizelge çubuklarında taşıma basılı tutmayla başlar (CapCut kuralı); tutamaç alanı taşımayı tetiklemez. Nereden eklenirse eklensin (kayıt, prompter, müzik, ayrılan ses) her ses aynı araçları alır (tutamaç, Ses %, kıs, kes, böl).
+- 19.12.2026 · Kullanıcının elle ayarladığı değerlere (tutamaç süresi vb.) keyfi üst sınır koyma; sınır yalnız fiziksel (sesin uzunluğu, öbür tutamaç).

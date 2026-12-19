@@ -1055,9 +1055,9 @@ internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Flo
                 detectHorizontalDragGestures(onDragStart = { suren = if (bas) -1 else 1 },
                     onDragEnd = { suren = 0; degis(bas, if (bas) gC else cC) }, onDragCancel = { suren = 0 }) { ch, dx ->
                     ch.consume()
-                    // 5.32: en çok 10 sn (Ahmet tutamacı başa kadar çekti → kısılma bütün sese yayıldı, ses sonuna kadar duyuldu)
-                    if (bas) gC = (gC + (dx / pxMs).toLong()).coerceIn(0, minOf(10_000L, (uz - cC - 200).coerceAtLeast(0)))
-                    else cC = (cC - (dx / pxMs).toLong()).coerceIn(0, minOf(10_000L, (uz - gC - 200).coerceAtLeast(0)))
+                    // 5.34 (Ahmet: "10 sn'de duruyor, daha fazla açabilmeliyim"): 10 sn sınırı kalktı — ses boyunca, öbür tutamağa kadar
+                    if (bas) gC = (gC + (dx / pxMs).toLong()).coerceIn(0, (uz - cC - 200).coerceAtLeast(0))
+                    else cC = (cC - (dx / pxMs).toLong()).coerceIn(0, (uz - gC - 200).coerceAtLeast(0))
                 }
             }, contentAlignment = Alignment.TopCenter) {
             Box(Modifier.padding(top = 1.dp).size(with(yog) { (yar * 1.5f).toDp() }).clip(CircleShape).background(Color.White).border(3.dp, Renk.turuncu, CircleShape))

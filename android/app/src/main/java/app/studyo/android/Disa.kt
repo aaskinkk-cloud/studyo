@@ -475,7 +475,8 @@ object Disa {
                     .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(kes).setEndPositionMs(kes + (son - bas)).build())
                     .build()
                 b.addItem(EditedMediaItem.Builder(mi).sureli(ctx, onizleme, Uri.fromFile(File(s.calYol)).toString(), 0L, kes + (son - bas))
-                    .setEffects(Effects(listOf<AudioProcessor>(sesIsleyici(duyum(s.ses))), listOf<Effect>())).build())
+                    .setEffects(Effects(listOf<AudioProcessor>(if (s.sesGirisMs > 0 || s.sesCikisMs > 0) ZarfIsleyici(duyum(s.ses), 1f, emptyList(), bas * 1000,
+                        ek = { t -> sesSolma(t - s.basMs, s.sureMs, s.sesGirisMs, s.sesCikisMs) }) else sesIsleyici(duyum(s.ses))), listOf<Effect>())).build())   // 5.33
                 imlec = son; adet++
             }
             if (adet > 0) diziler += b.sonaKadar(imlec).build()

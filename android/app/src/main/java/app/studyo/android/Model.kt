@@ -240,7 +240,9 @@ data class SesKaydi(val id: String = yeniId(), val yol: String, val basMs: Long,
     val hiz: Float = 1f, val kirp: Boolean = false, val kirpBasMs: Long = 0, val ozgunMs: Long = 0,
     /** 4.82: çizelgede uçtan kırpma — kesMs: baştan kırpılan (çalınan dosyanın başından, ms) · kesSonMs: sondan kırpılan.
      *  sureMs = çalınacak uzunluk; işleme (efekt/hız) yeniden yapılınca kırpma korunur. */
-    val kesMs: Long = 0, val kesSonMs: Long = 0) {
+    val kesMs: Long = 0, val kesSonMs: Long = 0,
+    /** 5.33: seslendirme de katman gibi — yavaşça açılma / kısılma (ms; çizelgedeki tutamaçlar ve "5 sn'de kıs") */
+    val sesGirisMs: Long = 0, val sesCikisMs: Long = 0) {
     val islemVar: Boolean get() = efekt != "dogal" || kotlin.math.abs(hiz - 1f) > 0.001f || kirp
     /** Çalınacak dosya: işlem seçili ve işlenmiş dosya duruyorsa o, yoksa özgün kayıt. */
     val calYol: String get() = if (islemVar && islenmis.isNotEmpty() && java.io.File(islenmis).exists()) islenmis else yol

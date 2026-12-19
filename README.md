@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.32 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.33 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.33 (19.12.2026): CapCut gibi sağlam ses çubukları; seslendirme de katman gibi
+
+- **Kök neden** ("kısma noktasına dokunurken ses çubuğu yerinden oynuyor"): seçili ses çubuğunda gövde sürüklemesi hemen başlıyordu; tutamağa dokunurken parmağın biraz kayması çubuğu taşıyordu. Artık (`sesSurukle`): **uçtan sürükle = kes** (hemen) · **gövdeden taşımak için ~0,4 sn basılı tut** (CapCut/Instagram gibi; kısa dokunuş ya da hızlı kaydırma çubuğu oynatmaz) · **tutamaç alanında çubuk hiç oynamaz**. Müzik, seslendirme ve ses katmanlarında.
+- **Seslendirme (Kayıt / Prompter) de katman gibi:** açılma/kısılma tutamaçları, araç çubuğunda "Ses %", "5 sn'de kıs", "10 sn'de kıs"; dokununca pencere açılmaz; Ayarlar → Seslendirme bölümü. Önizleme + kayıt.
+- **Katmanlar · N** artık eklenen her şeyi sayar (katmanlar + seslendirmeler + kesilen nesneler + müzik).
 
 ## Yerel 5.32 (19.12.2026): Ayrılan ses müzikle birlikte kısılır; "5 sn'de kıs"
 

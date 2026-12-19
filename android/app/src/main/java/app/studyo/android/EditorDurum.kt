@@ -484,10 +484,10 @@ class EditorDurum(private val ctx: Context, id: String) {
             if (sesAktif != null) { sesPl.pause(); sesAktif = null }
             return
         }
+        sesPl.volume = (duyum(s.ses) * sesSolma(t - s.basMs, s.sureMs, s.sesGirisMs, s.sesCikisMs)).coerceIn(0f, 1f)   // 5.33: açılma/kısılma
         if (sesAktif != s.id) {
             sesAktif = s.id
             sesPl.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(s.calYol))))
-            sesPl.volume = duyum(s.ses).coerceIn(0f, 1f)
             sesPl.prepare(); sesPl.seekTo(t - s.basMs + s.kesMs); sesPl.play()   // 4.82: baştan kırpma
         }
     }
@@ -2033,6 +2033,14 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun okuyucuDurdur() { Okuyucu.durdur(); if (okuIs.value == "indir") okuJob?.cancel() }
 
     fun okumaDegis(f: (Proje) -> Proje) = guncelle(false, f)
+    /** 5.33: seslendirme oynatıcının olduğu yerden `sure` içinde kısılıp biter. */
+    fun sesBuradanKis(id: String, sure: Long) {
+        val s = proje.value.sesler.firstOrNull { it.id == id } ?: return; val t = konum.value
+        if (t <= s.basMs || t >= s.basMs + s.sureMs - 200) { mesaj.value = "Oynatıcıyı kaydın içine getir, oradan kısılsın"; return }
+        val yeni = minOf(s.sureMs, t + sure - s.basMs)
+        sesDegis(id) { it.copy(sureMs = yeni, kesSonMs = it.kesSonMs + (it.sureMs - yeni), sesCikisMs = (t + sure - it.basMs).coerceAtMost(yeni).let { e -> e - (t - it.basMs) }) }
+        mesaj.value = "Seslendirme ${sureYaz(t)}'dan ${sure / 1000} sn'de kısılıp biter"
+    }
     fun sesDegis(id: String, f: (SesKaydi) -> SesKaydi) = guncelle { p -> p.copy(sesler = p.sesler.map { if (it.id == id) f(it) else it }) }
     fun sesSil(id: String) = guncelle { p -> p.copy(sesler = p.sesler.filter { it.id != id }) }
 

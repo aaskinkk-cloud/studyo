@@ -726,7 +726,7 @@ private fun KlipCubugu(i: Int, k: Klip, x: Float, w: Float, izGen: Float, secili
                 })
             if (surS) Text(if (sv <= 0.001f) "Ses kapalı" else "Ses %${(sv * 100).roundToInt()}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
-            if (solmaDegis != null) SolmaTutamaclari(k.sesGirisMs, k.sesCikisMs, gw, kay, pxMs, solmaDegis)
+            if (solmaDegis != null) SolmaTutamaclari(k.sesGirisMs, k.sesCikisMs, gw, kay, pxMs, degis = solmaDegis)
         }
     }
 }

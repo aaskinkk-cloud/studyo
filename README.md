@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.28 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.29 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.29 (19.12.2026): Ses düzeyi kulağa göre; dokununca dur; küçük düğmeler
+
+- **Ses düzeyi kulağa göre** (`duyum`): kaydırıcı değeri doğrudan genlikti; %9 ≈ −21 dB, yüksek sesli şarkıda hâlâ belirgin. Artık %100'e kadar karesi (%50 → −12 dB, %9 → −42 dB), üstü doğrusal. Müzik, klip sesi, ses katmanı, seslendirme — önizleme ve dışa aktarma. Not: eski projelerde %100'ün altındaki sesler biraz daha kısık duyulur.
+- **Ses düzeyi düğmesi araç çubuğunda:** müzik ya da ses katmanı (ayrılan klip sesi dahil) seçiliyken "Ses %…" → ses penceresi.
+- **Hız:** ses katmanında 0,5 · 0,75 · 1 · 1,1 · 1,2 · 1,25 · 1,5 · 2 (iki satır, 4'er).
+- **Video oynarken çizelgede herhangi bir yere dokununca video durur** (kaydırma durdurmaz) (`durdur`).
+- **Katman araç düğmeleri 2/3 boyut** (72×76 → 48×51 dp; yazı 2 satıra sığar); yan yana şerit 96 → 64 dp, alt alta en çok 170 dp.
 
 ## Yerel 5.28 (19.12.2026): Katman araçları — Yan yana / Alt alta düğmesi başta
 

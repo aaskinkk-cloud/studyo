@@ -57,7 +57,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         kuyrukAnahtar = a
         val mi = MediaItem.Builder().setUri(Uri.parse(k.uri)).setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder().setStartPositionMs((k.sonMs - T).coerceAtLeast(k.basMs)).setEndPositionMs(k.sonMs).build()).build()
-        kuyrukPl.volume = if (k.sesVar && !k.sessiz) k.ses.coerceIn(0f, 1f) else 0f
+        kuyrukPl.volume = if (k.sesVar && !k.sessiz) duyum(k.ses).coerceIn(0f, 1f) else 0f
         kuyrukPl.setMediaItem(mi); kuyrukPl.prepare(); kuyrukPl.seekTo(0); kuyrukPl.pause()
     }
     fun kuyrukEsle(ofs: Long, oynat: Boolean) {
@@ -171,7 +171,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         val t = konum.value
         val kis = m.otoKis && !m.gecis && (k != null && !k.foto && k.sesVar && !k.sessiz && k.ses > 0.01f || proje.value.sesler.any { t in it.basMs..(it.basMs + it.sureMs) }
             || proje.value.katmanlar.any { it.tur == "ses" && !it.otoKis && !it.gizli && it.ses > 0.01f && t in it.basMs..it.sonMs })
-        return (m.ses * (if (kis) MUZIK_KIS else 1f) * muzikSolma(m, t, proje.value.toplamMs)).coerceIn(0f, 1f)   // 3.70: yumuşak giriş/çıkış
+        return (duyum(m.ses) * (if (kis) MUZIK_KIS else 1f) * muzikSolma(m, t, proje.value.toplamMs)).coerceIn(0f, 1f)   // 3.70: yumuşak giriş/çıkış
     }
 
     fun git(ms: Long) {
@@ -214,6 +214,13 @@ class EditorDurum(private val ctx: Context, id: String) {
                 delay(40)
             }
         }
+    }
+
+    /** 5.29: oynuyorsa durdurur (çizelgede bir katmana dokununca); duruyorsa bir şey yapmaz. */
+    fun durdur() {
+        if (kompHazirlaniyor) { kompSil(); git(konum.value); return }
+        if (kompAktif.value) { kompDuraklat(); return }
+        if (player.isPlaying) player.pause()
     }
 
     fun oynatDurdur() {
@@ -445,7 +452,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     /** 5.24: klibin o anki ses düzeyi — ses × müzik geçişi × klibin kendi açılma/kısılması */
     private fun klipSesDuzey(k: Klip, i: Int, t: Long): Float {
         val p = proje.value; val b = baslangic(i); val uz = p.zKlip(i.coerceIn(0, (p.klipler.size - 1).coerceAtLeast(0))).sureMs
-        return (k.ses * videoSesKat(p.muzik, t, p.toplamMs) * sesSolma(t - b, uz, k.sesGirisMs, k.sesCikisMs)).coerceIn(0f, 1f)
+        return (duyum(k.ses) * videoSesKat(p.muzik, t, p.toplamMs) * sesSolma(t - b, uz, k.sesGirisMs, k.sesCikisMs)).coerceIn(0f, 1f)
     }
     private fun muzikHizala() {
         val m = proje.value.muzik ?: return
@@ -472,7 +479,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (sesAktif != s.id) {
             sesAktif = s.id
             sesPl.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(s.calYol))))
-            sesPl.volume = s.ses.coerceIn(0f, 1f)
+            sesPl.volume = duyum(s.ses).coerceIn(0f, 1f)
             sesPl.prepare(); sesPl.seekTo(t - s.basMs + s.kesMs); sesPl.play()   // 4.82: baştan kırpma
         }
     }
@@ -1898,7 +1905,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         for (o in aktif) {
             val pl = katmanPl.getOrPut(o.id) { ExoPlayer.Builder(ctx).build() }
             if (pl.currentMediaItem?.localConfiguration?.uri?.toString() != o.yol) { pl.setMediaItem(MediaItem.fromUri(o.yol)); pl.prepare() }
-            pl.volume = (o.ses * (if (o.otoKis && konusmaVar(t)) MUZIK_KIS else 1f) * sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs)).coerceIn(0f, 1f)   // 3.52: otomatik kısma · 5.24: açılma/kısılma
+            pl.volume = (duyum(o.ses) * (if (o.otoKis && konusmaVar(t)) MUZIK_KIS else 1f) * sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs)).coerceIn(0f, 1f)   // 3.52: otomatik kısma · 5.24: açılma/kısılma
             val hiz = o.hiz.coerceIn(0.25f, 4f)
             if (pl.playbackParameters.speed != hiz) pl.setPlaybackSpeed(hiz)
             if (kaydediyor.value) { pl.pause(); continue }

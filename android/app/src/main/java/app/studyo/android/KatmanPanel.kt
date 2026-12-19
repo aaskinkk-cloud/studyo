@@ -242,8 +242,9 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
             "ses" -> {
                 KatSlider("Ses seviyesi", o.ses, 0f..1.5f, { "%${(it * 100).roundToInt()}" }, e) { v -> d { it.copy(ses = v) } }
                 Etiketli("Hız", "${o.hiz}×")
-                Row(Modifier.fillMaxWidth()) {
-                    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEachIndexed { j, h ->
+                // 5.29 (Ahmet): 1,1 ve 1,2 de olsun — iki satır, 4'er (boş hücre yok)
+                listOf(0.5f, 0.75f, 1f, 1.1f, 1.2f, 1.25f, 1.5f, 2f).chunked(4).forEachIndexed { sat, satir -> Row(Modifier.fillMaxWidth()) {
+                    satir.forEachIndexed { jj, h -> val j = sat * 4 + jj
                         SecimKarti("${h}×", "", o.hiz == h, Modifier.weight(1f), etkin = e, sira = j, simge = "hareket") {
                             d { k ->
                                 // hız değişince süre, kaynağın yettiği kadarla sınırlanır
@@ -252,7 +253,7 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
                             }
                         }
                     }
-                }
+                } }
                 if (o.kaynakSureMs > 1000) KatSlider("Sesin başladığı yer", o.kaynakBasMs.toFloat(), 0f..(o.kaynakSureMs - 500).toFloat(), { sureOndalik(it.toLong()) }, e) { v ->
                     d { it.copy(kaynakBasMs = v.toLong()) }
                 }

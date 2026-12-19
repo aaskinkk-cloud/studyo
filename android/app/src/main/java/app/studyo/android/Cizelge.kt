@@ -131,13 +131,13 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (!Duzen.kutulu) { SimgeDugme(simge, ad, Modifier.width(62.dp), renk = renk, etkin = etkin, onClick = onClick); return }
             val ana = renk == Renk.turuncu
             val r = when { !etkin -> Renk.soluk.copy(alpha = 0.35f); ana -> Renk.turuncu; renk == Renk.kirmizi -> Renk.kirmizi; else -> Renk.yazi }
-            val sk = RoundedCornerShape(14.dp)
-            Column(Modifier.padding(end = 8.dp).width(72.dp).height(76.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
+            val sk = RoundedCornerShape(10.dp)   // 5.29 (Ahmet): düğmeler 2/3 boyut (72×76 → 48×51 dp)
+            Column(Modifier.padding(end = 6.dp).width(48.dp).height(51.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
                 .border(if (ana && etkin) 1.5.dp else 1.dp, if (ana && etkin) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Simge(simge, r, 24.dp)
-                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 12.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                Simge(simge, r, 16.dp)
+                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 9.sp, lineHeight = 10.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
             }
         }
         val araclar: @Composable () -> Unit = {
@@ -186,6 +186,8 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     AD("ileri", "+0,5 sn", renk = tonRenk(3, "")) { vm.sesKaydir(sesO.id, 500) }
                     AD("basa", "Başı=şimdi", renk = tonRenk(6, "")) { vm.sesKaydir(sesO.id, buraya = true) }
                 }
+                // 5.29: ses düzeyi penceresi araç çubuğundan (çubuğa dokununca açılmaz)
+                if (sesO == null && m != null) AD("ses", "Ses %${(m.ses * 100).roundToInt()}", renk = Renk.turuncu) { vm.sesPenceresi.value = "muzik" }
                 AD("menu", "Ayarlar", renk = tonRenk(5, "")) { if (sesO != null) acSes() else acMuzik() }
                 AD("kapat", "Bırak", renk = tonRenk(1, "")) { vm.seciliSes.value = null }
                 AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi) {
@@ -225,6 +227,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     if (silOnay) { vm.nesneSil(nesO.id); silOnay = false; vm.mesaj.value = "Nesne silindi · geri al ile döner" } else silOnay = true
                 }
             } else {
+            if (ko?.tur == "ses") AD("ses", "Ses %${(ko.ses * 100).roundToInt()}", renk = Renk.turuncu) { vm.sesPenceresi.value = ko.id }   // 5.29: ayrılan/eklenen sesin düzeyi
             AD("makas", "Böl", renk = tonRenk(0, ""), etkin = e) { ko?.let { vm.katmanBol(it.id) } }
             AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi, etkin = e) {   // 5.01: Böl'ün yanında
                 if (silOnay) { ko?.let { vm.katmanSil(it.id) }; silOnay = false } else silOnay = true
@@ -270,14 +273,28 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 ikiSatir = !ikiSatir; tercih.edit().putBoolean("katmanIkiSatir", ikiSatir).apply()
             }
         }
-        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 250.dp else 130.dp).verticalScroll(rememberScrollState())
+        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 170.dp else 130.dp).verticalScroll(rememberScrollState())
             .padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { duzenDugme(); araclar() }
-        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 96.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
+        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 64.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically) { duzenDugme(); araclar() }
         if (Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.7f)))
 
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Renk.cizelgeZemin)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Renk.cizelgeZemin)
+            // 5.29 (Ahmet): video oynarken çizelgede herhangi bir katmana/çubuğa dokununca video durur (kaydırma durdurmaz)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val ilk = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    var hareket = false
+                    while (true) {
+                        val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val c = ev.changes.firstOrNull { it.id == ilk.id } ?: break
+                        if ((c.position - ilk.position).getDistance() > viewConfiguration.touchSlop) hareket = true
+                        if (!c.pressed) break
+                    }
+                    if (!hareket) vm.durdur()
+                }
+            }) {
             val izGen = with(yog) { (maxWidth - ETIKET).toPx() }
             val merkez = izGen / 2f
             fun xMs(ms: Long): Float = merkez + (ms - konum) * pxMs

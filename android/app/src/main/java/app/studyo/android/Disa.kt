@@ -102,11 +102,12 @@ object Disa {
         // 5.23: geçiş açıkken video sesi zaten süzülür; otomatik kısma (konuşma aralıkları) yalnız geçiş kapalıyken
         val bir = if (m.otoKis && !m.gecis) konusmaAraliklari(p, sesKatmanlari = true) else emptyList()
         if (bir.isNotEmpty()) Kayit.yaz("  Müzik otomatik kısma: ${bir.size} aralık " + bir.take(6).joinToString { "${it[0] / 1000}-${it[1] / 1000}" } + (if (onizleme) " (önizleme)" else ""))
-        return ZarfIsleyici(m.ses, if (bir.isEmpty()) 1f else MUZIK_KIS, bir, ofsUs, muzik = m, toplamUs = p.toplamMs * 1000)
+        return ZarfIsleyici(duyum(m.ses), if (bir.isEmpty()) 1f else MUZIK_KIS, bir, ofsUs, muzik = m, toplamUs = p.toplamMs * 1000)   // 5.29: kulağa göre düzey
     }
     /** 5.23: video kliplerinin sesine müzik geçişi zarfı (yoksa eski sabit düzey) — kompozisyonKur başında ayarlanır */
     private var vZarf: Muzik? = null; private var vToplamUs = 0L
-    private fun klipSesIsleyici(kat: Float, ofsMs: Long, k: Klip? = null, klipBasMs: Long = 0L, klipUzMs: Long = 0L): List<AudioProcessor> {
+    private fun klipSesIsleyici(kat0: Float, ofsMs: Long, k: Klip? = null, klipBasMs: Long = 0L, klipUzMs: Long = 0L): List<AudioProcessor> {
+        val kat = duyum(kat0)   // 5.29: kulağa göre düzey
         // 5.24: klibin kendi sesinin yumuşak açılma/kısılması (çizelgedeki köşe tutamaçları); klipBasMs = klibin çizelgedeki başı
         val ek: ((Long) -> Float)? = if (k != null && (k.sesGirisMs > 0 || k.sesCikisMs > 0)) { t -> sesSolma(t - klipBasMs, klipUzMs, k.sesGirisMs, k.sesCikisMs) } else null
         return if (vZarf != null || ek != null) listOf(ZarfIsleyici(kat, 1f, emptyList(), ofsMs * 1000, video = vZarf, toplamUs = vToplamUs, ek = ek))
@@ -471,7 +472,7 @@ object Disa {
                     .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(kes).setEndPositionMs(kes + (son - bas)).build())
                     .build()
                 b.addItem(EditedMediaItem.Builder(mi).sureli(ctx, onizleme, Uri.fromFile(File(s.calYol)).toString(), 0L, kes + (son - bas))
-                    .setEffects(Effects(listOf<AudioProcessor>(sesIsleyici(s.ses)), listOf<Effect>())).build())
+                    .setEffects(Effects(listOf<AudioProcessor>(sesIsleyici(duyum(s.ses))), listOf<Effect>())).build())
                 imlec = son; adet++
             }
             if (adet > 0) diziler += b.sonaKadar(imlec).build()
@@ -492,7 +493,7 @@ object Disa {
             val kis = if (o.otoKis) konusmaAraliklari(p, sesKatmanlari = false) else emptyList()
             // 5.24: ses katmanının kendi açılma/kısılması (çizelgedeki köşe tutamaçları)
             val ekS: ((Long) -> Float)? = if (o.sesGirisMs > 0 || o.sesCikisMs > 0) { t -> sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs) } else null
-            ap += if (kis.isNotEmpty() || ekS != null) ZarfIsleyici(o.ses, if (kis.isNotEmpty()) MUZIK_KIS else 1f, kis, bas * 1000, ek = ekS) else sesIsleyici(o.ses)
+            ap += if (kis.isNotEmpty() || ekS != null) ZarfIsleyici(duyum(o.ses), if (kis.isNotEmpty()) MUZIK_KIS else 1f, kis, bas * 1000, ek = ekS) else sesIsleyici(duyum(o.ses))   // 5.29: kulağa göre
             val b = EditedMediaItemSequence.Builder(listOf<EditedMediaItem>()).experimentalSetForceAudioTrack(true)
             if (bas > 0) b.addGap(bas * 1000)
             b.addItem(EditedMediaItem.Builder(mi).setRemoveVideo(true).sureli(ctx, onizleme, o.yol, o.kaynakSureMs, kaynakSon).setEffects(Effects(ap, listOf<Effect>())).build())

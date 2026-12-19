@@ -30,3 +30,4 @@
 - 19.12.2026 · Bir özellik yalnız bir alt sayfada kalmasın: seçili öğeye uygulanan işlem (ör. Sesi ayır) o öğe seçiliyken çıkan araç çubuğunda da bulunur.
 - 19.12.2026 · Ahmet basitlik istiyor: bir işin varsayılan yolu tek ekran + tek düğme olmalı (Instagram örneği); ayrıntılar ikinci planda (panel). Yeni özellikte önce "en kısa yol ne?" sorusunu cevapla; soru sorma, makul varsayılanla yap.
 - 19.12.2026 · Görünümü değiştiren düğme (yan yana/alt alta vb.) her düzende kolay erişilen yerde olur (başta/başlıkta); kendi açtığı düzende ekran dışına itilemez. Açılan alanlar zaman çizelgesini kapatmasın (yükseklik sınırı + kaydırma).
+- 19.12.2026 · Ses düzeyi kaydırıcıları kulağa göre (logaritmik/kare) olmalı; doğrusal genlik %9'da bile yüksek duyulur. Yeni ses kontrolünde `duyum` kullan.

@@ -164,6 +164,11 @@ data class Muzik(val uri: String, val ad: String = "", val ses: Float = 0.5f, va
     /** 5.24: müziğin videoda bittiği an (−1 = video sonu ya da şarkı sonu); çizelgede sağ uçtan kısaltılır */
     val sonMs: Long = -1)
 
+/** 5.29 KÖK NEDEN ("müziği %9'a indirdim, hâlâ çok çıkıyor"): kaydırıcı değeri doğrudan genlik çarpanıydı; kulak logaritmik duyar,
+ *  %9 genlik ≈ −21 dB yüksek sesli bir şarkıda hâlâ belirgin. Artık kulağa göre: %100'e kadar karesi (%50 → −12 dB, %9 → −42 dB),
+ *  üstü (yükseltme) doğrusal. Bütün ses düzeyleri (müzik, klip sesi, ses katmanı, seslendirme) önizlemede ve dışa aktarmada bundan geçer. */
+fun duyum(s: Float): Float = if (s <= 1f) s.coerceAtLeast(0f).let { it * it } else s
+
 /** 5.24: müziğin videodaki bitişi (ms) */
 fun muzikBitis(m: Muzik, toplam: Long): Long {
     val sarki = if (m.dongu || m.sureMs <= 0) toplam else m.videoBasMs + m.sureMs - m.kaynakBasMs

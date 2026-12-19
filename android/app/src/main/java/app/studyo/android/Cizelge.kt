@@ -431,10 +431,10 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     }
                     // ---- müzik ----
                     p.muzik?.let { m ->
-                        val son = if (m.dongu || m.sureMs <= 0) p.toplamMs else minOf(m.sureMs, p.toplamMs)
+                        val son = if (m.dongu || m.sureMs <= 0) p.toplamMs else minOf(m.videoBasMs + m.sureMs - m.kaynakBasMs, p.toplamMs)
                         val muzikiSec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = "muzik" }
                         IzSatiri("nota", (if (m.ses <= 0.001f) "◌ " else "") + "Müzik", SATIR, Color(0xFF4CC38A), onClick = { muzikiSec(); vm.git(0) }) {
-                            SesCubugu(m.uri, m.ad, xMs(0), son * pxMs, izGen, Color(0xFF4CC38A), 0L, m.sureMs, 1f, pxMs, secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec) { vm.sesPenceresi.value = "muzik" }
+                            SesCubugu(m.uri, m.ad, xMs(m.videoBasMs), (son - m.videoBasMs).coerceAtLeast(0) * pxMs, izGen, Color(0xFF4CC38A), m.kaynakBasMs, m.sureMs, 1f, pxMs,   // 5.23: başlama anı + şarkı bölümü secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec) { vm.sesPenceresi.value = "muzik" }
                         }
                     }
                     // ---- seslendirme ----

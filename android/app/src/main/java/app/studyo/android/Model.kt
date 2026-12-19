@@ -150,15 +150,43 @@ data class Muzik(val uri: String, val ad: String = "", val ses: Float = 0.5f, va
     /** 3.46: videonun kendi sesi olan kliplerde müzik otomatik kısılır (önizleme ve dışa aktarma). */
     val otoKis: Boolean = true,
     /** 3.70: yumuşak giriş/çıkış (ms; 0 = yok) — müzik başta yavaşça açılır, videonun sonunda yavaşça kısılır. */
-    val girisMs: Long = 0, val cikisMs: Long = 0)
+    val girisMs: Long = 0, val cikisMs: Long = 0,
+    /** 5.23 (Instagram gibi): kaynakBasMs = şarkının çalmaya başlayan yeri (hangi bölüm) · videoBasMs = müziğin videoda başladığı an */
+    val kaynakBasMs: Long = 0, val videoBasMs: Long = 0,
+    /** 5.23 geçiş: müzik başladığı anda video sesi gecisMs boyunca videoKalan düzeyine süzülür, müzik aynı sürede açılır */
+    val gecis: Boolean = false, val gecisMs: Long = 2000, val videoKalan: Float = 0f,
+    /** 5.23 geri dönüş: donusMs anında (−1 = yok) müzik gecisMs'de kısılıp susar, video sesi geri gelir */
+    val donusMs: Long = -1,
+    /** 5.23 video sonu solma: son sonSolmaMs'de müzik ve video sesi birlikte süzülerek biter (0 = yok) */
+    val sonSolmaMs: Long = 0)
 
-/** 3.70: müziğin yumuşak giriş/çıkış çarpanı (t: videodaki an, toplam: video süresi; ms). */
+private fun rampa(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+/** 3.70 + 5.23: müziğin düzey çarpanı (t: videodaki an, toplam: video süresi; ms) — başlama anı, yumuşak giriş/çıkış, geçiş, geri dönüş, son solma. */
 fun muzikSolma(m: Muzik, t: Long, toplam: Long): Float {
+    if (t < m.videoBasMs) return 0f
+    val y = t - m.videoBasMs
     var f = 1f
-    if (m.girisMs > 0) f = minOf(f, (t.toFloat() / m.girisMs).coerceIn(0f, 1f))
+    if (m.girisMs > 0) f = minOf(f, (y.toFloat() / m.girisMs).coerceIn(0f, 1f))
+    if (m.gecis && m.gecisMs > 0) f = minOf(f, rampa(y.toFloat() / m.gecisMs))
     if (m.cikisMs > 0 && toplam > 0) f = minOf(f, ((toplam - t).toFloat() / m.cikisMs).coerceIn(0f, 1f))
+    if (m.donusMs >= 0 && t >= m.donusMs) f *= 1f - rampa((t - m.donusMs).toFloat() / m.gecisMs.coerceAtLeast(1))
+    if (m.sonSolmaMs > 0 && toplam > 0) f *= rampa((toplam - t).toFloat() / m.sonSolmaMs)
     return f
 }
+
+/** 5.23: video kliplerinin kendi sesinin çarpanı — müzik geçişinde süzülür, geri dönüşte geri gelir, video sonunda söner. */
+fun videoSesKat(m: Muzik?, t: Long, toplam: Long): Float {
+    if (m == null) return 1f
+    var k = 1f
+    if (m.gecis && t >= m.videoBasMs) k = 1f - rampa((t - m.videoBasMs).toFloat() / m.gecisMs.coerceAtLeast(1)) * (1f - m.videoKalan.coerceIn(0f, 1f))
+    if (m.donusMs >= 0 && t >= m.donusMs) k += (1f - k) * rampa((t - m.donusMs).toFloat() / m.gecisMs.coerceAtLeast(1))
+    if (m.sonSolmaMs > 0 && toplam > 0) k *= rampa((toplam - t).toFloat() / m.sonSolmaMs)
+    return k
+}
+
+/** 5.23: video sesine zarf gerekiyor mu (yoksa eski sabit düzey yolu) */
+fun videoZarfVar(m: Muzik?): Boolean = m != null && (m.gecis || m.sonSolmaMs > 0)
 
 /** Otomatik kısmada müziğin inen oranı. */
 const val MUZIK_KIS = 0.35f

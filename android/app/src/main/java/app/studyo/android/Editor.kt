@@ -1784,7 +1784,8 @@ private fun PanelMuzik(vm: EditorDurum, p: Proje, alt: String? = null) {
                 vm.muzikDegis { it.copy(cikisMs = (v * 1000).toLong()) } }
             if (alt == null) DugmeSirasi("Yeni ekle" to { ekleSec.launch(arrayOf("audio/*")) }, "Değiştir" to { sec.launch(arrayOf("audio/*")) }, "Kaldır" to { vm.muzikKaldir() })
         }
-    }
+    }    // 5.23: Instagram gibi bölüm seçme + başlama anı + ses geçişleri (müzik varken; telefondan eklenen ve hazır müzik)
+    p.muzik?.let { if (alt == null || alt == "dosya" || alt == "ayar") MuzikBolumKarti(vm, p, it) }
 }
 
 @Composable

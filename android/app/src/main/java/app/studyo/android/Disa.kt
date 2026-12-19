@@ -97,14 +97,18 @@ object Disa {
     /** 3.48: müzik — kendi sesi olan kliplerde ve seslendirme (konuşma) sırasında otomatik kısılır (yumuşak geçişle).
      *  Önizleme (CompositionPlayer) için de geçerli: sarma (seek) anı [MuzikZarf] ile bildirilir, işleyici oradan sayar.
      *  KÖK NEDEN (3.46'da kısmıyordu): önizleme bileşimi sabit ses kullanıyordu ve seslendirme aralıkları hiç hesaba katılmıyordu. */
-    private fun muzikIsleyici(p: Proje, m: Muzik, onizleme: Boolean): AudioProcessor {
-        val solma = m.girisMs > 0 || m.cikisMs > 0   // 3.70: yumuşak giriş/çıkış zarfta (çıktı zamanıyla; döngü ve sarmada doğru)
-        if (!m.otoKis) return if (solma) ZarfIsleyici(m.ses, 1f, emptyList(), muzik = m, toplamUs = p.toplamMs * 1000) else sesIsleyici(m.ses)
-        val bir = konusmaAraliklari(p, sesKatmanlari = true)
-        if (bir.isEmpty()) return if (solma) ZarfIsleyici(m.ses, 1f, emptyList(), muzik = m, toplamUs = p.toplamMs * 1000) else sesIsleyici(m.ses)
-        Kayit.yaz("  Müzik otomatik kısma: ${bir.size} aralık " + bir.take(6).joinToString { "${it[0] / 1000}-${it[1] / 1000}" } + (if (onizleme) " (önizleme)" else ""))
-        return ZarfIsleyici(m.ses, MUZIK_KIS, bir, muzik = m.takeIf { solma }, toplamUs = p.toplamMs * 1000)
+    private fun muzikIsleyici(p: Proje, m: Muzik, onizleme: Boolean, ofsUs: Long = 0L): AudioProcessor {
+        // 5.23: zarf her zaman (başlama anı, geçiş, geri dönüş, son solma — muzikSolma); ofsUs = öğenin videodaki başlangıcı
+        // 5.23: geçiş açıkken video sesi zaten süzülür; otomatik kısma (konuşma aralıkları) yalnız geçiş kapalıyken
+        val bir = if (m.otoKis && !m.gecis) konusmaAraliklari(p, sesKatmanlari = true) else emptyList()
+        if (bir.isNotEmpty()) Kayit.yaz("  Müzik otomatik kısma: ${bir.size} aralık " + bir.take(6).joinToString { "${it[0] / 1000}-${it[1] / 1000}" } + (if (onizleme) " (önizleme)" else ""))
+        return ZarfIsleyici(m.ses, if (bir.isEmpty()) 1f else MUZIK_KIS, bir, ofsUs, muzik = m, toplamUs = p.toplamMs * 1000)
     }
+    /** 5.23: video kliplerinin sesine müzik geçişi zarfı (yoksa eski sabit düzey) — kompozisyonKur başında ayarlanır */
+    private var vZarf: Muzik? = null; private var vToplamUs = 0L
+    private fun klipSesIsleyici(kat: Float, ofsMs: Long): List<AudioProcessor> =
+        if (vZarf != null) listOf(ZarfIsleyici(kat, 1f, emptyList(), ofsMs * 1000, video = vZarf, toplamUs = vToplamUs))
+        else if (kat != 1f) listOf(sesIsleyici(kat)) else listOf()
 
     /** Kısma aralıkları (çıktı zamanı, µs; sıralı ve birleşik): kendi sesi olan klipler + seslendirme (+ istenirse ses katmanları). */
     fun konusmaAraliklari(p: Proje, sesKatmanlari: Boolean): List<LongArray> {
@@ -124,7 +128,7 @@ object Disa {
 
     /** ofsUs: işleyicinin ilk örneğinin çıktı zamanı (ses katmanı başladığı an; müzik için 0). */
     private class ZarfIsleyici(val kat: Float, val kis: Float, val ar: List<LongArray>, val ofsUs: Long = 0L,
-                               val muzik: Muzik? = null, val toplamUs: Long = 0L) : androidx.media3.common.audio.BaseAudioProcessor() {
+                               val muzik: Muzik? = null, val toplamUs: Long = 0L, val video: Muzik? = null) : androidx.media3.common.audio.BaseAudioProcessor() {
         private var kare = 0L; private var g = -1f
         override fun onConfigure(f: androidx.media3.common.audio.AudioProcessor.AudioFormat): androidx.media3.common.audio.AudioProcessor.AudioFormat {
             if (f.encoding != androidx.media3.common.C.ENCODING_PCM_16BIT && f.encoding != androidx.media3.common.C.ENCODING_PCM_FLOAT)
@@ -143,7 +147,7 @@ object Disa {
                 while (ai < ar.size && ar[ai][1] <= us) ai++
                 val hedef = kat * (if (ai < ar.size && us >= ar[ai][0]) kis else 1f)
                 if (g < 0f) g = hedef else g += (hedef - g) * yum.coerceAtMost(1f)
-                val gs = if (muzik != null) g * muzikSolma(muzik, us / 1000, toplamUs / 1000) else g
+                val gs = if (muzik != null) g * muzikSolma(muzik, us / 1000, toplamUs / 1000) else if (video != null) g * videoSesKat(video, us / 1000, toplamUs / 1000) else g
                 for (c in 0 until ch) {
                     if (bayt == 4) out.putFloat(inp.float * gs)
                     else out.putShort((inp.short * gs).toInt().coerceIn(-32768, 32767).toShort())
@@ -250,6 +254,7 @@ object Disa {
     }
 
     private fun kompozisyonKur(ctx: Context, p: Proje, W: Int, H: Int, hdrKip: Int, onizleme: Boolean): Composition {
+        vZarf = p.muzik?.takeIf { videoZarfVar(it) }; vToplamUs = p.toplamMs * 1000
         val fps = hedefKareHizi(ctx, p)
         Kayit.yaz("  Kare hızı: $fps fps")
         val logo = p.logo?.let { Kaplama.logo(it, W, H) }
@@ -384,10 +389,11 @@ object Disa {
         diziler += EditedMediaItemSequence.Builder(ogeler).experimentalSetForceAudioTrack(true).build()
         // ---- geçiş sesi (3.32): giden klibin sesi kendi öğesinde geçişin sonuna kadar sürer. Gelen klibin ilk T ms'sinin
         // sesi, yalnız-ses dizisiyle aynı anda çalar (müzik/seslendirme ile aynı yol); klibin gövdesi T'den devam eder.
+        var sesOfsMs = 0L   // 5.23: sesOge'nin videodaki başlangıcı (zarf için)
         fun sesOge(k: Klip, bas: Long, son: Long): EditedMediaItem {
             val mi = MediaItem.Builder().setUri(Uri.parse(k.uri))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(bas).setEndPositionMs(son).build()).build()
-            val ap: List<AudioProcessor> = if (k.ses != 1f) listOf(sesIsleyici(k.ses)) else listOf()
+            val ap: List<AudioProcessor> = klipSesIsleyici(k.ses, sesOfsMs)   // 5.23: müzik geçişi zarfı
             return EditedMediaItem.Builder(mi).setRemoveVideo(true).sureli(ctx, onizleme, k.uri, k.kaynakSureMs, son)
                 .setEffects(Effects(ap, listOf<Effect>())).build()
         }
@@ -402,7 +408,7 @@ object Disa {
                 val B = p.klipler.getOrNull(j + 1)
                 if (B != null && !B.foto && B.sesVar && !B.sessiz) {
                     if (b0 > imB) sesB.addGap((b0 - imB) * 1000)
-                    sesB.addItem(sesOge(B, B.basMs, (B.basMs + T).coerceAtMost(B.sonMs))); imB = b0 + T; adB++
+                    sesOfsMs = b0; sesB.addItem(sesOge(B, B.basMs, (B.basMs + T).coerceAtMost(B.sonMs))); imB = b0 + T; adB++
                 }
             }
         }
@@ -415,15 +421,35 @@ object Disa {
         if (adB > 0) diziler += sesB.sonaKadar(imB).build()
         Kayit.yaz("  Diziler: tek görüntü dizisi, ${ogeler.size} öğe (parça yok), tek tuval geçiş: $gecisAdet, gelen klip sesi: $adB")
         p.muzik?.let { m ->
-            val mib = MediaItem.Builder().setUri(Uri.parse(m.uri))
-            if (!m.dongu && m.sureMs > toplam)
-                mib.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(toplam).build())
-            val e = EditedMediaItem.Builder(mib.build()).setRemoveVideo(true).sureli(ctx, onizleme, m.uri, m.sureMs, if (!m.dongu && m.sureMs > toplam) toplam else 0L)
-                .setEffects(Effects(listOf<AudioProcessor>(muzikIsleyici(p, m, onizleme)), listOf<Effect>())).build()
-            if (!m.dongu && m.sureMs in 1 until toplam) Kayit.yaz("  UYARI: müzik ${m.sureMs} ms < video $toplam ms, tekrar kapalı → son ${toplam - m.sureMs} ms sessiz")
-            val mb = EditedMediaItemSequence.Builder(listOf(e)).setIsLooping(m.dongu)
-            if (!m.dongu && m.sureMs in 1 until toplam) mb.addGap((toplam - m.sureMs) * 1000)     // kısa müzik: sonu sessizlik (3.36)
-            diziler += mb.build()
+            if (m.kaynakBasMs <= 0 && m.videoBasMs <= 0) {   // eski yol (baştan, videonun başından) — değişmedi
+                val mib = MediaItem.Builder().setUri(Uri.parse(m.uri))
+                if (!m.dongu && m.sureMs > toplam)
+                    mib.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(toplam).build())
+                val e = EditedMediaItem.Builder(mib.build()).setRemoveVideo(true).sureli(ctx, onizleme, m.uri, m.sureMs, if (!m.dongu && m.sureMs > toplam) toplam else 0L)
+                    .setEffects(Effects(listOf<AudioProcessor>(muzikIsleyici(p, m, onizleme)), listOf<Effect>())).build()
+                if (!m.dongu && m.sureMs in 1 until toplam) Kayit.yaz("  UYARI: müzik ${m.sureMs} ms < video $toplam ms, tekrar kapalı → son ${toplam - m.sureMs} ms sessiz")
+                val mb = EditedMediaItemSequence.Builder(listOf(e)).setIsLooping(m.dongu)
+                if (!m.dongu && m.sureMs in 1 until toplam) mb.addGap((toplam - m.sureMs) * 1000)     // kısa müzik: sonu sessizlik (3.36)
+                diziler += mb.build()
+            } else {
+                // 5.23 (Instagram gibi): boşluk (videoBasMs) → şarkı kaynakBasMs'den → tekrar açıksa şarkı baştan, video sonuna kadar.
+                // Döngü dizi tekrarıyla değil açık öğelerle (dizi tekrarı baştaki boşluğu da tekrar ederdi).
+                val d = m.sureMs.takeIf { it > 0 } ?: kaynakSureUs(ctx, m.uri, 0L) / 1000
+                val mb = EditedMediaItemSequence.Builder(listOf<EditedMediaItem>()).experimentalSetForceAudioTrack(true)
+                var imlec = m.videoBasMs.coerceIn(0, toplam); if (imlec > 0) mb.addGap(imlec * 1000)
+                var kb = m.kaynakBasMs.coerceIn(0, (d - 100).coerceAtLeast(0)); var adet = 0
+                while (imlec < toplam - 50 && d > 100 && adet < 200) {
+                    val dilimMs = minOf(d - kb, toplam - imlec); if (dilimMs < 50) break
+                    val mi = MediaItem.Builder().setUri(Uri.parse(m.uri))
+                        .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(kb).setEndPositionMs(kb + dilimMs).build()).build()
+                    mb.addItem(EditedMediaItem.Builder(mi).setRemoveVideo(true).sureli(ctx, onizleme, m.uri, m.sureMs, kb + dilimMs)
+                        .setEffects(Effects(listOf<AudioProcessor>(muzikIsleyici(p, m, onizleme, imlec * 1000)), listOf<Effect>())).build())
+                    imlec += dilimMs; adet++; kb = 0
+                    if (!m.dongu) break
+                }
+                Kayit.yaz("  Müzik: videoda ${m.videoBasMs} ms'den, şarkının ${m.kaynakBasMs} ms'sinden, $adet parça, geçiş=${m.gecis} ${m.gecisMs} ms, dönüş=${m.donusMs}, son solma=${m.sonSolmaMs}")
+                if (adet > 0) diziler += mb.sonaKadar(imlec).build()
+            }
         }
         val sesler = p.sesler.sortedBy { it.basMs }.filter { it.basMs < toplam }
         if (sesler.isNotEmpty()) {
@@ -545,7 +571,7 @@ object Disa {
         v += sonEtki
         if (Duzen.isikTeshis) v += IsikOlcer("klip${i + 1}", cizelgeBas, uzMs, onizleme)   // 4.30 teşhis: öğe sınırlarında parlaklık ölçümü
         val sesli = !k.foto && k.sesVar && !k.sessiz && !sesKapali
-        val a: List<AudioProcessor> = if (sesli && k.ses != 1f) listOf(sesIsleyici(k.ses)) else listOf()
+        val a: List<AudioProcessor> = if (sesli) klipSesIsleyici(k.ses, cizelgeBas) else listOf()   // 5.23: müzik geçişi zarfı
         val b = EditedMediaItem.Builder(mib.build()).setEffects(Effects(a, v))
         if (!k.foto) b.sureli(ctx, onizleme, k.uri, k.kaynakSureMs, klipSon)
         if (k.foto) b.setFrameRate(fps)

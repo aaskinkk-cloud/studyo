@@ -23,3 +23,4 @@
 - 18.12.2026 · Uygulamada zaten var olan daha iyi bir araç (ör. Nesne kesmedeki Subject Segmentation) benzer işi yapan modüllerde de kullanılıyor mu, kontrol et; aynı iş için zayıf araçta kalma.
 - 18.12.2026 · Ahmet örnek video gönderdiğinde önce videoyu kare kare ölç (ışığın nereden doğduğu, yönü, süresi, kalınlığı) ve onu uygula; tahminle animasyon kurma (5.19 tek yönlü hızlı ve ince kaldı, reddedildi).
 - 18.12.2026 · Dosyada bir bloğu dilimle (index…index) değiştirirken arada başka fonksiyon kalıp kalmadığını kontrol et; değiştirmeden önce aralıktaki `fun` adlarını listele (5.21'de govdeHatti silindi, derleme kırıldı).
+- 19.12.2026 · İstek yeterince açıksa uzun soru listesiyle bekletme; makul varsayılanla yap ve hangi varsayılanı seçtiğini yanıtta söyle. Soru gerekiyorsa tek, kısa, evet/hayır (Ahmet: "soru anlaşılmadı, şimdiye bitirmiş olman lazımdı").

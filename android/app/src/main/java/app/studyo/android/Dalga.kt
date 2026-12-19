@@ -18,6 +18,23 @@ import kotlin.math.max
 /** Ses dalgası: dosya çözülür, her 50 ms için en yüksek genlik (0…1). Bellekte ve diskte (cache/dalga) saklanır. */
 object Dalga {
     const val ADIM_MS = 50L
+
+    /** 5.23: ritim noktaları (ms) — genlik zarfındaki ani yükselişler (başlangıç vuruşları). Yükseliş, yakın çevresinin (±1 sn)
+     *  ortalama yükselişinin 1,6 katını ve genel ortalamayı aşmalı; aralarında en az 300 ms. Kesin tempo değil, kesme için işaret. */
+    fun vuruslar(d: FloatArray): LongArray {
+        val n = d.size; if (n < 8) return LongArray(0)
+        val y = FloatArray(n) { i -> if (i == 0) 0f else (d[i] - d[i - 1]).coerceAtLeast(0f) }
+        var top = 0f; for (v in y) top += v; val ort = top / n
+        val pen = (1000 / ADIM_MS).toInt(); val enAz = (300 / ADIM_MS).toInt()
+        val out = ArrayList<Long>(); var son = -enAz
+        for (i in 0 until n) {
+            val a = (i - pen).coerceAtLeast(0); val b = (i + pen).coerceAtMost(n - 1)
+            var t = 0f; for (j in a..b) t += y[j]; val yerel = t / (b - a + 1)
+            val tepe = (i == 0 || y[i] >= y[i - 1]) && (i == n - 1 || y[i] >= y[i + 1])
+            if (tepe && y[i] > yerel * 1.6f && y[i] > ort && i - son >= enAz) { out += i * ADIM_MS; son = i }
+        }
+        return out.toLongArray()
+    }
     private val bellek = HashMap<String, FloatArray>()
     private val kilit = Mutex()
 

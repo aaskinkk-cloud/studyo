@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.22 (yerel, deneme; 18.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.23 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.23 (19.12.2026): Instagram gibi müzik; ses geçişleri; yeniden takip üstte
+
+- **Şarkının bölümü** (Ses › Müzik › Dosyadan / Ayar; `MuzikBolum.kt`): bütün şarkının ses dalgası, üstünde videoda çalacak süre kadar pencere. Parmakla kaydır ya da dalgaya dokun; ◀ 1 sn / 1 sn ▶ ince ayar; **▶ Dinle** seçili bölümü tek başına çalar (en çok 30 sn). **Ritim noktaları** dalganın altında çizgi (`Dalga.vuruslar`: genlikteki ani yükselişler); **Ritme oturt** pencereyi en yakın vuruşa getirir. Telefondan eklenen ve hazır müzikte çalışır.
+- **Başlama anı:** müzik videonun başından değil, oynatıcının bulunduğu andan başlayabilir (Şu an / Videonun başı).
+- **Video sesinden müziğe geçiş:** müzik başlarken video sesi süzülerek kısılır, müzik süzülerek açılır. Geçiş süresi 0,5–5 sn (varsayılan 2), geçişten sonra video sesi %0–100 (varsayılan kapalı). Geçiş açıkken otomatik kısma devre dışı (ses zaten süzülüyor).
+- **Geri dönüş:** seçilen anda müzik kısılıp susar, video sesi geri gelir (aynı geçiş süresi).
+- **Video sonu solma:** son 0–6 sn'de müzik ve video sesi birlikte söner.
+- Zarflar tek yerde (`Model.muzikSolma`, `videoSesKat`); önizleme ve dışa aktarma aynı (müzik dizisi: boşluk → şarkı bölümü → tekrar açıksa şarkı baştan; klip seslerinde `ZarfIsleyici(video = …)`). Zaman çizelgesindeki müzik çubuğu başlama anından başlar, dalga seçili bölümden.
+- **Takip eden yazı:** "Yeniden takip et · noktayı yeniden seç" panelin en üstünde, geniş turuncu düğme (eskiden en altta). Altta yalnız "Takip yazısını kaldır".
 
 ## Yerel 5.22 (18.12.2026): Takip yazısı kadraj içinde; eski turlar 4 sn
 

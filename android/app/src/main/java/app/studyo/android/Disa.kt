@@ -497,7 +497,11 @@ object Disa {
             // 3.52: müzik olarak eklenen ses katmanı da videoda ses/konuşma varken otomatik kısılır
             val kis = if (o.otoKis) konusmaAraliklari(p, sesKatmanlari = false) else emptyList()
             // 5.24: ses katmanının kendi açılma/kısılması (çizelgedeki köşe tutamaçları)
-            val ekS: ((Long) -> Float)? = if (o.sesGirisMs > 0 || o.sesCikisMs > 0) { t -> sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs) } else null
+            // 5.32 KÖK NEDEN ("ayırdığım sesim kısılmakta inat ediyor"): ters orantı yalnız klibin kendi sesine uygulanıyordu; "Sesi ayır" ile
+            // ses katmanı olan video sesi müzikle birlikte kısılmıyordu. Artık klipten ayrılan ses katmanı (klipId) da video sesi gibi davranır.
+            val vz = if (o.klipId.isNotEmpty()) p.muzik?.takeIf { videoZarfVar(it) } else null
+            val ekS: ((Long) -> Float)? = if (o.sesGirisMs > 0 || o.sesCikisMs > 0 || vz != null) { t ->
+                sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs) * (if (vz != null) videoSesKat(vz, t, p.toplamMs) else 1f) } else null
             ap += if (kis.isNotEmpty() || ekS != null) ZarfIsleyici(duyum(o.ses), if (kis.isNotEmpty()) MUZIK_KIS else 1f, kis, bas * 1000, ek = ekS) else sesIsleyici(duyum(o.ses))   // 5.29: kulağa göre
             val b = EditedMediaItemSequence.Builder(listOf<EditedMediaItem>()).experimentalSetForceAudioTrack(true)
             if (bas > 0) b.addGap(bas * 1000)

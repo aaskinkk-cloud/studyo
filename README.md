@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.31 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.32 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.32 (19.12.2026): Ayrılan ses müzikle birlikte kısılır; "5 sn'de kıs"
+
+- **Kök neden** ("ayırdığım sesim kısılmakta inat ediyor"): ters orantı yalnız klibin kendi sesine uygulanıyordu; "Sesi ayır" ile ses katmanı olan video sesi müzikle birlikte kısılmıyordu. Artık klipten ayrılan ses katmanı da video sesi gibi: müzik açılırken kısılır, müzik kısılırken geri gelir (önizleme + kayıt).
+- **5 sn'de kıs / 10 sn'de kıs** (ses katmanı seçiliyken araç çubuğunda; müzikte 5 sn): oynatıcının olduğu yerden ses o sürede kısılıp biter. Tutamaç sürüklemeye gerek yok.
+- Açılma/kısılma tutamacı en çok 10 sn (başa kadar çekilince kısılma bütün sese yayılıyor, ses sonuna kadar duyuluyordu).
 
 ## Yerel 5.31 (19.12.2026): Kayıtta ses hızlanma/incelme ve dönüşte ses kaybı düzeltildi
 

@@ -175,6 +175,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 if (sesO == null && m != null) {
                     // 5.25 (Ahmet): müzikte de Böl ve oynatıcıdan baş/son kesme — klipteki gibi
                     AD("makas", "Böl", renk = tonRenk(0, "")) { vm.muzikBol() }
+                    AD("sessiz", "5 sn'de kıs", renk = Renk.turuncu) { vm.muzikBuradanKis(5000) }   // 5.32
                     AD("basa", "Başı kes", renk = tonRenk(6, "")) { vm.muzikUcDegis(-1, vm.konum.value - m.videoBasMs) }
                     AD("sonraki", "Sonu kes", renk = tonRenk(7, "")) { vm.muzikUcDegis(1, vm.konum.value - muzikBitis(m, p.toplamMs)) }
                 }
@@ -229,6 +230,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 }
             } else {
             if (ko?.tur == "ses") AD("ses", "Ses %${(ko.ses * 100).roundToInt()}", renk = Renk.turuncu) { vm.sesPenceresi.value = ko.id }   // 5.29: ayrılan/eklenen sesin düzeyi
+            // 5.32 (Ahmet: "seçtiğim noktadan 5 ya da 10 sn'de sesim kaybolsun"): oynatıcının olduğu yerden kısılıp biter
+            if (ko?.tur == "ses") { AD("sessiz", "5 sn'de kıs", renk = Renk.turuncu) { vm.katmanBuradanKis(ko.id, 5000) }
+                AD("sessiz", "10 sn'de kıs", renk = tonRenk(4, "")) { vm.katmanBuradanKis(ko.id, 10_000) } }
             AD("makas", "Böl", renk = tonRenk(0, ""), etkin = e) { ko?.let { vm.katmanBol(it.id) } }
             AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi, etkin = e) {   // 5.01: Böl'ün yanında
                 if (silOnay) { ko?.let { vm.katmanSil(it.id) }; silOnay = false } else silOnay = true
@@ -1005,8 +1009,9 @@ internal fun BoxScope.SolmaTutamaclari(gMs: Long, cMs: Long, gw: Float, kay: Flo
                 detectHorizontalDragGestures(onDragStart = { suren = if (bas) -1 else 1 },
                     onDragEnd = { suren = 0; degis(bas, if (bas) gC else cC) }, onDragCancel = { suren = 0 }) { ch, dx ->
                     ch.consume()
-                    if (bas) gC = (gC + (dx / pxMs).toLong()).coerceIn(0, (uz - cC - 200).coerceAtLeast(0))
-                    else cC = (cC - (dx / pxMs).toLong()).coerceIn(0, (uz - gC - 200).coerceAtLeast(0))
+                    // 5.32: en çok 10 sn (Ahmet tutamacı başa kadar çekti → kısılma bütün sese yayıldı, ses sonuna kadar duyuldu)
+                    if (bas) gC = (gC + (dx / pxMs).toLong()).coerceIn(0, minOf(10_000L, (uz - cC - 200).coerceAtLeast(0)))
+                    else cC = (cC - (dx / pxMs).toLong()).coerceIn(0, minOf(10_000L, (uz - gC - 200).coerceAtLeast(0)))
                 }
             }, contentAlignment = Alignment.TopCenter) {
             Box(Modifier.padding(top = 1.dp).size(with(yog) { (yar * 1.5f).toDp() }).clip(CircleShape).background(Color.White).border(3.dp, Renk.turuncu, CircleShape))

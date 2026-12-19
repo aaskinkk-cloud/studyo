@@ -1520,6 +1520,23 @@ class EditorDurum(private val ctx: Context, id: String) {
         mesaj.value = "Müzik ${sureYaz(t)} anında bölündü · ikinci parça ses katmanı oldu"
     }
 
+    /** 5.32: ses katmanı oynatıcının olduğu yerden `sure` içinde kısılıp biter (sonu = şimdi + sure, kısılma = sure). */
+    fun katmanBuradanKis(id: String, sure: Long) {
+        val o = proje.value.katmanlar.firstOrNull { it.id == id } ?: return; val t = konum.value
+        if (t <= o.basMs || t >= o.sonMs - 200) { mesaj.value = "Oynatıcıyı sesin içine getir, oradan kısılsın"; return }
+        val son = minOf(o.sonMs, t + sure)
+        katmanDegis(id) { it.copy(sonMs = son, sesCikisMs = (son - t).coerceAtMost(son - it.basMs - 200)) }
+        mesaj.value = "Ses ${sureYaz(t)}'dan ${sure / 1000} sn'de kısılıp biter"
+    }
+    /** 5.32: müzik oynatıcının olduğu yerden `sure` içinde kısılıp biter. */
+    fun muzikBuradanKis(sure: Long) {
+        val m = proje.value.muzik ?: return; val t = konum.value; val T = proje.value.toplamMs
+        if (t <= m.videoBasMs || t >= muzikBitis(m, T) - 200) { mesaj.value = "Oynatıcıyı müziğin içine getir, oradan kısılsın"; return }
+        val son = minOf(muzikBitis(m, T), t + sure)
+        muzikDegis { it.copy(sonMs = son, cikisMs = son - t) }
+        mesaj.value = "Müzik ${sureYaz(t)}'dan ${sure / 1000} sn'de kısılıp biter"
+    }
+
     fun muzikDegis(f: (Muzik) -> Muzik) {
         guncelle { p -> p.copy(muzik = p.muzik?.let(f)) }
         proje.value.muzik?.let {
@@ -1913,7 +1930,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         for (o in aktif) {
             val pl = katmanPl.getOrPut(o.id) { ExoPlayer.Builder(ctx).build() }
             if (pl.currentMediaItem?.localConfiguration?.uri?.toString() != o.yol) { pl.setMediaItem(MediaItem.fromUri(o.yol)); pl.prepare() }
-            pl.volume = (duyum(o.ses) * (if (o.otoKis && konusmaVar(t)) MUZIK_KIS else 1f) * sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs)).coerceIn(0f, 1f)   // 3.52: otomatik kısma · 5.24: açılma/kısılma
+            pl.volume = ((if (o.klipId.isNotEmpty()) videoSesKat(p.muzik, t, p.toplamMs) else 1f) * duyum(o.ses) * (if (o.otoKis && konusmaVar(t)) MUZIK_KIS else 1f) * sesSolma(t - o.basMs, o.sonMs - o.basMs, o.sesGirisMs, o.sesCikisMs)).coerceIn(0f, 1f)   // 3.52: otomatik kısma · 5.24: açılma/kısılma
             val hiz = o.hiz.coerceIn(0.25f, 4f)
             if (pl.playbackParameters.speed != hiz) pl.setPlaybackSpeed(hiz)
             if (kaydediyor.value) { pl.pause(); continue }

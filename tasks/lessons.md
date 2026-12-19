@@ -33,3 +33,4 @@
 - 19.12.2026 · Ses düzeyi kaydırıcıları kulağa göre (logaritmik/kare) olmalı; doğrusal genlik %9'da bile yüksek duyulur. Yeni ses kontrolünde `duyum` kullan.
 - 19.12.2026 · Ses rampaları (açılma/kısılma, geçiş) kulağa göre (kare) olmalı; doğrusal rampa "geç kısılıyor" duyulur. Uzun basma menüsü taşıma hareketiyle çakışmasın (2 sn).
 - 19.12.2026 · Önizleme ile dışa aktarma aynı ses işlemini yapmalı (hız: perde korunur). Dışa aktarmada durdurulan oynatıcılar dönüşte yeniden kurulur. Paylaşılan zaman durumları (MuzikZarf) dışa aktarma başında sıfırlanır.
+- 19.12.2026 · Klipten ayrılan ses (klipId'li ses katmanı) her ses kuralında video sesi gibi ele alınır. Kullanıcının "şu noktadan X sn'de kıs" düşüncesine doğrudan karşılık gelen tek düğme olmalı; yalnız tutamaç sürüklemeye bırakma.

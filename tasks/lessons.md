@@ -24,3 +24,4 @@
 - 18.12.2026 · Ahmet örnek video gönderdiğinde önce videoyu kare kare ölç (ışığın nereden doğduğu, yönü, süresi, kalınlığı) ve onu uygula; tahminle animasyon kurma (5.19 tek yönlü hızlı ve ince kaldı, reddedildi).
 - 18.12.2026 · Dosyada bir bloğu dilimle (index…index) değiştirirken arada başka fonksiyon kalıp kalmadığını kontrol et; değiştirmeden önce aralıktaki `fun` adlarını listele (5.21'de govdeHatti silindi, derleme kırıldı).
 - 19.12.2026 · İstek yeterince açıksa uzun soru listesiyle bekletme; makul varsayılanla yap ve hangi varsayılanı seçtiğini yanıtta söyle. Soru gerekiyorsa tek, kısa, evet/hayır (Ahmet: "soru anlaşılmadı, şimdiye bitirmiş olman lazımdı").
+- 19.12.2026 · Stüdyo Android (yerel-android): değişen kaynak dosyaları sohbette verilmez; yalnız APK bağlantısı verilir (Ahmet yalnız APK kuruyor). main / web dosyaları için eski kural geçerli.

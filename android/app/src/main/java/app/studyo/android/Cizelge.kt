@@ -1129,7 +1129,6 @@ private fun DalgaCiz(d: FloatArray, kaynakBas: Long, hiz: Float, renk: Color, do
 
 /** Katman bölümü: başlığa dokun = çizelgeyi aç/kapat · tutamaç = çizelgeyi büyüt/küçült (çift dokunuş = varsayılan) ·
  *  altında katman ekleme ve seçili katmanın ayarları. Katmanla ilgili her işlem yalnız burada. */
-@Composable
 /** 5.41: Katmanlar başlığı tutamaç satırına taşındı — aç/kapa durumu iki yerde ortak. */
 object KatmanBaslik { var acik by mutableStateOf(true) }
 
@@ -1153,6 +1152,7 @@ fun BoxScope.KatmanBaslikSatiri(vm: EditorDurum, p: Proje) {
     }
 }
 
+@Composable
 fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, acKapak: () -> Unit = {}, sayfa: String = "katmanlar",
                  misafirAc: (String, String, String?) -> Unit = { _, _, _ -> }, ekle: () -> Unit = {}) {
     val ctx = LocalContext.current

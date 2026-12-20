@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.38 (yerel, deneme; 19.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.39 (yerel, deneme; 20.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.39 (20.12.2026): Kapak resmi al, Giriş başlığı yönlendirmesi, birebir nesne kesme, müzik videonun sesinin altında
+
+- **Katmanlar › "Kapak resmi al":** oynatıcının olduğu anın karesi kapak olur; o anda ekranda görünen yazılar (yazı katmanları + giriş başlığı) kapak yazısına, ilk yazının biçimi (kutulu/bant/kalın, renk, üst/orta/alt) kapak stiline taşınır ve Kapak › Yazı açılır.
+- **Hazır ayarlar › Giriş başlığı › Ayarla:** kök neden — eski yerine (Görünüm › Şablon) gidiyordu; artık Hazır › Giriş başlığı açılır.
+- **Ekrandaki fotoğraftan nesne:** kök neden — 4.12'den beri fotoğrafın hareketi (yüz turu/yakınlaşma) açık kalıyordu, kesilen kişi hareket eden fotoğrafla aynı ölçekte durmuyor, küçük ve biçimsiz görünüyordu. Artık 3.61'deki gibi kesilen fotoğraf hareketsiz, kişi birebir aynı yerde ve boyda; arka plan varsayılan **%90 bulanık**.
+- **Müzik:** videonun kendi sesi (konuşma/müzik) olan kliplerde eklenen müzik varsayılan olarak **çok hafif** (%12). Müzik açılma/kısılması artık video sesini kısmıyor (ters orantı yalnız "Oto kıs" kapalıyken ya da Geçiş seçiliyken).
 
 ## Yerel 5.38 (19.12.2026): kalın sarı uçlar, dokun = uç menüsü (zamanlayıcısız), düğmeler eski boyutta
 

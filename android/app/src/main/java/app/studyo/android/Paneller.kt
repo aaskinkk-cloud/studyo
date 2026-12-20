@@ -1257,7 +1257,8 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
         }
     }
     // "Ayarla ›": maddenin ayarlandığı bölüm (4.78: kadraj bu sayfada ayarlanır → bağlantısı yok; eski yerleşimde Düzenle › Klip › Kadraj)
-    fun ayarla(m: List<String>) = Varsayilan.BOLUM[m[0]]?.takeIf { m[0] != "kadraj" || Duzen.hazirEski }
+    // 5.39 KÖK NEDEN: Giriş başlığı eski yerine (Görünüm › Şablon) gidiyordu; Hazır bölümü açıkken yeri Hazır › Giriş başlığı
+    fun ayarla(m: List<String>) = (if (m[0] == "giris" && !Duzen.hazirEski) Triple("hazirb", "hazirlar", "girisb") else Varsayilan.BOLUM[m[0]])?.takeIf { m[0] != "kadraj" || Duzen.hazirEski }
     // 4.80 (A3): bütün maddelerde aynı davranış — dokun = aktif, tekrar dokun = pasif; dokunuş anında projeye uygulanır (uygula düğmesi kalktı).
     // Açılış efektleri Hazır › Açılış efektleri kartlarıyla aynı işlevi çağırır (vm.acilisDegis).
     fun degistir(a: String) {

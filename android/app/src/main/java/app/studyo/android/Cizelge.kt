@@ -84,7 +84,7 @@ private fun akiciKonum(vm: EditorDurum): Long {
  *  Tek parmak yatay = sar · iki parmak = yakınlaştır · çubuğa dokun = seç · seçili çubuğu sürükle = taşı/başı-sonu/satır. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, modifier: Modifier, acPanel: (String, Int) -> Unit = { _, _ -> }, ekle: () -> Unit = {},
+fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, modifier: Modifier, acKapak: () -> Unit = {}, acPanel: (String, Int) -> Unit = { _, _ -> }, ekle: () -> Unit = {},
                  ayarAc: (String, String, String?) -> Unit = { _, _, _ -> }) {
     var gecisI by remember { mutableStateOf<Int?>(null) }   // 4.20: klipler arasındaki geçiş düğmesi
     gecisI?.let { gi -> if (gi < p.klipler.lastIndex) GecisSecimi(vm, p, gi) { gecisI = null } else gecisI = null }
@@ -147,6 +147,8 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
         val araclar: @Composable () -> Unit = {
             // 3.42: yazı ekleme her zaman ilk sırada; sıra sağa kayar
             AD("metin", "Yazı ekle", renk = Renk.turuncu) { vm.katmanMetinEkle() }
+            // 5.39: ekrandaki görüntüden kapak — o anın karesi, ekrandaki yazılar ve biçimi Kapak'a gider
+            AD("kapak", "Kapak resmi al", renk = tonRenk(1, "")) { vm.durdur(); vm.kapakBuradan(); acKapak() }
             // 3.45: oynatıcının üstündeki klibi tek dokunuşla kadraja doldur / eski haline (Sığdır) döndür
             if (aktifKlip != null) AD("kadraj", if (aktifKlip.doldur) "Sığdır" else "Doldur", renk = tonRenk(2, "")) {
                 vm.klipGuncelle { it.copy(doldur = !it.doldur) }; vm.mesaj.value = if (aktifKlip.doldur) "Klip sığdırıldı" else "Klip kadraja dolduruldu"
@@ -1128,7 +1130,7 @@ private fun DalgaCiz(d: FloatArray, kaynakBas: Long, hiz: Float, renk: Color, do
 /** Katman bölümü: başlığa dokun = çizelgeyi aç/kapat · tutamaç = çizelgeyi büyüt/küçült (çift dokunuş = varsayılan) ·
  *  altında katman ekleme ve seçili katmanın ayarları. Katmanla ilgili her işlem yalnız burada. */
 @Composable
-fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, sayfa: String = "katmanlar",
+fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, acKapak: () -> Unit = {}, sayfa: String = "katmanlar",
                  misafirAc: (String, String, String?) -> Unit = { _, _, _ -> }, ekle: () -> Unit = {}) {
     val ctx = LocalContext.current
     val yog = LocalDensity.current
@@ -1178,7 +1180,7 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (acik && cizelgeli) {
                 if (p.klipler.isEmpty()) Text("Önce Düzenle › Ekle ile en az bir klip ekle.", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                 else {
-                    CokluCizelge(vm, p, acMuzik, acSes, Modifier.fillMaxWidth().height(Duzen.katmanYuk.dp), { tur, i -> ekPanel = tur to i }, ekle, ayarAc = misafirAc)
+                    CokluCizelge(vm, p, acMuzik, acSes, Modifier.fillMaxWidth().height(Duzen.katmanYuk.dp), acKapak, { tur, i -> ekPanel = tur to i }, ekle, ayarAc = misafirAc)
                     Box(Modifier.fillMaxWidth().height(22.dp)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(onDragEnd = { Duzen.katmanYukKaydet(ctx) }) { ch, d ->

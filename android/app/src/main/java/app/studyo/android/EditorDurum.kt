@@ -2533,6 +2533,32 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun kapakDegis(f: (Kapak) -> Kapak) { guncelle { it.copy(kapak = f(it.kapak)) }; kapakCiz() }
 
     /** Önizlemedeki anı kapak karesi yapar. */
+    /** 5.39 (Ahmet: "Katmanlar'dan ekrandaki görüntüyü kapak yap; yazıları, stili ve o anı kapağa götür"):
+     *  oynatıcının olduğu anın karesi + o anda ekranda görünen yazılar (yazı katmanları, giriş başlığı) + ilk yazının biçimi. */
+    fun kapakBuradan() {
+        val p = proje.value; if (p.klipler.isEmpty()) return
+        val t = anlik().coerceIn(0, (p.klipMs - 1).coerceAtLeast(0))
+        var b = 0L; var i = p.klipler.lastIndex
+        for (j in p.klipler.indices) { val d = p.zKlip(j).sureMs; if (t < b + d) { i = j; break }; b += d }
+        if (i == p.klipler.lastIndex && t >= b + p.zKlip(i).sureMs) b = baslangic(i)
+        val k = p.klipler[i]
+        val yerel = ((t - b).coerceAtLeast(0) * k.hiz).toLong()
+        val yazilar = p.katmanlar.filter { it.tur == "metin" && !it.gizli && t >= it.basMs && t < it.sonMs && it.metin.isNotBlank() }.sortedBy { it.y }
+        val giris = if (p.giris.acik) Zaman.girisAralik(p).let { (a, c) -> t in a until c } else false
+        val satirlar = (if (giris) listOf(p.giris.baslik.replace("|", " ").trim()) else emptyList()) + yazilar.map { it.metin.trim() }
+        val ilk = yazilar.firstOrNull()
+        kapakDegis { kp ->
+            var y = kp.copy(kaynakUri = k.uri, kaynakMs = if (k.foto) 0 else k.basMs + yerel, kaynakFoto = k.foto)
+            if (satirlar.any { it.isNotBlank() }) y = y.copy(yazi = satirlar.filter { it.isNotBlank() }.joinToString("\n"))
+            if (ilk != null) y = y.copy(
+                stil = when { ilk.stil == "altbant" -> "bant"; ilk.kutu -> "kutulu"; else -> "kalin" },
+                vurgu = if (ilk.renk != 0xFFFFFFFFL) ilk.renk else kp.vurgu,
+                konum = when { ilk.y < 0.38f -> "ust"; ilk.y > 0.62f -> "alt"; else -> "orta" })
+            y
+        }
+        mesaj.value = if (satirlar.isEmpty()) "Kapak karesi alındı · ${sureYaz(t)}" else "Kapak: ${sureYaz(t)} karesi ve ekrandaki yazı alındı"
+    }
+
     fun kapakKareSec() {
         val p = proje.value
         val i = player.currentMediaItemIndex
@@ -2967,22 +2993,21 @@ class EditorDurum(private val ctx: Context, id: String) {
                 mesaj.value = "Bu nesne zaten kesildi · seçildi"
                 return@launch
             }
+            // 5.39 KÖK NEDEN ("kişiyi küçük ve biçimsiz kesiyor, eskiden birebir üstüne oturuyordu"): 4.12'den beri fotoğrafın hareketi
+            // (yüz turu / yakınlaşma) açık kalıyordu; kesilen nesne ile hareket eden fotoğraf ayrı ölçekte kalınca nesne küçük ve kaymış
+            // görünüyordu. 3.61'deki gibi: kesilen fotoğraf HAREKETSİZ olur, nesne fotoğrafın kendi karesine bağlı ve birebir aynı yerde/boyda.
             val k = (p.klipler.getOrNull(i) ?: k0).copy(kenBurns = false)
             val (RW, RH) = Disa.boyut(p.bicim, 1080)
-            val a = Yuz.an(k, RW, RH, 0f, i)
-            // fotoğrafın karedeki yeri (önizleme ve dışa aktarmadaki yerleşimle aynı hesap)
-            val gw = RW / a.vx * a.s; val gh = RH / a.vy * a.s
-            val cx = RW / 2f + a.tx * (RW / a.vx) / 2f; val cy = RH / 2f - a.ty * (RH / a.vy) / 2f
             val ux = alan[0] + alan[2] / 2f; val uy = alan[1] + alan[3] / 2f
-            val nx = (cx + (ux - 0.5f) * gw) / RW; val ny = (cy + (uy - 0.5f) * gh) / RH
-            val olc = (alan[2] * gw / RW).coerceIn(0.02f, 3f)
+            val yer = NesneBag.ekranda(Nesne(yol = "", kx = ux, ky = uy, kw = alan[2]), k, RW, RH, Yuz.an(k, RW, RH, 0f, i))
+            val nx = yer.x; val ny = yer.y; val olc = yer.olcek.coerceIn(0.02f, 3f)
             val bas = baslangic(i); val son = bas + p.zKlip(i).sureMs
             val orj = File(f.parentFile, f.nameWithoutExtension + "_orj.jpg")
             // 4.12: nesne arka plandaki fotoğrafa yapışık (fotoğrafın kendi karesinde konum); klibin hareketi artık kapatılmaz — yüz turu /
             // yakınlaşma fotoğrafı nasıl götürürse nesne de öyle gider, ayrılmaz
             val n = Nesne(yol = f.path, x = nx, y = ny, olcek = olc, basMs = bas, sonMs = son.coerceAtLeast(bas + 500), golge = true, orjYol = if (orj.exists()) orj.path else "",
                 klipId = k0.id, kx = ux, ky = uy, kw = alan[2])
-            guncelle(true) { pp -> pp.copy(klipler = pp.klipler.mapIndexed { j, kk -> if (j == i) kk.copy(arkaBulanik = if (kk.arkaBulanik > 0.01f) kk.arkaBulanik else 0.75f) else kk },
+            guncelle(true) { pp -> pp.copy(klipler = pp.klipler.mapIndexed { j, kk -> if (j == i) kk.copy(kenBurns = false, arkaBulanik = if (kk.arkaBulanik > 0.01f) kk.arkaBulanik else 0.9f) else kk },   // 5.39: hareketsiz · %90 bulanık
                 nesneler = pp.nesneler + n) }
             kaydetSimdi(false)
             seciliNesne.value = n.id

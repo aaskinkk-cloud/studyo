@@ -191,7 +191,7 @@ private fun kulak(x: Float) = x.coerceIn(0f, 1f).let { it * it }
 
 /** 5.30: müziğin açılma/kısılma tutamaçları ya da geçiş açıksa video sesi müzikle TERS ORANTILI çalışır (müzik açılırken video
  *  sesi kısılır, müzik kısılırken geri gelir); otomatik kısma bu durumda devre dışı. */
-fun muzikCapraz(m: Muzik?): Boolean = m != null && (m.gecis || m.girisMs > 0 || m.cikisMs > 0)
+fun muzikCapraz(m: Muzik?): Boolean = m != null && (m.gecis || !m.otoKis && (m.girisMs > 0 || m.cikisMs > 0))   // 5.39: oto kıs açıkken video sesi kısılmaz, müzik kısılır
 
 /** 3.70 + 5.23: müziğin düzey çarpanı (t: videodaki an, toplam: video süresi; ms) — başlama anı, yumuşak giriş/çıkış, geçiş, geri dönüş, son solma. */
 fun muzikSolma(m: Muzik, t: Long, toplam: Long): Float {
@@ -230,7 +230,7 @@ fun videoSesKat(m: Muzik?, t: Long, toplam: Long): Float {
 fun videoZarfVar(m: Muzik?): Boolean = m != null && (muzikCapraz(m) || m.sonSolmaMs > 0)
 
 /** Otomatik kısmada müziğin inen oranı. */
-const val MUZIK_KIS = 0.35f
+const val MUZIK_KIS = 0.12f   // 5.39 (Ahmet: "videonun kendi sesi varken müzik kapalı ya da çok hafif"): 0,35 → 0,12
 
 @Serializable
 data class SesKaydi(val id: String = yeniId(), val yol: String, val basMs: Long, val sureMs: Long, val ses: Float = 1f,

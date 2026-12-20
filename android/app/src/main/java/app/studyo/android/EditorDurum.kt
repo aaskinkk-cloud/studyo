@@ -2547,13 +2547,22 @@ class EditorDurum(private val ctx: Context, id: String) {
         val giris = if (p.giris.acik) Zaman.girisAralik(p).let { (a, c) -> t in a until c } else false
         val satirlar = (if (giris) listOf(p.giris.baslik.replace("|", " ").trim()) else emptyList()) + yazilar.map { it.metin.trim() }
         val ilk = yazilar.firstOrNull()
+        // 5.40 (Ahmet: "ekrandaki yazı şablonuyla birlikte kapağa geç"): ekrandaki şablon (Reels r_* stilleri) kapağa aynen geçer
+        val gs = p.giris.stil
         kapakDegis { kp ->
             var y = kp.copy(kaynakUri = k.uri, kaynakMs = if (k.foto) 0 else k.basMs + yerel, kaynakFoto = k.foto)
             if (satirlar.any { it.isNotBlank() }) y = y.copy(yazi = satirlar.filter { it.isNotBlank() }.joinToString("\n"))
-            if (ilk != null) y = y.copy(
-                stil = when { ilk.stil == "altbant" -> "bant"; ilk.kutu -> "kutulu"; else -> "kalin" },
-                vurgu = if (ilk.renk != 0xFFFFFFFFL) ilk.renk else kp.vurgu,
-                konum = when { ilk.y < 0.38f -> "ust"; ilk.y > 0.62f -> "alt"; else -> "orta" })
+            when {
+                giris && gs.startsWith("r_") -> y = y.copy(stil = gs, bant = p.giris.bant.split('|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"),
+                    konum = p.giris.konum.takeIf { it in setOf("ust", "orta", "alt") } ?: y.konum)
+                ilk != null && ilk.stil.startsWith("r_") -> y = y.copy(stil = ilk.stil,
+                    bant = ilk.alt.split('|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"),
+                    konum = when { ilk.y < 0.38f -> "ust"; ilk.y > 0.62f -> "alt"; else -> "orta" })
+                ilk != null -> y = y.copy(
+                    stil = when { ilk.stil == "altbant" -> "bant"; ilk.kutu -> "kutulu"; else -> "kalin" },
+                    vurgu = if (ilk.renk != 0xFFFFFFFFL) ilk.renk else kp.vurgu,
+                    konum = when { ilk.y < 0.38f -> "ust"; ilk.y > 0.62f -> "alt"; else -> "orta" })
+            }
             y
         }
         mesaj.value = if (satirlar.isEmpty()) "Kapak karesi alındı · ${sureYaz(t)}" else "Kapak: ${sureYaz(t)} karesi ve ekrandaki yazı alındı"

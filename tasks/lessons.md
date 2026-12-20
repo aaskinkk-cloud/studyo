@@ -41,3 +41,4 @@
 - 19.12.2026 · pointerInput anahtarına her çizimde yeniden oluşan lambda koyma (rememberUpdatedState kullan); aynı bölgede iki ayrı hareket dinleyicisi yarıştırma — uzun basma ile sürüklemeyi tek awaitEachGesture içinde ayır.
 - 19.12.2026 · Dokunmatik menülerde basılı-tutma sayacı yerine (titreşimle iptal olur) dokun/sürükle ayrımı kullan; okunabilirliği düşüren küçültme yapma (en az 12 sp).
 - 20.12.2026 · Bir bölümün yeri değişince (Görünüm › Şablon → Hazır) ona giden bütün bağlantıları (Varsayılan ayarlar 'Ayarla', arama, çizelge) aynı değişiklikte güncelle. Varsayılan davranış değişikliklerinde (ters orantılı ses) kullanıcının temel beklentisini (konuşma duyulur) bozma.
+- 20.12.2026 · Yeni bir kısayol eklerken uygulamada aynı işi yapan mevcut giriş noktası varsa (klip şeridindeki Kapak kutusu → KapakEditoru) onu aç; yeni sayfa/yol açma.

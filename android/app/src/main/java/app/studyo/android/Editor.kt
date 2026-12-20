@@ -526,7 +526,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     }
                 } else if (bolum == "katman" && panelAcik && haplar["katman"] !in setOf("knesne", "khareket")) {
                     KatmanBolumu(vm, p, acMuzik = { bolum = "ses"; haplar["ses"] = "muzik" }, acSes = { bolum = "ses"; haplar["ses"] = "seslendirme" },
-                        acKapak = { AltHafiza.sec("kapak", "yazi"); bolum = "yayin"; haplar["yayin"] = "kapak"; panelAcik = true },   // 5.39
+                        acKapak = { kapakAcik = true },   // 5.40: klip şeridinin sonundaki Kapak kutusuyla aynı düzenleyici (ayrı sayfa yok)
                         sayfa = haplar["katman"] ?: "katmanlar", misafirAc = { b2, h2, a2 -> misafir = Triple(b2, h2, a2) }, ekle = ekle)
                 } else if (!panelAcik || (!Duzen.yaziliMenu && bolum == "duzenle" && haplar["duzenle"] == "klip" && AltHafiza.al("klip") == "klipler")) {
                     // 3.29: Düzenle › Klip ile panel kapalıyken AYNI görünüm (iki ayrı sayfa yok): büyük şerit + altında süre/kırpma

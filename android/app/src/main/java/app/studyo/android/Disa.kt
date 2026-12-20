@@ -119,7 +119,13 @@ object Disa {
         val ar = ArrayList<LongArray>(); var bas = 0L
         for (i in p.klipler.indices) {
             val k = p.klipler[i]; val d = p.zKlip(i).sureMs
-            if (!k.foto && k.sesVar && !k.sessiz && k.ses > 0.01f) ar += longArrayOf(bas * 1000, (bas + d) * 1000)
+            if (!k.foto && k.sesVar && !k.sessiz && k.ses > 0.01f) {
+                val kon = KonusmaBellek.al(k.uri)   // 5.42: klipte sesin gerçekten olduğu yerler; çözülmemişse eskisi gibi bütün klip
+                if (kon == null) ar += longArrayOf(bas * 1000, (bas + d) * 1000)
+                else { val h = k.hiz.coerceAtLeast(0.05f)
+                    for (r in kon) { val a = bas + ((r[0] - k.basMs) / h).toLong(); val b = bas + ((r[1] - k.basMs) / h).toLong()
+                        if (b > bas && a < bas + d) ar += longArrayOf(a.coerceAtLeast(bas) * 1000, b.coerceAtMost(bas + d) * 1000) } }
+            }
             bas += d
         }
         for (s in p.sesler) ar += longArrayOf(s.basMs * 1000, (s.basMs + s.sureMs) * 1000)

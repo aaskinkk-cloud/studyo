@@ -81,6 +81,7 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     init {
         muzikSureIzle()
+        kapsam.launch { proje.collect { p -> if (p.klipler.any { !it.foto && it.sesVar }) konusmaHazirla() } }   // 5.42
         player.addListener(object : Player.Listener {
             // 3.80: düzenleme oynatıcısı kendi karesini çizdi → alttaki donmuş akıcı kare artık gerekmez (yüzey bırakılır, oynatıcı kalır)
             override fun onRenderedFirstFrame() { if (kompDurgun.value) kompDurgun.value = false }
@@ -164,22 +165,33 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
 
     /** 3.52: t anında videonun kendi sesi (açık) ya da seslendirme var mı */
-    private fun konusmaVar(t: Long): Boolean {
-        val p = proje.value; var b = 0L
-        for (i in p.klipler.indices) {
-            val d = p.zKlip(i).sureMs
-            if (t < b + d) { val k = p.klipler[i]; if (!k.foto && k.sesVar && !k.sessiz && k.ses > 0.01f) return true; break }
-            b += d
-        }
-        return p.sesler.any { t in it.basMs..(it.basMs + it.sureMs) }
-    }
+    private fun konusmaVar(t: Long): Boolean = kisCarpan(konusmaAr(false), t) < 0.99f
 
     /** 3.46: o anki klibin kendi sesi varsa (ve açıksa) müzik otomatik kısılır. */
-    private fun muzikSesi(m: Muzik, k: Klip? = proje.value.klipler.getOrNull(player.currentMediaItemIndex)): Float {
+    private fun muzikSesi(m: Muzik, @Suppress("UNUSED_PARAMETER") k: Klip? = null): Float {
         val t = konum.value
-        val kis = m.otoKis && !muzikCapraz(m) && (k != null && !k.foto && k.sesVar && !k.sessiz && k.ses > 0.01f || proje.value.sesler.any { t in it.basMs..(it.basMs + it.sureMs) }
-            || proje.value.katmanlar.any { it.tur == "ses" && !it.otoKis && !it.gizli && it.ses > 0.01f && t in it.basMs..it.sonMs })
-        return (duyum(m.ses) * (if (kis) MUZIK_KIS else 1f) * muzikSolma(m, t, proje.value.toplamMs)).coerceIn(0f, 1f)   // 3.70: yumuşak giriş/çıkış
+        val kis = if (m.otoKis && !muzikCapraz(m)) kisCarpan(konusmaAr(true), t) else 1f   // 5.42: konuşma bitince müzik ~0,6 sn'de açılır
+        return (duyum(m.ses) * kis * muzikSolma(m, t, proje.value.toplamMs)).coerceIn(0f, 1f)   // 3.70: yumuşak giriş/çıkış
+    }
+    /** 5.42: konuşma aralıkları (ms) — proje ya da çözümleme değişince yeniden hesaplanır. */
+    private var konOnbellek: Triple<Proje, Int, Pair<List<LongArray>, List<LongArray>>>? = null
+    private fun konusmaAr(sesKatmanlari: Boolean): List<LongArray> {
+        val p = proje.value; val sv = KonusmaBellek.surum
+        val c = konOnbellek?.takeIf { it.first === p && it.second == sv } ?: Triple(p, sv,
+            Disa.konusmaAraliklari(p, true).map { longArrayOf(it[0] / 1000, it[1] / 1000) } to Disa.konusmaAraliklari(p, false).map { longArrayOf(it[0] / 1000, it[1] / 1000) }).also { konOnbellek = it }
+        return if (sesKatmanlari) c.third.first else c.third.second
+    }
+    /** içeride MUZIK_KIS; dışarıda en yakın konuşmaya uzaklığa göre 0,6 sn'de 1'e çıkar (dışa aktarmadaki yumuşak geçişe yakın). */
+    private fun kisCarpan(ar: List<LongArray>, t: Long): Float {
+        var en = Long.MAX_VALUE
+        for (r in ar) { if (t in r[0]..r[1]) return MUZIK_KIS; en = minOf(en, if (t < r[0]) r[0] - t else t - r[1]) }
+        return if (en >= 600) 1f else MUZIK_KIS + (1f - MUZIK_KIS) * (en / 600f)
+    }
+    /** 5.42: video kliplerin ses çözümlemesi arka planda (müzik kısma için). */
+    private fun konusmaHazirla() {
+        val u = proje.value.klipler.filter { !it.foto && it.sesVar }.map { it.uri }.distinct()
+        if (u.isEmpty()) return
+        kapsam.launch { u.forEach { runCatching { KonusmaBellek.hazirla(ctx, it) } } }
     }
 
     fun git(ms: Long) {

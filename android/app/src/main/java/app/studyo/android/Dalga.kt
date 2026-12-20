@@ -47,6 +47,10 @@ object Dalga {
         }
     }
 
+    /** 5.42: yalnız bellek/disk (çözmeden) — dışa aktarmada beklemeden kullanılır. */
+    fun hazirsa(ctx: Context, uri: String): FloatArray? =
+        bellek[uri] ?: diskten(File(File(ctx.cacheDir, "dalga"), "${uri.hashCode().toUInt()}.bin"))
+
     private fun diskten(f: File): FloatArray? = try {
         if (!f.exists()) null else {
             val b = f.readBytes()
@@ -128,5 +132,36 @@ object Dalga {
             try { kod?.release() } catch (_: Exception) {}
             ex.release()
         }
+    }
+}
+
+
+/** 5.42 (Ahmet: "videonun başında 5 sn konuşmam var; konuşma bitince müzik artsın"): klibin sesinde GERÇEKTEN ses olan
+ *  aralıklar (kaynak ms). Eşik klibin kendi gürültü tabanına göre: tabanın 3 katı ve en az %18. Yakın parçalar (≤0,8 sn) birleşir,
+ *  0,25 sn'den kısa sıçramalar atılır; başa 0,25 sn, sona 0,5 sn pay. Yalnız rüzgâr/ortam sesi olan klipte aralık çıkmaz → müzik kısılmaz. */
+object KonusmaBellek {
+    private val ar = java.util.concurrent.ConcurrentHashMap<String, List<LongArray>>()
+    var surum by androidx.compose.runtime.mutableIntStateOf(0)
+    fun al(uri: String): List<LongArray>? = ar[uri] ?: Dalga.hazirsa(Depo.app, uri)?.let { hesapla(it).also { a -> ar[uri] = a } }
+    suspend fun hazirla(ctx: Context, uri: String) {
+        if (ar.containsKey(uri)) return
+        val d = Dalga.oku(ctx, uri) ?: return
+        ar[uri] = hesapla(d); surum++
+    }
+    fun hesapla(d: FloatArray): List<LongArray> {
+        val n = d.size; if (n == 0) return emptyList()
+        val sirali = d.copyOf().also { it.sort() }
+        val taban = sirali[(n * 0.3f).toInt().coerceIn(0, n - 1)]
+        val esik = maxOf(taban * 3f, 0.18f)
+        if (esik >= 0.98f) return emptyList()
+        val parca = ArrayList<LongArray>(); var bas = -1
+        for (i in 0..n) {
+            val acik = i < n && d[i] > esik
+            if (acik && bas < 0) bas = i
+            if (!acik && bas >= 0) { parca += longArrayOf(bas * Dalga.ADIM_MS, i * Dalga.ADIM_MS); bas = -1 }
+        }
+        val bir = ArrayList<LongArray>()
+        for (a in parca) { val s0 = bir.lastOrNull(); if (s0 != null && a[0] - s0[1] <= 800) s0[1] = a[1] else bir += a.copyOf() }
+        return bir.filter { it[1] - it[0] >= 250 }.map { longArrayOf((it[0] - 250).coerceAtLeast(0), it[1] + 500) }
     }
 }

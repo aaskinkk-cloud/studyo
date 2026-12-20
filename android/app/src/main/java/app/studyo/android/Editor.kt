@@ -451,7 +451,8 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 .pointerInput(tamOran) { detectTapGestures(onDoubleTap = {
                     if (Duzen.ustPanel) { Duzen.ustCek = 0f; Duzen.ustKaydet(ctxT) } else { Duzen.onizlemeOran = tamOran; Duzen.elleOran = false; Duzen.oranKaydet(ctxT) } }) },
                 contentAlignment = Alignment.Center) {
-                Box(Modifier.width(64.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.turuncu.copy(alpha = 0.8f)))
+                Box(Modifier.then(if (katmanBaslikta) Modifier.align(Alignment.CenterEnd).padding(end = 100.dp) else Modifier)   // 5.42: başlıkla çakışmasın
+                    .width(if (katmanBaslikta) 40.dp else 64.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.turuncu.copy(alpha = 0.8f)))
                 // 4.59: seçenek düğmesi (tutamacın solunda): açık = menüler videonun üstüne çekilir, video küçülmez
                 Box(Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(30.dp, 24.dp).clip(RoundedCornerShape(8.dp))
                     .clickable {

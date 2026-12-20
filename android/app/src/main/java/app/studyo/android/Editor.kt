@@ -434,7 +434,8 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             // tutamaç: sürükle = önizlemeyi büyüt/küçült (ayar alanı genişler), çift dokun = varsayılan boy
             val ctxT = LocalContext.current
             val yog = LocalDensity.current
-            Box(Modifier.fillMaxWidth().height(26.dp)
+            val katmanBaslikta = bolum == "katman" && panelAcik && misafir == null && (haplar["katman"] ?: "katmanlar") == "katmanlar" && p.klipler.isNotEmpty()
+            Box(Modifier.fillMaxWidth().height(if (katmanBaslikta) 42.dp else 26.dp)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(onDragEnd = { if (Duzen.ustPanel) Duzen.ustKaydet(ctxT) else { Duzen.elleOran = true; Duzen.oranKaydet(ctxT) } }) { ch, d ->
                         ch.consume()
@@ -459,6 +460,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     }, contentAlignment = Alignment.Center) {
                     Simge("katman", if (Duzen.ustPanel) Renk.turuncu else Renk.soluk, 19.dp)
                 }
+                if (katmanBaslikta) KatmanBaslikSatiri(vm, p)   // 5.41: Katmanlar başlığı burada (ayrı satır kalktı)
             }
             if (Duzen.yaziliMenu && !Renk.sb) OynaticiSatiri(vm, p)
             // 4.52: alt menü / 3. seviye hesapları panelden önce (panel başlığındaki sekmeler de kullanır)

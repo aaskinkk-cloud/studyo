@@ -135,12 +135,12 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (!Duzen.kutulu) { SimgeDugme(simge, ad, Modifier.width(62.dp), renk = renk, etkin = etkin, onClick = onClick); return }
             val ana = renk == Renk.turuncu
             val r = when { !etkin -> Renk.soluk.copy(alpha = 0.35f); ana -> Renk.turuncu; renk == Renk.kirmizi -> Renk.kirmizi; else -> Renk.yazi }
-            val sk = RoundedCornerShape(14.dp)   // 5.38 (Ahmet: "yazılar çok küçük, eski haline getir"): 72×76 dp geri
-            Column(Modifier.padding(end = 8.dp).width(72.dp).height(76.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
+            val sk = RoundedCornerShape(12.dp)   // 5.41 (Ahmet: "bir tık küçült"): 72×76 → 62×66 dp (5.29'daki 48×51 çok küçüktü)
+            Column(Modifier.padding(end = 7.dp).width(62.dp).height(66.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
                 .border(if (ana && etkin) 1.5.dp else 1.dp, if (ana && etkin) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Simge(simge, r, 24.dp)
-                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 12.sp, lineHeight = 13.sp,
+                Simge(simge, r, 20.dp)
+                Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 11.sp, lineHeight = 12.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
         }
@@ -287,10 +287,10 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 ikiSatir = !ikiSatir; tercih.edit().putBoolean("katmanIkiSatir", ikiSatir).apply()
             }
         }
-        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 250.dp else 130.dp).verticalScroll(rememberScrollState())
+        if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 220.dp else 130.dp).verticalScroll(rememberScrollState())
             .padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { duzenDugme(); araclar() }
-        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 96.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
+        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 82.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically) { duzenDugme(); araclar() }
         if (Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.7f)))
 
@@ -1130,11 +1130,34 @@ private fun DalgaCiz(d: FloatArray, kaynakBas: Long, hiz: Float, renk: Color, do
 /** Katman bölümü: başlığa dokun = çizelgeyi aç/kapat · tutamaç = çizelgeyi büyüt/küçült (çift dokunuş = varsayılan) ·
  *  altında katman ekleme ve seçili katmanın ayarları. Katmanla ilgili her işlem yalnız burada. */
 @Composable
+/** 5.41: Katmanlar başlığı tutamaç satırına taşındı — aç/kapa durumu iki yerde ortak. */
+object KatmanBaslik { var acik by mutableStateOf(true) }
+
+/** 5.41: tutamaç satırındaki Katmanlar başlığı: dokun = çizelgeyi aç/kapa (akordeon) · sağda geri al / yinele. */
+@Composable
+fun BoxScope.KatmanBaslikSatiri(vm: EditorDurum, p: Proje) {
+    val n = p.katmanlar.size + p.sesler.size + p.nesneler.size + (if (p.muzik != null) 1 else 0)
+    Row(Modifier.align(Alignment.CenterStart).padding(start = 44.dp).clip(RoundedCornerShape(8.dp)).clickable { KatmanBaslik.acik = !KatmanBaslik.acik }
+        .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Katmanlar · $n", color = Renk.yazi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        Simge(if (KatmanBaslik.acik) "asagi" else "ileri", Renk.soluk, 14.dp)
+    }
+    val geriVar by vm.geriVar.collectAsState(); val ileriVar by vm.ileriVar.collectAsState()
+    val ks = RoundedCornerShape(10.dp)
+    Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(34.dp).clip(ks).border(1.dp, Renk.cizgi, ks).clickable(enabled = geriVar) { vm.geriAl() }, contentAlignment = Alignment.Center) {
+            Simge("gerial", if (geriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), 18.dp) }
+        Box(Modifier.size(34.dp).clip(ks).border(1.dp, Renk.cizgi, ks).clickable(enabled = ileriVar) { vm.yinele() }, contentAlignment = Alignment.Center) {
+            Simge("yinele", if (ileriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), 18.dp) }
+    }
+}
+
 fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Unit, acKapak: () -> Unit = {}, sayfa: String = "katmanlar",
                  misafirAc: (String, String, String?) -> Unit = { _, _, _ -> }, ekle: () -> Unit = {}) {
     val ctx = LocalContext.current
     val yog = LocalDensity.current
-    var acik by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    val acik = KatmanBaslik.acik
     var ekPanel by remember { mutableStateOf<Pair<String, Int>?>(null) }   // ("yazi"|"takip", klip sırası)
     val takipSecimde by vm.takipSecimde.collectAsState()
     LaunchedEffect(takipSecimde) { if (takipSecimde) ekPanel = null }      // nokta seçimi önizlemede yapılır
@@ -1156,24 +1179,7 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
     Column(Modifier.fillMaxSize()) {
         // 4.13: başlık ve çizelge yalnız Katman › Katmanlar sayfasında; diğer alt sayfalar (Ekle, Ses · görünür) kendi içerikleriyle
         val cizelgeli = sayfa == "katmanlar" || sayfa.isEmpty()
-        val kt = Duzen.kutulu   // 5.10: ferah başlık — büyük ad, geri al / yinele çerçeveli kare düğmeler
-        if (cizelgeli) Row(Modifier.fillMaxWidth().height(if (kt) 56.dp else 40.dp).background(Renk.kart).clickable { acik = !acik }.padding(horizontal = if (kt) 14.dp else 12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Simge("katman", Renk.turuncu, if (kt) 22.dp else 18.dp)
-            Spacer(Modifier.width(if (kt) 10.dp else 8.dp))
-            Text("Katmanlar · ${p.katmanlar.size + p.sesler.size + p.nesneler.size + (if (p.muzik != null) 1 else 0)}", color = Renk.yazi, fontSize = if (kt) 17.sp else 14.sp, fontWeight = if (kt) FontWeight.Bold else FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            // 3.47: geri al / yinele (başlıkta)
-            val geriVar by vm.geriVar.collectAsState(); val ileriVar by vm.ileriVar.collectAsState()
-            val ks = RoundedCornerShape(if (kt) 11.dp else 17.dp)
-            Box(Modifier.padding(end = if (kt) 8.dp else 0.dp).size(if (kt) 40.dp else 34.dp).clip(ks).then(if (kt) Modifier.border(1.dp, Renk.cizgi, ks) else Modifier)
-                .clickable(enabled = geriVar) { vm.geriAl() }, contentAlignment = Alignment.Center) {
-                Simge("gerial", if (geriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), 18.dp) }
-            Box(Modifier.size(if (kt) 40.dp else 34.dp).clip(ks).then(if (kt) Modifier.border(1.dp, Renk.cizgi, ks) else Modifier)
-                .clickable(enabled = ileriVar) { vm.yinele() }, contentAlignment = Alignment.Center) {
-                Simge("yinele", if (ileriVar) Renk.yazi else Renk.soluk.copy(alpha = 0.35f), 18.dp) }
-            Spacer(Modifier.width(6.dp))
-            GizleGosterDugmesi(acik, Renk.turuncu) { acik = !acik }   // 3.57
-        }
+        // 5.41 (Ahmet: "Katmanlar satırını bir üst satıra taşı, katmanlara yer açalım"): başlık tutamaç satırında (KatmanBaslikSatiri)
         // 3.64 KÖK DÜZELTME: çizelge ile alttaki bölümler ayrı ayrı kayıyordu (sayfa kaymıyordu) → çizelgenin satırları sona gelince
         // kaydırma duruyordu. Artık tek kayan sayfa: çizelge kendi satırlarını kaydırır, sona gelince kalan kaydırma sayfaya geçer (iç içe kaydırma).
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {

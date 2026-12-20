@@ -141,7 +141,7 @@ object Dalga {
  *  0,25 sn'den kısa sıçramalar atılır; başa 0,25 sn, sona 0,5 sn pay. Yalnız rüzgâr/ortam sesi olan klipte aralık çıkmaz → müzik kısılmaz. */
 object KonusmaBellek {
     private val ar = java.util.concurrent.ConcurrentHashMap<String, List<LongArray>>()
-    var surum by androidx.compose.runtime.mutableIntStateOf(0)
+    @Volatile var surum = 0
     fun al(uri: String): List<LongArray>? = ar[uri] ?: Dalga.hazirsa(Depo.app, uri)?.let { hesapla(it).also { a -> ar[uri] = a } }
     suspend fun hazirla(ctx: Context, uri: String) {
         if (ar.containsKey(uri)) return

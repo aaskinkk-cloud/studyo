@@ -45,3 +45,4 @@
 - 20.12.2026 · Bir fonksiyonun önüne kod eklerken üstündeki @Composable gibi açıklamaların fonksiyona bağlı kaldığını kontrol et.
 - 20.12.2026 · Otomatik ses kısma klip düzeyinde değil, sesin gerçekten olduğu zaman aralıklarında yapılır. Aynı satıra öğe taşırken mevcut öğelerle (tutamaç çubuğu) çakışmayı kontrol et.
 - 22.12.2026 · Yalnız istenen alanları değiştir; başka bir aksaklık görülürse görselle sorup onayla.
+- 22.12.2026 · "İki satır" gibi ifadeler bir düğmenin içini de anlatabilir; yerleşimi değiştirmeden önce hangisi olduğundan emin değilsen evet/hayır sor. Tutamaç gibi sabit öğeler yerinden oynatılmaz; yanına gelen yazı ona göre kısalır.

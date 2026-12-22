@@ -1134,11 +1134,11 @@ object KatmanBaslik { var acik by mutableStateOf(true) }
 
 /** 5.41: tutamaç satırındaki Katmanlar başlığı: dokun = çizelgeyi aç/kapa (akordeon) · sağda geri al / yinele. */
 @Composable
-fun BoxScope.KatmanBaslikSatiri(vm: EditorDurum, p: Proje) {
+fun BoxScope.KatmanBaslikSatiri(vm: EditorDurum, p: Proje, en: androidx.compose.ui.unit.Dp = 160.dp) {
     val n = p.katmanlar.size + p.sesler.size + p.nesneler.size + (if (p.muzik != null) 1 else 0)
-    Row(Modifier.align(Alignment.CenterStart).padding(start = 44.dp).clip(RoundedCornerShape(8.dp)).clickable { KatmanBaslik.acik = !KatmanBaslik.acik }
+    Row(Modifier.align(Alignment.CenterStart).padding(start = 44.dp).widthIn(max = en + 6.dp).clip(RoundedCornerShape(8.dp)).clickable { KatmanBaslik.acik = !KatmanBaslik.acik }
         .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Katmanlar · $n", color = Renk.yazi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text("Katmanlar · $n", color = Renk.yazi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(4.dp))
         Simge(if (KatmanBaslik.acik) "asagi" else "ileri", Renk.soluk, 14.dp)
     }

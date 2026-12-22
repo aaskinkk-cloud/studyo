@@ -131,7 +131,7 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         // 5.07: kutuluda çerçeveli tek grup, aralarında ince çizgi (yazılar aynen — yalnız şekil)
         val sp = ctx.getSharedPreferences("ayar", 0)
         val anahtarlar: List<Triple<Pair<String, String>, Boolean, (Boolean) -> Unit>> = listOf(
-            Triple("Kutulu görünüm (çerçeveli düğmeler, hap sekmeler) · kapalı = önceki sade görünüm" to "", Duzen.kutulu) { v: Boolean -> Duzen.kutuluSec(ctx, v) },   // 5.04
+            // 5.46 (Ahmet onayı): "Kutulu görünüm" seçeneği kaldırıldı — kapatınca bütün ekranlar eski sade görünüme dönüp bozuluyordu; hep kutulu
             Triple("Oynatma düğmeleri ve kare çizgisi tema renginde" to "", Duzen.oynaticiTema) { v: Boolean -> Duzen.oynaticiTemaSec(ctx, v) },
             Triple("Oynatıcı sade (Başa · Önceki · Sonraki gizli)" to "", Duzen.oynaticiSade) { v: Boolean -> Duzen.oynaticiSadeSec(ctx, v) },   // 4.19
             Triple("Önizlemedeki hızlı düğmeleri gizle" to "", Duzen.hizliGizli) { v: Boolean -> Duzen.hizliGizli = v; Duzen.hizliKaydet(ctx) },

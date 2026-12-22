@@ -181,7 +181,7 @@ object Duzen {
         menuOlcek = sp.getFloat("menuOlcek", 0.92f).coerceIn(0.7f, 1.2f)
         menuStil = sp.getString("menuStil", "ikisi") ?: "ikisi"
         oynaticiTema = sp.getBoolean("oynaticiTema2", true)   // 4.19: varsayılan tema renginde
-        kutulu = sp.getBoolean("kutulu", true)   // 5.04
+        kutulu = true   // 5.04 · 5.46: seçenek kaldırıldı (Ahmet onayı) — önceden kapatılmış olsa da hep kutulu
         oynaticiSade = sp.getBoolean("oynaticiSade", false)
         hizliGizli = sp.getBoolean("hizliGizli", false); hizliYer = sp.getString("hizliYer", "oto") ?: "oto"
         duzenleSade = sp.getBoolean("duzenleSade", true)   // 4.06: sabit Düzenle sade (çerçevesiz); eski kutulu görünüm Ayarlar'da seçenek

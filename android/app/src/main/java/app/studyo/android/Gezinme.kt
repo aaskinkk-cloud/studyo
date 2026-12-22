@@ -96,9 +96,9 @@ fun YolSatiri(parcalar: List<String>, anaMenu: () -> Unit, ara: () -> Unit) {
 }
 
 /** 5.14: seçili ana menü / alt menü / çip = zarif ince çerçeve (hangi menüde olduğun her temada belli). Tek yerden: kalınlık burada. */
-val AKTIF_CIZGI = 1.dp   // 5.43: daha ince
+val AKTIF_CIZGI = 0.8.dp   // 5.43 · 5.45: daha ince
 /** Dolgulu seçili düğmenin çerçeve rengi: temanın yazı rengi (koyuda açık, açıkta koyu). */
-val aktifRenk: Color get() = Renk.soluk.copy(alpha = 0.75f)   // 5.43 (Ahmet: "siyah çizgi daha zarif, gri")
+val aktifRenk: Color get() = Renk.soluk.copy(alpha = 0.45f)   // 5.43 · 5.45 (Ahmet: "hâlâ çok siyah, daha zarif"): açık gri
 fun Modifier.aktifCerceve(on: Boolean, sekil: Shape, renk: Color = aktifRenk): Modifier = if (on) this.border(AKTIF_CIZGI, renk, sekil) else this
 
 /** 3. katman çipleri (yana kayar): seçili = dolu, ayarı değişmiş = ✓. */
@@ -111,7 +111,7 @@ fun AltSayfaCipleri(liste: List<AltSayfa>, secili: String, isaret: (String) -> B
             val kt = Duzen.kutulu   // 5.04: kutuluda seçili dolu beyaz değil — beyaz çerçeve, kalın yazı
             val ky = if (kt) Renk.yazi else Renk.zemin
             Row(Modifier.height(32.dp * Duzen.menuOlcek).clip(sekil).background(if (on) (if (kt) Renk.yazi.copy(alpha = 0.08f) else Renk.yazi) else if (kt) Color.Transparent else Renk.kart2)
-                .border(if (on) AKTIF_CIZGI else 1.dp, if (on) Renk.yazi.copy(alpha = if (kt) 0.85f else 1f) else Renk.cizgi, sekil)
+                .border(if (on) AKTIF_CIZGI else 1.dp, if (on) aktifRenk else Renk.cizgi, sekil)
                 .clickable { sec(a.anahtar) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(a.simge, if (on) ky else Renk.soluk, 15.dp * Duzen.menuOlcek)
                 if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") && Duzen.menuStil != "simge") Spacer(Modifier.width(5.dp))

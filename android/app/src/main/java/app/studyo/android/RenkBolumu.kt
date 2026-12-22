@@ -152,7 +152,8 @@ fun RenkBolumu(vm: EditorDurum, p: Proje, sec: Int) {
 @Composable
 fun OnayIsareti(modifier: Modifier = Modifier, boy: androidx.compose.ui.unit.Dp = 16.dp) =
     // 4.14: onay işareti tema renginde (Ayarlar › Tema rengi) — bütün bölümlerde; işaret zıt renkte okunur
-    Box(modifier.size(boy).clip(CircleShape).background(Renk.turuncu), contentAlignment = Alignment.Center) { Simge("uygula", Renk.turuncuM, boy * 0.7f) }
+    // 5.45 (Ahmet: "arka plandaki yuvarlak siyah olmasına gerek yok"): yalnız ✓ (zeminsiz, tema renginde)
+    Box(modifier.size(boy), contentAlignment = Alignment.Center) { Simge("uygula", Renk.turuncu.copy(alpha = 0.85f), boy) }
 
 @Composable
 internal fun AyarDugmesi(ad: String, simge: String, renk: Long, secili: Boolean, degisti: Boolean, tik: () -> Unit) {

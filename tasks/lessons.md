@@ -44,3 +44,4 @@
 - 20.12.2026 · Yeni bir kısayol eklerken uygulamada aynı işi yapan mevcut giriş noktası varsa (klip şeridindeki Kapak kutusu → KapakEditoru) onu aç; yeni sayfa/yol açma.
 - 20.12.2026 · Bir fonksiyonun önüne kod eklerken üstündeki @Composable gibi açıklamaların fonksiyona bağlı kaldığını kontrol et.
 - 20.12.2026 · Otomatik ses kısma klip düzeyinde değil, sesin gerçekten olduğu zaman aralıklarında yapılır. Aynı satıra öğe taşırken mevcut öğelerle (tutamaç çubuğu) çakışmayı kontrol et.
+- 22.12.2026 · Yalnız istenen alanları değiştir; başka bir aksaklık görülürse görselle sorup onayla.

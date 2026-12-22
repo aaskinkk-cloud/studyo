@@ -69,10 +69,14 @@ object Varsayilan {
     fun sonLogo(ctx: Context): String? = ctx.getSharedPreferences("ayar", 0).getString("sonLogo", null)
     fun sonLogoYaz(ctx: Context, id: String) = ctx.getSharedPreferences("ayar", 0).edit().putString("sonLogo", id).apply()
     /** 4.34: kullanıcının son logo ayarları (yer, boyut, saydamlık) — yeni projelerde varsayılan. Yoksa sol üst · %12 · %60. */
-    fun logoAyarYaz(ctx: Context, l: Logo) = ctx.getSharedPreferences("ayar", 0).edit().putString("sonLogoAyar", "${l.konum}|${l.boyut}|${l.opaklik}|${l.x}|${l.y}|${l.yuvarlak}").apply()
+    // 5.43 (Ahmet: "logo varsayılan opaklık %50, boyut 9"): yeni anahtar — önceki kayıtlı boyut/opaklık yerine %9 · %50; yer korunur
+    fun logoAyarYaz(ctx: Context, l: Logo) = ctx.getSharedPreferences("ayar", 0).edit().putString("sonLogoAyar2", "${l.konum}|${l.boyut}|${l.opaklik}|${l.x}|${l.y}|${l.yuvarlak}").apply()
     fun logoAyar(ctx: Context, taban: Logo): Logo {
-        val p = ctx.getSharedPreferences("ayar", 0).getString("sonLogoAyar", null)?.split('|') ?: return taban.copy(konum = "solUst", boyut = 0.12f, opaklik = 0.6f, x = -1f, y = -1f)
-        return taban.copy(konum = p.getOrNull(0) ?: "solUst", boyut = p.getOrNull(1)?.toFloatOrNull() ?: 0.12f, opaklik = p.getOrNull(2)?.toFloatOrNull() ?: 0.6f,
+        val sp = ctx.getSharedPreferences("ayar", 0)
+        val yeni = sp.getString("sonLogoAyar2", null)?.split('|')
+        val p = yeni ?: sp.getString("sonLogoAyar", null)?.split('|') ?: return taban.copy(konum = "solUst", boyut = 0.09f, opaklik = 0.5f, x = -1f, y = -1f)
+        return taban.copy(konum = p.getOrNull(0) ?: "solUst", boyut = (if (yeni != null) p.getOrNull(1)?.toFloatOrNull() else null) ?: 0.09f,
+            opaklik = (if (yeni != null) p.getOrNull(2)?.toFloatOrNull() else null) ?: 0.5f,
             x = p.getOrNull(3)?.toFloatOrNull() ?: -1f, y = p.getOrNull(4)?.toFloatOrNull() ?: -1f, yuvarlak = p.getOrNull(5)?.toBooleanStrictOrNull() ?: true)
     }
     /** 4.59: hepsini seç (boşken "Uygulanacak madde seç" düğmesi) — tüm varsayılan maddeler açılır, hatırlanır. */

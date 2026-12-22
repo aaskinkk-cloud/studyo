@@ -162,7 +162,7 @@ object Duzen {
         katmanYuk = sp.getFloat("katmanYuk", 240f).coerceIn(120f, 560f)
         cizelgePps = sp.getFloat("cizelgePps", 48f).coerceIn(4f, 400f)
         seritGizli = sp.getBoolean("seritGizli", false)
-        kontrolUstte = sp.getBoolean("kontrolUstte3", true)   // 3.72: kontroller varsayılan olarak videonun üstünde
+        kontrolUstte = sp.getBoolean("kontrolUstte4", false)   // 3.72 · 5.43 (Ahmet: "kontroller varsayılan olarak alt menüye bitişik"): varsayılan videonun altında
         anaStudyo = false   // 4.62 (deneme): tek ana sayfa (Stüdyo · Video düzenleyici); mavi-turuncu ana sayfa seçeneği kaldırıldı
         altUstte = sp.getBoolean("altUstte", true)
         kesilenEski = sp.getBoolean("kesilenEski", false)
@@ -196,7 +196,7 @@ object Duzen {
     fun ppsKaydet(ctx: Context) { ctx.getSharedPreferences("ayar", 0).edit().putFloat("cizelgePps", cizelgePps).apply() }
     /** 3.71: siyah-beyaz temada oynatma kontrolleri videonun üstünde mi (şeffaf) yoksa altında mı (VITA satırı). */
     var kontrolUstte by mutableStateOf(true)
-    fun kontrolDegis(ctx: Context) { kontrolUstte = !kontrolUstte; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("kontrolUstte3", kontrolUstte).apply() }
+    fun kontrolDegis(ctx: Context) { kontrolUstte = !kontrolUstte; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("kontrolUstte4", kontrolUstte).apply() }
     /** 3.85: ana sayfa web Stüdyo görünümünde mi (açık zemin, mavi/turuncu kartlar, alt gezinme). false = önceki ana sayfalar. */
     var anaStudyo by mutableStateOf(true)
     /** 4.06: sabit Düzenle düğmesi — true: sade (diğer menüler gibi, ayırıcı çizgiyle), false: önceki kutulu, renkli çerçeveli görünüm. */

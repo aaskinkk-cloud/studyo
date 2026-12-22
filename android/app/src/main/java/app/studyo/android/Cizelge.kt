@@ -135,13 +135,13 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (!Duzen.kutulu) { SimgeDugme(simge, ad, Modifier.width(62.dp), renk = renk, etkin = etkin, onClick = onClick); return }
             val ana = renk == Renk.turuncu
             val r = when { !etkin -> Renk.soluk.copy(alpha = 0.35f); ana -> Renk.turuncu; renk == Renk.kirmizi -> Renk.kirmizi; else -> Renk.yazi }
-            val sk = RoundedCornerShape(12.dp)   // 5.41 (Ahmet: "bir tık küçült"): 72×76 → 62×66 dp (5.29'daki 48×51 çok küçüktü)
-            Column(Modifier.padding(end = 7.dp).width(62.dp).height(66.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
-                .border(if (ana && etkin) 1.5.dp else 1.dp, if (ana && etkin) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 3.dp),
+            val sk = RoundedCornerShape(12.dp)   // 5.41: 62 dp · 5.43: yükseklik 58 dp (üst/alt boşluk az), uzun ad tek satır — düğme genişler
+            Column(Modifier.padding(end = 7.dp).widthIn(min = 62.dp).height(58.dp).clip(sk).background(if (ana && etkin) Renk.turuncu.copy(alpha = 0.14f) else Renk.kart2.copy(alpha = 0.45f))
+                .border(if (ana && etkin) 1.5.dp else 1.dp, if (ana && etkin) Renk.turuncu else Renk.cizgi, sk).clickable(enabled = etkin, onClick = onClick).padding(horizontal = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Simge(simge, r, 20.dp)
                 Text(ad, color = if (etkin) (if (ana) Renk.turuncu else Renk.yazi.copy(alpha = 0.9f)) else Renk.soluk.copy(alpha = 0.4f), fontSize = 11.sp, lineHeight = 12.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                    maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
         }
         val araclar: @Composable () -> Unit = {
@@ -288,9 +288,9 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             }
         }
         if (ikiSatir) FlowRow(Modifier.fillMaxWidth().heightIn(max = if (Duzen.kutulu) 220.dp else 130.dp).verticalScroll(rememberScrollState())
-            .padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 6.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 8.dp else 0.dp)) { duzenDugme(); araclar() }
-        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 82.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
+            .padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp, vertical = if (Duzen.kutulu) 3.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (Duzen.kutulu) 6.dp else 0.dp)) { duzenDugme(); araclar() }
+        else Row(Modifier.fillMaxWidth().height(if (Duzen.kutulu) 64.dp else 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = if (Duzen.kutulu) 10.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically) { duzenDugme(); araclar() }
         if (Duzen.kutulu) Box(Modifier.fillMaxWidth().height(1.dp).background(Renk.cizgi.copy(alpha = 0.7f)))
 

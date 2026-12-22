@@ -96,9 +96,9 @@ fun YolSatiri(parcalar: List<String>, anaMenu: () -> Unit, ara: () -> Unit) {
 }
 
 /** 5.14: seçili ana menü / alt menü / çip = zarif ince çerçeve (hangi menüde olduğun her temada belli). Tek yerden: kalınlık burada. */
-val AKTIF_CIZGI = 1.5.dp
+val AKTIF_CIZGI = 1.dp   // 5.43: daha ince
 /** Dolgulu seçili düğmenin çerçeve rengi: temanın yazı rengi (koyuda açık, açıkta koyu). */
-val aktifRenk: Color get() = Renk.yazi.copy(alpha = 0.85f)
+val aktifRenk: Color get() = Renk.soluk.copy(alpha = 0.75f)   // 5.43 (Ahmet: "siyah çizgi daha zarif, gri")
 fun Modifier.aktifCerceve(on: Boolean, sekil: Shape, renk: Color = aktifRenk): Modifier = if (on) this.border(AKTIF_CIZGI, renk, sekil) else this
 
 /** 3. katman çipleri (yana kayar): seçili = dolu, ayarı değişmiş = ✓. */

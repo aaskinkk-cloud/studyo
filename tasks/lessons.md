@@ -47,3 +47,4 @@
 - 22.12.2026 · Yalnız istenen alanları değiştir; başka bir aksaklık görülürse görselle sorup onayla.
 - 22.12.2026 · "İki satır" gibi ifadeler bir düğmenin içini de anlatabilir; yerleşimi değiştirmeden önce hangisi olduğundan emin değilsen evet/hayır sor. Tutamaç gibi sabit öğeler yerinden oynatılmaz; yanına gelen yazı ona göre kısalır.
 - 22.12.2026 · Takip/izleme işlerinde gecikme yaratan süzgeç (kayan ortalama) kullanma; titreşim için ölü bölge yeter. Kare okumada MediaCodec sıralı çözüm ilk yol.
+- 23.12.2026 · Görsel bir örneği (başlık şablonu, kaydırıcı tasarımı) uygulamaya koymadan önce örnek görseli gösterip onay al.

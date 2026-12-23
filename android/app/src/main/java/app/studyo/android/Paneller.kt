@@ -1422,9 +1422,12 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
             TonHap("Ekranda düzenle", "degistir", false, sari, Modifier.weight(1f)) { vm.sablonGoster("giris"); vm.ekranDuzen.value = "giris" }
             TonHap("Başka öneri", "sihir", false, turkuaz, Modifier.weight(1f)) { vm.girisOneri(zorla = true); vm.sablonGoster("giris") }
             if (g.ofsX != 0f || g.ofsY != 0f) TonHap("Yerine al", "h_odak", false, pembe, Modifier.weight(1f)) { vm.girisDegis { it.copy(ofsX = 0f, ofsY = 0f) } }   // 4.40
+            // 5.48 (Ahmet: "alt alta ikili gösterim de sağla"): şablon kartları iki satır / tek satır
+            TonHap(if (Duzen.girisIki) "Tek satır" else "İki satır", "katman", Duzen.girisIki, turkuaz, Modifier.weight(1f)) { Duzen.girisIkiSec(yCtx, !Duzen.girisIki) }
         }
-        GirisBandi(vm, p, "KLASİK", GIRIS_KLASIK, sari, buyuk = sekme == "girisb")   // 4.48: Hazır'da büyük önizleme kartları
+        // 5.48 (Ahmet): Reels tarzı üstte, Klasik altta
         GirisBandi(vm, p, "REELS TARZI · şeritler kayarak gelir", Reels.STILLER, sari, buyuk = sekme == "girisb")
+        GirisBandi(vm, p, "KLASİK", GIRIS_KLASIK, sari, buyuk = sekme == "girisb")   // 4.48: Hazır'da büyük önizleme kartları
         // 3.58: kısa metin düzenleyici — Enter = alt satır (| yazmaya gerek yok), A−/A+ = yazı boyutu
         Spacer(Modifier.height(8.dp))
         MetinEditoru(g.baslik, "Başlık", { y -> vm.girisDegis { it.copy(baslik = y) } },
@@ -1805,13 +1808,14 @@ internal fun TonKaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPo
 
 /** Stil önizleme bandı (sağa kayar): her kutu ilk klibin resmi üstünde o stilin çizimi; seçili renk tonlu halkalı. */
 @Composable
-private fun OnizlemeBandi(p: Proje, liste: List<Pair<String, String>>, secili: String, ton: Color, anahtar: Any?, ciz: (String, Int, Int) -> Bitmap?, buyuk: Boolean = false, onSec: (String) -> Unit) {
+private fun OnizlemeBandi(p: Proje, liste: List<Pair<String, String>>, secili: String, ton: Color, anahtar: Any?, ciz: (String, Int, Int) -> Bitmap?, buyuk: Boolean = false,
+                          ikiSatir: Boolean = false, onSec: (String) -> Unit) {
     val (oW, oH) = Disa.boyut(p.bicim, 360)
     val genDp = (if (oW > oH) 128.dp else if (oW == oH) 92.dp else 66.dp) * (if (buyuk) 1.4f else 1f)   // 4.48: büyük önizleme kartları
     val yukDp = genDp * (oH.toFloat() / oW)
     val ilk = p.klipler.firstOrNull()
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 8.dp)) {
-        items(liste.size) { n ->
+    // 5.48: kart çizimi ortak; ikiSatir = alt alta iki kart (yatay kayan ızgara)
+    @Composable fun Kart(n: Int) {
             val (k, ad) = liste[n]
             val on = secili == k
             val bmp by produceState<Bitmap?>(null, k, anahtar, p.bicim) { value = withContext(Dispatchers.Default) { runCatching { ciz(k, oW, oH) }.getOrNull() } }
@@ -1825,7 +1829,12 @@ private fun OnizlemeBandi(p: Proje, liste: List<Pair<String, String>>, secili: S
                 Text(ad, color = if (on) ton else Renk.soluk, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
-        }
+    }
+    if (ikiSatir) androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+        Modifier.fillMaxWidth().height((yukDp + 26.dp) * 2 + 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(end = 8.dp)) { items(liste.size) { n -> Kart(n) } }
+    else androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 8.dp)) {
+        items(liste.size) { n -> Kart(n) }
     }
 }
 
@@ -1859,8 +1868,8 @@ private fun PanelSablonEski(vm: EditorDurum, p: Proje) {
                 Text("Reels tarzı · şeritler sırayla kayarak gelir", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
                 Secenekler(Reels.STILLER, g.stil) { s -> vm.girisDegis { it.copy(stil = s) } }
             } else {
+                GirisBandi(vm, p, "REELS TARZI · şeritler kayarak gelir", Reels.STILLER)   // 5.48: Reels üstte
                 GirisBandi(vm, p, "KLASİK", GIRIS_KLASIK)
-                GirisBandi(vm, p, "REELS TARZI · şeritler kayarak gelir", Reels.STILLER)
             }
             var bas by remember(p.id) { mutableStateOf(g.baslik) }
             OutlinedTextField(bas, { bas = it; vm.girisDegis { gg -> gg.copy(baslik = it) } }, Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -1943,7 +1952,7 @@ private fun GirisBandi(vm: EditorDurum, p: Proje, baslik: String, liste: List<Pa
     val metin = g.baslik.ifBlank { "Başlığın burada" }
     Bolum(baslik)
     OnizlemeBandi(p, liste, g.stil, ton, listOf(metin, g.bant, g.alt, g.konum),
-        { k, W, H -> girisOrnek(g.copy(acik = true, stil = k, baslik = metin), W, H) }, buyuk = buyuk) { k ->
+        { k, W, H -> girisOrnek(g.copy(acik = true, stil = k, baslik = metin), W, H) }, buyuk = buyuk, ikiSatir = Duzen.girisIki) { k ->
         // 3.72: stile dokun = başlık ekrana gelir (tam göründüğü an), boşsa konuya uygun örnek yazı; yazıya dokunup ekranda düzenlenir
         vm.girisDegis { it.copy(stil = k) }; vm.girisOneri(); vm.sablonGoster("giris")
     }

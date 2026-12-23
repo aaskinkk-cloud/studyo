@@ -182,6 +182,7 @@ object Duzen {
         menuStil = sp.getString("menuStil", "ikisi") ?: "ikisi"
         oynaticiTema = sp.getBoolean("oynaticiTema2", true)   // 4.19: varsayılan tema renginde
         kutulu = true   // 5.04 · 5.46: seçenek kaldırıldı (Ahmet onayı) — önceden kapatılmış olsa da hep kutulu
+        girisIki = sp.getBoolean("girisIki", true)   // 5.48
         oynaticiSade = sp.getBoolean("oynaticiSade", false)
         hizliGizli = sp.getBoolean("hizliGizli", false); hizliYer = sp.getString("hizliYer", "oto") ?: "oto"
         duzenleSade = sp.getBoolean("duzenleSade", true)   // 4.06: sabit Düzenle sade (çerçevesiz); eski kutulu görünüm Ayarlar'da seçenek
@@ -245,6 +246,9 @@ object Duzen {
      *  çerçeveli haplar, Kaydet/Dışa aktar hap düğme, oynatıcıda beyaz simgeler + tema renginde oynat ve çubuk, kare çizgisi yok.
      *  Kapalı = önceki sade görünüm (Ayarlar › Kutulu görünüm). */
     var kutulu by mutableStateOf(true)
+    /** 5.48: Giriş başlığı şablon kartları alt alta iki satır (false = tek satır). */
+    var girisIki by mutableStateOf(true)
+    fun girisIkiSec(ctx: Context, b: Boolean) { girisIki = b; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("girisIki", b).apply() }
     fun kutuluSec(ctx: Context, b: Boolean) { kutulu = b; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("kutulu", b).apply() }
     fun oynaticiTemaSec(ctx: Context, b: Boolean) { oynaticiTema = b; ctx.getSharedPreferences("ayar", 0).edit().putBoolean("oynaticiTema2", b).apply() }
     /** 4.18: önizlemenin üstündeki hızlı düğmeler (katman seçiliyken): gizli mi, yeri ("oto" · "ust" · "alt" · "sol" · "sag"). */

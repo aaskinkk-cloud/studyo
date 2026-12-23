@@ -589,28 +589,32 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             val tekSatir = yeniAlt && (Duzen.cipTekSatir || bolum == "hazirb")   // 4.16: varsayılan ayrı satır (Ayarlar › Menü görünümü) · 4.47: Hazır hep yanında
             if (!tekSatir && !sekmeMod) cipVeri?.let { c -> AltSayfaCipleri(c.liste, c.secili, c.isaret, c.bag, c.sec) }
             // 3.89: sabit Düzenle düğmesi (yalnız düğme, alt menüleri değil) — satırın solunda kaymadan durur; küçük
-            @Composable fun SabitDuzenle() {
-                val on = bolum == "duzenle"
-                // 4.06: sade görünüm — kutu/çerçeve yok, diğer menülerle aynı boyda; yalnız açıkken vurgu renginde; sabit olduğu ince ayırıcıyla belli
-                if (Duzen.duzenleSade) {
+            @Composable fun AnaDugme(bb: Bolum, gen: (Boolean) -> Modifier) {
+                val on = bb.anahtar == bolum
+                val oncu = false   // 5.48 (Ahmet: "Düzenle de diğer ana menüler gibi olsun"): öncü vurgusu kalktı — 3.87'deki ayrı görünüm yok
+                Column(
+                    gen(oncu).clip(RoundedCornerShape(12.dp))
+                        .aktifCerceve(on, RoundedCornerShape(12.dp), if (Renk.pastel) aktifRenk else Renk.turuncu.copy(alpha = 0.85f))   // 5.14
+                        .background(if (Renk.pastel) Renk.bolumPastel(bb.anahtar).copy(alpha = if (on) 1f else 0.42f) else if (on && (oncu || !Duzen.kutulu)) Renk.turuncu.copy(alpha = if (oncu) 0.22f else 0.12f) else if (oncu) Renk.turuncu.copy(alpha = 0.08f) else Color.Transparent)   // 5.04: kutuluda seçili = yalnız renk + alt çizgi
+                        .then(if (oncu && !Renk.pastel) Modifier.border(1.dp, Renk.turuncu.copy(alpha = if (on) 0.7f else 0.35f), RoundedCornerShape(12.dp)) else Modifier).clickable {
+                        bolum = bb.anahtar; if (bb.anahtar == "duzenle") haplar["duzenle"] = "klip"; if (bb.anahtar == "katman") haplar["katman"] = "katmanlar";   // 4.20: önce Katmanlar panelAcik = true; altMod = true
+                    }.padding(top = 4.dp, bottom = 1.dp),   // 5.45: alt boşluk üstle eşit (yazının kendi payı düşüldü)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(bb.simge, if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel(bb.anahtar)) else if (on || oncu) Renk.turuncu else Renk.yazi, (if (oncu) 22.dp else 24.dp) * Duzen.menuOlcek)
+                    if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") && Duzen.menuStil != "simge") Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(54.dp).clip(RoundedCornerShape(10.dp)).aktifCerceve(on, RoundedCornerShape(10.dp), if (Renk.pastel) aktifRenk else Renk.turuncu.copy(alpha = 0.85f))   // 5.14
-                            .background(if (Renk.pastel) Renk.bolumPastel("duzenle").copy(alpha = if (on) 1f else 0.42f) else Color.Transparent).clickable { bolum = "duzenle"; haplar["duzenle"] = "klip"; panelAcik = true; altMod = true }.padding(top = 4.dp, bottom = 1.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge("makas", if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else if (on) Renk.turuncu else Renk.yazi, 20.dp * Duzen.menuOlcek)
-                            if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") && Duzen.menuStil != "simge") Spacer(Modifier.height(1.dp))
-                            if (Duzen.menuStil != "simge") Text("Düzenle", color = if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else if (on) Renk.turuncu else Renk.soluk, fontSize = 10.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                        }
-                        Box(Modifier.padding(start = 2.dp, end = 4.dp).width(1.dp).height(30.dp).background(Renk.cizgi.copy(alpha = 0.6f)))
+                        if (Duzen.menuStil != "simge") Text(menuAd(bb.ad), color = if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel(bb.anahtar)) else if (on || oncu) Renk.turuncu else Renk.soluk, fontSize = 11.5.sp * Duzen.menuOlcek * menuYaziK, fontWeight = if (on || oncu) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                            style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                        if (degisen[bb.anahtar] == true) OnayIsareti(Modifier.padding(start = 2.dp), 10.dp)
                     }
-                    return
+                    // 5.44: seçili bölümün altındaki çizgi kalktı (seçili olan çerçeveyle belli; düğme iki satır)
                 }
-                Column(Modifier.padding(end = 4.dp).width(62.dp).clip(RoundedCornerShape(11.dp))
-                    .background(if (Renk.pastel) Renk.bolumPastel("duzenle").copy(alpha = if (on) 1f else 0.42f) else Renk.turuncu.copy(alpha = if (on) 0.22f else 0.08f))
-                    .border(if (on) AKTIF_CIZGI else 1.dp, if (Renk.pastel) (if (on) aktifRenk else Color.Transparent) else Renk.turuncu.copy(alpha = if (on) 0.85f else 0.35f), RoundedCornerShape(11.dp))
-                    .clickable { bolum = "duzenle"; haplar["duzenle"] = "klip"; panelAcik = true; altMod = true }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Simge("makas", if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else Renk.turuncu, 21.dp)
-                    Text("Düzenle", color = if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel("duzenle")) else Renk.turuncu, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+            }
+            @Composable fun SabitDuzenle() {   // 5.48: diğer ana menülerle aynı düğme (aynı boy, renk, yazı); sabit olduğu ince ayırıcıyla belli
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AnaDugme(BOLUMLER.first { it.anahtar == "duzenle" }) { Modifier.width(74.dp * Duzen.menuOlcek) }
+                    Box(Modifier.padding(start = 4.dp, end = 4.dp).width(1.dp).height(30.dp).background(Renk.cizgi.copy(alpha = 0.6f)))
                 }
             }
             @Composable fun SabitArama() { }   // 4.28: arama ve Ayarlar üstteki sistem satırına taşındı
@@ -672,28 +676,6 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 if (Duzen.duzenleSabit) SabitDuzenle()
                 // 5.44 (Ahmet: "iki satır = düğmenin içi"): yerleşim eskisi gibi tek satır; düğmede yalnız simge + yazı (alttaki çizgi kalktı), boşluklar az
                 val anaListe = BOLUMLER.filter { !(Duzen.duzenleSabit && it.anahtar == "duzenle") }
-                @Composable fun AnaDugme(bb: Bolum, gen: (Boolean) -> Modifier) {
-                    val on = bb.anahtar == bolum
-                    val oncu = bb.anahtar == "duzenle"   // 3.87: Düzenle öncü menü — vurgu renginde, hafif dolgulu · 3.89: daha küçük (84 → 70 dp)
-                    Column(
-                        gen(oncu).clip(RoundedCornerShape(12.dp))
-                            .aktifCerceve(on, RoundedCornerShape(12.dp), if (Renk.pastel) aktifRenk else Renk.turuncu.copy(alpha = 0.85f))   // 5.14
-                            .background(if (Renk.pastel) Renk.bolumPastel(bb.anahtar).copy(alpha = if (on) 1f else 0.42f) else if (on && (oncu || !Duzen.kutulu)) Renk.turuncu.copy(alpha = if (oncu) 0.22f else 0.12f) else if (oncu) Renk.turuncu.copy(alpha = 0.08f) else Color.Transparent)   // 5.04: kutuluda seçili = yalnız renk + alt çizgi
-                            .then(if (oncu && !Renk.pastel) Modifier.border(1.dp, Renk.turuncu.copy(alpha = if (on) 0.7f else 0.35f), RoundedCornerShape(12.dp)) else Modifier).clickable {
-                            bolum = bb.anahtar; if (bb.anahtar == "duzenle") haplar["duzenle"] = "klip"; if (bb.anahtar == "katman") haplar["katman"] = "katmanlar";   // 4.20: önce Katmanlar panelAcik = true; altMod = true
-                        }.padding(top = 4.dp, bottom = 1.dp),   // 5.45: alt boşluk üstle eşit (yazının kendi payı düşüldü)
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk")) Simge(bb.simge, if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel(bb.anahtar)) else if (on || oncu) Renk.turuncu else Renk.yazi, (if (oncu) 22.dp else 24.dp) * Duzen.menuOlcek)
-                        if ((Duzen.menuStil != "yazi" && Duzen.menuStil != "renkli" && Duzen.menuStil != "buyuk") && Duzen.menuStil != "simge") Spacer(Modifier.height(1.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (Duzen.menuStil != "simge") Text(menuAd(bb.ad), color = if (Renk.pastel) Renk.cipYazi(Renk.bolumPastel(bb.anahtar)) else if (on || oncu) Renk.turuncu else Renk.soluk, fontSize = 11.5.sp * Duzen.menuOlcek * menuYaziK, fontWeight = if (on || oncu) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
-                                style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
-                            if (degisen[bb.anahtar] == true) OnayIsareti(Modifier.padding(start = 2.dp), 10.dp)
-                        }
-                        // 5.44: seçili bölümün altındaki çizgi kalktı (seçili olan çerçeveyle belli; düğme iki satır)
-                    }
-                }
                 Row(Modifier.weight(1f).horizontalScroll(anaKaydir), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     anaListe.forEach { bb -> AnaDugme(bb) { oncu -> Modifier.width((if (oncu) 70.dp else 74.dp) * Duzen.menuOlcek) } }
                 }

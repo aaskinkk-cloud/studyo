@@ -44,7 +44,7 @@ object Reels {
         "r_yil" to "Yıl etiketi",   // 3.82: sarı yıl etiketi · beyaz kutular · kırmızı konum bandı (ilk satır = etiket, Enter ile satırlar)
         // 3.91: Ahmet'in videosundaki şablonlar (SablonYazi) — Yazı katmanında da aynı çizim
         "r_bugun" to "Beyaz eğik kutu", "r_baloncuk" to "Ateş balon", "r_menu" to "Menü bandı", "r_canli" to "Canlı bant", "r_cuma" to "Sarı-beyaz italik", "r_hikaye" to "Yıpranmış",
-        "r_firca" to "Fırça manşet",   // 5.47: siyah fırça zemin · beyaz/sarı/beyaz Shrikhand · kırmızı fırça çizgi · son satır sayıysa büyük kırmızı numara
+        "r_firca" to "Fırça manşet", "r_firca_k" to "Fırça el yazısı", "r_firca_k2" to "Fırça el yazısı · kalın",   // 5.51: Kaushan Script, oval zemin   // 5.47: siyah fırça zemin · beyaz/sarı/beyaz Shrikhand · kırmızı fırça çizgi · son satır sayıysa büyük kırmızı numara
     )
     private const val KIRMIZI = 0xFFE53935.toInt()
     private const val SARI = 0xFFFFD400.toInt()

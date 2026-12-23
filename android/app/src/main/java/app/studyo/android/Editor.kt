@@ -789,21 +789,19 @@ private fun UstDugme(metin: String, simge: String, renk: Color, yaziRenk: Color,
     }
 }
 
-/** 5.50: paneli aşağı/yukarı taşıyan tutamaç (ortada) — Ahmet'in onayladığı örnek 1: geniş plastik hap (76×22 dp), gölgeli,
- *  iki kenarında 3×2 kabartma tutma noktası, ortada geniş yatay çizgi. Videoyla ilgisi yok; sürükleme satırın kendisinde. */
+/** 5.50 · 5.51 (Ahmet: "içe geçik, soluk, kabarık olmasın, noktaları kaldır, tema rengiyle uyumlu"): paneli aşağı/yukarı taşıyan tutamaç —
+ *  geniş hap (76×22 dp) yüzeye gömülü: tema renginin soluk tonu, üstte iç gölge, altta ince açık kenar; ortada gömülü yatay çizgi. Dış gölge yok. */
 @Composable
 private fun PanelTutamaci() {
+    val ton = Renk.turuncu
     Box(Modifier.width(80.dp).height(26.dp).drawBehind {
         val tw = 76.dp.toPx(); val tH = 22.dp.toPx(); val x = size.width / 2; val cy = size.height / 2
         val tl = Offset(x - tw / 2, cy - tH / 2); val tr = CornerRadius(tH / 2, tH / 2)
-        drawRoundRect(Color(0x33000000), tl + Offset(0f, 2.5.dp.toPx()), Size(tw, tH), tr)
-        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFDFDFD), Color(0xFFD6D6DC)), tl.y, tl.y + tH), tl, Size(tw, tH), tr)
-        drawRoundRect(Color(0xFF8E8E96), tl, Size(tw, tH), tr, style = Stroke(1.dp.toPx()))
-        val nr = 1.5.dp.toPx(); val ara = 4.4.dp.toPx()
-        for (yan in intArrayOf(-1, 1)) for (sut in 0..1) for (sira in -1..1) {
-            val px = x + yan * (tw / 2 - tH * 0.45f - sut * ara); val py = cy + sira * ara
-            drawCircle(Color(0xFF6E6E76), nr, Offset(px, py)); drawCircle(Color(0xFFF2F2F5), nr * 0.45f, Offset(px - nr * 0.35f, py - nr * 0.35f)) }
-        drawLine(Color(0xFF4A4A52), Offset(x - 13.dp.toPx(), cy), Offset(x + 13.dp.toPx(), cy), 2.6.dp.toPx(), cap = StrokeCap.Round)
+        drawRoundRect(ton.copy(alpha = 0.14f), tl, Size(tw, tH), tr)
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0x38000000), Color.Transparent), tl.y, tl.y + tH * 0.5f), tl, Size(tw, tH), tr)
+        drawLine(Color(0x99FFFFFF), Offset(x - tw / 2 + tH / 2, cy + tH / 2 - 0.5.dp.toPx()), Offset(x + tw / 2 - tH / 2, cy + tH / 2 - 0.5.dp.toPx()), 1.dp.toPx())
+        drawLine(ton.copy(alpha = 0.45f), Offset(x - 14.dp.toPx(), cy), Offset(x + 14.dp.toPx(), cy), 2.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(Color(0x80FFFFFF), Offset(x - 14.dp.toPx(), cy + 1.6.dp.toPx()), Offset(x + 14.dp.toPx(), cy + 1.6.dp.toPx()), 0.8.dp.toPx(), cap = StrokeCap.Round)
     })
 }
 

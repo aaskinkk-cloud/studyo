@@ -47,6 +47,8 @@ object Yazilar {
     val fraunces by lazy { yukle(R.font.fraunces_yumusak, Typeface.create(Typeface.SERIF, Typeface.BOLD)) }
     // 5.47: Fırça manşet — Shrikhand (SIL OFL, Türkçe harfler dahil): kalın, eğik, yuvarlak fırça görünümlü başlık yazısı
     val shrikhand by lazy { yukle(R.font.shrikhand, Typeface.create(YEDEK_AGIR, Typeface.BOLD_ITALIC)) }
+    // 5.51: Fırça manşet · el yazısı — Kaushan Script (SIL OFL, Türkçe harfler dahil)
+    val kaushan by lazy { yukle(R.font.kaushan_script, Typeface.create("cursive", Typeface.BOLD)) }
     /** Takip yazısının yazı tipi; null = eski görünüm (sistem yazısı). */
     fun takip(ad: String): Typeface? = when (ad) {
         "kalem" -> caveat; "el" -> patrick; "defter" -> kalam; "daktilo" -> courier
@@ -404,7 +406,7 @@ object ReelsCiz {
                     }
                     y += h + gap }
             }
-            "r_bugun", "r_baloncuk", "r_menu", "r_canli", "r_cuma", "r_hikaye", "r_firca" ->
+            "r_bugun", "r_baloncuk", "r_menu", "r_canli", "r_cuma", "r_hikaye", "r_firca", "r_firca_k", "r_firca_k2" ->
                 SablonYazi.ciz(stil, bol(baslik.replace("*", "")) + bands, Wf, Hf, fs0, maxW, CY, liste)   // 3.91: Ahmet'in videosundaki şablonlar
             else -> haber(title, bands, Wf, Hf, olcek, CY, liste)   // r_haber: Renkli kutular (Stüdyo'ya özgü)
         }
@@ -680,6 +682,9 @@ object SablonYazi {
                     } }
             }
             "r_firca" -> firca(sat, Wf, Hf, fs0, maxW, CY, liste)
+            // 5.51 (Ahmet onayı, örnek 1 ve 2): Kaushan Script, oval fırça zemin · 2: harfler geniş ve kalın (örnekteki gibi yuvarlak)
+            "r_firca_k" -> firca(sat, Wf, Hf, fs0, maxW, CY, liste, Yazilar.kaushan, oval = true)
+            "r_firca_k2" -> firca(sat, Wf, Hf, fs0, maxW, CY, liste, Yazilar.kaushan, oval = true, genis = 1.18f, kalin = 0.025f)
             else -> {   // r_hikaye: siyah ağır yazı, kalın beyaz kontur, beyaz yıpranma lekeleri (satır satır)
                 val tf = Yazilar.archivo800; val l = sat.take(3)
                 val fsl = l.mapIndexed { i, t -> sigdir(t, tf, fs0 * (if (i == 0) 1.2f else 0.9f), maxW) }
@@ -704,8 +709,10 @@ object SablonYazi {
     /** 5.47 · 5.49 (Ahmet'in onayladığı örnek 1): kenarları düzensiz siyah fırça darbesi zemin; Shrikhand satırlar sola hizalı ve kaydırmalı —
      *  1. satır küçük beyaz, 2. satır büyük sarı (siyah kontur), 3. satır beyaz; altta sağa uzanan kalın kırmızı fırça çizgisi; blok hafif eğik.
      *  Son satır (ya da bant) yalnız 1–3 haneli sayıysa sağda çok büyük kırmızı numara (kalın beyaz kontur, gölge) + sarı ışık çizgileri. */
-    private fun firca(sat0: List<String>, Wf: Float, Hf: Float, fs0: Float, maxW: Float, CY: Float, liste: MutableList<BaslikOge>) {
-        val SARI2 = 0xFFFFD60A.toInt(); val KIRMIZI = 0xFFEB191E.toInt(); val tf = Yazilar.shrikhand
+    private fun firca(sat0: List<String>, Wf: Float, Hf: Float, fs0: Float, maxW: Float, CY: Float, liste: MutableList<BaslikOge>,
+                      tf: Typeface = Yazilar.shrikhand, oval: Boolean = false, genis: Float = 1f, kalin: Float = 0f) {
+        val SARI2 = 0xFFFFD60A.toInt(); val KIRMIZI = 0xFFEB191E.toInt()
+        fun boya(t: Typeface, s: Float, renk: Int = INK) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = t; textSize = max(6f, s); color = renk; textScaleX = genis }
         val numara = sat0.lastOrNull()?.trim()?.takeIf { sat0.size > 1 && it.length in 1..3 && it.all(Char::isDigit) }
         val l = (if (numara != null) sat0.dropLast(1) else sat0).take(3).ifEmpty { listOf("Başlık") }
         val buyukI = if (l.size == 1) 0 else 1
@@ -726,19 +733,26 @@ object SablonYazi {
         val tohum = l.joinToString("|").hashCode().toLong()
         // 1) fırça zemin: üst üste dalgalı kalın darbeler; uçlarda kısa kuru fırça boşlukları (CLEAR ile açılır)
         val x0 = x - B * 0.47f; val y0 = y - B * 0.16f; val x1 = x + bw + B * 0.47f; val y1 = y + bh + B * 0.24f; val h = y1 - y0
-        add0(liste, true, -1, x0 - h * 0.3f, y0 - h * 0.1f, x1 - x0 + h * 0.6f, h * 1.2f) { c -> don(c) {
+        add0(liste, true, -1, x0 - h * 0.3f - (if (oval) B * 0.3f else 0f), y0 - h * 0.1f - (if (oval) B * 0.3f else 0f), x1 - x0 + h * 0.6f + (if (oval) B * 0.6f else 0f), h * 1.2f + (if (oval) B * 0.6f else 0f)) { c -> don(c) {
             val r = java.util.Random(tohum)
             val sk = c.saveLayer(x0 - h * 0.4f, y0 - h * 0.3f, x1 + h * 0.4f, y1 + h * 0.3f, null)
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFA0C0C0C.toInt(); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-            repeat(90) { k ->
-                val yy = y0 + h * 0.06f + r.nextFloat() * h * 0.88f; p.strokeWidth = h * (0.07f + r.nextFloat() * 0.1f)
-                val a = x0 + h * 0.05f - r.nextFloat() * h * 0.25f; val b = x1 - h * 0.05f + r.nextFloat() * h * 0.25f
+            val ocx = (x0 + x1) / 2; val orx = (x1 - x0) / 2 + B * 0.3f; val ory = h / 2 + B * 0.25f; val ocy = (y0 + y1) / 2 + B * 0.05f
+            repeat(if (oval) 110 else 90) { k ->
+                val yy: Float; val a: Float; val b: Float
+                if (oval) { val t = -0.92f + r.nextFloat() * 1.84f; yy = ocy + t * ory; p.strokeWidth = ory * (0.12f + r.nextFloat() * 0.14f)
+                    val yari = orx * kotlin.math.sqrt(max(0f, 1f - t * t)) * (0.92f + r.nextFloat() * 0.14f); a = ocx - yari; b = ocx + yari }
+                else { yy = y0 + h * 0.06f + r.nextFloat() * h * 0.88f; p.strokeWidth = h * (0.07f + r.nextFloat() * 0.1f)
+                    a = x0 + h * 0.05f - r.nextFloat() * h * 0.25f; b = x1 - h * 0.05f + r.nextFloat() * h * 0.25f }
                 val yol = Path(); val n = 24
                 for (t in 0..n) { val px = a + (b - a) * t / n; val py = yy + kotlin.math.sin(px * 0.006f / (Wf / 1080f) + k) * h * 0.025f
                     if (t == 0) yol.moveTo(px, py) else yol.lineTo(px, py) }
                 c.drawPath(yol, p) }
             val sil = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR); strokeWidth = max(1f, h * 0.008f) }
-            repeat(45) { val yy = y0 + r.nextFloat() * h; val sol = r.nextBoolean(); val L = h * (0.06f + r.nextFloat() * 0.22f)
+            if (oval) repeat(40) { val t = -0.85f + r.nextFloat() * 1.7f; val yy = ocy + t * ory; val yari = orx * kotlin.math.sqrt(1f - t * t)
+                val sol = r.nextBoolean(); val L = ory * (0.1f + r.nextFloat() * 0.35f); val xa = if (sol) ocx - yari - ory * 0.05f else ocx + yari - L + ory * 0.05f
+                c.drawLine(xa, yy, xa + L, yy, sil) }
+            else repeat(45) { val yy = y0 + r.nextFloat() * h; val sol = r.nextBoolean(); val L = h * (0.06f + r.nextFloat() * 0.22f)
                 val xa = if (sol) x0 - h * 0.2f + r.nextFloat() * h * 0.15f else x1 + h * 0.2f - L - r.nextFloat() * h * 0.15f
                 c.drawLine(xa, yy, xa + L, yy, sil) }
             c.restoreToCount(sk)
@@ -748,8 +762,11 @@ object SablonYazi {
         l.forEachIndexed { i, t -> val fs = fsl[i]; val ty = yy; val tx = x + kay[i] * B; val sari = i == buyukI
             add0(liste, sari, if (i % 2 == 0) -1 else 1, tx - fs * 0.1f, ty, ws[i] + fs * 0.2f, lh[i]) { c -> don(c) {
                 val pk = boya(tf, fs).apply { style = Paint.Style.STROKE; strokeWidth = fs * (if (sari) 0.12f else 0.07f); strokeJoin = Paint.Join.ROUND; color = INK }
+                if (kalin > 0f) pk.strokeWidth += fs * kalin * 2f
                 c.drawText(t, tx, ty + lh[i] * 0.86f, pk)
-                c.drawText(t, tx, ty + lh[i] * 0.86f, boya(tf, fs, if (sari) SARI2 else BEYAZ)) } }
+                val dolgu = boya(tf, fs, if (sari) SARI2 else BEYAZ)
+                if (kalin > 0f) { dolgu.style = Paint.Style.FILL_AND_STROKE; dolgu.strokeWidth = fs * kalin; dolgu.strokeJoin = Paint.Join.ROUND }
+                c.drawText(t, tx, ty + lh[i] * 0.86f, dolgu) } }
             yy += lh[i] }
         // 3) kalın kırmızı fırça çizgisi: son satırın altından sağa uzanır
         val cy = y + bh + B * 0.04f; val u = B / 116f

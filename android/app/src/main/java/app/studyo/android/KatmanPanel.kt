@@ -384,7 +384,9 @@ private fun HazirYazilar(vm: EditorDurum, duz: Boolean = true, hareketli: Boolea
         HazirYazi("Canlı bant", "r_canli", "Fındık\ncanlı yayın", 0.5f, 0.3f, 0.055f, 4000, 0xFFFF5A1F),
         HazirYazi("Sarı-beyaz italik", "r_cuma", "Taze\nfındık\nyeni sezon", 0.5f, 0.3f, 0.055f, 4000, 0xFFFFD60A),
         HazirYazi("Yıpranmış", "r_hikaye", "Kısa hikâye", 0.5f, 0.3f, 0.055f, 4000, 0xFF111111),
-        HazirYazi("Fırça manşet", "r_firca", "İş Çıkışında\nBisikletle\nKampa Kaçtım\n3", 0.5f, 0.3f, 0.055f, 4000, 0xFFFFD21A),   // 5.47: son satır sayıysa büyük kırmızı numara
+        HazirYazi("Fırça manşet", "r_firca", "İş Çıkışında\nBisikletle\nKampa Kaçtım\n3", 0.5f, 0.3f, 0.055f, 4000, 0xFFFFD21A),
+        HazirYazi("Fırça el yazısı", "r_firca_k", "İş Çıkışında\nBisikletle\nKampa Kaçtım\n3", 0.5f, 0.3f, 0.055f, 4000, 0xFFFFD21A),   // 5.51
+        HazirYazi("Fırça el yazısı · kalın", "r_firca_k2", "İş Çıkışında\nBisikletle\nKampa Kaçtım\n3", 0.5f, 0.3f, 0.055f, 4000, 0xFFFFD21A),   // 5.47: son satır sayıysa büyük kırmızı numara
     ) }
     // 3.92: seçili şablon yazının efekt sesi (parçalar gelirken vuuş · pop)
     if (secO != null && secO.stil.startsWith("r_")) AnahtarSatiri("Efekt sesi (parçalar gelirken)", secO.efektSes) { v -> vm.katmanDegis(secO.id) { it.copy(efektSes = v) } }

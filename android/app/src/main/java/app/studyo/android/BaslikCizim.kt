@@ -45,6 +45,8 @@ object Yazilar {
     val nunito by lazy { yukle(R.font.nunito_800, Typeface.DEFAULT_BOLD) }
     // 4.96: Pembe vurgu altyazısı — Fraunces (SIL OFL) 900, SOFT 100, opsz 9 sabitlenmiş kopya
     val fraunces by lazy { yukle(R.font.fraunces_yumusak, Typeface.create(Typeface.SERIF, Typeface.BOLD)) }
+    // 5.47: Fırça manşet — Shrikhand (SIL OFL, Türkçe harfler dahil): kalın, eğik, yuvarlak fırça görünümlü başlık yazısı
+    val shrikhand by lazy { yukle(R.font.shrikhand, Typeface.create(YEDEK_AGIR, Typeface.BOLD_ITALIC)) }
     /** Takip yazısının yazı tipi; null = eski görünüm (sistem yazısı). */
     fun takip(ad: String): Typeface? = when (ad) {
         "kalem" -> caveat; "el" -> patrick; "defter" -> kalam; "daktilo" -> courier
@@ -402,7 +404,7 @@ object ReelsCiz {
                     }
                     y += h + gap }
             }
-            "r_bugun", "r_baloncuk", "r_menu", "r_canli", "r_cuma", "r_hikaye" ->
+            "r_bugun", "r_baloncuk", "r_menu", "r_canli", "r_cuma", "r_hikaye", "r_firca" ->
                 SablonYazi.ciz(stil, bol(baslik.replace("*", "")) + bands, Wf, Hf, fs0, maxW, CY, liste)   // 3.91: Ahmet'in videosundaki şablonlar
             else -> haber(title, bands, Wf, Hf, olcek, CY, liste)   // r_haber: Renkli kutular (Stüdyo'ya özgü)
         }
@@ -677,6 +679,7 @@ object SablonYazi {
                         c.drawText(tag, cx, y3 + th / 2 + tfs * 0.36f, boya(Yazilar.mont800, tfs, INK).apply { textAlign = Paint.Align.CENTER })
                     } }
             }
+            "r_firca" -> firca(sat, Wf, Hf, fs0, maxW, CY, liste)
             else -> {   // r_hikaye: siyah ağır yazı, kalın beyaz kontur, beyaz yıpranma lekeleri (satır satır)
                 val tf = Yazilar.archivo800; val l = sat.take(3)
                 val fsl = l.mapIndexed { i, t -> sigdir(t, tf, fs0 * (if (i == 0) 1.2f else 0.9f), maxW) }
@@ -697,4 +700,65 @@ object SablonYazi {
             }
         }
     }
+
+    /** 5.47 (Ahmet'in örneği "İş Çıkışında / Bisikletle / Kampa Kaçtım 3"): siyah kuru fırça zemin üstünde Shrikhand satırlar —
+     *  1. satır beyaz, 2. satır büyük sarı (kalın siyah kontur), 3. satır beyaz; altta kırmızı fırça çizgisi; hafif sola eğik.
+     *  Son satır (ya da bant) yalnız 1–3 haneli sayıysa sağda büyük kırmızı numara (beyaz kontur) + sarı ışık çizgileri. */
+    private fun firca(sat0: List<String>, Wf: Float, Hf: Float, fs0: Float, maxW: Float, CY: Float, liste: MutableList<BaslikOge>) {
+        val SARI2 = 0xFFFFD21A.toInt(); val KIRMIZI = 0xFFE8141C.toInt(); val tf = Yazilar.shrikhand
+        val numara = sat0.lastOrNull()?.trim()?.takeIf { sat0.size > 1 && it.length in 1..3 && it.all(Char::isDigit) }
+        val l = (if (numara != null) sat0.dropLast(1) else sat0).take(3).ifEmpty { listOf("Başlık") }
+        val buyuk = if (l.size == 1) 0 else 1   // en büyük, sarı satır
+        val numW = if (numara != null) fs0 * 1.9f else 0f
+        val satW = (maxW * 1.12f - numW).coerceAtLeast(maxW * 0.6f)
+        val fsl = l.mapIndexed { i, t -> sigdir(t, tf, fs0 * (if (i == buyuk) 1.32f else 0.8f), satW) }
+        val lh = fsl.map { it * 1.08f }
+        val ws = l.mapIndexed { i, t -> boya(tf, fsl[i]).measureText(t) }
+        val blokW = (ws.maxOrNull() ?: 0f); val blokH = lh.sum()
+        val padX = fsl.max() * 0.42f; val padY = fsl.max() * 0.26f
+        val topW = blokW + padX * 2 + numW
+        val x0 = Wf / 2 - topW / 2; val bx = x0; val bw = blokW + padX * 2
+        val top = CY - blokH / 2; val bcx = bx + bw / 2; val bcy = CY
+        val egim = -4f
+        fun don(c: Canvas, f: () -> Unit) { c.save(); c.rotate(egim, bcx, bcy); f(); c.restore() }
+        val tohum = l.joinToString("|").hashCode().toLong()
+        // 1) siyah kuru fırça zemin: üst üste yatay fırça darbeleri, uçları düzensiz (aynı yazı hep aynı zemin)
+        add0(liste, true, -1, bx - padX, top - padY * 1.6f, bw + padX * 2, blokH + padY * 3.2f) { c -> don(c) {
+            val r = java.util.Random(tohum); val y0 = top - padY; val y1 = top + blokH + padY; val n = 26
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xF2101010.toInt(); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+                setShadowLayer(padY * 0.5f, 0f, padY * 0.25f, 0x55000000) }
+            for (k in 0 until n) { val y = y0 + (y1 - y0) * (k + 0.5f) / n; p.strokeWidth = (y1 - y0) / n * (1.7f + r.nextFloat() * 0.8f)
+                val a = bx - padX * (0.1f + r.nextFloat() * 0.9f); val b = bx + bw + padX * (0.1f + r.nextFloat() * 0.9f)
+                c.drawLine(a, y + (r.nextFloat() - 0.5f) * p.strokeWidth * 0.3f, b, y + (r.nextFloat() - 0.5f) * p.strokeWidth * 0.3f, p) }
+            p.clearShadowLayer(); p.strokeWidth = (y1 - y0) / n * 0.5f   // kıl izleri: uçlarda ince taşan çizgiler
+            repeat(18) { val y = y0 + r.nextFloat() * (y1 - y0); val sol = r.nextBoolean()
+                val a = if (sol) bx - padX * (0.9f + r.nextFloat() * 0.7f) else bx + bw + padX * 0.6f
+                c.drawLine(a, y, a + padX * (0.4f + r.nextFloat() * 0.9f), y, p) }
+        } }
+        // 2) satırlar
+        var y = top
+        l.forEachIndexed { i, t -> val fs = fsl[i]; val yy = y
+            add0(liste, i == buyuk, if (i % 2 == 0) -1 else 1, bcx - ws[i] / 2 - fs * 0.2f, yy, ws[i] + fs * 0.4f, lh[i]) { c -> don(c) {
+                yaz(c, t, bcx, yy + fs * 0.86f, tf, fs, intArrayOf(if (i == buyuk) SARI2 else BEYAZ), INK, fs * (if (i == buyuk) 0.13f else 0.08f)) } }
+            y += lh[i] }
+        // 3) kırmızı fırça çizgisi (son satırın altından sağa doğru incelen)
+        val cy = top + blokH + padY * 0.35f; val fsS = fsl.last()
+        add0(liste, false, 1, bx, cy - fsS * 0.2f, bw + padX, fsS * 0.5f) { c -> don(c) {
+            val path = Path().apply { moveTo(bx + bw * 0.12f, cy + fsS * 0.02f)
+                quadTo(bx + bw * 0.55f, cy - fsS * 0.16f, bx + bw + padX * 0.7f, cy - fsS * 0.22f)
+                lineTo(bx + bw + padX * 0.78f, cy - fsS * 0.1f)
+                quadTo(bx + bw * 0.55f, cy + fsS * 0.2f, bx + bw * 0.08f, cy + fsS * 0.3f); close() }
+            c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = KIRMIZI; setShadowLayer(fsS * 0.08f, 0f, fsS * 0.04f, 0x66000000) }) } }
+        // 4) numara: büyük kırmızı, kalın beyaz kontur, sağ üstte sarı ışık çizgileri
+        if (numara != null) { val nfs = fs0 * 2.9f; val nw = boya(tf, nfs).measureText(numara); val nx = bx + bw + padX * 0.4f + nw / 2
+            val ny = CY + nfs * 0.3f
+            add0(liste, true, 1, nx - nw / 2 - nfs * 0.2f, ny - nfs * 0.95f, nw + nfs * 0.7f, nfs * 1.2f) { c ->
+                c.save(); c.rotate(-6f, nx, ny - nfs * 0.35f)
+                yaz(c, numara, nx, ny, tf, nfs, intArrayOf(KIRMIZI), BEYAZ, nfs * 0.11f)
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SARI2; strokeWidth = nfs * 0.06f; strokeCap = Paint.Cap.ROUND }
+                val ox = nx + nw * 0.55f; val oy = ny - nfs * 0.8f
+                for ((dx, dy) in listOf(0.05f to -0.32f, 0.26f to -0.16f, 0.34f to 0.06f)) c.drawLine(ox + dx * nfs * 0.45f, oy + dy * nfs * 0.45f, ox + dx * nfs, oy + dy * nfs, p)
+                c.restore() } }
+    }
+    private fun add0(liste: MutableList<BaslikOge>, pop: Boolean, yon: Int, x: Float, y: Float, w: Float, h: Float, f: (Canvas) -> Unit) { liste += BaslikOge(x, y, w, h, pop, yon, f) }
 }

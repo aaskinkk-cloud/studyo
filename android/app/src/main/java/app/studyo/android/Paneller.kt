@@ -1417,13 +1417,13 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
     if (sekme == "giris" || sekme == "girisb") Kart("Giriş başlığı", ton = sari, anahtar = g.acik, anahtarDegis = { v -> vm.girisDegis { it.copy(acik = v) }; if (v) { vm.girisOneri(); vm.sablonGoster("giris") } }, yildiz = yd("giris"), yildizDegis = yt("giris")) {
         if (!g.acik) { Not("Kapalı. Açmak için başlıktaki anahtara dokun."); return@Kart }
         // 3.72: ekranda düzenle · konuya uygun başka örnek
-        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            // 4.46: düğmeler satırı eşit paylaşır (taşma yok)
-            TonHap("Ekranda düzenle", "degistir", false, sari, Modifier.weight(1f)) { vm.sablonGoster("giris"); vm.ekranDuzen.value = "giris" }
-            TonHap("Başka öneri", "sihir", false, turkuaz, Modifier.weight(1f)) { vm.girisOneri(zorla = true); vm.sablonGoster("giris") }
-            if (g.ofsX != 0f || g.ofsY != 0f) TonHap("Yerine al", "h_odak", false, pembe, Modifier.weight(1f)) { vm.girisDegis { it.copy(ofsX = 0f, ofsY = 0f) } }   // 4.40
+        // 5.50 (Ahmet: "düğmeler tam okunsun, sığmazsa sağa kayabilir"): kendi genişliğinde düğmeler, yana kayan satır
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            TonHap("Ekranda düzenle", "degistir", false, sari) { vm.sablonGoster("giris"); vm.ekranDuzen.value = "giris" }
+            TonHap("Başka öneri", "sihir", false, turkuaz) { vm.girisOneri(zorla = true); vm.sablonGoster("giris") }
+            if (g.ofsX != 0f || g.ofsY != 0f) TonHap("Yerine al", "h_odak", false, pembe) { vm.girisDegis { it.copy(ofsX = 0f, ofsY = 0f) } }   // 4.40
             // 5.48 (Ahmet: "alt alta ikili gösterim de sağla"): şablon kartları iki satır / tek satır
-            TonHap(if (Duzen.girisIki) "Tek satır" else "İki satır", "katman", Duzen.girisIki, turkuaz, Modifier.weight(1f)) { Duzen.girisIkiSec(yCtx, !Duzen.girisIki) }
+            TonHap(if (Duzen.girisIki) "Tek satır" else "İki satır", "katman", Duzen.girisIki, turkuaz) { Duzen.girisIkiSec(yCtx, !Duzen.girisIki) }
         }
         // 5.48 (Ahmet): Reels tarzı üstte, Klasik altta
         GirisBandi(vm, p, "REELS TARZI · şeritler kayarak gelir", Reels.STILLER, sari, buyuk = sekme == "girisb")

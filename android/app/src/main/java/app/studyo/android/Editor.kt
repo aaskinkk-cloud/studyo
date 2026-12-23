@@ -27,6 +27,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -784,21 +790,41 @@ private fun UstDugme(metin: String, simge: String, renk: Color, yaziRenk: Color,
     }
 }
 
-/** Kalın zaman çubuğu: dokun/sürükle = o ana git. */
+/** Kalın zaman çubuğu: dokun/sürükle = o ana git.
+ *  5.49 (Ahmet'in onayladığı örnek 1): içe geçik kanal (üstte iç gölge, altta açık kenar) + plastik hap tutamaç —
+ *  iki kenarında kabartma tutma noktaları, ortada geniş yatay çizgi; tutamaç geniş (64×26 dp). */
 @Composable
 private fun ZamanCubugu(konum: Long, toplam: Long, git: (Long) -> Unit) {
     val f = (konum.toFloat() / toplam.coerceAtLeast(1)).coerceIn(0f, 1f)
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(20.dp)
+    val zemin = Renk.cizgi; val dolu = Renk.turuncu
+    Box(
+        Modifier.fillMaxWidth().height(34.dp)
             .pointerInput(toplam) { detectTapGestures { o -> git((o.x / size.width * toplam).toLong()) } }
-            .pointerInput(toplam) { detectHorizontalDragGestures { ch, _ -> ch.consume(); git((ch.position.x / size.width * toplam).toLong().coerceIn(0, toplam)) } },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        val w = maxWidth
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.cizgi))
-        Box(Modifier.width(w * f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.turuncu))
-        Box(Modifier.offset(x = (w * f - 2.dp).coerceIn(0.dp, w - 4.dp)).width(4.dp).height(14.dp).clip(RoundedCornerShape(2.dp)).background(Renk.turuncu))
-    }
+            .pointerInput(toplam) { detectHorizontalDragGestures { ch, _ -> ch.consume(); git((ch.position.x / size.width * toplam).toLong().coerceIn(0, toplam)) } }
+            .drawBehind {
+                val th = 10.dp.toPx(); val cy = size.height / 2; val r = CornerRadius(th / 2, th / 2)
+                val tw = 64.dp.toPx(); val tH = 26.dp.toPx()
+                // kanal: zemin + üstte iç gölge + altta açık kenar
+                drawRoundRect(zemin, Offset(0f, cy - th / 2), Size(size.width, th), r)
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0x59000000), Color.Transparent), cy - th / 2, cy + th * 0.15f), Offset(0f, cy - th / 2), Size(size.width, th), r)
+                drawLine(Color(0xB3FFFFFF), Offset(th / 2, cy + th / 2), Offset(size.width - th / 2, cy + th / 2), 1.dp.toPx())
+                // dolu kısım (kanalın içinde)
+                val dx = (size.width * f).coerceAtLeast(th)
+                drawRoundRect(dolu, Offset(1.5.dp.toPx(), cy - th / 2 + 2.dp.toPx()), Size(dx - 1.5.dp.toPx(), th - 3.5.dp.toPx()), r)
+                // tutamaç: plastik hap
+                val x = (size.width * f).coerceIn(tw / 2, size.width - tw / 2); val tl = Offset(x - tw / 2, cy - tH / 2); val tr = CornerRadius(tH / 2, tH / 2)
+                drawRoundRect(Color(0x40000000), tl + Offset(1.dp.toPx(), 3.dp.toPx()), Size(tw, tH), tr)
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFDFDFD), Color(0xFFD9D9DE)), tl.y, tl.y + tH), tl, Size(tw, tH), tr)
+                drawRoundRect(Color(0xFF8E8E96), tl, Size(tw, tH), tr, style = Stroke(1.dp.toPx()))
+                // kenarlarda kabartma noktalar (3 sıra × 2 sütun, her yanda)
+                val nr = 1.6.dp.toPx(); val ara = 4.6.dp.toPx()
+                for (yan in intArrayOf(-1, 1)) for (sut in 0..1) for (sira in -1..1) {
+                    val px = x + yan * (tw / 2 - tH * 0.42f - sut * ara); val py = cy + sira * ara
+                    drawCircle(Color(0xFF6E6E76), nr, Offset(px, py)); drawCircle(Color(0xFFF2F2F5), nr * 0.45f, Offset(px - nr * 0.35f, py - nr * 0.35f)) }
+                // ortada geniş yatay çizgi
+                drawLine(Color(0xFF4A4A52), Offset(x - 9.dp.toPx(), cy), Offset(x + 9.dp.toPx(), cy), 2.6.dp.toPx(), cap = StrokeCap.Round)
+            },
+    )
 }
 
 /** Videonun üstünde, altta şeffaf kontrol şeridi (ayrı satır yer kaplamaz): oynat · başa · kare geri/ileri · ince çubuk · süre. */

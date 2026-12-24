@@ -1175,6 +1175,8 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
     val takipSecimde by vm.takipSecimde.collectAsState()
     val arkaSecimde by vm.arkaSecimde.collectAsState()
     LaunchedEffect(arkaSecimde) { if (arkaSecimde) ekPanel = null }
+    val arkaFirca by vm.arkaFirca.collectAsState()
+    LaunchedEffect(arkaFirca) { if (arkaFirca != null && ekPanel?.first == "arkada") { ekPanel = null; misafirAc("metin", "arkada", null) } }   // 5.57: fırça önizlemede çalışır; ayarları altta sayfa olarak kalır
     LaunchedEffect(takipSecimde) { if (takipSecimde) ekPanel = null }      // nokta seçimi önizlemede yapılır
     ekPanel?.let { (tur, i) ->
         val k = p.klipler.getOrNull(i)

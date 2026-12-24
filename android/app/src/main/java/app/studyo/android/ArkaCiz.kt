@@ -33,7 +33,9 @@ object Arka {
         ArkaStil("firca", "Fırça", 0xFFFFD34D, 0xFFFFFFFF, true, "Güzel\nGünler"),
         ArkaStil("el", "El yazısı", 0xFFFFFFFF, 0xFFFFE08A, true, "Yayla\nhavası"),
         ArkaStil("bant", "Bant", 0xFFE3101B, 0xFFFFD60A, true, "BUGÜN\nNE VAR?"),
+        ArkaStil("bant_uzun", "Uzun bant", 0xFFE3101B, 0xFFFFD60A, true, "BUGÜN\nNE VAR?"),   // 5.57: yana taşınınca uçları görünmez
     )
+    fun bantMi(k: String) = k == "bant" || k == "bant_uzun"
     fun stil(k: String) = STILLER.firstOrNull { it.kod == k } ?: STILLER[0]
 
     val ZEMINLER = listOf(
@@ -79,16 +81,17 @@ object Arka {
     }
     private fun ilkAn(a: Arkada, k: Klip) = if (k.foto) 0L else max(k.basMs, a.basMs)
 
-    fun yer(a: Arkada, k: Klip, m: ArkaMaske?, ms: Long, an: Yuz.An, bas: Yuz.An, hw: Float, hh: Float, W: Int, H: Int): Yer {
+    fun yer(a: Arkada, k: Klip, m: ArkaMaske?, ms: Long, an: Yuz.An, bas: Yuz.An, y: ArkaYaziResim, W: Int, H: Int): Yer {
+        val hw = y.hw; val hh = y.hh; val uzun = a.stil == "bant_uzun"
         val r = if (a.takip) m?.konum(ilkAn(a, k)) else null
         val ty = tabanY(a, k, m, bas, hh, W, H)
-        val tx = if (a.y < 0f && r != null) sinir(Geometri.ciktiya(k, r.x, r.y, W, H, bas).first / W, hw, 0f) else a.x   // takipte yer seçilmediyse nesnenin arkasından başlar
+        val tx = if (a.y < 0f && r != null) sinir(Geometri.ciktiya(k, r.x, r.y, W, H, bas).first / W, if (uzun) y.yw else hw, 0f) else a.x   // takipte yer seçilmediyse nesnenin arkasından başlar
         val c = if (r != null) m?.konum(ms) else null
         if (r == null || c == null) return Yer(tx, ty, hw, hh, 1f, tx, ty)
         val (x0, y0) = Geometri.ciktiya(k, r.x, r.y, W, H, bas); val (x1, y1) = Geometri.ciktiya(k, c.x, c.y, W, H, an)
-        val o = ((c.s / r.s.coerceAtLeast(0.01f)).coerceIn(0.6f, 1.7f) * an.s / bas.s.coerceAtLeast(0.01f)).coerceIn(0.4f, 2.5f)
+        val o = ((c.s / r.s.coerceAtLeast(0.01f)).coerceIn(0.6f, 1.7f) * an.s / bas.s.coerceAtLeast(0.01f)).coerceIn(if (uzun) 0.85f else 0.4f, 2.5f)      // uzun bant: küçülünce de kareyi boydan boya örter
         // nesne kenara gidince yazı da gider ama neredeyse tamamı karede kalır (okunur kalır)
-        return Yer(sinir(x1 / W + (tx - x0 / W) * o, hw * o, 0.08f), sinir(y1 / H + (ty - y0 / H) * o, hh * o, 0.08f), hw * o, hh * o, o, tx, ty)
+        return Yer(sinir(x1 / W + (tx - x0 / W) * o, (if (uzun) y.yw else hw) * o, 0.08f), sinir(y1 / H + (ty - y0 / H) * o, hh * o, 0.08f), hw * o, hh * o, o, tx, ty)
     }
     /** Merkezi, yarı boyu h olan kutunun en çok `tasma` oranı kare dışında kalacak biçimde sınırlar. */
     private fun sinir(c: Float, h: Float, tasma: Float): Float { val p = h * (1f - 2f * tasma); return if (p >= 0.5f) 0.5f else c.coerceIn(p, 1f - p) }
@@ -113,12 +116,13 @@ object Arka {
             shader = LinearGradient(0f, 0f, if (z.capraz) w.toFloat() else 0f, h.toFloat(), intArrayOf(z.a.toInt(), z.b.toInt(), z.c.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP) })
         var y: Yer? = null
         if (yazi != null) {
-            y = yer(a, k, m, ms, an, bas, yazi.hw, yazi.hh, W, H)
+            y = yer(a, k, m, ms, an, bas, yazi, W, H)
             if (alfa > 0.004f) c.drawBitmap(yazi.bmp, null, RectF((y.cx - y.hw) * w, (y.cy - y.hh) * h, (y.cx + y.hw) * w, (y.cy + y.hh) * h),
                 Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = (alfa * 255).roundToInt() })
         }
         if (m != null) {
             val i = m.sira(ms); val f = m.oran(ms, i); val a0 = m.coz(i); val a1 = if (f > 0f) m.coz(i + 1) else a0
+            ArkaFircaIz.al(a.fircalar, m.w, m.h)?.let { z -> z.uygula(m.ms[i], a0); if (a1 !== a0) z.uygula(m.ms[i + 1], a1) }
             val (e0, e1) = esik(a); val px = IntArray(m.w * m.h)
             for (j in px.indices) {
                 val v = ((a0[j].toInt() and 255) * (1f - f) + (a1[j].toInt() and 255) * f) / 255f
@@ -134,7 +138,7 @@ object Arka {
 }
 
 /** Hazır yazı görseli ve karedeki yarı boyutları (0…1). */
-class ArkaYaziResim(val bmp: Bitmap, val hw: Float, val hh: Float)
+class ArkaYaziResim(val bmp: Bitmap, val hw: Float, val hh: Float, /** yazının kendi yarı eni (bant hariç) */ val yw: Float = hw)
 
 /** Yazıyı seçilen stilde çizer. Her satır karenin enine yayılır (örnekteki gibi büyük, satırlar sıkı). */
 object ArkaYazi {
@@ -146,7 +150,7 @@ object ArkaYazi {
 
     /** Enter ile bölünmüşse aynen (en çok 5 satır). Tek satır uzunsa kelimeler dengeli bölünür. */
     fun satirlar(metin: String, stil: String): List<String> {
-        val buyuk = stil in setOf("manset", "dev", "kontur", "bant")
+        val buyuk = stil in setOf("manset", "dev", "kontur", "bant", "bant_uzun")
         val l = metin.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { if (buyuk) it.uppercase(TR) else it }
         if (l.size != 1) return l.take(5)
         val k = l[0].split(Regex("\\s+")); val hedef = when (stil) { "dev" -> 7; "manset" -> 6; else -> 11 }
@@ -165,7 +169,8 @@ object ArkaYazi {
     fun ciz(a: Arkada, W0: Int, H0: Int): ArkaYaziResim? {
         var l = satirlar(a.metin, a.stil); if (l.isEmpty()) return null
         if (a.stil == "kontur" && l.size == 1) l = listOf(l[0], l[0], l[0])
-        val W = min(W0, 1440).toFloat(); val H = W * H0 / W0       // 4K'da bellek: yazı 1440 ölçeğinde çizilir, karede büyütülür
+        val bant = Arka.bantMi(a.stil); val uzun = a.stil == "bant_uzun"
+        val W = min(W0, if (uzun) 1080 else 1440).toFloat(); val H = W * H0 / W0       // 4K'da bellek: yazı 1440 ölçeğinde çizilir, karede büyütülür
         val kisa = min(W, H); val tf = tip(a.stil)
         val genis = min(W * (if (a.takip) 0.64f else 0.92f), H * 1.5f) * a.boyut.coerceIn(0.3f, 1.6f)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = tf }
@@ -177,12 +182,13 @@ object ArkaYazi {
             p.textSize = fs; p.getTextBounds(s, 0, s.length, r)
             val gen = p.measureText(s); val u = -r.top * dikey; val d = max(0, r.bottom) * dikey
             p.getTextBounds("H", 0, 1, r); val cap = -r.top * dikey
-            Satir(s, fs, gen, max(u, cap * 0.7f), d, cap * when (a.stil) { "bant" -> 0.36f; "firca" -> 0.1f; "el" -> 0.05f; "dev" -> 0.1f; else -> 0.13f })
+            Satir(s, fs, gen, max(u, cap * 0.7f), d, cap * when (a.stil) { "bant", "bant_uzun" -> 0.36f; "firca" -> 0.1f; "el" -> 0.05f; "dev" -> 0.1f; else -> 0.13f })
         }
         fun boy(o: List<Satir>): Float = o.sumOf { (it.ust + it.alt).toDouble() }.toFloat() + o.drop(1).sumOf { it.bosluk.toDouble() }.toFloat()
         var o = olc(1f); val b0 = boy(o); if (b0 > H * 0.8f) o = olc(H * 0.8f / b0)
-        val bh = boy(o); val aci = when (a.stil) { "firca" -> -6f; "el", "bant" -> -5f; else -> 0f }
-        val bant = a.stil == "bant"; val enGenis = if (bant) W * 1.2f else o.maxOf { it.gen }
+        val bh = boy(o); val aci = when (a.stil) { "firca" -> -6f; "el", "bant", "bant_uzun" -> -5f; else -> 0f }
+        // uzun bant: merkezi karenin bir kenarına kadar taşınsa da iki ucu dışarıda kalır (yarı en ≥ 1 kare)
+        val enGenis = if (uzun) W * 2.4f else if (bant) W * 1.2f else o.maxOf { it.gen }
         val pay = kisa * 0.05f; val ek = if (bant) o.maxOf { it.bosluk } else 0f
         val rad = abs(aci) * PI.toFloat() / 180f; val ic = bh + ek * 2
         val bw = ceil(enGenis * cos(rad) + ic * sin(rad) + pay * 2).toInt(); val bb = ceil(ic * cos(rad) + enGenis * sin(rad) + pay * 2).toInt()
@@ -209,7 +215,7 @@ object ArkaYazi {
             c.drawText(s.s, 0f, 0f, p); c.restore()
             y += s.ust + s.alt
         }
-        return ArkaYaziResim(bmp, bmp.width / W / 2f, bmp.height / H / 2f)
+        return ArkaYaziResim(bmp, bmp.width / W / 2f, bmp.height / H / 2f, if (uzun) o.maxOf { it.gen } / W / 2f else bmp.width / W / 2f)
     }
     private fun parlak(r: Int) = ((r shr 16 and 255) * 0.299f + (r shr 8 and 255) * 0.587f + (r and 255) * 0.114f) > 150f
 }

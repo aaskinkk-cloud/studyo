@@ -2966,6 +2966,18 @@ class EditorDurum(private val ctx: Context, id: String) {
     val arkaSecimde = MutableStateFlow(false)
     /** Panel açık: önizlemede yazı parmakla taşınır, iki parmakla büyür. */
     val arkaPaneli = MutableStateFlow(false)
+    /** 5.57: temizleme fırçası açık (önizlemede parmakla silinir / geri getirilir) ve ayarları. Değer = fırçanın açık olduğu klip;
+     *  başka klipte ya da panel kapalıyken fırça çalışmaz. */
+    val arkaFirca = MutableStateFlow<String?>(null)
+    val arkaFircaSil = MutableStateFlow(true)
+    val arkaFircaBoy = MutableStateFlow(0.025f)
+    /** Videoda darbe bütün klipte mi, yalnız o anın çevresinde (±0,5 sn) mi geçerli. */
+    val arkaFircaTum = MutableStateFlow(true)
+    fun arkaFircaEkle(id: String, noktalar: List<Float>, ms: Long, foto: Boolean) {
+        if (noktalar.isEmpty()) return
+        val tum = foto || arkaFircaTum.value
+        arkaDegis(id) { it.copy(fircalar = it.fircalar + ArkaFirca(arkaFircaSil.value, arkaFircaBoy.value, noktalar, if (tum) 0L else (ms - 500).coerceAtLeast(0), if (tum) -1L else ms + 500)) }
+    }
     /** Tarama: ilerleme 0…1 ve açıklama. */
     val arkaIlerleme = MutableStateFlow<Pair<Float, String>?>(null)
     private var arkaIs: Job? = null
@@ -2980,7 +2992,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         val k = proje.value.klipler.firstOrNull { it.id == id } ?: return
         arkaSecimde.value = false; player.pause()
         val ms = if (k.foto) 0L else (k.basMs + player.currentPosition.coerceAtLeast(0)).coerceIn(k.basMs, k.sonMs)
-        arkaDegis(id) { it.copy(hedefX = x, hedefY = y, hedefMs = ms) }
+        arkaDegis(id) { it.copy(hedefX = x, hedefY = y, hedefMs = ms, fircalar = emptyList()) }
         arkaTara(listOf(id))
     }
 
@@ -3015,7 +3027,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun arkaHepsine(k: Klip) {
         val a = k.arkada ?: return
         hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.maske ?: "", basMs = 0, sonMs = -1,
-            hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L)) })
+            hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L, fircalar = x.arkada?.fircalar ?: emptyList())) })
         val l = proje.value.klipler.filter { it.arkada?.maske?.isEmpty() == true }.map { it.id }
         if (l.isEmpty()) mesaj.value = "Tüm kliplere uygulandı" else arkaTara(l)
     }

@@ -208,6 +208,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val takipKutu = remember { FloatArray(6) { Float.NaN } }        // yazının ekrandaki kutusu (sol, üst, sağ, alt) + nokta (x, y), önizleme pikseli
     val arkaSecim by vm.arkaSecimde.collectAsState()
     val arkaPanel by vm.arkaPaneli.collectAsState()
+    val arkaFirca by vm.arkaFirca.collectAsState()
     var arkaSur by remember { mutableStateOf<Arkada?>(null) }        // 5.56: parmakla taşınırken / büyütülürken geçici ayar
     val arkaYer = remember { arrayOfNulls<Arka.Yer>(1) }             // yazının o an ekrandaki yeri
     val seciliNesne by vm.seciliNesne.collectAsState()
@@ -778,7 +779,40 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 surKay = Offset(if (pxX > 0.5f) (o.x + d.x / pxX).coerceIn(-1f, 1f) else o.x, if (pxY > 0.5f) (o.y + d.y / pxY).coerceIn(-1f, 1f) else o.y)
             }
             fun kayBit() { surKay?.let { o -> vm.klipGuncelle { it.copy(kayX = o.x, kayY = o.y) } }; surKay = null }
-            if (arkaSecim && k != null) {
+            if (arkaPanel && k != null && arkaFirca == k.id && k.arkada?.maske?.isNotEmpty() == true) {
+                // 5.57: temizleme fırçası — sürükle = sil / geri getir (kaynak karede saklanır; kadraj ya da hareket değişse de yerinde kalır)
+                val fSil by vm.arkaFircaSil.collectAsState(); val fBoy by vm.arkaFircaBoy.collectAsState()
+                val kF by rememberUpdatedState(k); val anF by rememberUpdatedState(kbAn ?: Yuz.an(k, RW, RH, 0f, sira))
+                var iz by remember { mutableStateOf<List<Offset>>(emptyList()) }
+                val rPx = fBoy * Geometri.boyut(k, RW, RH).first * anF.s * olcek      // fırçanın ekrandaki yarıçapı
+                val rG by rememberUpdatedState(rPx)
+                Canvas(Modifier.fillMaxSize().pointerInput(k.id, gwS, ghS) {
+                    awaitEachGesture {
+                        val ilk = awaitFirstDown(requireUnconsumed = false); ilk.consume(); vm.player.pause()
+                        var l = listOf(ilk.position); iz = l; var cok = false
+                        while (true) {
+                            val ev = awaitPointerEvent(); val ch = ev.changes.firstOrNull { it.id == ilk.id } ?: break
+                            if (ev.changes.count { it.pressed } > 1) cok = true      // ikinci parmak: darbe sayılmaz
+                            if (!ch.pressed) break
+                            if ((ch.position - l.last()).getDistance() > maxOf(2f, rG * 0.25f)) { l = l + ch.position; iz = l }
+                            ch.consume()
+                        }
+                        iz = emptyList()
+                        if (!cok) {
+                            val kk = kF
+                            val n = l.mapNotNull { o -> Geometri.kaynaga(kk, o.x / olcek, o.y / olcek, RW, RH, anF) }.flatMap { listOf(it.first, it.second) }
+                            vm.arkaFircaEkle(kk.id, n, if (kk.foto) 0L else kk.basMs + vm.player.currentPosition.coerceAtLeast(0), kk.foto)
+                        }
+                    }
+                }) {
+                    val renk = if (fSil) Color(0x99FF5A5A) else Color(0x9986C06E)
+                    if (iz.size == 1) drawCircle(renk, rPx, iz[0])
+                    else if (iz.size > 1) drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(iz[0].x, iz[0].y); for (j in 1 until iz.size) lineTo(iz[j].x, iz[j].y) }, renk,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(rPx * 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    iz.lastOrNull()?.let { drawCircle(Color.White, rPx, it, style = androidx.compose.ui.graphics.drawscope.Stroke(2f)) }
+                }
+                OnizlemeIpucu("arkafirca", if (fSil) "Kalan nokta ve çizgilerin üstünden geç" else "Geri gelecek yerin üstünden geç")
+            } else if (arkaSecim && k != null) {
                 Box(Modifier.fillMaxSize().background(Color(0x339EC3EE)).pointerInput(k.id) {
                     detectTapGestures { o -> Geometri.kaynaga(k, o.x / olcek, o.y / olcek, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.arkaNesneSec(k.id, it.first, it.second) } }
                 }) { OnizlemeIpucu("arkada", "Önde kalacak kişiye ya da nesneye dokun") }
@@ -1052,7 +1086,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
 
             // 3.66: seçili katmanın tutamaçları (InShot gibi): ✕ sil · ✎ düzenle (yazı) · ⤡ tek parmakla büyüt/döndür · ⧉ çoğalt;
             // önizlemenin kenarında hızlı düğmeler (küçült, büyüt, ortala, düzelt, öne al, kilitle). Değişiklik katGecici'den kaydedilir.
-            if (katmanPaneli && !takipSecim && !arkaSecim) {
+            if (katmanPaneli && !takipSecim && !arkaSecim && (arkaFirca == null || !arkaPanel)) {
                 val so = p.katmanlar.firstOrNull { it.id == seciliK && it.gorsel && !it.gizli }
                 val boy = so?.let { katBoyut[it.id] }
                 if (so != null && boy != null && konum >= so.basMs && konum <= so.sonMs) {

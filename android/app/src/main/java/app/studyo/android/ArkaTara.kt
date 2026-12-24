@@ -90,7 +90,7 @@ object ArkaTara {
                 val b = if (W != 0 && (b0.width != W || b0.height != H)) Bitmap.createScaledBitmap(b0, W, H, true) else b0
                 W = b.width; H = b.height
                 val l = ks.kes(b)
-                if (hedef == null) kareler += ArkaMaske.olc(ms, l.firstOrNull() ?: ByteArray(W * H), W, H)
+                if (hedef == null) kareler += ArkaMaske.olc(ms, l.firstOrNull()?.let { ArkaMaske.temizle(it, W, H) } ?: ByteArray(W * H), W, H)
                 else { izler += l.map { ArkaBag.kucuk(it, W, H) }; adaylar += ms to l.map { ArkaMaske.sikistir(it) } }
                 if (b !== b0) b.recycle()
             }
@@ -118,7 +118,7 @@ object ArkaTara {
                     ?: throw ArkaHata("Dokunduğun yerde ayrılabilen bir nesne bulunamadı. Nesnenin ortasına dokunmayı dene.")
                 val s = ArkaBag.bagla(izler, kare, nesne); val acik = ByteArray(W * H); val bos = ByteArray(W * H)
                 adaylar.forEachIndexed { i, (ms, l) ->
-                    if (s[i] >= 0) { ArkaMaske.ac(l[s[i]], acik); kareler += ArkaMaske.olc(ms, acik, W, H) } else kareler += ArkaMaske.olc(ms, bos, W, H)
+                    if (s[i] >= 0) { ArkaMaske.ac(l[s[i]], acik); kareler += ArkaMaske.olc(ms, ArkaMaske.temizle(acik, W, H), W, H) } else kareler += ArkaMaske.olc(ms, bos, W, H)
                 }
             }
             if (kareler.isEmpty()) throw ArkaHata("Klibin kareleri okunamadı.")

@@ -20,6 +20,7 @@ class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, priv
     private val saat = Saat(cizelgeBas)   // kompozisyon kurulurken (zaman kipi doğru okunsun)
     val a: Arkada = k.arkada!!
     val maske: ArkaMaske? = ArkaMaske.al(a.maske)
+    val firca: ArkaFircaIz? = maske?.let { ArkaFircaIz.al(a.fircalar, it.w, it.h) }
     val yazi: ArkaYaziResim? = ArkaYazi.ciz(a, W, H)
     private fun an(yerelMs: Long) = Yuz.an(k, W, H, if (k.kenBurns) yerelMs.toFloat() / tamMs.coerceAtLeast(1) else 0f, i, tamMs / 1000f)
     private val bas = an(0)
@@ -34,7 +35,7 @@ class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, priv
         val alfa = if (yazi == null) 0f else Arka.yaziAlfa(a, k, ms, false)
         if (alfa <= 0.004f && (m == null || Arka.zemin(a.zemin) == null)) return null
         val s = an(yerel)
-        return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it.hw, it.hh, W, H) }, Arka.harita(k, s, W, H))
+        return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it, W, H) }, Arka.harita(k, s, W, H))
     }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ArkaProgram(useHdr, this)
@@ -72,7 +73,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
     private fun maskeDoku(m: ArkaMaske, no: Int, koru: Int): Int {
         for (j in 0..1) if (maskeNo[j] == no) return maskeTex[j]
         val j = if (maskeNo[0] == koru) 1 else 0
-        m.coz(no, tampon!!); bb!!.clear(); bb.put(tampon); bb.flip()
+        m.coz(no, tampon!!); e.firca?.uygula(m.ms[no], tampon); bb!!.clear(); bb.put(tampon); bb.flip()
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, maskeTex[j]); GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, m.w, m.h, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, bb)
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 4)

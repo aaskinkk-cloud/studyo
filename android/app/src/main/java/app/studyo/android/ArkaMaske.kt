@@ -85,7 +85,8 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
         const val EN_AZ_ALAN = 0.002f
         private const val SIGMA_MS = 110f
         private const val PAY_MS = 250L
-        private const val IMZA = 0x41524B31   // "ARK1"
+        private const val IMZA1 = 0x41524B31  // "ARK1" (5.56: temizlenmemiş)
+        private const val IMZA = 0x41524B32   // "ARK2" (5.57: kopuk noktalar silinmiş, kenar yumuşatılmış)
 
         fun sikistir(m: ByteArray): ByteArray {
             val d = Deflater(Deflater.BEST_SPEED); d.setInput(m); d.finish()
@@ -97,6 +98,25 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
             val f = Inflater(); f.setInput(v); var n = 0
             while (n < cikti.size && !f.finished()) { val k = f.inflate(cikti, n, cikti.size - n); if (k == 0 && (f.needsInput() || f.needsDictionary())) break; n += k }
             f.end()
+        }
+
+        /** Ana kişiden/nesneden KOPUK küçük parçalar (arka planda kalan nokta ve lekeler) silinir, basamaklı kenar yumuşatılır.
+         *  En büyük parçanın %2'sinden küçükler gider; ayrı duran ikinci kişi ya da eldeki eşya kalır. */
+        fun temizle(m: ByteArray, w: Int, h: Int): ByteArray {
+            val et = IntArray(w * h); val yigin = IntArray(w * h); val alan = ArrayList<Int>().apply { add(0) }
+            for (b in et.indices) if (et[b] == 0 && (m[b].toInt() and 255) >= 64) {
+                val no = alan.size; var n = 0; var t = 0; yigin[n++] = b; et[b] = no
+                while (n > 0) { val i = yigin[--n]; t++; val x = i % w
+                    fun bak(j: Int) { if (et[j] == 0 && (m[j].toInt() and 255) >= 64) { et[j] = no; yigin[n++] = j } }
+                    if (x > 0) bak(i - 1); if (x < w - 1) bak(i + 1); if (i >= w) bak(i - w); if (i < w * (h - 1)) bak(i + w) }
+                alan += t
+            }
+            val esik = (alan.maxOrNull() ?: 0) * 0.02f
+            val a = IntArray(w * h) { i -> val e = et[i]; if (e != 0 && alan[e] < esik) 0 else m[i].toInt() and 255 }
+            // 1-2-1 yumuşatma (iki yön)
+            val c = IntArray(w * h)
+            for (y in 0 until h) for (x in 0 until w) { val i = y * w + x; c[i] = a[if (x > 0) i - 1 else i] + 2 * a[i] + a[if (x < w - 1) i + 1 else i] }
+            return ByteArray(w * h) { i -> ((c[if (i >= w) i - w else i] + 2 * c[i] + c[if (i < w * (h - 1)) i + w else i] + 8) / 16).toByte() }
         }
 
         /** Maskeden kare bilgisi. Güveni düşük (< 90) kalıntılar konuma katılmaz. */
@@ -131,12 +151,14 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
         fun oku(f: File): ArkaMaske? {
             if (!f.isFile) return null
             DataInputStream(f.inputStream().buffered()).use { d ->
-                if (d.readInt() != IMZA) return null
+                val im = d.readInt(); if (im != IMZA && im != IMZA1) return null
                 val w = d.readInt(); val h = d.readInt(); val n = d.readInt()
                 if (w !in 8..4096 || h !in 8..4096 || n !in 1..200_000) return null
                 val ms = LongArray(n); val x = FloatArray(n); val y = FloatArray(n); val u = FloatArray(n); val a = FloatArray(n)
                 val v = Array(n) { i -> ms[i] = d.readLong(); x[i] = d.readFloat(); y[i] = d.readFloat(); u[i] = d.readFloat(); a[i] = d.readFloat()
                     ByteArray(d.readInt()).also { d.readFully(it) } }
+                // 5.56'da taranmış fotoğraf: yeniden taramadan temizlenir (video kare kare pahalı; yeniden taranır)
+                if (im == IMZA1 && n == 1) v[0] = ByteArray(w * h).let { ac(v[0], it); sikistir(temizle(it, w, h)) }
                 return ArkaMaske(w, h, ms, v, x, y, u, a)
             }
         }
@@ -151,6 +173,53 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
             val m = try { oku(File(yol)) } catch (_: Exception) { null } ?: return null
             synchronized(bellek) { bellek[yol] = m }
             return m
+        }
+    }
+}
+
+/** 5.57: temizleme fırçası — darbeler maskeye işlenir (önizleme ve dışa aktarma aynı). Darbenin izi bir kez çizilir, her karede yalnız kendi kutusu işlenir. */
+class ArkaFircaIz private constructor(private val liste: List<ArkaFirca>, private val w: Int, private val h: Int) {
+    private class Iz(val f: ArkaFirca, val x0: Int, val y0: Int, val gen: Int, val yuk: Int, val v: ByteArray)
+    private val izler = liste.mapNotNull { ciz(it) }
+
+    private fun ciz(f: ArkaFirca): Iz? {
+        val n = f.noktalar.size / 2; if (n == 0) return null
+        val r = max(1f, f.r * w); val px = FloatArray(n) { f.noktalar[it * 2] * w }; val py = FloatArray(n) { f.noktalar[it * 2 + 1] * h }
+        val pay = r + 2f
+        val x0 = (px.min() - pay).toInt().coerceIn(0, w - 1); val x1 = (px.max() + pay).toInt().coerceIn(x0, w - 1)
+        val y0 = (py.min() - pay).toInt().coerceIn(0, h - 1); val y1 = (py.max() + pay).toInt().coerceIn(y0, h - 1)
+        val g = x1 - x0 + 1; val u = y1 - y0 + 1; val v = ByteArray(g * u)
+        for (i in 0 until n) {      // nokta i → i+1 doğru parçası (tek nokta: daire)
+            val ax = px[i]; val ay = py[i]; val bx = px[min(i + 1, n - 1)]; val by = py[min(i + 1, n - 1)]
+            val dx = bx - ax; val dy = by - ay; val l = dx * dx + dy * dy
+            for (y in max(y0, (min(ay, by) - pay).toInt())..min(y1, (max(ay, by) + pay).toInt())) for (x in max(x0, (min(ax, bx) - pay).toInt())..min(x1, (max(ax, bx) + pay).toInt())) {
+                val t = if (l < 1e-6f) 0f else (((x + 0.5f - ax) * dx + (y + 0.5f - ay) * dy) / l).coerceIn(0f, 1f)
+                val ux = x + 0.5f - ax - dx * t; val uy = y + 0.5f - ay - dy * t
+                val c = ((r + 0.75f - sqrt(ux * ux + uy * uy)) / 1.5f).coerceIn(0f, 1f); if (c <= 0f) continue
+                val j = (y - y0) * g + x - x0; val k = (c * 255f).toInt(); if (k > (v[j].toInt() and 255)) v[j] = k.toByte()
+            }
+        }
+        return Iz(f, x0, y0, g, u, v)
+    }
+
+    /** ms anındaki maskeye (w×h) o anı kapsayan darbeleri sırayla işler. */
+    fun uygula(ms: Long, m: ByteArray) {
+        for (z in izler) {
+            if (ms < z.f.basMs || (z.f.sonMs >= 0 && ms > z.f.sonMs)) continue
+            for (y in 0 until z.yuk) for (x in 0 until z.gen) {
+                val c = z.v[y * z.gen + x].toInt() and 255; if (c == 0) continue
+                val i = (y + z.y0) * w + x + z.x0; val a = m[i].toInt() and 255
+                m[i] = (if (z.f.sil) a * (255 - c) / 255 else a + (255 - a) * c / 255).toByte()
+            }
+        }
+    }
+
+    companion object {
+        private var son: ArkaFircaIz? = null
+        @Synchronized fun al(l: List<ArkaFirca>, w: Int, h: Int): ArkaFircaIz? {
+            if (l.isEmpty()) return null
+            son?.let { if (it.w == w && it.h == h && it.liste == l) return it }
+            return ArkaFircaIz(l, w, h).also { son = it }
         }
     }
 }

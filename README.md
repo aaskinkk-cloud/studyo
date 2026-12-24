@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.56 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.57 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.57 (24.12.2026): Arkada › temizleme fırçası ve uzun bant
+
+- **Temizleme fırçası** (Metin › Arkada, tarama sonrası): arka planda kalan nokta ve çizgiler önizlemede parmakla silinir; **Geri getir** ile yanlış silinen yer döner. Boyut ayarı, "Son darbeyi geri al", "Hepsini kaldır". Videoda darbe bütün klipte ya da yalnız o anın çevresinde (±0,5 sn) geçerli olur. Darbeler maskeden ayrı saklanır (`Arkada.fircalar`), önizleme ve dışa aktarma aynı işler (`ArkaFircaIz`).
+- Taramada kişiden **kopuk küçük lekeler** kendiliğinden silinir, basamaklı kenar yumuşar (`ArkaMaske.temizle`). Önceden taranmış fotoğraflar açılınca temizlenir; önceden taranmış videolar "Yeniden tara" ister.
+- Yeni stil **Uzun bant**: yazı sağa/sola taşınsa da bandın uçları görünmez. **Bant** (kısa) aynen kaldı.
 
 ## Yerel 5.56 (24.12.2026): Arkada yazı ve renkli arka plan
 

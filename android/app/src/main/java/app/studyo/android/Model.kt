@@ -355,6 +355,11 @@ data class Kapak(
 /** 5.54: büyük logonun iki görünüşü arasındaki en az süre (ms). */
 private const val LOGO_ARA = 20_000L
 
+/** 5.57: Arkada › temizleme fırçasının bir darbesi. sil: true = arka planda kalan nokta/çizgi silinir, false = yanlış silinen yer geri gelir.
+ *  noktalar: kaynak karede x,y sırayla (0…1) · r: yarıçap (kare eninin oranı) · geçerli olduğu aralık kaynak ms (bütün klip: 0…-1). */
+@Serializable
+data class ArkaFirca(val sil: Boolean = true, val r: Float = 0.03f, val noktalar: List<Float> = emptyList(), val basMs: Long = 0, val sonMs: Long = -1)
+
 /** 5.56: Arkada yazı. Zamanlar KAYNAK dosyanın zamanı (ms). Maske bir kez çıkarılır (ArkaTara) ve dosyada durur (ArkaMaske). */
 @Serializable
 data class Arkada(
@@ -372,10 +377,12 @@ data class Arkada(
     val maske: String = "",
     /** Ekranda dokunularak seçilen nesne (kaynak karede 0…1, kaynak ms); hedefX < 0 = öndeki her şey. */
     val hedefX: Float = -1f, val hedefY: Float = -1f, val hedefMs: Long = 0,
+    /** 5.57: temizleme fırçası darbeleri (maske dosyası değişmez; geri alınabilir). */
+    val fircalar: List<ArkaFirca> = emptyList(),
 ) {
     val etkin: Boolean get() = metin.isNotBlank() || (zemin.isNotEmpty() && maske.isNotEmpty())
     /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */
-    fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1)
+    fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1, fircalar = emptyList())
 }
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */

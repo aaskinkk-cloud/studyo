@@ -690,7 +690,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             }
 
             // 3.73: logo geçişi (dışa aktarmadaki LogoGecis hesabının aynısı): arkada koyu hale, logo büyüyerek gelir ve kaybolur
-            val logoAnlar = remember(p.klipler, p.gecis, p.logo, p.kapanis, p.giris) { p.logoGecisAnlari() }   // 3.82: köşe logosundan bağımsız
+            val logoAnlar = remember(p.klipler, p.gecis, p.logo, p.kapanis, p.giris, p.fragman) { p.logoGecisAnlari() }   // 3.82: köşe logosundan bağımsız
             if (logoAnlar.isNotEmpty()) {
                 val lgBmp = remember(p.gecisLogoYol, p.gecis.logoSekil, ref) { runCatching { LogoGecis.bitmap(p.gecisLogoYol, p.gecis.logoSekil, RW, RH) }.getOrNull() }
                 val lgAn = LogoGecis.an(logoAnlar, konum)
@@ -1419,6 +1419,8 @@ private fun PanelSablonYeni(vm: EditorDurum, p: Proje, alt: String? = null) {
         // 3.72: ekranda düzenle · konuya uygun başka örnek
         // 5.50 (Ahmet: "düğmeler tam okunsun, sığmazsa sağa kayabilir"): kendi genişliğinde düğmeler, yana kayan satır
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 5.54 (Ahmet: "yazı kapağa ekranda göründüğü gibi geçsin, küçük şık bir düğme"): o anki kare + başlık aynen Kapak düzenleyiciye
+            TonHap("Kapağa aktar", "kapak", false, pembe) { vm.durdur(); vm.kapakGiristen(); vm.gitIstek.value = Triple("kapak", "kapak", null) }
             TonHap("Ekranda düzenle", "degistir", false, sari) { vm.sablonGoster("giris"); vm.ekranDuzen.value = "giris" }
             TonHap("Başka öneri", "sihir", false, turkuaz) { vm.girisOneri(zorla = true); vm.sablonGoster("giris") }
             if (g.ofsX != 0f || g.ofsY != 0f) TonHap("Yerine al", "h_odak", false, pembe) { vm.girisDegis { it.copy(ofsX = 0f, ofsY = 0f) } }   // 4.40
@@ -1968,21 +1970,7 @@ private fun GirisBandi(vm: EditorDurum, p: Proje, baslik: String, liste: List<Pa
 /** Giriş başlığının son (yerleşmiş) hâli, oW×oH saydam bitmap üstünde — videodaki konum ve boyutla. */
 private fun girisOrnek(g: Giris, W: Int, H: Int): Bitmap? {
     val o = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
-    val c = android.graphics.Canvas(o)
-    if (g.reels) {
-        val ss = Reels.seritler(g, W, H)
-        if (ss.isEmpty()) return null
-        for (sr in ss) {
-            val px = (sr.cx + 1f) / 2f * W - sr.bmp.width / 2f
-            val py = (1f - sr.cy) / 2f * H - sr.bmp.height / 2f
-            c.drawBitmap(sr.bmp, px, py, null)
-        }
-    } else {
-        val y = Cizim.giris(g, W, H) ?: return null
-        val (x0, y0) = y.solUst(W, H)
-        c.drawBitmap(y.bmp, x0, y0, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply { alpha = (y.alfa * 255).toInt().coerceIn(0, 255) })
-    }
-    return o
+    return if (Cizim.girisCiz(android.graphics.Canvas(o), g, W, H)) o else null
 }
 
 /** 3.59: popüler geçişler (klip sınırında, önizlemeli küçük resimlerle). */

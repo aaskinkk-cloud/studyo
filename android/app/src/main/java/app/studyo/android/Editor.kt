@@ -204,7 +204,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
     }
     // 4.08: panel içi bağlantılar (ör. Varsayılan ayarlar › "Ayarla ›") aynı gezinmeyi kullanır
     val gitIstekS by vm.gitIstek.collectAsState()
-    LaunchedEffect(gitIstekS) { gitIstekS?.let { (b, h, a) -> vm.gitIstek.value = null; git(b, h, a) } }
+    LaunchedEffect(gitIstekS) { gitIstekS?.let { (b, h, a) -> vm.gitIstek.value = null; if (b == "kapak") kapakAcik = true else git(b, h, a) } }
     if (aramaAcik) {
         val liste = remember {
             val l = ArrayList<AramaOge>()

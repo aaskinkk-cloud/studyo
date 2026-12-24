@@ -207,7 +207,8 @@ private fun KareSecici(vm: EditorDurum, p: Proje) {
 private fun SablonIzgara(vm: EditorDurum, p: Proje) {
     val kp = p.kapak
     var kat by rememberSaveable { mutableStateOf("tumu") }
-    val liste = when (kat) { "klasik" -> KLASIK_KAPAK; "reels" -> Reels.STILLER; else -> KLASIK_KAPAK + Reels.STILLER }
+    val ekrandaki = if (kp.giris != null) listOf("giris" to "Ekrandaki gibi") else emptyList()   // 5.54: giriş başlığından aktarılan
+    val liste = ekrandaki + when (kat) { "klasik" -> KLASIK_KAPAK; "reels" -> Reels.STILLER; else -> KLASIK_KAPAK + Reels.STILLER }
     val kaynak by produceState<Bitmap?>(null, kp.kaynakUri, kp.kaynakMs) { value = vm.kapakKaynakKucuk() }
     val (oW, oH) = Disa.boyut(p.bicim, 360)
     val sutun = if (oW > oH) 2 else 3
@@ -227,7 +228,7 @@ private fun SablonIzgara(vm: EditorDurum, p: Proje) {
             items(liste.size) { n ->
                 val (s, ad) = liste[n]
                 val on = kp.stil == s
-                val bmp by produceState<Bitmap?>(null, s, kaynak, yazi, kp.vurgu, kp.konum, kp.boyut, kp.bant, p.bicim, p.logo) {
+                val bmp by produceState<Bitmap?>(null, s, kaynak, yazi, kp.vurgu, kp.konum, kp.boyut, kp.bant to kp.giris, p.bicim, p.logo) {
                     value = withContext(Dispatchers.Default) { runCatching { Cizim.kapak(kp.copy(stil = s, yazi = yazi), kaynak, p.logo, oW, oH) }.getOrNull() }
                 }
                 Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { if (!on) vm.kapakDegis { it.copy(stil = s) } }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -250,7 +251,7 @@ private fun KapakYaziAraci(vm: EditorDurum, kp: Kapak) {
     MetinEditoru(kp.yazi, "Kapak yazısı", { y -> vm.kapakDegis { it.copy(yazi = y) } }, vurguVar = true, vurguRenk = Color(kp.vurgu),
         renkler = VURGULAR.map { it.first }, seciliRenk = kp.vurgu, renkSec = { r -> vm.kapakDegis { it.copy(vurgu = r) } },
         boyut = kp.boyut, boyutAralik = 0.06f..0.18f, boyutDegis = { v -> vm.kapakDegis { it.copy(boyut = v) } })
-    if (kp.stil.startsWith("r_")) {
+    if (kp.stil.startsWith("r_") || (kp.stil == "giris" && kp.giris?.reels == true)) {
         Spacer(Modifier.height(8.dp))
         MetinEditoru(kp.bant, "Bantlar (her satır ayrı bant)", { y -> vm.kapakDegis { it.copy(bant = y) } }, enCokSatir = 3)
     }

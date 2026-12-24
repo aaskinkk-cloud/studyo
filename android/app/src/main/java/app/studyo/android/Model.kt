@@ -340,7 +340,14 @@ data class Kapak(
     val kaynakUri: String = "", val kaynakMs: Long = 0, val kaynakFoto: Boolean = false,
     val yazi: String = "", val stil: String = "kalin", val boyut: Float = 0.11f, val konum: String = "alt",
     val vurgu: Long = 0xFFFFD400, val logo: Boolean = true, val canli: Boolean = true, val bant: String = "",
-)
+    /** 5.54: stil = "giris" iken kapağa ekrandaki giriş başlığı AYNI çizimle konur (stil, yer, boyut, kaydırma). Yazı/bant/yer/boyut kapakta yine değişir. */
+    val giris: Giris? = null,
+) {
+    fun girisYazi(): Giris? = giris?.let { g -> g.copy(acik = true, baslik = yazi.replace('\n', '|'), bant = bant.replace('\n', '|'), konum = konum, olcek = g.olcek * (boyut / 0.11f)) }
+}
+
+/** 5.54: büyük logonun iki görünüşü arasındaki en az süre (ms). */
+private const val LOGO_ARA = 20_000L
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */
 @Serializable
@@ -496,6 +503,19 @@ data class Proje(
         val ilk = maxOf(4_000L, if (giris.acik) giris.sureMs + 500 else 0L)
         val son = top - 4_000L
         if (son <= ilk) return emptyList()
+        // 5.54 KÖK NEDEN (Ahmet: "logo başlıktan sonra açılıyor, 3–5 sn sonra tekrar açılıyor"): plan, büyük logonun açılışta (Logo büyüyerek) ya da
+        // fragman sonundaki açılış yazısında zaten geldiğini bilmiyordu; ilk geçiş logosu 15 sn hedefinden ±3 sn kayıp hemen ardına düşüyordu.
+        // Artık logo zaten görünen her yerin (başlık dahil) 20 sn çevresine geçiş logosu konmaz.
+        val yasak = ArrayList<LongRange>()
+        if (giris.logoBuyu) yasak += 0L..(GirisEfekt.baslikBas(giris) + (if (giris.acik) giris.sureMs else 0L) + LOGO_ARA)
+        val f0 = klipler.indexOfFirst { it.fragman }
+        if (f0 >= 0 && fragman.logo && fragman.baslaAcik && fragman.basla.isNotBlank()) {
+            var fSon = f0; while (fSon < klipler.size && klipler[fSon].fragman) fSon++
+            val b = klipler.take(fSon).sumOf { it.sureMs } + GirisEfekt.BASLA_GEC   // ham süreler (zKlip burada kullanılamaz: örtüşme → plan döngüsü)
+            yasak += (b - LOGO_ARA)..(b + GirisEfekt.baslaSure(fragman) + LOGO_ARA)
+        }
+        fun uygun(x: Long) = x in ilk..son && yasak.none { x in it }
+        val enAzAra = if (gecis.logoPlan == "aralik") 6_000L else LOGO_ARA   // "aralik"ta süreyi kullanıcı seçer
         val ham: List<Long> = when (gecis.logoPlan) {
             "orta" -> listOf(top / 2)
             "aralik" -> { val a = gecis.logoAralikSn.coerceIn(5, 600) * 1000L; generateSequence(a) { it + a }.takeWhile { it <= son }.toList() }
@@ -505,10 +525,12 @@ data class Proje(
         val sonuc = ArrayList<Pair<Long, Int?>>()
         val kullanilan = HashSet<Int>()
         for (h0 in ham) {
-            val h = h0.coerceIn(ilk, son)
-            val yak = if (gecis.logoYakala) (0 until n).filter { it !in kullanilan && kotlin.math.abs(sinir[it] - h) <= 3_000 }.minByOrNull { kotlin.math.abs(sinir[it] - h) } else null
+            var h = h0.coerceIn(ilk, son)
+            repeat(yasak.size) { yasak.firstOrNull { r -> h in r }?.let { r -> h = r.last + 1 } }   // yasak yere düşen hedef onun hemen sonrasına kayar
+            if (!uygun(h)) continue
+            val yak = if (gecis.logoYakala) (0 until n).filter { it !in kullanilan && uygun(sinir[it]) && kotlin.math.abs(sinir[it] - h) <= 3_000 }.minByOrNull { kotlin.math.abs(sinir[it] - h) } else null
             val an = yak?.let { sinir[it] } ?: h
-            if (sonuc.any { kotlin.math.abs(it.first - an) < 6_000 }) continue
+            if (sonuc.any { kotlin.math.abs(it.first - an) < enAzAra }) continue
             if (yak != null) kullanilan += yak
             sonuc += an to yak
         }

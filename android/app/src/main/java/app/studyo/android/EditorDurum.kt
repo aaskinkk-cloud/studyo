@@ -2558,9 +2558,14 @@ class EditorDurum(private val ctx: Context, id: String) {
     /** Önizlemedeki anı kapak karesi yapar. */
     /** 5.39 (Ahmet: "Katmanlar'dan ekrandaki görüntüyü kapak yap; yazıları, stili ve o anı kapağa götür"):
      *  oynatıcının olduğu anın karesi + o anda ekranda görünen yazılar (yazı katmanları, giriş başlığı) + ilk yazının biçimi. */
-    fun kapakBuradan() {
+    /** 5.54: giriş başlığı kapağa — ekranda başlık görünüyorsa o andaki kare, görünmüyorsa başlığın tam göründüğü an. */
+    fun kapakGiristen() {
+        val p = proje.value; val (a, b) = Zaman.girisAralik(p); val t = anlik()
+        kapakBuradan(if (t in a until b) t else ((a + b) / 2).coerceAtLeast(0))
+    }
+    fun kapakBuradan(an: Long? = null) {
         val p = proje.value; if (p.klipler.isEmpty()) return
-        val t = anlik().coerceIn(0, (p.klipMs - 1).coerceAtLeast(0))
+        val t = (an ?: anlik()).coerceIn(0, (p.klipMs - 1).coerceAtLeast(0))
         var b = 0L; var i = p.klipler.lastIndex
         for (j in p.klipler.indices) { val d = p.zKlip(j).sureMs; if (t < b + d) { i = j; break }; b += d }
         if (i == p.klipler.lastIndex && t >= b + p.zKlip(i).sureMs) b = baslangic(i)
@@ -2568,16 +2573,17 @@ class EditorDurum(private val ctx: Context, id: String) {
         val yerel = ((t - b).coerceAtLeast(0) * k.hiz).toLong()
         val yazilar = p.katmanlar.filter { it.tur == "metin" && !it.gizli && t >= it.basMs && t < it.sonMs && it.metin.isNotBlank() }.sortedBy { it.y }
         val giris = if (p.giris.acik) Zaman.girisAralik(p).let { (a, c) -> t in a until c } else false
-        val satirlar = (if (giris) listOf(p.giris.baslik.replace("|", " ").trim()) else emptyList()) + yazilar.map { it.metin.trim() }
+        val satirlar = if (giris) listOf(p.giris.baslik) else yazilar.map { it.metin.trim() }
         val ilk = yazilar.firstOrNull()
         // 5.40 (Ahmet: "ekrandaki yazı şablonuyla birlikte kapağa geç"): ekrandaki şablon (Reels r_* stilleri) kapağa aynen geçer
-        val gs = p.giris.stil
         kapakDegis { kp ->
             var y = kp.copy(kaynakUri = k.uri, kaynakMs = if (k.foto) 0 else k.basMs + yerel, kaynakFoto = k.foto)
-            if (satirlar.any { it.isNotBlank() }) y = y.copy(yazi = satirlar.filter { it.isNotBlank() }.joinToString("\n"))
+            if (!giris && satirlar.any { it.isNotBlank() }) y = y.copy(yazi = satirlar.filter { it.isNotBlank() }.joinToString("\n"))
             when {
-                giris && gs.startsWith("r_") -> y = y.copy(stil = gs, bant = p.giris.bant.split('|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"),
-                    konum = p.giris.konum.takeIf { it in setOf("ust", "orta", "alt") } ?: y.konum)
+                // 5.54: başlık kapağa ekrandaki çizimin aynısıyla geçer (bütün giriş stilleri, klasikler dahil)
+                giris -> y = y.copy(stil = "giris", giris = p.giris, yazi = p.giris.baslik.split('|').joinToString("\n") { it.trim() }.trim(),
+                    bant = p.giris.bant.split('|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"),
+                    konum = p.giris.konum, boyut = 0.11f)
                 ilk != null && ilk.stil.startsWith("r_") -> y = y.copy(stil = ilk.stil,
                     bant = ilk.alt.split('|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"),
                     konum = when { ilk.y < 0.38f -> "ust"; ilk.y > 0.62f -> "alt"; else -> "orta" })

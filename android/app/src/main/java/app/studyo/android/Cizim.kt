@@ -529,6 +529,19 @@ object Cizim {
         return sb
     }
 
+    /** 5.54: giriş başlığının tam göründüğü an (şablon kartları ve kapak aynı çizimi kullanır). */
+    fun girisCiz(c: Canvas, g: Giris, W: Int, H: Int): Boolean {
+        if (g.reels) {
+            val ss = Reels.seritler(g, W, H)
+            for (sr in ss) c.drawBitmap(sr.bmp, (sr.cx + 1f) / 2f * W - sr.bmp.width / 2f, (1f - sr.cy) / 2f * H - sr.bmp.height / 2f, null)
+            return ss.isNotEmpty()
+        }
+        val y = giris(g, W, H) ?: return false
+        val (x0, y0) = y.solUst(W, H)
+        c.drawBitmap(y.bmp, x0, y0, Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (y.alfa * 255).toInt().coerceIn(0, 255) })
+        return true
+    }
+
     fun kapak(kp: Kapak, kaynak: Bitmap?, logo: Logo?, W: Int, H: Int): Bitmap {
         val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
@@ -554,8 +567,14 @@ object Cizim {
         val vurgu = kp.vurgu.toInt()
         if (kp.stil.startsWith("r_")) {
             // 3.60: Reels kapakları da girişle aynı profesyonel çizim (kendi yerinde)
-            ReelsCiz.tumunuCiz(c, ReelsCiz.ogeler(kp.stil, kp.yazi, kp.bant, W, H, kp.boyut / 0.11f, when (kp.konum) { "ust" -> 0.3f; "orta" -> 0.5f; else -> 0.68f }))
+            // 5.54 KÖK NEDEN ("yazının stili kapakta bozuluyor"): çizim satır ve bantları '|' ile ayırır, kapak ise '\n' tutuyordu → hepsi tek satıra yapışıyordu
+            ReelsCiz.tumunuCiz(c, ReelsCiz.ogeler(kp.stil, kp.yazi.replace('\n', '|'), kp.bant.replace('\n', '|'), W, H, kp.boyut / 0.11f, when (kp.konum) { "ust" -> 0.3f; "orta" -> 0.5f; else -> 0.68f }))
             if (kp.logo) yuvarlakLogo(logo, (k * 0.16f).toInt())?.let { lg -> c.drawBitmap(lg, W - lg.width - k * 0.04f, k * 0.04f, null) }
+            return b
+        }
+        if (kp.stil == "giris" && kp.giris != null) {   // 5.54: ekrandaki giriş başlığının aynısı
+            kp.girisYazi()?.let { girisCiz(c, it, W, H) }
+            if (kp.logo) yuvarlakLogo(logo, (k * 0.16f).toInt())?.let { lg -> c.drawBitmap(lg, k * 0.04f, k * 0.04f, null) }
             return b
         }
         val blok = when (kp.stil) {

@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.53 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.54 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.54 (24.12.2026): logo arka arkaya açılmaz; giriş başlığı kapağa aynen geçer
+
+- **Büyük logo:** kök neden — logo geçişi planı, logonun açılışta ("Logo büyüyerek") ya da fragman sonunda zaten geldiğini bilmiyordu. Artık logonun göründüğü yerlerin (başlık dahil) 20 sn çevresine geçiş logosu konmaz, geçiş logolarının arası da en az 20 sn ("her … sn" planında seçilen aralık geçerli). Önizleme + kayıt.
+- **Kapak:** Giriş başlığı kartında **"Kapağa aktar"** düğmesi — o anki kare ve başlık, ekrandaki çizimin aynısıyla (stil, yer, boyut, bantlar) Kapak düzenleyiciye geçer. Şablonlarda "Ekrandaki gibi" adıyla durur; yazı, yer ve boyut kapakta da değişir. Katmanlar › "Kapak resmi al" da aynı yolu kullanır.
+- **Kök neden:** kapak satır ve bantları `\n`, çizim `|` ile ayırıyordu; Reels stillerinde (kapak önerileri dahil) satırlar tek satıra yapışıyordu.
 
 ## Yerel 5.53 (24.12.2026): Kapak tek yerde
 

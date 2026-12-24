@@ -2578,6 +2578,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         // 5.40 (Ahmet: "ekrandaki yazı şablonuyla birlikte kapağa geç"): ekrandaki şablon (Reels r_* stilleri) kapağa aynen geçer
         kapakDegis { kp ->
             var y = kp.copy(kaynakUri = k.uri, kaynakMs = if (k.foto) 0 else k.basMs + yerel, kaynakFoto = k.foto)
+            if (satirlar.any { it.isNotBlank() }) y = y.yerSifir()   // 5.55: yeni aktarılan yazı kendi yerinde başlar
             if (!giris && satirlar.any { it.isNotBlank() }) y = y.copy(yazi = satirlar.filter { it.isNotBlank() }.joinToString("\n"))
             when {
                 // 5.54: başlık kapağa ekrandaki çizimin aynısıyla geçer (bütün giriş stilleri, klasikler dahil)
@@ -2633,6 +2634,29 @@ class EditorDurum(private val ctx: Context, id: String) {
                 }.getOrNull()
             }
             kapakResmi.value = b
+        }
+    }
+
+    /** 5.55: parmakla taşırken anında görünsün diye kapak iki kat: zemin ve (kendi yerindeki) yazı. */
+    class KapakKatman(val zemin: android.graphics.Bitmap, val yazi: android.graphics.Bitmap, val sinir: android.graphics.RectF)
+    suspend fun kapakKatman(kp: Kapak): KapakKatman? = withContext(Dispatchers.IO) {
+        if (kp.yazi.isBlank()) return@withContext null
+        runCatching {
+            val p = proje.value; val (w, h) = Cizim.kapakBoyut(p.bicim); val o = 640f / maxOf(w, h); val t = kp.yerSifir()
+            val sinir = Cizim.kapakSinir(t, w, h) ?: return@runCatching null
+            val y = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            Cizim.kapakYaziCiz(android.graphics.Canvas(y), t, w, h)
+            KapakKatman(Cizim.kapak(t, kapakKaynak(t), p.logo, (w * o).toInt(), (h * o).toInt(), yazili = false), y, sinir)
+        }.onFailure { Kayit.hata("kapak katman", it) }.getOrNull()
+    }
+    /** Dokuz hazır yer. Sola/sağa yaslanan geniş yazı (karenin %60'ından geniş) %55'e küçülür; yoksa yana kayacak yeri kalmaz. */
+    fun kapakYerSec(yer: String) {
+        kapsam.launch {
+            val p = proje.value; val (w, h) = Cizim.kapakBoyut(p.bicim)
+            val s = withContext(Dispatchers.Default) { runCatching { Cizim.kapakSinir(p.kapak, w, h) }.getOrNull() }
+            if (s == null) { mesaj.value = "Önce kapak yazısı yaz"; return@launch }
+            val yanda = yer.endsWith("sol") || yer.endsWith("sag"); val en = s.width() * p.kapak.olcek
+            kapakDegis { it.copy(yer = yer, ofsX = 0f, ofsY = 0f, olcek = if (yanda && en > 0.6f) 0.55f / s.width() else it.olcek) }
         }
     }
 

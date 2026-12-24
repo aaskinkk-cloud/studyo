@@ -8,6 +8,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -23,11 +27,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -89,9 +97,7 @@ fun KapakEditoru(vm: EditorDurum, kapat: () -> Unit) {
             // ---- kapak önizlemesi ----
             Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.aspectRatio(oran, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(4.dp)).background(Color.Black)) {
-                    val r = resim
-                    if (r != null) Image(r.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    else KlipResmi(p.klipler.firstOrNull(), Modifier.fillMaxSize())
+                    KapakTuvali(vm, p, resim)
                 }
             }
             if (arac.isEmpty()) {
@@ -102,7 +108,7 @@ fun KapakEditoru(vm: EditorDurum, kapat: () -> Unit) {
                 }
                 if (p.klipler.isNotEmpty()) {
                     KareSecici(vm, p)
-                    Text("Kare seçmek için kaydır ya da dokun", color = Renk.soluk, fontSize = 12.sp, textAlign = TextAlign.Center,
+                    Text(if (kp.yazi.isBlank()) "Kare seçmek için kaydır ya da dokun" else "Kare seçmek için şeridi kaydır · yazıyı kapakta sürükle, iki parmakla büyüt", color = Renk.soluk, fontSize = 12.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
                 } else Text("Önce video ya da fotoğraf ekle; ya da İçe aktar ile bir fotoğraf seç.", color = Renk.soluk, fontSize = 12.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
@@ -156,6 +162,82 @@ fun KapakEditoru(vm: EditorDurum, kapat: () -> Unit) {
     uyari?.let { u ->
         AlertDialog(onDismissRequest = { vm.uyari.value = null }, text = { Text(u) },
             confirmButton = { TextButton(onClick = { vm.uyari.value = null }) { Text("Tamam") } })
+    }
+}
+
+/** 5.55 (Ahmet: "parmakla sürükleyip büyütüp küçülteyim"): kapak önizlemesi — bir parmak = yazıyı taşı, iki parmak = boyut.
+ *  Hareket sırasında zemin ve yazı ayrı katman (akıcı, yeniden çizim yok); bırakınca kesin çizime döner. Ortaya gelince kılavuz çizgisi ve yakalama. */
+@Composable
+private fun KapakTuvali(vm: EditorDurum, p: Proje, resim: Bitmap?) {
+    val kp = p.kapak
+    val katman by produceState<EditorDurum.KapakKatman?>(null, kp.yerSifir(), p.logo, p.bicim) { delay(200); value = vm.kapakKatman(kp) }
+    var hareket by remember { mutableStateOf(false) }      // katmanlı görünüm (bırakınca yeni çizim gelene kadar sürer)
+    var parmak by remember { mutableStateOf(false) }
+    var ox by remember { mutableFloatStateOf(0f) }; var oy by remember { mutableFloatStateOf(0f) }; var ol by remember { mutableFloatStateOf(1f) }
+    val kpG by rememberUpdatedState(kp); val kaG by rememberUpdatedState(katman)
+    LaunchedEffect(resim) { if (!parmak) hareket = false }
+    fun yakala(merkez: Float) = if (kotlin.math.abs(merkez - 0.5f) < 0.015f) 0.5f else merkez
+    Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            val ka = kaG ?: return@awaitEachGesture
+            val s = ka.sinir
+            val (x0, y0) = Cizim.kapakYeri(kpG, s)
+            var hx = x0; var hy = y0; var hs = kpG.olcek; var top = Offset.Zero; var tz = 1f; var basladi = false
+            do {
+                val ev = awaitPointerEvent(); val pan = ev.calculatePan(); val z = ev.calculateZoom()
+                if (!basladi) { top += pan; tz *= z
+                    if (top.getDistance() > viewConfiguration.touchSlop || kotlin.math.abs(tz - 1f) > 0.03f) { basladi = true; ox = hx; oy = hy; ol = hs; parmak = true; hareket = true } }
+                if (basladi) {
+                    hs = (hs * z).coerceIn(0.25f, 3f)
+                    hx = (hx + pan.x / size.width).coerceIn(0.02f - s.centerX(), 0.98f - s.centerX())      // merkez karede kalır: yazı kaybolmaz
+                    hy = (hy + pan.y / size.height).coerceIn(0.02f - s.centerY(), 0.98f - s.centerY())
+                    ox = yakala(s.centerX() + hx) - s.centerX(); oy = yakala(s.centerY() + hy) - s.centerY(); ol = hs
+                    ev.changes.forEach { it.consume() }
+                }
+            } while (ev.changes.any { it.pressed })
+            if (basladi) { parmak = false; vm.kapakDegis { it.copy(ofsX = ox, ofsY = oy, olcek = ol, yer = "") } }
+        }
+    }) {
+        val ka = katman
+        if (hareket && ka != null) {
+            Image(ka.zemin.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            Image(ka.yazi.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer {
+                transformOrigin = TransformOrigin(ka.sinir.centerX(), ka.sinir.centerY())
+                scaleX = ol; scaleY = ol; translationX = ox * size.width; translationY = oy * size.height
+            }, contentScale = ContentScale.Fit)
+            if (parmak && kotlin.math.abs(ka.sinir.centerX() + ox - 0.5f) < 0.0005f) Box(Modifier.align(Alignment.Center).width(1.dp).fillMaxHeight().background(Color(0xCCFFFFFF)))
+            if (parmak && kotlin.math.abs(ka.sinir.centerY() + oy - 0.5f) < 0.0005f) Box(Modifier.align(Alignment.Center).height(1.dp).fillMaxWidth().background(Color(0xCCFFFFFF)))
+        } else if (resim != null) Image(resim.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else KlipResmi(p.klipler.firstOrNull(), Modifier.fillMaxSize())
+    }
+}
+
+/** 5.55: yazının yeri — dokuz hazır yer (üst/orta/alt × sol/orta/sağ), KonumSecici ile aynı görünüm. */
+@Composable
+private fun KapakYerSecici(vm: EditorDurum, kp: Kapak) {
+    val ton = Renk.tonla(Color(TON[0])); val sekil = RoundedCornerShape(6.dp)
+    val tasindi = kp.yerSifir() != kp
+    val secili = kp.yer.ifEmpty { if (tasindi) "" else "${kp.konum}-orta" }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("ust", "orta", "alt").forEach { d ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("sol", "orta", "sag").forEach { y ->
+                        val on = secili == "$d-$y"
+                        Box(Modifier.size(50.dp, 34.dp).clip(sekil).background(Renk.kart2).border(if (on) 2.dp else 0.dp, if (on) ton else Color.Transparent, sekil).clickable { vm.kapakYerSec("$d-$y") }) {
+                            Box(Modifier.align(BiasAlignment(when (y) { "sol" -> -1f; "sag" -> 1f; else -> 0f }, when (d) { "ust" -> -1f; "alt" -> 1f; else -> 0f }))
+                                .padding(6.dp).width(20.dp).height(5.dp).clip(RoundedCornerShape(2.dp)).background(if (on) ton else Renk.soluk.copy(alpha = 0.6f)))
+                        }
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text("Kapakta yazıyı parmağınla sürükle, iki parmakla büyüt ya da küçült.", color = Renk.soluk, fontSize = 12.5.sp, lineHeight = 16.sp)
+            if (tasindi) Text("İlk yerine al", color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp))
+                .border(1.dp, Renk.cizgi, RoundedCornerShape(8.dp)).clickable { vm.kapakDegis { it.yerSifir() } }.padding(horizontal = 12.dp, vertical = 7.dp))
+        }
     }
 }
 
@@ -228,7 +310,7 @@ private fun SablonIzgara(vm: EditorDurum, p: Proje) {
             items(liste.size) { n ->
                 val (s, ad) = liste[n]
                 val on = kp.stil == s
-                val bmp by produceState<Bitmap?>(null, s, kaynak, yazi, kp.vurgu, kp.konum, kp.boyut, kp.bant to kp.giris, p.bicim, p.logo) {
+                val bmp by produceState<Bitmap?>(null, s, kaynak, yazi, kp.vurgu, kp.konum, kp.boyut, kp.bant to kp.giris, p.bicim to kp.copy(yazi = "", stil = ""), p.logo) {
                     value = withContext(Dispatchers.Default) { runCatching { Cizim.kapak(kp.copy(stil = s, yazi = yazi), kaynak, p.logo, oW, oH) }.getOrNull() }
                 }
                 Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { if (!on) vm.kapakDegis { it.copy(stil = s) } }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -256,7 +338,7 @@ private fun KapakYaziAraci(vm: EditorDurum, kp: Kapak) {
         MetinEditoru(kp.bant, "Bantlar (her satır ayrı bant)", { y -> vm.kapakDegis { it.copy(bant = y) } }, enCokSatir = 3)
     }
     Text("YERİ", color = Renk.soluk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-    KonumSecici(kp.konum, Renk.tonla(Color(TON[0]))) { s -> vm.kapakDegis { it.copy(konum = s) } }
+    KapakYerSecici(vm, kp)
 }
 
 @Composable

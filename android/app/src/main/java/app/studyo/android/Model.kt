@@ -342,7 +342,11 @@ data class Kapak(
     val vurgu: Long = 0xFFFFD400, val logo: Boolean = true, val canli: Boolean = true, val bant: String = "",
     /** 5.54: stil = "giris" iken kapağa ekrandaki giriş başlığı AYNI çizimle konur (stil, yer, boyut, kaydırma). Yazı/bant/yer/boyut kapakta yine değişir. */
     val giris: Giris? = null,
+    /** 5.55: yazı bloğu kapakta parmakla taşınır / iki parmakla boyutlanır — ofs: karenin oranı (sağ/aşağı +), olcek: çarpan.
+     *  yer: dokuz hazır yerden biri ("ust-sol" … "alt-sag"); doluysa blok kenara kendi genişliğine göre yaslanır, parmakla taşınınca boşalır. */
+    val ofsX: Float = 0f, val ofsY: Float = 0f, val olcek: Float = 1f, val yer: String = "",
 ) {
+    fun yerSifir() = copy(ofsX = 0f, ofsY = 0f, olcek = 1f, yer = "")
     fun girisYazi(): Giris? = giris?.let { g -> g.copy(acik = true, baslik = yazi.replace('\n', '|'), bant = bant.replace('\n', '|'), konum = konum, olcek = g.olcek * (boyut / 0.11f)) }
 }
 

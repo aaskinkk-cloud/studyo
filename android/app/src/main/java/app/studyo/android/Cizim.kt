@@ -542,7 +542,7 @@ object Cizim {
         return true
     }
 
-    fun kapak(kp: Kapak, kaynak: Bitmap?, logo: Logo?, W: Int, H: Int): Bitmap {
+    fun kapak(kp: Kapak, kaynak: Bitmap?, logo: Logo?, W: Int, H: Int, yazili: Boolean = true): Bitmap {
         val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         if (kaynak != null) {
@@ -562,6 +562,31 @@ object Cizim {
         } else {
             c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { shader = LinearGradient(0f, 0f, W.toFloat(), H.toFloat(), 0xFF243444.toInt(), 0xFF2EC5D3.toInt(), Shader.TileMode.CLAMP) })
         }
+        val sinir = if (kp.yazi.isBlank() || kp.yerSifir() == kp) null else kapakSinir(kp, W, H)
+        if (yazili) {
+            if (sinir == null) kapakYaziCiz(c, kp, W, H) else {
+                val (ox, oy) = kapakYeri(kp, sinir)
+                c.save(); c.translate(ox * W, oy * H); c.scale(kp.olcek, kp.olcek, sinir.centerX() * W, sinir.centerY() * H)
+                kapakYaziCiz(c, kp, W, H); c.restore()
+            }
+        }
+        if (kp.logo) yuvarlakLogo(logo, (min(W, H) * 0.16f).toInt())?.let { lg ->
+            val m = min(W, H) * 0.04f; var sagda = kp.stil.startsWith("r_")
+            // 5.55: taşınan yazı logonun köşesine gelirse logo öbür üst köşeye geçer (orası boşsa)
+            if (sinir != null) {
+                val (ox, oy) = kapakYeri(kp, sinir); val gw = sinir.width() * kp.olcek * W / 2; val gh = sinir.height() * kp.olcek * H / 2
+                val cx = (sinir.centerX() + ox) * W; val cy = (sinir.centerY() + oy) * H
+                fun carpar(sag: Boolean): Boolean { val lx = if (sag) W - lg.width - m else m
+                    return cx - gw < lx + lg.width && cx + gw > lx && cy - gh < m + lg.height && cy + gh > m }
+                if (carpar(sagda) && !carpar(!sagda)) sagda = !sagda
+            }
+            c.drawBitmap(lg, if (sagda) W - lg.width - m else m, m, null)
+        }
+        return b
+    }
+
+    /** Kapak yazısını kendi yerinde (taşınmamış, ölçeksiz) çizer. */
+    fun kapakYaziCiz(c: Canvas, kp: Kapak, W: Int, H: Int) {
         val k = min(W, H).toFloat()
         val boy = kp.boyut * k
         val vurgu = kp.vurgu.toInt()
@@ -569,14 +594,9 @@ object Cizim {
             // 3.60: Reels kapakları da girişle aynı profesyonel çizim (kendi yerinde)
             // 5.54 KÖK NEDEN ("yazının stili kapakta bozuluyor"): çizim satır ve bantları '|' ile ayırır, kapak ise '\n' tutuyordu → hepsi tek satıra yapışıyordu
             ReelsCiz.tumunuCiz(c, ReelsCiz.ogeler(kp.stil, kp.yazi.replace('\n', '|'), kp.bant.replace('\n', '|'), W, H, kp.boyut / 0.11f, when (kp.konum) { "ust" -> 0.3f; "orta" -> 0.5f; else -> 0.68f }))
-            if (kp.logo) yuvarlakLogo(logo, (k * 0.16f).toInt())?.let { lg -> c.drawBitmap(lg, W - lg.width - k * 0.04f, k * 0.04f, null) }
-            return b
+            return
         }
-        if (kp.stil == "giris" && kp.giris != null) {   // 5.54: ekrandaki giriş başlığının aynısı
-            kp.girisYazi()?.let { girisCiz(c, it, W, H) }
-            if (kp.logo) yuvarlakLogo(logo, (k * 0.16f).toInt())?.let { lg -> c.drawBitmap(lg, k * 0.04f, k * 0.04f, null) }
-            return b
-        }
+        if (kp.stil == "giris" && kp.giris != null) { kp.girisYazi()?.let { girisCiz(c, it, W, H) }; return }   // 5.54: ekrandaki giriş başlığının aynısı
         val blok = when (kp.stil) {
             "kutulu" -> Blok(vurgulu(kp.yazi, 0xFFFFFFFF.toInt(), vurgu), boy, 0xFFFFFFFF.toInt(), zemin = 0xCC000000.toInt(), agir = true)
             "bant" -> Blok(vurgulu(kp.yazi, 0xFF111111.toInt(), 0xFFE53935.toInt()), boy, 0xFF111111.toInt(), zemin = vurgu, agir = true)
@@ -587,11 +607,26 @@ object Cizim {
             val y = when (kp.konum) { "ust" -> m; "orta" -> (H - t.height) / 2f; else -> H - t.height - m }
             c.drawBitmap(t, (W - t.width) / 2f, y, null)
         }
-        if (kp.logo) yuvarlakLogo(logo, (k * 0.16f).toInt())?.let { lg ->
-            val m = k * 0.04f
-            c.drawBitmap(lg, m, m, null)
-        }
-        return b
+    }
+
+    /** 5.55: yazı bloğunun kendi yerindeki sınırları (karenin oranı 0…1); yazı yoksa null. Küçük bir çizimde dolu pikseller aranır. */
+    fun kapakSinir(kp: Kapak, W: Int, H: Int): RectF? {
+        val o = 320f / max(W, H); val w = (W * o).toInt().coerceAtLeast(8); val h = (H * o).toInt().coerceAtLeast(8)
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(b)
+        c.scale(w.toFloat() / W, h.toFloat() / H); kapakYaziCiz(c, kp, W, H)
+        val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h); b.recycle()
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) if (px[y * w + x] ushr 24 > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+        return if (x1 < x0) null else RectF(x0.toFloat() / w, y0.toFloat() / h, (x1 + 1f) / w, (y1 + 1f) / h)
+    }
+
+    /** 5.55: bloğun kayması (kare oranı): elle taşınmışsa ofs; hazır yerdeyse kenardan %4 payla yaslanır. */
+    fun kapakYeri(kp: Kapak, s: RectF): Pair<Float, Float> {
+        if (kp.yer.isEmpty()) return kp.ofsX to kp.ofsY
+        val gw = s.width() * kp.olcek / 2; val gh = s.height() * kp.olcek / 2; val m = 0.04f
+        val x = when { kp.yer.endsWith("sol") -> m + gw; kp.yer.endsWith("sag") -> 1f - m - gw; else -> 0.5f }
+        val y = when { kp.yer.startsWith("ust") -> m + gh; kp.yer.startsWith("alt") -> 1f - m - gh; else -> 0.5f }
+        return x - s.centerX() to y - s.centerY()
     }
 }
 

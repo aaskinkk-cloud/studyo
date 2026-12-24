@@ -2,6 +2,8 @@
 
 package app.studyo.android
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +48,9 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
     val id = k.id
     DisposableEffect(Unit) { vm.arkaPaneli.value = true; onDispose { vm.arkaPaneli.value = false } }
     val firca by vm.arkaFirca.collectAsState()
+    val resimler by vm.zeminResimleri.collectAsState()
+    LaunchedEffect(Unit) { vm.zeminYenile() }
+    val resimSec = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> vm.zeminEkle(id, l) }
     Kart("Arkada yazı (bu klipte)", hepsine = if (a.etkin) ({ vm.arkaHepsine(k) }) else null, buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) {
         ilerleme?.let { (f, et) ->
             Text("$et… %${(f * 100).roundToInt()}", color = Renk.yazi, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
@@ -118,13 +123,26 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
         // ---- arka plan rengi ----
         Text("Arka plan", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ZeminKarti("Kendi", null, a.zemin.isEmpty()) { vm.arkaDegis(id) { it.copy(zemin = "") } }
-            Arka.ZEMINLER.forEach { z -> ZeminKarti(z.ad, z, a.zemin == z.kod) { vm.arkaDegis(id) { it.copy(zemin = z.kod) }; if (a.maske.isEmpty()) tara() } }
+            ZeminKarti("Kendi", null, a.zemin.isEmpty()) { vm.zeminSec(id, "") }
+            ResimEkleKarti { resimSec.launch(arrayOf("image/*")) }
+            resimler.forEach { y -> key(y) { ResimKarti(y, a.zemin == Arka.RESIM + y) { vm.zeminSec(id, Arka.RESIM + y) } } }
+            Arka.ZEMINLER.forEach { z -> ZeminKarti(z.ad, z, a.zemin == z.kod) { vm.zeminSec(id, z.kod) } }
+        }
+        if (a.zemin.startsWith(Arka.RESIM)) DugmeSirasi("Bu resmi listeden sil" to { vm.zeminSil(id, a.zemin.removePrefix(Arka.RESIM)) })
+
+        // ---- 5.60: yandan ışık çizgisi ----
+        Text("Yandan ışık çizgisi", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Secenekler(listOf("" to "Yok", "sol" to "Solda", "sag" to "Sağda"), a.cizgi, sutun = 3) { v ->
+            vm.arkaDegis(id) { it.copy(cizgi = v) }; if (v.isNotEmpty() && a.maske.isEmpty()) tara() }
+        if (a.cizgi.isNotEmpty()) {
+            RenkSirasi(a.cizgiRenk) { r -> vm.arkaDegis(id) { it.copy(cizgiRenk = r) } }
+            Kaydirici("Çizgi kalınlığı", a.cizgiKalin, 0.015f..0.13f, { "%${(it / 0.13f * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(cizgiKalin = v) } }
+            Kaydirici("Çizgi ışığı", a.cizgiIsik, 0f..1f, { if (it < 0.03f) "yok" else "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(cizgiIsik = v) } }
         }
 
         // ---- kişi / nesne: taşı, büyüt ----
         if (a.maske.isNotEmpty()) {
-            if (a.zemin.isEmpty()) Text("Kişiyi / nesneyi parmakla taşımak ve büyütmek için bir arka plan rengi seç.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
+            if (a.zemin.isEmpty()) Text("Kişiyi / nesneyi parmakla taşımak ve büyütmek için bir arka plan rengi ya da resmi seç.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
             else {
                 Text("✋ Ekranda kişiyi / nesneyi tutup taşı · iki parmakla büyüt, küçült", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
                 Kaydirici("Kişi / nesne boyutu", a.nOlcek.coerceIn(0.2f, 3f), 0.2f..3f, { "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(nOlcek = v) } }
@@ -198,6 +216,27 @@ private fun ZeminKarti(ad: String, z: ArkaZemin?, secili: Boolean, sec: () -> Un
         val zem = if (z == null) c.background(Renk.kart2) else c.background(Brush.verticalGradient(0f to Color(z.a), 0.55f to Color(z.b), 1f to Color(z.c)))
         Box(zem.border(if (secili) 2.5.dp else 0.5.dp, if (secili) Renk.turuncu else Renk.cizgi, CircleShape), contentAlignment = Alignment.Center) { if (z == null) Simge("kapak", Renk.soluk, 18.dp) }
         Text(ad, color = if (secili) Renk.turuncu else Renk.yazi, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+/** 5.60: kendi resmini ekle. */
+@Composable
+private fun ResimEkleKarti(ekle: () -> Unit) {
+    Column(Modifier.width(62.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = ekle).padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Renk.turuncu, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) { Simge("ekle", Renk.turuncu, 18.dp) }
+        Text("Resim ekle", color = Renk.turuncu, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
+private fun ResimKarti(yol: String, secili: Boolean, sec: () -> Unit) {
+    val b by produceState<android.graphics.Bitmap?>(null, yol) { value = withContext(Dispatchers.IO) { runCatching { Medya.ornekleCoz(java.io.File(yol), 160) }.getOrNull() } }
+    val sekil = RoundedCornerShape(10.dp)
+    Column(Modifier.width(62.dp).clip(sekil).clickable(onClick = sec).padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(38.dp).clip(sekil).background(Renk.kart2).border(if (secili) 2.5.dp else 0.5.dp, if (secili) Renk.turuncu else Renk.cizgi, sekil)) {
+            b?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.fillMaxSize().padding(if (secili) 2.5.dp else 0.dp).clip(sekil), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+        }
+        Text("Resmim", color = if (secili) Renk.turuncu else Renk.yazi, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

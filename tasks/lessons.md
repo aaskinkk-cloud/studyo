@@ -52,3 +52,4 @@
 - 24.12.2026 · Sık görülen temel öğelerde (tutamaç, zaman çubuğu) süslü tasarım yerine standart, ince, tema renginde biçim kullan. Kaydırıcı içeren satırı dar kutuya koyarken kaydırıcıya kalan genişliği hesapla.
 - 24.12.2026 · Aynı öğe (büyük logo) birden çok özellikten geliyorsa yerleşim planı hepsini birlikte hesaba katar. Bir çizimi başka yere taşırken metni yeniden kurma; aynı çizim fonksiyonunu aynı veriyle çağır (ayraç farkı: çizim '|', metin kutusu '\n').
 - 24.12.2026 · Yeni bir seçenek (stil, tür) eklenince eski sınamaların hepsini yeni seçenekle ve bütün oranlarda (9:16, 1:1, 16:9) push'tan ÖNCE çalıştır; sınama hatasını okumadan push etme (5.58'de uzun bandın 1:1/16:9 yerleşimi böyle kaçtı).
+- 25.12.2026 · Kare üstünde çalışan yeni bir etki eklerken klibin hareketi (yakınlaşma) + Sığdır birlikte denensin: Media3'te her etki kendi tuvalinin dışına taşan kısmı keser; geometri hesabı kesilen yeri "var" sayarsa siyah görünür.

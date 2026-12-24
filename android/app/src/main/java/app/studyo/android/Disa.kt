@@ -368,9 +368,11 @@ object Disa {
                 val etk = ArrayList<androidx.media3.effect.GlEffect>()
                 if (B != null) renkEtkisi(B)?.let { etk += it }
                 if (B != null) etk += YuzGizleEtki.hepsi(B, 0L, 0L, dogrudan = true)   // 3.83: gelen klipte de yüzler gizli
-                if (B != null) hareket(B, W, H, j + 1, B.sureMs, 0L, 0L, dogrudan = true)?.let { etk += it }
+                val hrkB = if (B != null) hareket(B, W, H, j + 1, B.sureMs, 0L, 0L, dogrudan = true) else null
+                if (B == null || !hareketSonra(B)) hrkB?.let { etk += it }
                 etk += Presentation.createForWidthAndHeight(W, H,
                     if (B != null && B.doldur) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT)
+                if (B != null && hareketSonra(B)) hrkB?.let { etk += it }
                 if (B != null) {
                     B.renk?.keskinlik?.takeIf { it > 0.005f }?.let { etk += KeskinEtki(it) }
                     if (B.arkaBulanik > 0.01f) etk += BulanikEtki.hepsi(B.arkaBulanik)
@@ -554,9 +556,11 @@ object Disa {
         // 3.49: renk ve ışık (önce: kaynak renklerine uygulanır) · 3.59: filtre aynı LUT'ta
         renkEtkisi(k)?.let { v += it }
         v += YuzGizleEtki.hepsi(k, cizelgeBas, ofsMs)   // 3.83: yüz gizleme — kaynak karede, kadraj/hareketten önce (yüzle birlikte hareket eder)
-        hareket(k, W, H, i, tamMs, ofsMs, cizelgeBas)?.let { v += it }   // akıllı kadraj + otomatik hareket
+        val hrk = hareket(k, W, H, i, tamMs, ofsMs, cizelgeBas)   // akıllı kadraj + otomatik hareket
+        if (!hareketSonra(k)) hrk?.let { v += it }
         v += Presentation.createForWidthAndHeight(W, H,
             if (k.doldur) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT)
+        if (hareketSonra(k)) hrk?.let { v += it }
         k.renk?.keskinlik?.takeIf { it > 0.005f }?.let { v += KeskinEtki(it) }   // 3.53: çıkış çözünürlüğünde keskinleştirme
         if (k.arkaBulanik > 0.01f) v += BulanikEtki.hepsi(k.arkaBulanik)   // 3.61 / 3.72: arka plan bulanık (dört geçişli, hafif karartmalı)
         v += ArkaEtki.olustur(k, W, H, i, tamMs, cizelgeBas, ofsMs)   // 5.56: arkada yazı / renkli arka plan (efekt ve geçiş bunun üstüne uygulanır)
@@ -620,18 +624,27 @@ object Disa {
         y.ayar(StaticOverlaySettings.Builder(), W, H).setAlphaScale(y.alfa).build()
     )
 
+    /** 5.60 KÖK NEDEN (Arkada: klip hareket ederken başın üstü siyah): hareket, kareye yerleştirmeden ÖNCE kaynağın kendi tuvalinde uygulanıyor;
+     *  Sığdır'da yakınlaşınca görüntünün sınırını aşan kısım orada kesiliyor, kenar bandında siyah kalıyordu. Maske ise o yerde kişi
+     *  olduğunu biliyor → siyah parça kişi diye gösteriliyordu. Arkada açık ve Sığdır'da hareket, kareye yerleştirdikten sonra
+     *  (bütün kare içinde) uygulanır; düzenleme önizlemesi zaten böyleydi. Diğer kliplerde sıra değişmez. */
+    private fun hareketSonra(k: Klip) = !k.doldur && k.arkada?.let { it.etkin && it.maske.isNotEmpty() } == true
+
     /** Fotoğrafta yavaş yakınlaşma (%8; dikey kişi fotoğrafında yüze doğru, bkz. Yuz). Zaman damgası klibin ilk karesinden ölçülür. */
     /** tamMs: klibin ekrandaki tam süresi (geçiş dahil), basMs: bu parçanın klip içindeki başlangıcı (kuyrukta tam − T).
      *  Hareket kapalı ve kadraj ortadaysa efekt eklenmez. */
     private fun hareket(k: Klip, W: Int, H: Int, i: Int, tamMs: Long, basMs: Long, cizelgeBas: Long, dogrudan: Boolean = false): MatrixTransformation? {
         val D = tamMs / 1000f
-        if (!k.kenBurns) { val a = Yuz.an(k, W, H, 0f, i, D); if (Yuz.sabitMi(a)) return null; val m = Yuz.matris(a); return MatrixTransformation { m } }
+        val sonra = hareketSonra(k); val (dw, dh) = Geometri.boyut(k, W, H)
+        // yerleştirmeden sonra uygulanıyorsa kayma, görüntünün değil karenin boyuna göre yazılır
+        fun matris(a: Yuz.An) = if (!sonra) Yuz.matris(a) else android.graphics.Matrix().apply { setScale(a.s, a.s); postTranslate(a.tx * dw / W, a.ty * dh / H) }
+        if (!k.kenBurns) { val a = Yuz.an(k, W, H, 0f, i, D); if (Yuz.sabitMi(a)) return null; val m = matris(a); return MatrixTransformation { m } }
         val saat = Saat(cizelgeBas)
         // dogrudan = true: damga doğrudan klip içi zamandır (tek tuval geçişte gelen klip için; bkz. TekTuval.kt)
         return MatrixTransformation { t ->
             val yerel = if (dogrudan) t / 1000f else saat.yerelMs(t).toFloat()
             val f = ((basMs + yerel) / tamMs.coerceAtLeast(1)).coerceIn(0f, 1f)
-            Yuz.matris(Yuz.an(k, W, H, f, i, D))
+            matris(Yuz.an(k, W, H, f, i, D))
         }
     }
 }

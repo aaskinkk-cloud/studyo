@@ -1,6 +1,7 @@
 package app.studyo.android
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -23,7 +24,7 @@ import kotlin.math.sin
 class ArkaStil(val kod: String, val ad: String, val renk: Long, val renk2: Long, val iki: Boolean, val ornek: String)
 
 /** Arka plan rengi: üç duraklı geçiş (0 · 0,55 · 1); düz renkte üçü aynı. capraz: köşeden köşeye. */
-class ArkaZemin(val kod: String, val ad: String, val a: Long, val b: Long, val c: Long, val capraz: Boolean = false)
+class ArkaZemin(val kod: String, val ad: String, val a: Long, val b: Long, val c: Long, val capraz: Boolean = false, /** 5.60: kendi resmi (dosya yolu) */ val yol: String = "")
 
 object Arka {
     val STILLER = listOf(
@@ -50,7 +51,55 @@ object Arka {
         ArkaZemin("kirmizi", "Kırmızı", 0xFFE3101B, 0xFFE3101B, 0xFFE3101B),
         ArkaZemin("turkuaz", "Turkuaz", 0xFF2EC5D3, 0xFF2EC5D3, 0xFF2EC5D3),
     )
-    fun zemin(k: String): ArkaZemin? = ZEMINLER.firstOrNull { it.kod == k }
+    const val RESIM = "resim:"
+    /** Resim dosyası bulunamazsa Gece rengi görünür (eski arka plan geri gelmez). */
+    fun zemin(k: String): ArkaZemin? = if (k.startsWith(RESIM)) ZEMINLER[0].let { ArkaZemin(k, "Resim", it.a, it.b, it.c, true, k.removePrefix(RESIM)) } else ZEMINLER.firstOrNull { it.kod == k }
+
+    private val resimler = object : LinkedHashMap<String, Bitmap>(4, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 3 }
+    /** Arka plan resmi: karenin oranında, kareyi dolduracak biçimde ortadan kırpılmış (en çok 1440 px en). */
+    @Synchronized fun zeminResim(z: ArkaZemin?, W: Int, H: Int): Bitmap? {
+        if (z == null || z.yol.isEmpty()) return null
+        val o = min(1f, 1440f / W); val w = (W * o).roundToInt(); val h = (H * o).roundToInt(); val anahtar = "${z.yol}|$w|$h"
+        resimler[anahtar]?.let { return it }
+        val s = try { BitmapFactory.decodeFile(z.yol) } catch (_: Throwable) { null } ?: return null
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val k = max(w / s.width.toFloat(), h / s.height.toFloat())
+        val gw = s.width * k; val gh = s.height * k
+        Canvas(b).drawBitmap(s, null, RectF((w - gw) / 2f, (h - gh) / 2f, (w + gw) / 2f, (h + gh) / 2f), Paint(Paint.FILTER_BITMAP_FLAG))
+        resimler[anahtar] = b; return b
+    }
+
+    // ---- 5.60: yandan ışık çizgisi — maskenin yana (ve hafif yukarı) kaydırılmış izleri; kayma üstte küçük, aşağı indikçe büyük → inceden kalına ----
+    const val CIZGI_ADIM = 18
+    private const val CIZGI_DOLU = 0.62f       // kaymanın bu kadarı dolu çizgi, kalanı sönen ışık
+    /** Çizgi ayarları: [yön, kalınlık (kare eni oranı), ışık, incelikten kalınlığa geçişin başı y, sonu y] — y özgün karede (dönüşümden önce) 0…1. */
+    fun cizgi(a: Arkada, k: Klip, m: ArkaMaske?, ms: Long, an: Yuz.An, W: Int, H: Int): FloatArray? {
+        if (m == null || a.cizgi.isEmpty()) return null
+        val ust = m.konum(ms)?.let { Geometri.ciktiya(k, it.x, it.ust, W, H, an).second / H } ?: return null
+        val bas = ust.coerceIn(0f, 0.9f)
+        return floatArrayOf(if (a.cizgi == "sol") -1f else 1f, a.cizgiKalin.coerceIn(0.01f, 0.15f), a.cizgiIsik.coerceIn(0f, 1f), bas, bas + max(0.3f, (1f - bas) * 0.75f))
+    }
+    /** y yüksekliğindeki kayma payı: üstte %18, altta %100. */
+    fun cizgiPay(c: FloatArray, y: Float): Float { val t = ((y - c[3]) / (c[4] - c[3])).coerceIn(0f, 1f); return 0.18f + 0.82f * t * t * (3f - 2f * t) }
+    /** i. izin ağırlığı: çizginin dolu kısmı 1; dışı ışık ayarına göre söner. */
+    fun cizgiAgirlik(i: Int, isik: Float): Float { val f = i / CIZGI_ADIM.toFloat(); return if (f <= CIZGI_DOLU) 1f else { val s = 1f - (f - CIZGI_DOLU) / (1f - CIZGI_DOLU); isik * 0.75f * s } }
+
+    /** Çizginin maske ızgarasındaki görüntüsü (önizleme). mask: 0…1 eşiklenmiş, s: harita. */
+    private fun cizgiResmi(mask: FloatArray, w: Int, h: Int, c: FloatArray, s: FloatArray, renk: Int, W: Int, H: Int): Bitmap {
+        val px = IntArray(w * h); val ag = FloatArray(CIZGI_ADIM + 1) { cizgiAgirlik(it, c[2]) }
+        val dx = c[0] * c[1] * s[0] * w; val dy = -0.3f * c[1] * W / H * s[2] * h     // tam kayma (maske pikseli)
+        for (y in 0 until h) {
+            val pay = cizgiPay(c, ((y + 0.5f) / h - s[3]) / s[2])
+            for (x in 0 until w) {
+                var en = 0f
+                for (i in 1..CIZGI_ADIM) { if (ag[i] <= en) continue
+                    val f = pay * i / CIZGI_ADIM; val u = (x - dx * f).roundToInt(); val v = (y - dy * f).roundToInt()
+                    if (u in 0 until w && v in 0 until h) { val d = mask[v * w + u] * ag[i]; if (d > en) en = d } }
+                if (en > 0.004f) px[y * w + x] = ((en * 255f).roundToInt() shl 24) or (renk and 0xFFFFFF)
+            }
+        }
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.setPixels(px, 0, w, 0, 0, w, h) }
+    }
 
     /** Maske eşiği: renkli zeminde kenar biraz içeriden kesilir (eski arka planın ince halesi kalmasın). */
     fun esik(a: Arkada): Pair<Float, Float> = if (zemin(a.zemin) != null) 0.5f to 0.88f else 0.35f to 0.75f
@@ -139,10 +188,13 @@ object Arka {
         if (m != null && !m.kapsar(ms)) return null
         val z = if (m != null) zemin(a.zemin) else null
         val alfa = if (yazi != null) yaziAlfa(a, k, ms, tam) else 0f
-        if (z == null && alfa <= 0.004f) return null
+        val cz = cizgi(a, k, m, ms, an, W, H)
+        if (z == null && alfa <= 0.004f && cz == null) return null
         val w = (W * olcek).roundToInt().coerceAtLeast(2); val h = (H * olcek).roundToInt().coerceAtLeast(2)
         val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(b)
-        if (z != null) c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply {
+        val zr = zeminResim(z, W, H)
+        if (zr != null) c.drawBitmap(zr, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
+        else if (z != null) c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply {
             shader = LinearGradient(0f, 0f, if (z.capraz) w.toFloat() else 0f, h.toFloat(), intArrayOf(z.a.toInt(), z.b.toInt(), z.c.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP) })
         var y: Yer? = null
         if (yazi != null) {
@@ -153,16 +205,21 @@ object Arka {
         if (m != null) {
             val i = m.sira(ms); val f = m.oran(ms, i); val a0 = m.coz(i); val a1 = if (f > 0f) m.coz(i + 1) else a0
             ArkaFircaIz.al(a.fircalar, m.w, m.h)?.let { z -> z.uygula(m.ms[i], a0); if (a1 !== a0) z.uygula(m.ms[i + 1], a1) }
-            val (e0, e1) = esik(a); val px = IntArray(m.w * m.h)
+            val (e0, e1) = esik(a); val px = IntArray(m.w * m.h); val mf = if (cz != null) FloatArray(px.size) else null
             for (j in px.indices) {
                 val v = ((a0[j].toInt() and 255) * (1f - f) + (a1[j].toInt() and 255) * f) / 255f
-                val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f); px[j] = ((t * t * (3f - 2f * t)) * 255f).roundToInt() shl 24
+                val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f); val q = t * t * (3f - 2f * t); px[j] = (q * 255f).roundToInt() shl 24; if (mf != null) mf[j] = q
             }
             val mb = Bitmap.createBitmap(m.w, m.h, Bitmap.Config.ARGB_8888).also { it.setPixels(px, 0, m.w, 0, 0, m.w, m.h) }
             val s = harita(k, an, W, H)     // tersi: maskenin çıktıdaki dikdörtgeni
             val t = donusum(a)
             fun kutu(t: FloatArray?): RectF { val (l, u) = ileri(t, -s[1] / s[0], -s[3] / s[2]); val (r, d) = ileri(t, (1f - s[1]) / s[0], (1f - s[3]) / s[2]); return RectF(l * w, u * h, r * w, d * h) }
             fun kip(x: PorterDuff.Mode) = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(x) }
+            val dn = if (kare == null) null else t
+            if (cz != null && mf != null) {
+                c.save(); val (l, u) = ileri(dn, 0f, 0f); val (r, d) = ileri(dn, 1f, 1f); c.clipRect(l * w, u * h, r * w, d * h)
+                c.drawBitmap(cizgiResmi(mf, m.w, m.h, cz, s, a.cizgiRenk.toInt(), W, H), null, kutu(dn), Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
+            }
             if (t == null || kare == null) c.drawBitmap(mb, null, kutu(null), kip(PorterDuff.Mode.DST_OUT))
             else {
                 val nb = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val nc = Canvas(nb)

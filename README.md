@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.59 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.60 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.60 (25.12.2026): Arkada › kendi resmin arka plan, yandan ışık çizgisi, siyah baş düzeltmesi
+
+- **Kök düzeltme** (Ahmet'in videosu: klip hareket ederken başın üstü siyah): Sığdır'da hareket, kareye yerleştirmeden önce kaynağın kendi tuvalinde uygulanıyor, sınırı aşan kısım kesilip siyah kalıyordu; maske orayı kişi sandığı için siyah parça görünüyordu. Arkada açık kliplerde hareket artık yerleştirmeden sonra uygulanır (`Disa.hareketSonra`, geçişte gelen klip dahil). Diğer kliplerde sıra değişmedi.
+- **Resim ekle**: Metin › Arkada › Arka plan'da kendi resimlerin; bütün projelerde ortak liste (`files/zemin`), kareyi dolduracak biçimde ortadan kırpılır. Listeden silinebilir (kullanan başka klip/proje varsa silinmez).
+- **Yandan ışık çizgisi**: kişinin/nesnenin yalnız solunda ya da sağında, üstte ince aşağı indikçe kalın çizgi; renk, kalınlık ve ışık ayarı. Hareketli videoda kişiyle birlikte gider. Arka plan rengi seçilmeden de çalışır.
 
 ## Yerel 5.59 (24.12.2026): Bant ve uzun bant kare/yatay videoda doğru yerde
 

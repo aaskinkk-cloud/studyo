@@ -26,16 +26,17 @@ class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, priv
     private val bas = an(0)
 
     /** Bir karenin çizim durumu; null = klip olduğu gibi. */
-    class Durum(val ms: Long, val alfa: Float, val yer: Arka.Yer?, val harita: FloatArray)
+    class Durum(val ms: Long, val alfa: Float, val yer: Arka.Yer?, val harita: FloatArray, val cizgi: FloatArray?)
+    val zeminResim: android.graphics.Bitmap? = Arka.zeminResim(Arka.zemin(a.zemin), W, H)
     fun durum(us: Long): Durum? {
         val yerel = if (dogrudan) us / 1000 else ofsMs + saat.yerelMs(us)
         val ms = if (k.foto) 0L else k.basMs + yerel
         val m = maske
         if (m != null && !m.kapsar(ms)) return null
         val alfa = if (yazi == null) 0f else Arka.yaziAlfa(a, k, ms, false)
-        if (alfa <= 0.004f && (m == null || Arka.zemin(a.zemin) == null)) return null
-        val s = an(yerel)
-        return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it, W, H) }, Arka.harita(k, s, W, H))
+        val s = an(yerel); val cz = Arka.cizgi(a, k, m, ms, s, W, H)
+        if (alfa <= 0.004f && cz == null && (m == null || Arka.zemin(a.zemin) == null)) return null
+        return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it, W, H) }, Arka.harita(k, s, W, H), cz)
     }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ArkaProgram(useHdr, this)
@@ -51,6 +52,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
     private val gen = e.boyut.first.toFloat(); private val yuk = e.boyut.second.toFloat()
     private val yaziTex: Int
     private val bosTex: Int
+    private val zeminTex: Int
     private val maskeTex = IntArray(2)
     private val maskeNo = intArrayOf(-1, -1)      // dokularda hangi kare var
     private val tampon: ByteArray? = e.maske?.let { ByteArray(it.w * it.h) }
@@ -60,6 +62,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         bosTex = doku(); GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 1, 1, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4))
         yaziTex = e.yazi?.let { y -> doku().also { GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, y.bmp, 0) } } ?: -1
+        zeminTex = e.zeminResim?.let { b -> doku().also { GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0) } } ?: -1
         if (e.maske != null) for (j in 0..1) maskeTex[j] = doku()
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
     }
@@ -95,6 +98,13 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         program.setSamplerTexIdUniform("uM0", t0, 1)
         program.setSamplerTexIdUniform("uM1", t1, 2)
         program.setSamplerTexIdUniform("uYazi", if (yaziTex < 0) bosTex else yaziTex, 3)
+        program.setSamplerTexIdUniform("uZemR", if (zeminTex < 0) bosTex else zeminTex, 4)
+        program.setFloatUniform("uResim", if (zeminTex < 0) 0f else 1f)
+        val cz = d?.cizgi
+        program.setFloatsUniform("uCiz", if (cz == null) floatArrayOf(0f, 0f, 0f, 1f) else floatArrayOf(cz[0] * cz[1], -0.3f * cz[1] * gen / yuk, cz[3], cz[4]))
+        program.setFloatUniform("uCizIsik", cz?.get(2) ?: 0f)
+        program.setFloatUniform("uCizVar", if (cz == null) 0f else 1f)
+        program.setFloatsUniform("uCizRenk", rgb(e.a.cizgiRenk))
         program.setFloatUniform("uOran", oran)
         program.setFloatsUniform("uEsik", floatArrayOf(e0, e1))
         // nesnenin dönüşümünün tersi: çıktı noktası → özgün karedeki nokta (dönüşüm yoksa aynısı)
@@ -114,7 +124,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
     override fun release() {
         super.release()
         try { program.delete() } catch (_: Exception) {}
-        val l = listOf(bosTex, yaziTex, maskeTex[0], maskeTex[1]).filter { it > 0 }.toIntArray()
+        val l = listOf(bosTex, yaziTex, zeminTex, maskeTex[0], maskeTex[1]).filter { it > 0 }.toIntArray()
         GLES20.glDeleteTextures(l.size, l, 0)
     }
 
@@ -125,6 +135,12 @@ uniform sampler2D uTexSampler;
 uniform sampler2D uM0;
 uniform sampler2D uM1;
 uniform sampler2D uYazi;
+uniform sampler2D uZemR;
+uniform float uResim;
+uniform vec4 uCiz;
+uniform float uCizIsik;
+uniform float uCizVar;
+uniform vec3 uCizRenk;
 uniform float uOran;
 uniform vec2 uEsik;
 uniform vec4 uHar;
@@ -137,24 +153,41 @@ uniform vec3 uZ0;
 uniform vec3 uZ1;
 uniform vec3 uZ2;
 varying vec2 vTexSamplingCoord;
+// n: özgün karedeki nokta (0…1, y aşağı) → maske (eşiklenmiş)
+float maske(vec2 n) {
+  vec2 m = vec2(n.x * uHar.x + uHar.y, n.y * uHar.z + uHar.w);
+  if (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) return 0.0;
+  return smoothstep(uEsik.x, uEsik.y, mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran));
+}
 void main() {
   vec3 c = texture2D(uTexSampler, vTexSamplingCoord).rgb;
   vec2 p = vec2(vTexSamplingCoord.x, 1.0 - vTexSamplingCoord.y);
   vec2 n = p * uNes.x + uNes.yz;
   vec3 cn = texture2D(uTexSampler, vec2(n.x, 1.0 - n.y)).rgb;
   vec2 m = vec2(n.x * uHar.x + uHar.y, n.y * uHar.z + uHar.w);
-  float k = mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran);
-  if (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) k = 0.0;
-  if (n.x < -0.0005 || n.x > 1.0005 || n.y < -0.0005 || n.y > 1.0005) k = 0.0;
-  k = smoothstep(uEsik.x, uEsik.y, k);
+  float ic = (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) ? 0.0 : 1.0;
+  float k = maske(n);
+  if (n.x < -0.0005 || n.x > 1.0005 || n.y < -0.0005 || n.y > 1.0005) { k = 0.0; ic = 0.0; }
   vec3 a = c;
   float g = clamp(dot(p, uYon), 0.0, 1.0);
   vec3 z = g < 0.55 ? mix(uZ0, uZ1, g / 0.55) : mix(uZ1, uZ2, (g - 0.55) / 0.45);
+  z = mix(z, texture2D(uZemR, p).rgb, uResim);
   a = mix(a, z, uZemin);
   vec2 q = (p - uKutu.xy) / (2.0 * uKutu.zw) + 0.5;
   vec4 y = texture2D(uYazi, q) * uAlfa;
   if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) y = vec4(0.0);
   a = a * (1.0 - y.a) + y.rgb;
+  if (uCizVar > 0.5 && ic > 0.5 && k < 0.995) {
+    float t = clamp((n.y - uCiz.z) / (uCiz.w - uCiz.z), 0.0, 1.0);
+    vec2 kay = uCiz.xy * (0.18 + 0.82 * t * t * (3.0 - 2.0 * t));
+    float en = 0.0;
+    for (int i = 1; i <= 18; i++) {
+      float f = float(i) / 18.0;
+      float ag = f <= 0.62 ? 1.0 : uCizIsik * 0.75 * (1.0 - (f - 0.62) / 0.38);
+      en = max(en, maske(n - kay * f) * ag);
+    }
+    a = mix(a, uCizRenk, en);
+  }
   gl_FragColor = vec4(mix(a, cn, k), 1.0);
 }
 """

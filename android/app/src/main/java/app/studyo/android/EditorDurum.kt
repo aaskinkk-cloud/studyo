@@ -2966,6 +2966,38 @@ class EditorDurum(private val ctx: Context, id: String) {
     val arkaSecimde = MutableStateFlow(false)
     /** Panel açık: önizlemede yazı parmakla taşınır, iki parmakla büyür. */
     val arkaPaneli = MutableStateFlow(false)
+    /** 5.60: kendi arka plan resimlerim — bütün projelerde ortak liste (files/zemin); en yeni başta. */
+    val zeminResimleri = MutableStateFlow<List<String>>(emptyList())
+    fun zeminYenile() { kapsam.launch { zeminResimleri.value = withContext(Dispatchers.IO) { Depo.dizin("zemin").listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedByDescending { it.lastModified() }?.map { it.path } ?: emptyList() } } }
+    fun zeminEkle(id: String, l: List<Uri>) {
+        if (l.isEmpty()) return
+        kapsam.launch {
+            mesgul.value = "Arka plan resmi ekleniyor…"
+            val yol = withContext(Dispatchers.IO) { l.mapNotNull { u -> runCatching { Medya.fotoHazirla(ctx, u, 2048, dizinAd = "zemin")?.first?.path }.onFailure { Kayit.hata("arka plan resmi", it) }.getOrNull() } }
+            mesgul.value = null; zeminYenile()
+            if (yol.isEmpty()) { uyari.value = "Resim açılamadı. Başka bir resim dene."; return@launch }
+            zeminSec(id, Arka.RESIM + yol.first())
+            if (yol.size < l.size) mesaj.value = "${l.size - yol.size} resim açılamadı"
+        }
+    }
+    /** Arka planı seçer; klip henüz taranmadıysa tarama başlar. */
+    fun zeminSec(id: String, kod: String) {
+        arkaDegis(id) { it.copy(zemin = kod) }
+        if (kod.isNotEmpty() && proje.value.klipler.firstOrNull { it.id == id }?.arkada?.maske?.isEmpty() == true) arkaTara(listOf(id))
+    }
+    /** Resmi listeden siler; başka klip ya da proje kullanıyorsa silmez. */
+    fun zeminSil(id: String, yol: String) {
+        val kod = Arka.RESIM + yol
+        if (proje.value.klipler.any { it.id != id && it.arkada?.zemin == kod }) { mesaj.value = "Bu resmi başka bir klip kullanıyor"; return }
+        kapsam.launch {
+            val bu = proje.value.id
+            val dolu = withContext(Dispatchers.IO) { Depo.listele().any { p -> p.id != bu && p.klipler.any { it.arkada?.zemin == kod } } }
+            if (dolu) { mesaj.value = "Bu resmi başka bir proje kullanıyor"; return@launch }
+            arkaDegis(id) { if (it.zemin == kod) it.copy(zemin = "") else it }
+            withContext(Dispatchers.IO) { java.io.File(yol).delete() }; zeminYenile(); mesaj.value = "Resim listeden silindi"
+        }
+    }
+
     /** 5.57: temizleme fırçası açık (önizlemede parmakla silinir / geri getirilir) ve ayarları. Değer = fırçanın açık olduğu klip;
      *  başka klipte ya da panel kapalıyken fırça çalışmaz. */
     val arkaFirca = MutableStateFlow<String?>(null)

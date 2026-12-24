@@ -371,7 +371,7 @@ data class Arkada(
     val takip: Boolean = false,
     /** Yazının başlangıcı / bitişi (kaynak ms). 0 ve -1 = klip boyunca. */
     val basMs: Long = 0, val sonMs: Long = -1,
-    /** Arka plan rengi (Arka.ZEMINLER); boş = videonun kendi arka planı. */
+    /** Arka plan: renk kodu (Arka.ZEMINLER) ya da "resim:<dosya>" (kendi resmi); boş = videonun kendi arka planı. */
     val zemin: String = "",
     /** Maske dosyası; boş = henüz taranmadı (yazı önde görünür, zemin uygulanmaz). */
     val maske: String = "",
@@ -381,8 +381,10 @@ data class Arkada(
     val fircalar: List<ArkaFirca> = emptyList(),
     /** 5.58: kesilen kişinin/nesnenin karedeki kayması (kare oranı) ve boyu. Yalnız renkli arka planda (Arka.donusum). */
     val nX: Float = 0f, val nY: Float = 0f, val nOlcek: Float = 1f,
+    /** 5.60: kişinin/nesnenin BİR yanında inceden kalına ışık çizgisi: boş = yok · sol · sag. Kalınlık kare eninin oranı, isik 0…1. */
+    val cizgi: String = "", val cizgiRenk: Long = 0xFFFFC400, val cizgiKalin: Float = 0.05f, val cizgiIsik: Float = 0.5f,
 ) {
-    val etkin: Boolean get() = metin.isNotBlank() || (zemin.isNotEmpty() && maske.isNotEmpty())
+    val etkin: Boolean get() = metin.isNotBlank() || ((zemin.isNotEmpty() || cizgi.isNotEmpty()) && maske.isNotEmpty())
     /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */
     fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1, fircalar = emptyList())
 }

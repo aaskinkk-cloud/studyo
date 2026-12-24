@@ -103,15 +103,16 @@ object Arka {
     private fun tabanY(a: Arkada, k: Klip, m: ArkaMaske?, bas: Yuz.An, hh: Float, W: Int, H: Int): Float {
         if (a.y >= 0f) return a.y
         val ust = m?.konum(ilkAn(a, k))?.let { ileri(donusum(a), 0f, Geometri.ciktiya(k, it.x, it.ust, W, H, bas).second / H).second } ?: return 0.36f
-        val enUst = 0.07f + hh; val enAlt = max(enUst, 0.88f - hh)
+        val enUst = min(0.07f + hh, 0.5f)      // kareye sığmayacak kadar yüksek yazı ortalanır (1:1 / 16:9'da aşağı kaymaz)
+        val enAlt = max(enUst, 0.88f - hh)
         return (ust + hh * 0.7f - hh).coerceIn(enUst, enAlt)
     }
     private fun ilkAn(a: Arkada, k: Klip) = if (k.foto) 0L else max(k.basMs, a.basMs)
 
     fun yer(a: Arkada, k: Klip, m: ArkaMaske?, ms: Long, an: Yuz.An, bas: Yuz.An, y: ArkaYaziResim, W: Int, H: Int): Yer {
-        val hw = y.hw; val hh = y.hh; val uzun = a.stil == "bant_uzun"
+        val hw = y.hw; val hh = y.hh; val yh = y.yh; val uzun = a.stil == "bant_uzun"
         val r = if (a.takip) m?.konum(ilkAn(a, k)) else null; val t = donusum(a)
-        val ty = tabanY(a, k, m, bas, hh, W, H)
+        val ty = tabanY(a, k, m, bas, yh, W, H)
         val tx = if (a.y < 0f && r != null) sinir(ileri(t, Geometri.ciktiya(k, r.x, r.y, W, H, bas).first / W, 0f).first, if (uzun) y.yw else hw, 0f) else a.x   // takipte yer seçilmediyse nesnenin arkasından başlar
         val c = if (r != null) m?.konum(ms) else null
         if (r == null || c == null) return Yer(tx, ty, hw, hh, 1f, tx, ty)
@@ -119,7 +120,7 @@ object Arka {
         val (x1, y1) = Geometri.ciktiya(k, c.x, c.y, W, H, an).let { ileri(t, it.first / W, it.second / H) }
         val o = ((c.s / r.s.coerceAtLeast(0.01f)).coerceIn(0.6f, 1.7f) * an.s / bas.s.coerceAtLeast(0.01f)).coerceIn(if (uzun) 0.85f else 0.4f, 2.5f)      // uzun bant: küçülünce de kareyi boydan boya örter
         // nesne kenara gidince yazı da gider ama neredeyse tamamı karede kalır (okunur kalır)
-        return Yer(sinir(x1 + (tx - x0) * o, (if (uzun) y.yw else hw) * o, 0.08f), sinir(y1 + (ty - y0) * o, hh * o, 0.08f), hw * o, hh * o, o, tx, ty)
+        return Yer(sinir(x1 + (tx - x0) * o, (if (uzun) y.yw else hw) * o, 0.08f), sinir(y1 + (ty - y0) * o, yh * o, 0.08f), hw * o, hh * o, o, tx, ty)
     }
     /** Merkezi, yarı boyu h olan kutunun en çok `tasma` oranı kare dışında kalacak biçimde sınırlar. */
     private fun sinir(c: Float, h: Float, tasma: Float): Float { val p = h * (1f - 2f * tasma); return if (p >= 0.5f) 0.5f else c.coerceIn(p, 1f - p) }
@@ -175,7 +176,8 @@ object Arka {
 }
 
 /** Hazır yazı görseli ve karedeki yarı boyutları (0…1). */
-class ArkaYaziResim(val bmp: Bitmap, val hw: Float, val hh: Float, /** yazının kendi yarı eni (bant hariç) */ val yw: Float = hw)
+class ArkaYaziResim(val bmp: Bitmap, val hw: Float, val hh: Float, /** yazının kendi yarı eni (bant hariç) */ val yw: Float = hw,
+                    /** 5.59: yerleşimde sayılan yarı boy — uzun bantta eğimin uçlarda eklediği yükseklik sayılmaz */ val yh: Float = hh)
 
 /** Yazıyı seçilen stilde çizer. Her satır karenin enine yayılır (örnekteki gibi büyük, satırlar sıkı). */
 object ArkaYazi {
@@ -252,7 +254,8 @@ object ArkaYazi {
             c.drawText(s.s, 0f, 0f, p); c.restore()
             y += s.ust + s.alt
         }
-        return ArkaYaziResim(bmp, bmp.width / W / 2f, bmp.height / H / 2f, if (uzun) o.maxOf { it.gen } / W / 2f else bmp.width / W / 2f)
+        return ArkaYaziResim(bmp, bmp.width / W / 2f, bmp.height / H / 2f, if (uzun) o.maxOf { it.gen } / W / 2f else bmp.width / W / 2f,
+            if (uzun) min(ic + W * sin(rad), H) / H / 2f else bmp.height / H / 2f)
     }
     private fun parlak(r: Int) = ((r shr 16 and 255) * 0.299f + (r shr 8 and 255) * 0.587f + (r and 255) * 0.114f) > 150f
 }

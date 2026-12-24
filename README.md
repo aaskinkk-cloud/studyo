@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 3.02 · 24.12.2026 (Karanlık Oda 7.52, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 3.03 · 24.12.2026 (Karanlık Oda 7.53, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 3.03 (24.12.2026): Açık temanın pastelleri daha gri (Karanlık Oda 7.53)
+
+- Ahmet'in seçimi: bölüm renkleri bir kademe daha grileşti (özgün doygunluğun %38'i; 7.52'de %60). Alt menü, sekmeler ve zemin birlikte değişir. Koyu tema aynı.
 
 ## 3.02 (24.12.2026): Açık temada menü düzeltmeleri (Karanlık Oda 7.52)
 

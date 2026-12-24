@@ -65,7 +65,7 @@
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.52" data-ad="Karanlık Oda" data-tarih="24.12.2026">
+<meta name="surum" content="7.53" data-ad="Karanlık Oda" data-tarih="24.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -15681,14 +15681,14 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
   var R = document.documentElement, KEY = 'studyo.koTema';
   function acik(){ return R.classList.contains('ko-acik'); }
   /* bölüm renkleri: Stüdyo › Renk.bolumPastel paletinden */
-  var PAL = ['#B5A9D1', '#DEBAAD', '#ABCBB7', '#A9C1DC', '#E5D29F', '#DCB1BB', '#A9CFCE', '#C0B8DE', '#E3C4A7', '#BBC2CC'];   // 7.52: Ahmet "biraz daha grimsi" → doygunluk %40 azaltıldı
+  var PAL = ['#B2ACC7', '#D3BEB7', '#B1C7BC', '#AFBFD3', '#DDD2B4', '#D1B6BE', '#B2CBCC', '#BEBBD5', '#D8C6B5', '#BCC2CA'];   // 7.53: Ahmet "daha gri" → özgün paletin doygunluğunun %38'i (7.52'de %60)
   /* 7.52: renkli hap yalnız YAZILI sekmelere; Filtreler'in görselli şeridi küçük resimli kutudur, arkasına hap konmaz */
   var YZ = ':not(.st-fsek-gorsel.st-tab-filters)';
   var A = 'html.ko-acik', css = document.createElement('style'); css.id = 'ko-acik-css';
   var ORT = '--accent:#3d424b!important;--accent-ink:#fff!important;--accent-soft:rgba(61,66,75,.10)!important;--st-or:#3d424b!important;--st-or-ink:#fff!important;--st-tq:#3d424b!important;--ps-kum:#8a6a2f!important;--ps-kum-ink:#fff!important;';
   var ZEM = '--bg:color-mix(in srgb,#f3f4f6 90%,var(--kb));--surface:color-mix(in srgb,#fff 94%,var(--kb));--surface-2:color-mix(in srgb,#eff1f4 82%,var(--kb));--line:color-mix(in srgb,#dde0e5 68%,var(--kb));--text:#1e2128;--muted:#5f6673;--stage:color-mix(in srgb,#eff1f4 82%,var(--kb));';
   css.textContent = [
-    A + '{--kb:#B5A9D1;color-scheme:light;' + ORT + ZEM.replace(/;/g, '!important;') + '--danger:#c0392b;--ok:#2e8b5a;--shadow:0 10px 30px rgba(40,44,60,.16);' +
+    A + '{--kb:#B2ACC7;color-scheme:light;' + ORT + ZEM.replace(/;/g, '!important;') + '--danger:#c0392b;--ok:#2e8b5a;--shadow:0 10px 30px rgba(40,44,60,.16);' +
       '--fk-zemin:var(--bg);--fk-kart:var(--surface);--fk-kart2:var(--surface);--fk-cizgi:var(--line);--fk-yazi:var(--text);--fk-soluk:var(--muted)}',
     A + '.st-pastel{' + ORT + ZEM.replace(/;/g, '!important;') + '}',
     /* giriş sayfası */

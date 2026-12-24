@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 3.00 · 22.12.2026 (Karanlık Oda 7.50, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 3.01 · 24.12.2026 (Karanlık Oda 7.51, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 3.01 (24.12.2026): Karanlık Oda'ya açık tema (Karanlık Oda 7.51)
+
+- Ahmet'in isteği: "Karanlık Oda'ya da açık tema ekle, Stüdyo örneğindeki gibi". Yerel Stüdyo'nun Pastel temasının renkleri kullanıldı: açık zemin, beyaz kartlar, koyu arduvaz vurgu, pastel dolgulu alt menü düğmeleri; zemin açık bölümün rengine hafifçe boyanır.
+- Seçim: giriş ⋯ menüsü, ⚙ Ayarlar ve düzenleyicinin ⋯ menüsünde **Tema: Koyu tema / Açık tema**. Varsayılan koyu. Seçim `localStorage['studyo.koTema']` içinde saklanır, ilk karede uygulanır.
+- Teknik: `html.ko-acik` + `data-theme="light"`. Koyu zemine göre sabit yazılmış renkler `koTema.cevir()` ile stil kurallarından okunup açık karşılığına çevrilir; sonradan eklenen stiller de kapsanır. `#stage` (fotoğraf üstü) ve Bloğum'un kendi açık renkleri çevrilmez.
+- 2.41'deki "hep koyu" kilidi kaldırıldı; tema için tek kaynak `ko-acik` sınıfıdır (`applyTheme` buna bakar).
 
 ## 3.00 (22.12.2026): Filtreler sadeleşti (Karanlık Oda 7.50)
 

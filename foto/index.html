@@ -4,7 +4,8 @@
 <script>
 /* 2.35: önceki grafit koyu tema seçiliyse ilk karede uygulanır */
 /* 2.41: tek tema — grafit / Karanlık Oda düzeni sınıfları artık eklenmez */
-document.documentElement.setAttribute('data-theme', 'dark');
+/* 7.51: açık tema seçiliyse ilk karede uygulanır (varsayılan koyu) */
+(function(){ var a = false; try { a = localStorage.getItem('studyo.koTema') === 'acik'; } catch(e){} var d = document.documentElement; d.setAttribute('data-theme', a ? 'light' : 'dark'); d.classList.toggle('ko-acik', a); })();
 /* 2.33: yeni ana ekran kurulana kadar eski ana ekran ilk karede görünmesin (Ayarlar › "Önceki ana ekran" seçiliyse gizlenmez; 3 sn güvenlik) */
 (function(){ try { var g = localStorage.getItem('studyo.fAnaGor'); if (g === 'eski' || (!g && localStorage.getItem('studyo.fAnaEski') === '1')) return; } catch(e){}
   var d = document.documentElement; d.classList.add('ko-ana-bekle'); setTimeout(function(){ d.classList.remove('ko-ana-bekle'); }, 3000); })();
@@ -64,7 +65,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
     fetch(CF+"manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){ if(!bitti){ bitti=1; clearTimeout(zt); location.replace(CF+"?kaynak=gh"+location.hash); } }).catch(function(){ if(!bitti){ bitti=1; clearTimeout(zt); try{localStorage.removeItem("ko:tercih")}catch(_){} } }); }
 }catch(e){} })();</script><script>/* 7.02: Pastel görünümün ilk açılışında filtre görünümü Kart (iki sütun, referans). Görünüm düğmesi (⊞) okumadan ÖNCE yazılır; kullanıcı sonra değiştirirse dokunulmaz. */
 try{ if((localStorage.getItem('studyo.gorunum')||'pastel')!=='klasik' && !localStorage.getItem('studyo.pastelIlk')){ localStorage.setItem('studyo.pastelIlk','1'); localStorage.setItem('studyo.fGorunum','kart'); } }catch(e){}</script>
-<meta name="surum" content="7.50" data-ad="Karanlık Oda" data-tarih="22.12.2026">
+<meta name="surum" content="7.51" data-ad="Karanlık Oda" data-tarih="24.12.2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -877,6 +878,7 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
   async function menuAc(ust){
     if (ust.querySelector('.fk-menu')) { menuKapat(); return; }
     var m = document.createElement('div'); m.className = 'fk-menu'; m.setAttribute('role', 'menu');
+    if (window.koTema) m.appendChild(window.koTema.alan());   // 7.51: Koyu / Açık tema
     m.appendChild(renkAlani());   // 2.37: en başta tema rengi
     /* 2.42: renkli giriş — düğme renkleri ve önceki görünüme dönüş */
     [sihirAcik() ? ['Düğme renkleri…', dugmePaneli] : null,
@@ -1091,9 +1093,8 @@ body.ed-tam.ed-tam-panel #editor .panel{display:block;position:fixed;right:10px;
      sonra kuruluyordu; o arada sayfanın kendi eski ana ekranı çiziliyordu. Şimdi ekran hemen kurulur (liste veritabanı hazır olunca dolar),
      <head>'deki ko-ana-bekle sınıfı da eski ekranın ilk karede görünmesini engeller; kurulunca kalkar. */
   function hazir(){ document.documentElement.classList.remove('ko-ana-bekle'); }
-  /* 2.41: tek tema — fotoğraf hep koyu (Gündüz/Gece seçeneği kaldırıldı) */
-  try { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('ko-theme', JSON.stringify('dark')); } catch(e){}
-  addEventListener('load', function(){ try { if (typeof applyTheme === 'function') applyTheme('dark'); } catch(e){} });
+  /* 2.41: tek tema (koyu) · 7.51: Koyu / Açık — seçim html.ko-acik'te (sayfanın başında okunur) */
+  addEventListener('load', function(){ try { if (typeof applyTheme === 'function') applyTheme(); } catch(e){} });
   function dene(n){ if (!document.querySelector('#home .home-wrap')) { if ((n || 0) < 200) return setTimeout(function(){ dene((n || 0) + 1); }, 25); hazir(); return; }
     try { kur(); } catch(e){} hazir(); try { ayar(); } catch(e){} }
   dene(0);
@@ -4801,7 +4802,7 @@ async function runBatch(B,prog,stt,sh){
 }
 
 /* ================== Başlangıç ================== */
-function applyTheme(t){ if(t) document.documentElement.setAttribute("data-theme",t); const dark=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+function applyTheme(t){ t=document.documentElement.classList.contains("ko-acik")?"light":"dark"; /* 7.51: tek kaynak ko-acik sınıfı (Stüdyo kabuğundan gelen tema bunu değiştirmez) */ if(t) document.documentElement.setAttribute("data-theme",t); const dark=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
   $("#themeBtn").innerHTML=""; $("#themeBtn").append(ico(dark?"i-sun":"i-moon")); }
 /* ================= v4 çekirdek (ek.js) ================= */
 /* ==================================================================
@@ -15667,6 +15668,122 @@ function kenarPanel(add){ const s=ED.state, k=s.kenar||{}, A=kenarAyar(k);
         try { toast(on ? 'Klasik panel görünümü' : 'Düzenli panel görünümü'); } catch(e){} };
       m.appendChild(b); }).observe(m, {attributes:true, attributeFilter:['hidden'], childList:true}); })();
   window.stPanelDuzen = {uygula:uygula};
+})();
+</script>
+<script>
+/* ===== 3.01 / Karanlık Oda 7.51 (24.12.2026) · AÇIK TEMA (Ahmet: "Karanlık Oda'ya da açık tema ekle, Stüdyo'daki gibi") =====
+   Yerel Stüdyo'nun Pastel temasının renkleri (Tema.kt): açık zemin ve beyaz kartlar açık bölümün rengine hafifçe boyanır, alt menü düğmeleri ve
+   sekmeler pastel dolgulu, vurgu koyu arduvaz. Koyu tema aynen durur ve varsayılandır. Seçim: ⋯ menüsü (giriş ve düzenleyici) ve ⚙ Ayarlar › Tema.
+   localStorage['studyo.koTema'] = 'acik' | 'koyu'. Sınıf: html.ko-acik (+ data-theme="light").
+   Sayfadaki pek çok stil koyu zemine göre SABİT renk yazıyor (beyaz saydam çizgi, açık gri yazı). Bunlar tek tek elle değil, kuralların kendisinden
+   çevrilir (cevir): sonradan eklenen stiller de kapsanır. Fotoğrafın üstünde duran öğeler (#stage) çevrilmez. */
+(function(){
+  var R = document.documentElement, KEY = 'studyo.koTema';
+  function acik(){ return R.classList.contains('ko-acik'); }
+  /* bölüm renkleri: Stüdyo › Renk.bolumPastel ile aynı palet */
+  var PAL = ['#B9A3E3', '#F2B49A', '#9FD3AE', '#9EC3EE', '#F3D27A', '#F2A7B5', '#9AD6D2', '#C2B4F0', '#F5C08C', '#B9C3D0'];
+  var A = 'html.ko-acik', css = document.createElement('style'); css.id = 'ko-acik-css';
+  var ORT = '--accent:#3d424b!important;--accent-ink:#fff!important;--accent-soft:rgba(61,66,75,.10)!important;--st-or:#3d424b!important;--st-or-ink:#fff!important;--st-tq:#3d424b!important;--ps-kum:#8a6a2f!important;--ps-kum-ink:#fff!important;';
+  var ZEM = '--bg:color-mix(in srgb,#f3f4f6 90%,var(--kb));--surface:color-mix(in srgb,#fff 94%,var(--kb));--surface-2:color-mix(in srgb,#eff1f4 82%,var(--kb));--line:color-mix(in srgb,#dde0e5 68%,var(--kb));--text:#1e2128;--muted:#5f6673;--stage:color-mix(in srgb,#eff1f4 82%,var(--kb));';
+  css.textContent = [
+    A + '{--kb:#B9A3E3;color-scheme:light;' + ORT + ZEM.replace(/;/g, '!important;') + '--danger:#c0392b;--ok:#2e8b5a;--shadow:0 10px 30px rgba(40,44,60,.16);' +
+      '--fk-zemin:var(--bg);--fk-kart:var(--surface);--fk-kart2:var(--surface);--fk-cizgi:var(--line);--fk-yazi:var(--text);--fk-soluk:var(--muted)}',
+    A + '.st-pastel{' + ORT + ZEM.replace(/;/g, '!important;') + '}',
+    /* giriş sayfası */
+    A + '.fk-sihir .fk-ust h1{background:linear-gradient(90deg,color-mix(in srgb,var(--fd-yeni) 88%,#000),color-mix(in srgb,var(--fd-son) 45%,#3d2b00));-webkit-background-clip:text;background-clip:text;color:transparent}',
+    A + '.fk-sihir .fk-sb{background:color-mix(in srgb,var(--bg) 25%,transparent)!important;border-color:transparent!important}',
+    /* düzenleyici: üst çubuk ve panel */
+    A + '.st-pastel #editor .topbar{background:var(--bg)!important;color:var(--text)!important}',
+    A + '.st-pastel #editor .topbar .save-btn{background:#3d424b!important;color:#fff!important;padding:0 14px!important}',
+    A + '.st-pastel #panel{background:var(--surface)!important;border-top:1px solid var(--line)!important;box-shadow:0 -6px 22px rgba(40,44,60,.10)!important}',
+    A + '.st-pastel #panel .ed-tut>i{background:#3d424b!important;opacity:.7}',
+    /* ana menü: Stüdyo'daki gibi pastel dolgulu düğmeler */
+    A + '.st-pastel #stFGrup{background:var(--bg)!important}',
+    A + '.st-pastel #stFGrup .st-bol{gap:5px!important;border-top:1px solid var(--line)!important;padding-left:8px!important;padding-right:8px!important}',
+    A + '.st-pastel #stFGrup .st-bol>button{--b:#B9C3D0;box-sizing:border-box!important;background:color-mix(in srgb,var(--b) 50%,#fff)!important;color:color-mix(in srgb,var(--b) 34%,#1e2128)!important;border-radius:14px!important;border:1px solid transparent!important}',
+    A + '.st-pastel #stFGrup .st-bol>button.on{background:var(--b)!important;border-color:color-mix(in srgb,var(--b) 60%,#1e2128)!important;color:#1e2128!important}',
+    A + '.st-pastel #stFGrup .st-bol>button.on span{font-weight:700!important}',
+    /* sekmeler: pastel haplar */
+    A + '.st-pastel #stProSek .st-bsek{background:none!important;border:0!important;gap:6px!important}',
+    A + '.st-pastel #stProSek .st-bsek>button{--b:#B9C3D0;background:color-mix(in srgb,var(--b) 48%,#fff)!important;color:color-mix(in srgb,var(--b) 30%,#1e2128)!important;border:1px solid transparent!important;border-radius:999px!important}',
+    A + '.st-pastel #stProSek .st-bsek>button.on{background:var(--b)!important;border-color:color-mix(in srgb,var(--b) 60%,#1e2128)!important;color:#1e2128!important}',
+    PAL.map(function(c, i){ var n = ':nth-child(' + PAL.length + 'n+' + (i + 1) + ')', m = ':nth-child(' + PAL.length + 'n+' + ((i + 4) % PAL.length + 1) + ')';
+      return A + '.st-pastel #stFGrup .st-bol>button' + n + '{--b:' + c + '}' + A + '.st-pastel #stProSek .st-bsek>button' + m + '{--b:' + c + '}'; }).join(''),
+    /* imza küçük resimleri beyaz çizimdir: koyu kutuda durur */
+    A + ' #panelIn#panelIn#panelIn .im-k{background:linear-gradient(135deg,#4a5563,#2b313b)!important;color:#fff!important}' + A + ' #panelIn#panelIn#panelIn .im-k small{color:#fff!important}',
+    /* seçim düğmeleri (iki temada da) */
+    '.ko-tema{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px 4px}.ko-tema small{grid-column:1/-1;font-size:12px;color:var(--fk-soluk,var(--muted))}',
+    '.ko-tema button,.fk-menu .ko-tema button,#stDahaMenu .ko-tema button{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:44px;padding:0 8px;border:1px solid var(--fk-cizgi,var(--line));border-radius:14px;background:none;color:var(--fk-yazi,var(--text));font:500 14px/1.1 var(--f-ui);white-space:nowrap}',
+    '.ko-tema button i{flex:none;width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,140,150,.6)}#stDahaMenu .ko-tema{padding:6px 8px 8px}.ko-tema button.on,.fk-menu .ko-tema button.on,#stDahaMenu .ko-tema button.on{border:2px solid currentColor;font-weight:700;background:rgba(128,140,150,.16)}'
+  ].join('\n');
+  document.head.appendChild(css);
+  var ek = document.createElement('style'); ek.id = 'ko-acik-cevir'; document.head.appendChild(ek);
+
+  /* ---- sabit koyu tema renklerini açık karşılığına çevirme ---- */
+  var ATLA = /#stage|#view|\.zoomtools|\.crop|canvas|::-webkit-slider|\.bl[ .:,)-]|\.kh-|#kh|\.mk-|\.fk-(yeni|vid|sihir)|\.fk-k|ko-acik|\.ko-tema/;
+  function coz(s){ var m = /^#([0-9a-f]{3,8})$/i.exec(s); if (m){ var h = m[1]; if (h.length < 6) h = h.split('').map(function(x){ return x + x; }).join('');
+      return [0, 2, 4].map(function(i){ return parseInt(h.substr(i, 2), 16); }).concat(h.length === 8 ? parseInt(h.substr(6, 2), 16) / 255 : 1); }
+    m = /^rgba?\(([^)]+)\)$/i.exec(s); if (!m) return null; var p = m[1].split(/[,\s\/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  function notr(c){ return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 46; }
+  function isik(c){ return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
+  var RENK = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi;
+  function zeminC(v){ return v.replace(RENK, function(s){ var c = coz(s); if (!c || !notr(c)) return s; var l = isik(c);
+    if (l > 0.9 && c[3] < 0.4) return 'rgba(61,66,75,' + Math.min(0.2, +(c[3] * 0.95).toFixed(3)) + ')';
+    if (l < 0.27 && c[3] > 0.5) return l < 0.13 ? 'var(--surface)' : 'var(--surface-2)';
+    return s; }); }
+  function cizgiC(v){ return v.replace(RENK, function(s){ var c = coz(s); if (!c || !notr(c)) return s; var l = isik(c);
+    if (l > 0.9 && c[3] < 0.5) return c[3] < 0.09 ? 'var(--line)' : 'color-mix(in srgb,var(--line) 78%,#5f6673)';
+    if (l < 0.3 && c[3] > 0.5) return 'var(--line)'; return s; }); }
+  function yaziC(v, zeminli){ return v.replace(RENK, function(s){ var c = coz(s); if (!c || !notr(c) || c[3] < 0.3) return s; var l = isik(c);
+    if (l > 0.97 && c[3] > 0.95) return zeminli === 'koyu' ? 'var(--text)' : s;            // düz beyaz: çoğu renkli düğme yazısı → yalnız zemini de çevrilen kuralda
+    return l > 0.72 ? (zeminli === 'renkli' ? s : 'var(--text)') : l > 0.5 ? 'var(--muted)' : s; }); }
+  function sec(sel){ return sel.split(/,(?![^(]*\))/).map(function(x){ x = x.trim();
+    if (/^html\b/.test(x)) return x.replace(/^html/, A); if (/^:root/.test(x)) return x.replace(/^:root/, ':root.ko-acik'); return A + ' ' + x; }).join(','); }
+  function kural(r, cik){
+    if (r.cssRules && !r.selectorText){ if (r.conditionText != null && !/prefers-color-scheme/.test(r.conditionText)){ var ic = []; [].forEach.call(r.cssRules, function(k){ kural(k, ic); }); if (ic.length) cik.push((r instanceof CSSMediaRule ? '@media ' : '@supports ') + r.conditionText + '{' + ic.join('') + '}'); } return; }
+    if (!r.selectorText || !r.style || ATLA.test(r.selectorText) || /data-theme="?dark/.test(r.selectorText)) return;
+    var st = r.style, o = [], zem = '';
+    function koy(p, f){ var v = st.getPropertyValue(p); if (!v || v.indexOf('url(') >= 0) return; var y = f(v); if (y !== v) o.push(p + ':' + y + (st.getPropertyPriority(p) ? '!important' : '')); return v !== y; }
+    var bg = st.getPropertyValue('background-color') || st.getPropertyValue('background');
+    if (bg && bg !== 'none' && !/^(transparent|initial|inherit|rgba\(0, 0, 0, 0\))$/.test(bg)){ var c = coz(bg); zem = c && notr(c) ? (isik(c) < 0.27 && c[3] > 0.5 ? 'koyu' : c[3] < 0.4 ? '' : 'renkli') : /var\(--(surface|bg|st-ka)/.test(bg) ? '' : 'renkli'; }
+    if (zem !== 'renkli'){ koy('background-color', zeminC); }
+    ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color'].forEach(function(p){ koy(p, cizgiC); });
+    var vurgu = /var\(--(accent|st-or|st-tq)\b(?!-)/.test(st.getPropertyValue('background') || st.getPropertyValue('background-color')) && !/color-mix|gradient/.test(st.getPropertyValue('background'));
+    koy('color', function(v){ var c = coz(v); return vurgu && c && isik(c) < 0.3 ? '#fff' : yaziC(v, zem); });   // vurgu zemini artık koyu: üstündeki koyu yazı beyaz olur
+     koy('stroke', function(v){ return yaziC(v, zem); });
+    if (o.length) cik.push(sec(r.selectorText) + '{' + o.join(';') + '}');
+  }
+  var islenen = new Map(), beklr = 0;
+  function cevir(){ beklr = 0; if (!acik()) return; var yeni = false, top = [];
+    [].forEach.call(document.styleSheets, function(s){ var n = s.ownerNode; if (!n || n.tagName !== 'STYLE' || n === ek || n === css) return;
+      var k = islenen.get(n), uz = n.textContent.length; if (!k || k.uz !== uz){ var c = []; try { [].forEach.call(s.cssRules, function(r){ try { kural(r, c); } catch(e){} }); } catch(e){} k = {uz: uz, css: c.join('\n')}; islenen.set(n, k); yeni = true; }
+      top.push(k.css); });
+    if (yeni){ ek.textContent = top.join('\n'); document.head.appendChild(ek); document.head.appendChild(css); } }
+  function iste(){ if (!beklr && acik()) beklr = requestAnimationFrame(cevir); }
+  new MutationObserver(function(ms){ if (ms.some(function(m){ return [].some.call(m.addedNodes, function(n){ return n.tagName === 'STYLE' && n !== ek && n !== css; }); })) iste(); }).observe(R, {childList: true, subtree: true});
+
+  /* ---- açık bölümün rengi zemine siner ---- */
+  function bolum(){ if (!acik()) return; var ed = document.getElementById('editor'), b = document.querySelector('#stFGrup .st-bol>button.on'), i = 0;
+    if (ed && !ed.hidden && b) i = [].indexOf.call(b.parentNode.children, b) % PAL.length;
+    if (R.style.getPropertyValue('--kb') !== PAL[i]) { R.style.setProperty('--kb', PAL[i]); setTimeout(cubuk, 60); } }
+  (function izle(n){ var g = document.querySelector('#stFGrup .st-bol'), ed = document.getElementById('editor'); if (!g || !ed){ if (n < 120) setTimeout(function(){ izle(n + 1); }, 250); return; }
+    new MutationObserver(bolum).observe(g, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+    new MutationObserver(bolum).observe(ed, {attributes: true, attributeFilter: ['hidden']}); bolum(); })(0);
+  /* sistem çubuğu zeminle aynı renk */
+  function cubuk(){ try { var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = getComputedStyle(document.body).backgroundColor; } catch(e){} }
+
+  function sec2(t){ var a = t === 'acik'; try { localStorage.setItem(KEY, a ? 'acik' : 'koyu'); } catch(e){}
+    R.classList.toggle('ko-acik', a); if (!a) R.style.removeProperty('--kb'); R.setAttribute('data-theme', a ? 'light' : 'dark');
+    cevir(); bolum(); try { applyTheme(); } catch(e){} setTimeout(cubuk, 60);
+    document.querySelectorAll('.ko-tema button').forEach(function(b){ b.classList.toggle('on', b.dataset.t === (a ? 'acik' : 'koyu')); }); }
+  function alan(){ var w = document.createElement('div'); w.className = 'ko-tema'; w.innerHTML = '<small>Tema</small>';
+    [['koyu', 'Koyu tema', '#1c1c1c'], ['acik', 'Açık tema', '#f3f4f6']].forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.dataset.t = x[0]; b.innerHTML = '<i style="background:' + x[2] + '"></i>' + x[1];
+      if ((x[0] === 'acik') === acik()) b.className = 'on'; b.onclick = function(e){ e.stopPropagation(); sec2(x[0]); }; w.appendChild(b); }); return w; }
+  window.koTema = {alan: alan, sec: sec2, acik: acik, cevir: cevir};
+  (function ayar(n){ var k = document.getElementById('ayarKutu'), sm = k && k.querySelector('summary'); if (!sm){ if (n < 80) setTimeout(function(){ ayar(n + 1); }, 250); return; } if (!k.querySelector('.ko-tema')) sm.after(alan()); })(0);
+  (function menu(){ var m = document.getElementById('stDahaMenu'); if (!m){ setTimeout(menu, 600); return; }
+    new MutationObserver(function(){ if (!m.hidden && !m.querySelector('.ko-tema')) m.prepend(alan()); }).observe(m, {attributes: true, attributeFilter: ['hidden'], childList: true}); })();
+  if (acik()){ cevir(); bolum(); addEventListener('load', function(){ cevir(); bolum(); cubuk(); }); }
 })();
 </script>
 </body>

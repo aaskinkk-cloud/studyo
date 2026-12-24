@@ -374,6 +374,7 @@ object Disa {
                 if (B != null) {
                     B.renk?.keskinlik?.takeIf { it > 0.005f }?.let { etk += KeskinEtki(it) }
                     if (B.arkaBulanik > 0.01f) etk += BulanikEtki.hepsi(B.arkaBulanik)
+                    etk += ArkaEtki.olustur(B, W, H, j + 1, B.sureMs, 0L, 0L, dogrudan = true)   // 5.56
                     if (Efektler.glMi(B.efekt) && B.efektGuc > 0.001f) etk += EfektEtki(B.efekt, B.efektGuc)
                     // 5.03: gelen klibin Bokeh açılışı geçiş penceresinde başlar — tek tuvalde damga doğrudan B'nin klip içi zamanıdır (TekTuval.kt)
                     if (B.efekt == "bokeh" && B.efektGuc > 0.001f) etk += LensBokeh.etkiler(LensCekirdek.us(0.6f)) { t, kisa -> GirisEfekt.klipBokehR(B, t / 1000, kisa) }
@@ -558,6 +559,7 @@ object Disa {
             if (k.doldur) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT)
         k.renk?.keskinlik?.takeIf { it > 0.005f }?.let { v += KeskinEtki(it) }   // 3.53: çıkış çözünürlüğünde keskinleştirme
         if (k.arkaBulanik > 0.01f) v += BulanikEtki.hepsi(k.arkaBulanik)   // 3.61 / 3.72: arka plan bulanık (dört geçişli, hafif karartmalı)
+        v += ArkaEtki.olustur(k, W, H, i, tamMs, cizelgeBas, ofsMs)   // 5.56: arkada yazı / renkli arka plan (efekt ve geçiş bunun üstüne uygulanır)
         if (Efektler.glMi(k.efekt) && k.efektGuc > 0.001f) v += EfektEtki(k.efekt, k.efektGuc)   // 3.59: efekt (vinyet, gren, sinema, parıltı, VHS)
         // 5.03: Bokeh açılış (klip efekti) — klibin ilk 3 sn'si, klip yerel zamanıyla
         if (k.efekt == "bokeh" && k.efektGuc > 0.001f) { val bSaat = Saat(cizelgeBas)

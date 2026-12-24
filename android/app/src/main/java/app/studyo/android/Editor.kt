@@ -86,7 +86,7 @@ private val HAP_SIMGE = mapOf(
     "klip" to "klip", "ekle" to "ekle", "nesne" to "katman", "bicim" to "bicim",
     "sablon" to "sihir", "gecis" to "gecis", "kadraj" to "kadraj", "hareket" to "hareket", "renk" to "gorunum",
     "klipses" to "ses", "muzik" to "nota", "seslendirme" to "mikrofon",
-    "yazi" to "metin", "takip" to "takip", "altyazi" to "altyazi",
+    "yazi" to "metin", "takip" to "takip", "arkada" to "arkada", "altyazi" to "altyazi",
     "logo" to "logo", "kapak" to "kapak", "disa" to "disa", "katmanlar" to "katman", "filtre" to "palet", "efekt" to "yildiz", "ayarlar" to "kaydet",
     "paket" to "izgara", "hazir" to "kaydet", "yuz" to "yuz", "hazirlar" to "izgara",   // 3.70 · 4.41 · 4.46
     "kekle" to "ekle", "kses" to "ses", "foto" to "kapak", "video" to "klip", "kesilen" to "katman",   // 4.13: Katman alt menüleri
@@ -108,7 +108,7 @@ private val BOLUMLER: List<Bolum> get() = listOfNotNull(
     // 3.59: Efekt bölümü — Filtre · Efekt · Geçiş (önizlemeli küçük resimler)
     Bolum("efekt", "Efekt", "sihir", listOf("filtre" to "Filtre", "efekt" to "Efekt", "gecis" to "Geçiş")),
     Bolum("ses", "Ses", "nota", listOf("klipses" to "Klip sesi", "muzik" to "Müzik", "seslendirme" to "Seslendirme")),
-    Bolum("metin", "Metin", "metin", listOf("yazi" to "Yazı", "takip" to "Takip", "altyazi" to "Altyazı")),
+    Bolum("metin", "Metin", "metin", listOf("yazi" to "Yazı", "takip" to "Takip", "arkada" to "Arkada", "altyazi" to "Altyazı")),
     Bolum("yayin", "Yayın", "yildiz", listOf("logo" to "Logo", "ayarlar" to "Ayarlar", "disa" to "Dışa aktar")),   // 3.61: Ayarlar · 5.53: Kapak kalktı (tam ekran Kapak düzenleyici tek yer)
 )
 
@@ -210,7 +210,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             val l = ArrayList<AramaOge>()
             val ek = mapOf("hiz" to "yavaş çekim hızlandır", "giris" to "başlık açılış büyük nokta logo büyüyerek", "girisb" to "giriş başlık stil reels", "acilis" to "açılış efekt büyük nokta logo büyüyerek", "ozet" to "özet bu videoda izleyecekleriniz içerik madde liste", "abone" to "hatırlatıcı zil", "ayar" to "yumuşak giriş çıkış fade solma",
                 "kayitli" to "sakla kaydet şablonum", "paket" to "biçim 16:9 9:16 reels shorts kare youtube sinema", "kesilen" to "nesne katman", "oto" to "otomatik altyazı konuşma",
-                "takip" to "takip yazısı takip eden yazı nesne izle", "logo" to "büyük logo geçişi filigran", "prompter" to "kayan yazı okuma kamera çekim", "okuyucu" to "sesli okuyucu metin oku tts dfki seslendir anlatıcı",
+                "takip" to "takip yazısı takip eden yazı nesne izle", "arkada" to "arkada yazı kişinin arkasında obje arkasına yazı arka plan rengi değiştir sil yeşil perde manşet dev kelime kontur", "logo" to "büyük logo geçişi filigran", "prompter" to "kayan yazı okuma kamera çekim", "okuyucu" to "sesli okuyucu metin oku tts dfki seslendir anlatıcı",
                 "kayitlar" to "ses efekti hız kırp sessizlik net temiz radyo kalın", "katmanlar" to "çizelge zaman çizelgesi katman", 
                 "yuzler" to "yüz yaklaş odak nokta tur numara durak ışık silüet otomatik yüz bul tümüne grupla seçerek yakınlaşma yok kapat", "gizle" to "yüz gizle bulanık flu sansür kişi mahremiyet", "ayri" to "reels dikey ayrı video yüz kişi dışa aktar", "ekle" to "kanca dikkat hazır yazı")
             BOLUMLER.forEach { bb ->
@@ -534,7 +534,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                         Text("${bAd?.ad ?: ""} › ${bAd?.haplar?.firstOrNull { it.first == mh }?.second ?: mh}", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
                         Text("Orada aç ›", color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { misafir = null; git(mb, mh, ma) }.padding(horizontal = 8.dp, vertical = 5.dp))
                     }
-                    if (mh in setOf("takip")) KlipSeridi(vm, p, sec, ekle, kucuk = true)
+                    if (mh in setOf("takip", "arkada")) KlipSeridi(vm, p, sec, ekle, kucuk = true)
                     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
                         Panel(vm, p, sec, mb, mh, ekle, alt = if (Duzen.yaziliMenu) null else ma ?: AltHafiza.al(mh))
                         Spacer(Modifier.height(8.dp))
@@ -574,7 +574,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     }
                 } else {
                     // klip seçimi gereken bölümlerde küçük şerit panelin üstünde kalır
-                    val klipli = haplar[bolum] in setOf("klip", "kadraj", "hareket", "klipses", "takip", "filtre", "efekt")
+                    val klipli = haplar[bolum] in setOf("klip", "kadraj", "hareket", "klipses", "takip", "arkada", "filtre", "efekt")
                     if (klipli) KlipSeridi(vm, p, sec, ekle, kucuk = true)
                     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
                         Panel(vm, p, sec, bolum, haplar[bolum] ?: "", ekle, alt = if (Duzen.yaziliMenu) null else AltHafiza.al(haplar[bolum] ?: ""))
@@ -1123,6 +1123,7 @@ private fun KlipSeridi(vm: EditorDurum, p: Proje, sec: Int, ekle: () -> Unit, ku
                             // 3) en alt: takip · yazı · hareketli yazı · giriş başlığı · oynat
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
                                 if (takipAc != null && !k.foto) SimgeDugmesi("takip", 0xFF85B7EB, boy = B, cift = takipAc) { takipAc() }
+                                if (takipAc != null) SimgeDugmesi("arkada", 0xFF9EC3EE, boy = B, cift = git("metin", "arkada")) { bolumAc?.invoke("metin", "arkada") }   // 5.56
                                 if (yaziEkle != null) SimgeDugmesi("metin", 0xFFFFFFFF, boy = B, cift = git("metin", "yazi")) { yaziEkle() }
                                 if (hareketliEkle != null) SimgeDugmesi("hareketli_yazi", 0xFFFF9F43, boy = B, cift = git("metin", "yazi")) { hareketliEkle() }
                                 // 3.69: Giriş yazısı — dokun = aç/kapat, çift dokun = Görünüm › Şablon › Giriş
@@ -1551,6 +1552,7 @@ private fun Panel(vm: EditorDurum, p: Proje, sec: Int, bolum: String, hap: Strin
             "klipses" -> PanelKlipSes(vm, k)
             "yazi" -> YaziSayfasi(vm, p, sec, alt)   // 3.53: Katman › Yazı ekle ile ortak
             "takip" -> PanelTakip(vm, k)
+            "arkada" -> PanelArkada(vm, k)   // 5.56
             else -> Text("Bölüm: $bolum", color = Renk.soluk)
         }
     }

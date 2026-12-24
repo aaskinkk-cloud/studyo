@@ -51,6 +51,8 @@ data class Klip(
     val hdr: Boolean = false,
     val sesVar: Boolean = true,
     val takip: Takip? = null,
+    /** 5.56: Arkada yazı / renkli arka plan — yazı öndeki kişinin ya da nesnenin arkasında kalır. null = yok. */
+    val arkada: Arkada? = null,
     /** 3.49: renk ve ışık ayarı (null = yok) */
     val renk: RenkAyar? = null,
     /** 3.59: filtre (LUT) ve efekt (GL), klip bazında. "yok" = kapalı; güç 0…1. */
@@ -352,6 +354,29 @@ data class Kapak(
 
 /** 5.54: büyük logonun iki görünüşü arasındaki en az süre (ms). */
 private const val LOGO_ARA = 20_000L
+
+/** 5.56: Arkada yazı. Zamanlar KAYNAK dosyanın zamanı (ms). Maske bir kez çıkarılır (ArkaTara) ve dosyada durur (ArkaMaske). */
+@Serializable
+data class Arkada(
+    val metin: String = "", val stil: String = "manset", val renk: Long = 0xFFFFFFFF, val renk2: Long = 0xFFFFFFFF,
+    val boyut: Float = 1f, val golge: Float = 0.6f,
+    /** Yazı bloğunun merkezi (kare oranı 0…1). y < 0 = otomatik: yazının altı kişinin üst kısmının arkasında kalır. */
+    val x: Float = 0.5f, val y: Float = -1f,
+    /** true: yazı nesneyle birlikte gider (ve yaklaşınca büyür); false: yerinde durur, nesne önünden geçer. */
+    val takip: Boolean = false,
+    /** Yazının başlangıcı / bitişi (kaynak ms). 0 ve -1 = klip boyunca. */
+    val basMs: Long = 0, val sonMs: Long = -1,
+    /** Arka plan rengi (Arka.ZEMINLER); boş = videonun kendi arka planı. */
+    val zemin: String = "",
+    /** Maske dosyası; boş = henüz taranmadı (yazı önde görünür, zemin uygulanmaz). */
+    val maske: String = "",
+    /** Ekranda dokunularak seçilen nesne (kaynak karede 0…1, kaynak ms); hedefX < 0 = öndeki her şey. */
+    val hedefX: Float = -1f, val hedefY: Float = -1f, val hedefMs: Long = 0,
+) {
+    val etkin: Boolean get() = metin.isNotBlank() || (zemin.isNotEmpty() && maske.isNotEmpty())
+    /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */
+    fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1)
+}
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */
 @Serializable

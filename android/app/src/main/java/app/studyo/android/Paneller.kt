@@ -153,7 +153,7 @@ private fun AltyaziRozet(stil: String) {
 }
 
 @Composable
-private fun Kaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, yazi: (Float) -> String, bitti: (Float) -> Unit) {
+internal fun Kaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, yazi: (Float) -> String, bitti: (Float) -> Unit) {
     var v by remember(deger) { mutableFloatStateOf(deger) }
     if (Duzen.kutulu && !Duzen.yaziliMenu) {
         // 5.05: ad solda, değer sağda rozet; yazı boyutunda kaydırıcının iki ucunda A− / A+
@@ -206,6 +206,10 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val takipPanel by vm.takipPaneli.collectAsState()
     var takipOfs by remember { mutableStateOf<Offset?>(null) }      // 4.95: parmakla taşınırken geçici kaydırma (kare oranı)
     val takipKutu = remember { FloatArray(6) { Float.NaN } }        // yazının ekrandaki kutusu (sol, üst, sağ, alt) + nokta (x, y), önizleme pikseli
+    val arkaSecim by vm.arkaSecimde.collectAsState()
+    val arkaPanel by vm.arkaPaneli.collectAsState()
+    var arkaSur by remember { mutableStateOf<Arkada?>(null) }        // 5.56: parmakla taşınırken / büyütülürken geçici ayar
+    val arkaYer = remember { arrayOfNulls<Arka.Yer>(1) }             // yazının o an ekrandaki yeri
     val seciliNesne by vm.seciliNesne.collectAsState()
     val k = p.klipler.getOrNull(sira)
     // kare dışı koyu gri, kare sınırı ince açık çizgi: videonun nerede bittiği görünür
@@ -430,6 +434,25 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                     Modifier.offset { IntOffset((x0 * olcek).roundToInt(), (y0 * olcek).roundToInt()) }
                         .size(with(yog) { (y.bmp.width * olcek).toDp() }, with(yog) { (y.bmp.height * olcek).toDp() })
                         .alpha((y.alfa * alfa).coerceIn(0f, 1f)))
+            }
+
+            // 5.56: arkada yazı / renkli arka plan — dışa aktarmadaki ArkaEtki ile aynı hesap (Arka.katman); öteki yazıların altında
+            arkaYer[0] = null
+            val arkA = k?.arkada
+            if (k != null && arkA != null && arkA.etkin && sira < p.klipler.size) key(k.id) {
+                val ark = arkaSur ?: arkA
+                val ky = kG ?: k
+                val yz by produceState<ArkaYaziResim?>(null, ark.metin, ark.stil, ark.renk, ark.renk2, ark.boyut, ark.golge, ark.takip, RW, RH) {
+                    value = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(ark, RW, RH) }.onFailure { Kayit.hata("arkada yazı çizimi", it) }.getOrNull() } }
+                val mk by produceState<Pair<String, ArkaMaske?>?>(null, ark.maske) { value = ark.maske to withContext(Dispatchers.IO) { ArkaMaske.al(ark.maske) } }
+                val arkMs = if (k.foto) 0L else k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
+                val aS = kbAn ?: Yuz.an(ky, RW, RH, 0f, sira)
+                val kat by produceState<Pair<Bitmap, Arka.Yer?>?>(null, ark, yz, mk, arkMs, aS.s, aS.tx, aS.ty, oynuyorAkis) {
+                    val h = mk
+                    if (h != null && h.first == ark.maske) value = withContext(Dispatchers.Default) {
+                        runCatching { Arka.katman(ark, ky, h.second, yz, arkMs, aS, Yuz.an(ky, RW, RH, 0f, sira), RW, RH, 0.5f, !oynuyorAkis) }.onFailure { Kayit.hata("arkada yazı katmanı", it) }.getOrNull() }
+                }
+                kat?.let { (bm, yer) -> arkaYer[0] = yer; Image(bm.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
             }
 
             // klip yazısı ve logo
@@ -755,7 +778,46 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 surKay = Offset(if (pxX > 0.5f) (o.x + d.x / pxX).coerceIn(-1f, 1f) else o.x, if (pxY > 0.5f) (o.y + d.y / pxY).coerceIn(-1f, 1f) else o.y)
             }
             fun kayBit() { surKay?.let { o -> vm.klipGuncelle { it.copy(kayX = o.x, kayY = o.y) } }; surKay = null }
-            if (takipSecim && k != null) {
+            if (arkaSecim && k != null) {
+                Box(Modifier.fillMaxSize().background(Color(0x339EC3EE)).pointerInput(k.id) {
+                    detectTapGestures { o -> Geometri.kaynaga(k, o.x / olcek, o.y / olcek, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.arkaNesneSec(k.id, it.first, it.second) } }
+                }) { OnizlemeIpucu("arkada", "Önde kalacak kişiye ya da nesneye dokun") }
+            } else if (arkaPanel && k != null && k.arkada?.metin?.isNotBlank() == true) {
+                // 5.56: yazıyı tut = taşı · iki parmak = büyüt/küçült; yazının dışında sürükle = klibi kadrajda kaydır
+                val payA = with(yog) { 24.dp.toPx() }
+                val kA by rememberUpdatedState(k)
+                Box(Modifier.fillMaxSize().pointerInput(k.id, gwS, ghS) {
+                    awaitEachGesture {
+                        val ilk = awaitFirstDown(requireUnconsumed = false)
+                        val yr = arkaYer[0]; val a0 = kA.arkada
+                        val tut = yr != null && a0 != null && abs(ilk.position.x - yr.cx * gwS) <= yr.hw * gwS + payA && abs(ilk.position.y - yr.cy * ghS) <= yr.hh * ghS + payA
+                        if (tut && yr != null && a0 != null) {
+                            var g = a0.copy(x = yr.tabanX, y = yr.tabanY); var top = Offset.Zero; var oynadi = false
+                            do {
+                                val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()
+                                if (!pan.x.isFinite() || !pan.y.isFinite()) continue
+                                top += pan
+                                if (!oynadi && (top.getDistance() > viewConfiguration.touchSlop || ev.changes.count { it.pressed } > 1)) { oynadi = true; vm.player.pause() }
+                                if (oynadi) {
+                                    g = g.copy(x = (g.x + pan.x / gwS / yr.olcek).coerceIn(0f, 1f), y = (g.y + pan.y / ghS / yr.olcek).coerceIn(0.02f, 1f),
+                                        boyut = if (zoom.isFinite() && zoom > 0f) (g.boyut * zoom).coerceIn(0.3f, 1.6f) else g.boyut)
+                                    arkaSur = g; ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            } while (ev.changes.any { it.pressed })
+                            if (oynadi) vm.arkaDegis(kA.id) { it.copy(x = g.x, y = g.y, boyut = g.boyut) }
+                            arkaSur = null
+                        } else {
+                            kayBas(); var oynadi = false
+                            while (true) {
+                                val e = awaitPointerEvent(); val ch = e.changes.firstOrNull { it.id == ilk.id } ?: break
+                                if (!ch.pressed) break
+                                val d = ch.positionChange(); if (d != Offset.Zero) { oynadi = true; ch.consume(); kay(d) }
+                            }
+                            if (oynadi) kayBit() else surKay = null
+                        }
+                    }
+                })
+            } else if (takipSecim && k != null) {
                 Box(Modifier.fillMaxSize().background(Color(0x332EC5D3)).pointerInput(k.id) {
                     detectTapGestures { o -> Geometri.kaynaga(k, o.x / olcek, o.y / olcek, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.takipNoktaSec(sira, it.first, it.second) } }
                 }) {
@@ -990,7 +1052,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
 
             // 3.66: seçili katmanın tutamaçları (InShot gibi): ✕ sil · ✎ düzenle (yazı) · ⤡ tek parmakla büyüt/döndür · ⧉ çoğalt;
             // önizlemenin kenarında hızlı düğmeler (küçült, büyüt, ortala, düzelt, öne al, kilitle). Değişiklik katGecici'den kaydedilir.
-            if (katmanPaneli && !takipSecim) {
+            if (katmanPaneli && !takipSecim && !arkaSecim) {
                 val so = p.katmanlar.firstOrNull { it.id == seciliK && it.gorsel && !it.gizli }
                 val boy = so?.let { katBoyut[it.id] }
                 if (so != null && boy != null && konum >= so.basMs && konum <= so.sonMs) {

@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.55 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.56 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.56 (24.12.2026): Arkada yazı ve renkli arka plan
+
+- Ahmet'in isteği ve onayladığı örnek (altı stil): yazı, öndeki kişinin ya da nesnenin **arkasında** kalır. Yeri: **Metin › Arkada** (Takip'in sağında), klip kartında ve Katman sayfasında Takip yazısının yanında düğmesi; çizelgede kendi satırı.
+- Hazır stiller: Manşet · Dev kelime · Kontur · Fırça · El yazısı · Bant. 1–5 satır; giriş başlığından ya da hazır başlıklardan alınır. Boyut, renk, gölge, başlangıç/bitiş. Ekranda tut = taşı, iki parmak = büyüt.
+- Hareket: **Düz** (yazı durur, nesne önünden geçer) · **Nesneyi takip et** (birlikte gider, yaklaşınca büyür, kareden taşmaz).
+- **Arka plan**: videonun/fotoğrafın arkası renge döner (Gece, Gün batımı, Yayla, Lila, Krem, Beyaz, Siyah, Sarı, Kırmızı, Turkuaz); yalnız öndeki kişi/nesne kalır. Yazısız da kullanılır.
+- Önde kalacak nesne ekranda dokunularak seçilebilir; bütün klipte izlenir. ✓✓ = bütün klipler (sırayla taranır).
+- Teknik: `ArkaTara` klibi bir kez tarar (ücretsiz ML Kit Subject Segmentation; model yoksa kişi kesimi), maskeler `files/maske/*.arka` dosyasında (`ArkaMaske`). Önizleme (`Arka.katman`) ve dışa aktarma (`ArkaEtki`, GL) aynı yer/eşik hesabını kullanır; geçişte gelen klipte de uygulanır. 12 sn'ye kadar her kare, uzun klipte ~15 kare/sn (arası karışım). Konum yumuşatması gecikmesizdir. Hız/döndürme değişince maske sıfırlanır, yeniden taranır.
+- Takip yazısı ve diğer özellikler değişmedi.
 
 ## Yerel 5.55 (24.12.2026): kapakta yazı parmakla taşınır, büyür; dokuz hazır yer
 

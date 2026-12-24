@@ -1,0 +1,178 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package app.studyo.android
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+private val ARKA_RENK = listOf(0xFFFFFFFF, 0xFFFFD34D, 0xFFFF6B6B, 0xFF2EC5D3, 0xFF86C06E, 0xFF111111)
+
+/** 5.56: Metin › Arkada — yazı öndeki kişinin / nesnenin arkasında; istenirse arka plan renge döner. */
+@Composable
+fun PanelArkada(vm: EditorDurum, k: Klip) {
+    val ilerleme by vm.arkaIlerleme.collectAsState()
+    val secimde by vm.arkaSecimde.collectAsState()
+    val a = k.arkada ?: Arkada()
+    val id = k.id
+    DisposableEffect(Unit) { vm.arkaPaneli.value = true; onDispose { vm.arkaPaneli.value = false } }
+    Kart("Arkada yazı (bu klipte)", hepsine = if (a.etkin) ({ vm.arkaHepsine(k) }) else null, buna = { vm.mesaj.value = "Yalnız bu klibe uygulandı" }) {
+        ilerleme?.let { (f, et) ->
+            Text("$et… %${(f * 100).roundToInt()}", color = Renk.yazi, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+            LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Renk.turuncu, trackColor = Renk.cizgi)
+            Dugme("İptal", Modifier.fillMaxWidth()) { vm.arkaIptal() }
+            return@Kart
+        }
+        if (secimde) {
+            Text("Önizlemede önde kalacak kişiye ya da nesneye dokun.", color = Renk.turkuaz, fontWeight = FontWeight.SemiBold)
+            Dugme("Vazgeç", Modifier.fillMaxWidth().padding(top = 6.dp)) { vm.arkaSecimde.value = false }
+            return@Kart
+        }
+        fun tara() { vm.arkaDegis(id) { it }; vm.arkaTara(listOf(id)) }
+
+        // ---- yazı ----
+        var surum by remember { mutableIntStateOf(0) }       // düğmeyle gelen yazı alanı yeniler; yazarken imleç yerinde kalır
+        var m by remember(id, surum) { mutableStateOf(a.metin) }
+        OutlinedTextField(m, { m = it; vm.arkaDegis(id) { x -> x.copy(metin = it) } }, Modifier.fillMaxWidth(), label = { Text("Yazı (Enter = alt satır, en çok 5)") }, minLines = 1, maxLines = 5)
+        var hazir by remember { mutableStateOf(false) }
+        DugmeSirasi(
+            "Giriş başlığından al" to {
+                val b = vm.proje.value.giris.baslik.replace('|', '\n').trim()
+                if (b.isEmpty()) vm.mesaj.value = "Giriş başlığı boş" else { vm.arkaDegis(id) { it.copy(metin = b) }; surum++ }
+            },
+            "Hazır başlık seç" to { hazir = !hazir },
+        )
+        if (hazir) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            KonuOneri.hepsi().forEach { b ->
+                Text(b, color = Renk.yazi, fontSize = 13.sp, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Renk.kart2)
+                    .clickable { vm.arkaDegis(id) { it.copy(metin = b) }; surum++; hazir = false }.padding(horizontal = 12.dp, vertical = 9.dp))
+            }
+        }
+
+        // ---- kişi / nesne ----
+        val maske by produceState<ArkaMaske?>(null, a.maske) { value = withContext(Dispatchers.IO) { ArkaMaske.al(a.maske) } }
+        val eksik = maske?.let { !k.foto && (!it.kapsar(k.basMs) || !it.kapsar(k.sonMs - 100)) } == true
+        if (a.maske.isEmpty() || eksik) {
+            Dugme("Kişiyi / nesneyi bul ve arkaya koy", Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
+            if (eksik) Text("Klip uzatılmış; yeni kısım için yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+            else if (a.metin.isNotBlank()) Text("Yazı şu an önde. Düğmeye basınca klip bir kez taranır ve yazı arkaya geçer.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        DugmeSirasi(*listOfNotNull(
+            "Nesneyi ekranda seç" to { vm.arkaDegis(id) { it }; vm.player.pause(); vm.arkaSecimde.value = true },
+            if (a.hedefX >= 0f) "Öndeki her şey" to { vm.arkaDegis(id) { it.copy(hedefX = -1f, hedefY = -1f) }; tara() } else if (a.maske.isNotEmpty()) "Yeniden tara" to { tara() } else null,
+        ).toTypedArray())
+
+        // ---- hareket ----
+        Text("Hareket", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Secenekler(listOf("duz" to "Düz", "takip" to "Nesneyi takip et"), if (a.takip) "takip" else "duz", sutun = 2) { v -> vm.arkaDegis(id) { it.copy(takip = v == "takip") } }
+
+        // ---- stil ----
+        Text("Hazır stil", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Arka.STILLER.forEach { s -> StilKarti(s, a.stil == s.kod) { vm.arkaDegis(id) { it.copy(stil = s.kod, renk = s.renk, renk2 = s.renk2) } } }
+        }
+        Kaydirici("Boyut", a.boyut, 0.3f..1.6f, { "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(boyut = v) } }
+        val s = Arka.stil(a.stil)
+        Text(if (s.iki) "Renk · 1. satır" else "Renk", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        RenkSirasi(a.renk) { r -> vm.arkaDegis(id) { it.copy(renk = r) } }
+        if (s.iki) {
+            Text("Renk · 2. satır", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            RenkSirasi(a.renk2) { r -> vm.arkaDegis(id) { it.copy(renk2 = r) } }
+        }
+        Kaydirici("Gölge", a.golge, 0f..1f, { if (it < 0.03f) "yok" else "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(golge = v) } }
+
+        // ---- arka plan rengi ----
+        Text("Arka plan", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ZeminKarti("Kendi", null, a.zemin.isEmpty()) { vm.arkaDegis(id) { it.copy(zemin = "") } }
+            Arka.ZEMINLER.forEach { z -> ZeminKarti(z.ad, z, a.zemin == z.kod) { vm.arkaDegis(id) { it.copy(zemin = z.kod) }; if (a.maske.isEmpty()) tara() } }
+        }
+
+        // ---- süre ----
+        if (!k.foto && a.metin.isNotBlank()) {
+            val sure = (k.sonMs - k.basMs) / 1000f
+            val b0 = ((a.basMs - k.basMs) / 1000f).coerceIn(0f, sure); val s0 = if (a.sonMs < 0) sure else ((a.sonMs - k.basMs) / 1000f).coerceIn(0f, sure)
+            if (sure > 1f) {
+                Kaydirici("Yazı başlangıcı", b0, 0f..sure, { sureOndalik((it * 1000).toLong()) }) { v -> vm.arkaDegis(id) { it.copy(basMs = if (v < 0.05f) 0L else k.basMs + (min(v, s0 - 0.5f).coerceAtLeast(0f) * 1000).toLong()) } }
+                Kaydirici("Yazı bitişi", s0, 0f..sure, { sureOndalik((it * 1000).toLong()) }) { v -> vm.arkaDegis(id) { it.copy(sonMs = if (v > sure - 0.05f) -1L else k.basMs + (maxOf(v, b0 + 0.5f).coerceAtMost(sure) * 1000).toLong()) } }
+            }
+        }
+        if (a.metin.isNotBlank()) Text("✋ Ekranda yazıyı tutup taşı · iki parmakla büyüt", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        if (k.arkada != null) DugmeSirasi(*listOfNotNull(
+            if (a.y >= 0f) "Yeri otomatik" to { vm.arkaDegis(id) { it.copy(x = 0.5f, y = -1f) } } else null,
+            "Arkada yazıyı kaldır" to { vm.arkaKaldir(id) },
+        ).toTypedArray())
+        AcilirNot("Klip bir kez taranır; öndeki kişi ya da nesne telefonda ayrılır, video dışarı gitmez. Yazı, stil ve arka plan sonra yeniden taramadan değişir. Kalabalık karede önde kalacak olanı \"Nesneyi ekranda seç\" ile dokunarak belirle. En temiz kenar, arka plandan belirgin ayrılan kişilerde çıkar.")
+    }
+}
+
+/** Stil örneği: yazı arkada, önünde sade bir kişi. */
+@Composable
+private fun StilKarti(s: ArkaStil, secili: Boolean, sec: () -> Unit) {
+    val y by produceState<ArkaYaziResim?>(null, s.kod) { value = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(Arkada(s.ornek, s.kod, s.renk, s.renk2), 300, 300) }.getOrNull() } }
+    val sekil = RoundedCornerShape(12.dp)
+    Column(Modifier.width(88.dp).clip(sekil).clickable(onClick = sec), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.size(88.dp).clip(sekil).border(if (secili) 2.5.dp else 0.5.dp, if (secili) Renk.turuncu else Renk.cizgi, sekil)) {
+            drawRect(Brush.linearGradient(listOf(Color(0xFF5A7F78), Color(0xFF2F4A46)), Offset.Zero, Offset(size.width, size.height)))
+            y?.let { r ->
+                val w = r.hw * 2 * size.width; val h = r.hh * 2 * size.height; val o = min(1f, size.height * 0.86f / h)
+                drawImage(r.bmp.asImageBitmap(), dstOffset = IntOffset(((size.width - w * o) / 2).roundToInt(), ((size.height * 0.88f - h * o) / 2).roundToInt()), dstSize = IntSize((w * o).roundToInt(), (h * o).roundToInt()))
+            }
+            val c = size.width; val kisi = Color(0xFF23272E)
+            drawCircle(kisi, c * 0.1f, Offset(c * 0.5f, c * 0.66f))
+            drawRoundRect(kisi, Offset(c * 0.3f, c * 0.78f), Size(c * 0.4f, c * 0.4f), CornerRadius(c * 0.13f))
+        }
+        Text(s.ad, color = if (secili) Renk.turuncu else Renk.yazi, fontSize = 12.sp, fontWeight = if (secili) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 3.dp, bottom = 2.dp))
+    }
+}
+
+@Composable
+private fun ZeminKarti(ad: String, z: ArkaZemin?, secili: Boolean, sec: () -> Unit) {
+    Column(Modifier.width(62.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = sec).padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val c = Modifier.size(38.dp).clip(CircleShape)
+        val zem = if (z == null) c.background(Renk.kart2) else c.background(Brush.verticalGradient(0f to Color(z.a), 0.55f to Color(z.b), 1f to Color(z.c)))
+        Box(zem.border(if (secili) 2.5.dp else 0.5.dp, if (secili) Renk.turuncu else Renk.cizgi, CircleShape), contentAlignment = Alignment.Center) { if (z == null) Simge("kapak", Renk.soluk, 18.dp) }
+        Text(ad, color = if (secili) Renk.turuncu else Renk.yazi, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
+private fun RenkSirasi(secili: Long, sec: (Long) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // stilin kendi rengi listede yoksa başa gelir (seçili renk hep görünür)
+        (if (secili in ARKA_RENK) ARKA_RENK else listOf(secili) + ARKA_RENK).forEach { r ->
+            Box(Modifier.weight(1f).height(24.dp).clip(RoundedCornerShape(12.dp)).background(Color(r))
+                .border(if (secili == r) 2.5.dp else 0.5.dp, if (secili == r) Renk.turuncu else Renk.cizgi, RoundedCornerShape(12.dp)).clickable { sec(r) })
+        }
+    }
+}

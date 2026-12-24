@@ -13,6 +13,8 @@ object KonuOneri {
         "k_dram" to listOf("Fırtınadan Önce", "Sisli Bir Akşam", "Gecenin Sessizliği"),
         "k_bach" to listOf("Sessiz Bir Köşe", "Kitaplar Arasında", "İçeriden Bir Gün"),
     )
+    /** 5.56: bütün hazır başlıklar (Arkada yazı › Hazır başlık seç). */
+    fun hepsi(): List<String> = BASLIK.values.flatten().distinct()
     fun basliklar(tur: String): List<String> = BASLIK[tur] ?: BASLIK.getValue("huzur")
     /** 5.52: kapak önerileri — önce konunun başlıkları, yetmezse genel olanlar (hepsi birbirinden farklı). */
     fun kapakBasliklari(tur: String): List<String> = (basliklar(tur) + BASLIK.getValue("huzur") + BASLIK.getValue("happy")).distinct()

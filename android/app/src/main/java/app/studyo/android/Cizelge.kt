@@ -464,6 +464,19 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             key("t" + k.id) { EkCubuk(t.metin.ifBlank { "Takip" }, xMs(a), (son - a).coerceAtLeast(300) * pxMs, izGen, Color(0xFFF2C94C)) { vm.sec(i); vm.git(a); acPanel("takip", i) } }
                         }
                     }
+                    // ---- 5.56: arkada yazı / renkli arka plan ----
+                    val arkaK = p.klipler.indices.filter { p.klipler[it].arkada?.etkin == true }
+                    if (arkaK.isNotEmpty()) IzSatiri("arkada", "Arkada yazı", SATIR, Color(0xFF9EC3EE), onClick = { val i = arkaK.firstOrNull { it > secKlip } ?: arkaK.first(); vm.sec(i); acPanel("arkada", i) }) {
+                        var bas = 0L
+                        for (i in p.klipler.indices) {
+                            val zk = p.zKlip(i); val b0 = bas; bas += zk.sureMs
+                            val k = p.klipler[i]; val a = k.arkada?.takeIf { it.etkin } ?: continue
+                            val x0 = if (k.foto) b0 else b0 + (a.basMs - k.basMs).coerceIn(0, zk.sureMs)
+                            val x1 = if (k.foto || a.sonMs < 0) b0 + zk.sureMs else b0 + (a.sonMs - k.basMs).coerceIn(0, zk.sureMs)
+                            val ad = a.metin.lines().filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Renkli arka plan" }
+                            key("a" + k.id) { EkCubuk(ad, xMs(x0), (x1 - x0).coerceAtLeast(300) * pxMs, izGen, Color(0xFF9EC3EE)) { vm.sec(i); vm.git(x0); acPanel("arkada", i) } }
+                        }
+                    }
                     // ---- 4.73: hazır öğeler — her biri kendi satırında (giriş başlığı, açılış efekti, özet, abone, kapanış, logo, altyazı) ----
                     for (h in hazirlar) key("h_" + h.anahtar) {
                         val sec = {
@@ -1160,13 +1173,15 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
     val acik = KatmanBaslik.acik
     var ekPanel by remember { mutableStateOf<Pair<String, Int>?>(null) }   // ("yazi"|"takip", klip sırası)
     val takipSecimde by vm.takipSecimde.collectAsState()
+    val arkaSecimde by vm.arkaSecimde.collectAsState()
+    LaunchedEffect(arkaSecimde) { if (arkaSecimde) ekPanel = null }
     LaunchedEffect(takipSecimde) { if (takipSecimde) ekPanel = null }      // nokta seçimi önizlemede yapılır
     ekPanel?.let { (tur, i) ->
         val k = p.klipler.getOrNull(i)
         if (k == null) ekPanel = null
         else androidx.compose.ui.window.Dialog(onDismissRequest = { ekPanel = null }) {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(14.dp)).background(Renk.zemin).verticalScroll(rememberScrollState()).padding(8.dp)) {
-                if (tur == "takip") PanelTakip(vm, k) else EskiKlipYazisi(vm, k, i)   // 3.53: yazılar tek veri (katman); eski klip yazısı taşınır
+                if (tur == "takip") PanelTakip(vm, k) else if (tur == "arkada") PanelArkada(vm, k) else EskiKlipYazisi(vm, k, i)   // 3.53: yazılar tek veri (katman); eski klip yazısı taşınır
                 Dugme("Tamam", Modifier.fillMaxWidth().padding(top = 6.dp)) { ekPanel = null }
             }
         }
@@ -1203,7 +1218,7 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             // 4.20: yazı ekle/düzenle kutusu çizelgenin altında (kliplerin üstünü örtmez)
             p.katmanlar.firstOrNull { it.id == secKat && it.tur == "metin" }?.let { Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) { YaziDuzenleBlok(vm, it) } }
             Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-                PanelKatmanlar(vm, p, takipAc = { ekPanel = "takip" to vm.secili.value }, sayfa = if (cizelgeli) "katmanlar" else sayfa, misafirAc = misafirAc)
+                PanelKatmanlar(vm, p, takipAc = { ekPanel = "takip" to vm.secili.value }, arkaAc = { ekPanel = "arkada" to vm.secili.value }, sayfa = if (cizelgeli) "katmanlar" else sayfa, misafirAc = misafirAc)
                 Spacer(Modifier.height(8.dp))
             }
         }

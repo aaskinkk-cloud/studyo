@@ -43,7 +43,7 @@ private fun turAdi(t: String) = when (t) { "metin" -> "Metin"; "gorsel" -> "Gör
 
 /** Katman bölümü: ekle · zaman çizelgesi (sıra, başlangıç/bitiş) · seçili katmanın ayarları. */
 @Composable
-fun PanelKatmanlar(vm: EditorDurum, p: Proje, takipAc: () -> Unit = {}, sayfa: String? = null, misafirAc: ((String, String, String?) -> Unit)? = null) {
+fun PanelKatmanlar(vm: EditorDurum, p: Proje, takipAc: () -> Unit = {}, arkaAc: () -> Unit = {}, sayfa: String? = null, misafirAc: ((String, String, String?) -> Unit)? = null) {
     val gorselSec = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.katmanGorselEkle(it) }
     val sesSec = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> u?.let { vm.katmanSesEkle(it) } }
     var cikartmaAcik by remember { mutableStateOf(false) }
@@ -72,6 +72,7 @@ fun PanelKatmanlar(vm: EditorDurum, p: Proje, takipAc: () -> Unit = {}, sayfa: S
                 if (secYazi != null) BaglantiCipi("Seçili yazıyı düzenle", "degistir") { misafirAc("metin", "yazi", "ekle") }
                 BaglantiCipi("Yazı ve hazır yazılar", "metin") { misafirAc("metin", "yazi", "ekle") }
                 BaglantiCipi("Takip yazısı", "takip") { misafirAc("metin", "takip", null) }
+                BaglantiCipi("Arkada yazı", "arkada") { misafirAc("metin", "arkada", null) }   // 5.56
             }
             AcilirNot("Yeni katman oynatıcının bulunduğu andan başlar, kısa süre kalır ve solarak biter. Önizlemede katmana dokun = seç · sürükle = taşı · iki parmak = büyüt/döndür. Seçili katmanın ayarları ve sırası: Katmanlar.")
         }
@@ -93,6 +94,7 @@ fun PanelKatmanlar(vm: EditorDurum, p: Proje, takipAc: () -> Unit = {}, sayfa: S
             val g = Modifier.width(68.dp)
             SimgeDugme("metin", "Yazı ekle", g, renk = tonRenk(0, "")) { vm.katmanMetinEkle() }
             SimgeDugme("takip", "Takip yazısı", g, renk = tonRenk(5, "")) { takipAc() }
+            SimgeDugme("arkada", "Arkada yazı", g, renk = tonRenk(6, "")) { arkaAc() }   // 5.56
             SimgeDugme("kapak", "Görsel", g, renk = tonRenk(1, "")) { gorselSec.launch(arrayOf("image/*")) }
             SimgeDugme("logo", "Logo", g, renk = tonRenk(2, "")) { logoAcik = true }
             SimgeDugme("yildiz", "Çıkartma", g, renk = tonRenk(3, "")) { cikartmaAcik = true }

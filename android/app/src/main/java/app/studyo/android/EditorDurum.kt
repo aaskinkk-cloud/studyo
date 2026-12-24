@@ -2774,14 +2774,14 @@ class EditorDurum(private val ctx: Context, id: String) {
                     val u = Uri.fromFile(f)
                     val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, u) }.getOrNull() }
                     mesgul.value = null
-                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = u.toString(), basMs = aBas, sonMs = aSon, kaynakSureMs = aKay,
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = u.toString(), basMs = aBas, sonMs = aSon, kaynakSureMs = aKay, arkada = it.arkada?.sifirla(),
                         gen = b?.gen?.takeIf { g -> g > 0 } ?: it.gen, yuk = b?.yuk?.takeIf { y -> y > 0 } ?: it.yuk,
                         hiz = 1f, asilUri = "", asilBasMs = 0, asilSonMs = 0, asilKaynakSureMs = 0, donKaynak = aUri) }) }
                     mesaj.value = "Hız: normal (1×)"
                 }
                 return
             }
-            guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = aUri, basMs = aBas, sonMs = aSon, kaynakSureMs = aKay,
+            guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = aUri, basMs = aBas, sonMs = aSon, kaynakSureMs = aKay, arkada = it.arkada?.sifirla(),
                 hiz = 1f, asilUri = "", asilBasMs = 0, asilSonMs = 0, asilKaynakSureMs = 0) }) }
             mesaj.value = "Hız: normal (1×)"
             return
@@ -2803,7 +2803,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             val sure = b?.sureMs?.takeIf { it > 0 } ?: ((aSon - aBas) / h).toLong().coerceAtLeast(100)
             val takipVardi = k.takip != null
             guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != k.id) it else it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure,
-                hiz = h, takip = null, asilUri = aUri, asilBasMs = aBas, asilSonMs = aSon, asilKaynakSureMs = aKay, donKaynak = "") }) }
+                hiz = h, takip = null, arkada = it.arkada?.sifirla(), asilUri = aUri, asilBasMs = aBas, asilSonMs = aSon, asilKaynakSureMs = aKay, donKaynak = "") }) }
             mesaj.value = "Hız: ${HizIsleyici.yaz(h)} · süre ${sureOndalik(sure)}" + if (takipVardi) " · takip yazısını yeniden seç" else ""
         }
     }
@@ -2846,14 +2846,14 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val turVardi = k.yuzTur != null
                 // yüz, odak, yüz turu ve takip noktaları eski yöne göreydi: yeniden bulunur / sıfırlanır
                 guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else odakla(it.copy(uri = u, gen = g, yuk = y, don = d, donKaynak = if (d == 0) "" else kaynak,
-                    yuzTur = null, yuzGizle = null, takip = null, yol = emptyList(), odakSecX = -1f, odakSecY = -1f, kayX = 0f, kayY = 0f), od) }) }
+                    yuzTur = null, yuzGizle = null, takip = null, arkada = it.arkada?.sifirla(), yol = emptyList(), odakSecX = -1f, odakSecY = -1f, kayX = 0f, kayY = 0f), od) }) }
                 if (turVardi) uyari.value = "Fotoğraf döndürüldü; yüz turu eski yöne göreydi, kaldırıldı. Nesne › Yüzler'den yeniden kurabilirsin."
             } else {
                 val hizli = k.asilUri.isNotEmpty()
                 val kaynak = if (hizli) k.asilUri else k.donKaynak.ifEmpty { k.uri }
                 if (!hizli && d == 0) {
                     val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, Uri.parse(kaynak)) }.getOrNull() }
-                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null, yol = emptyList(),
+                    guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null, arkada = it.arkada?.sifirla(), yol = emptyList(),
                         gen = b?.gen?.takeIf { g -> g > 0 } ?: (if (it.don % 180 != 0) it.yuk else it.gen), yuk = b?.yuk?.takeIf { y -> y > 0 } ?: (if (it.don % 180 != 0) it.gen else it.yuk), kayX = 0f, kayY = 0f) }) }
                 } else {
                     val f = if (hizli) HizIsleyici.isle(ctx, kaynak, k.asilBasMs, k.asilSonMs, k.hiz, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
@@ -2864,10 +2864,10 @@ class EditorDurum(private val ctx: Context, id: String) {
                     guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else {
                         val g = b?.gen?.takeIf { x -> x > 0 } ?: (if (ters) it.yuk else it.gen); val y = b?.yuk?.takeIf { x -> x > 0 } ?: (if (ters) it.gen else it.yuk)
                         if (hizli) { val sure = b?.sureMs?.takeIf { x -> x > 0 } ?: it.sonMs
-                            it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure, gen = g, yuk = y, don = d, donKaynak = "", takip = null, yol = emptyList(), kayX = 0f, kayY = 0f) }
+                            it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure, gen = g, yuk = y, don = d, donKaynak = "", takip = null, arkada = it.arkada?.sifirla(), yol = emptyList(), kayX = 0f, kayY = 0f) }
                         else { val tam = b?.sureMs?.takeIf { x -> x > 0 } ?: it.kaynakSureMs
                             it.copy(uri = u.toString(), kaynakSureMs = tam, sonMs = it.sonMs.coerceAtMost(tam), basMs = it.basMs.coerceAtMost((tam - 100).coerceAtLeast(0)),
-                                gen = g, yuk = y, don = d, donKaynak = kaynak, takip = null, yol = emptyList(), kayX = 0f, kayY = 0f) }
+                                gen = g, yuk = y, don = d, donKaynak = kaynak, takip = null, arkada = it.arkada?.sifirla(), yol = emptyList(), kayX = 0f, kayY = 0f) }
                     } }) }
                 }
                 val kk = proje.value.klipler.firstOrNull { it.id == id }
@@ -2960,6 +2960,65 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun takipIptal() { takipIs?.cancel(); takipIlerleme.value = null }
     fun takipDegis(f: (Takip) -> Takip) = klipGuncelle { it.copy(takip = it.takip?.let(f)) }
     fun takipKaldir() { takipIptal(); klipGuncelle { it.copy(takip = null) } }
+
+    // ---------- 5.56: arkada yazı / renkli arka plan ----------
+    /** Önizlemede nesne seçimi bekleniyor (dokunulan nesnenin arkasına yazılır). */
+    val arkaSecimde = MutableStateFlow(false)
+    /** Panel açık: önizlemede yazı parmakla taşınır, iki parmakla büyür. */
+    val arkaPaneli = MutableStateFlow(false)
+    /** Tarama: ilerleme 0…1 ve açıklama. */
+    val arkaIlerleme = MutableStateFlow<Pair<Float, String>?>(null)
+    private var arkaIs: Job? = null
+    private var arkaNo = 0
+
+    fun arkaDegis(id: String, f: (Arkada) -> Arkada) = klipGuncelleId(id) { it.copy(arkada = f(it.arkada ?: Arkada())) }
+    fun arkaKaldir(id: String) { arkaIptal(); klipGuncelleId(id) { it.copy(arkada = null) }; mesaj.value = "Arkada yazı kaldırıldı · geri al ile döner" }
+    fun arkaIptal() { arkaNo++; arkaIs?.cancel(); arkaIlerleme.value = null }
+
+    /** Önizlemede dokunulan nesne (kaynak karede 0…1): yalnız o nesne öne alınır, bütün klipte izlenir. */
+    fun arkaNesneSec(id: String, x: Float, y: Float) {
+        val k = proje.value.klipler.firstOrNull { it.id == id } ?: return
+        arkaSecimde.value = false; player.pause()
+        val ms = if (k.foto) 0L else (k.basMs + player.currentPosition.coerceAtLeast(0)).coerceIn(k.basMs, k.sonMs)
+        arkaDegis(id) { it.copy(hedefX = x, hedefY = y, hedefMs = ms) }
+        arkaTara(listOf(id))
+    }
+
+    /** Klipleri sırayla tarar. Bir klip bulunamazsa diğerlerine devam edilir, sonunda bildirilir. */
+    fun arkaTara(idler: List<String>) {
+        arkaIptal(); player.pause()
+        val no = arkaNo
+        arkaIs = kapsam.launch {
+            var tamam = 0; val sorun = ArrayList<String>(); var not: String? = null
+            for ((n, id) in idler.withIndex()) {
+                val k = proje.value.klipler.firstOrNull { it.id == id } ?: continue
+                val a = k.arkada ?: continue
+                val et = if (idler.size > 1) "Klip ${n + 1}/${idler.size} · kişi / nesne ayrılıyor" else "Kişi / nesne ayrılıyor"
+                if (no == arkaNo) arkaIlerleme.value = 0f to et
+                try {
+                    val r = ArkaTara.tara(ctx, k, if (a.hedefX >= 0f) Triple(a.hedefMs, a.hedefX, a.hedefY) else null) { f -> if (no == arkaNo) arkaIlerleme.value = f to et }
+                    klipGuncelleId(id) { kk -> if (kk.uri != k.uri) kk else kk.copy(arkada = kk.arkada?.copy(maske = r.yol)) }
+                    tamam++; r.not?.let { not = it }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+                    if (e !is ArkaTara.ArkaHata) Kayit.hata("arkada yazı", e)
+                    sorun += (if (idler.size > 1) "Klip ${n + 1}: " else "") + (e.message ?: "Tarama yapılamadı")
+                }
+            }
+            if (no == arkaNo) arkaIlerleme.value = null
+            if (tamam > 0) { kaydetSimdi(false); mesaj.value = if (idler.size > 1) "$tamam klipte hazır" else "Hazır: yazı ve arka plan öndekinin arkasında" }
+            val u = sorun + listOfNotNull(not)
+            if (u.isNotEmpty()) uyari.value = u.joinToString("\n")
+        }
+    }
+
+    /** ✓✓: bu klibin arkada yazı ayarları bütün kliplere; maskesi olmayan klipler sırayla taranır. */
+    fun arkaHepsine(k: Klip) {
+        val a = k.arkada ?: return
+        hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.maske ?: "", basMs = 0, sonMs = -1,
+            hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L)) })
+        val l = proje.value.klipler.filter { it.arkada?.maske?.isEmpty() == true }.map { it.id }
+        if (l.isEmpty()) mesaj.value = "Tüm kliplere uygulandı" else arkaTara(l)
+    }
 
     // ---------- nesne katmanları ----------
     val seciliNesne = MutableStateFlow<String?>(null)

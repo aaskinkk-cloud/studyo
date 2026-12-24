@@ -1,0 +1,154 @@
+package app.studyo.android
+
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLUtils
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import androidx.media3.common.util.Size
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import java.nio.ByteBuffer
+
+/** 5.56: Arkada yazı / renkli arka plan — klibin çıktı karesinde (Presentation'dan sonra, geçişten önce: geçişte klip ile birlikte gider).
+ *  Sıra: görüntü → zemin rengi → yazı → öndeki nesne (maskeyle görüntünün kendisi). Yer/eşik hesabı Arka (önizlemeyle ortak).
+ *  dogrudan = true: damga doğrudan klip içi zamandır (tek tuval geçişte gelen klip, bkz. TekTuval.kt). */
+class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, private val i: Int, private val tamMs: Long, cizelgeBas: Long,
+               private val ofsMs: Long, private val dogrudan: Boolean = false) : GlEffect {
+    val boyut: Pair<Int, Int> = W to H
+    private val saat = Saat(cizelgeBas)   // kompozisyon kurulurken (zaman kipi doğru okunsun)
+    val a: Arkada = k.arkada!!
+    val maske: ArkaMaske? = ArkaMaske.al(a.maske)
+    val yazi: ArkaYaziResim? = ArkaYazi.ciz(a, W, H)
+    private fun an(yerelMs: Long) = Yuz.an(k, W, H, if (k.kenBurns) yerelMs.toFloat() / tamMs.coerceAtLeast(1) else 0f, i, tamMs / 1000f)
+    private val bas = an(0)
+
+    /** Bir karenin çizim durumu; null = klip olduğu gibi. */
+    class Durum(val ms: Long, val alfa: Float, val yer: Arka.Yer?, val harita: FloatArray)
+    fun durum(us: Long): Durum? {
+        val yerel = if (dogrudan) us / 1000 else ofsMs + saat.yerelMs(us)
+        val ms = if (k.foto) 0L else k.basMs + yerel
+        val m = maske
+        if (m != null && !m.kapsar(ms)) return null
+        val alfa = if (yazi == null) 0f else Arka.yaziAlfa(a, k, ms, false)
+        if (alfa <= 0.004f && (m == null || Arka.zemin(a.zemin) == null)) return null
+        val s = an(yerel)
+        return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it.hw, it.hh, W, H) }, Arka.harita(k, s, W, H))
+    }
+
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ArkaProgram(useHdr, this)
+
+    companion object {
+        fun olustur(k: Klip, W: Int, H: Int, i: Int, tamMs: Long, cizelgeBas: Long, ofsMs: Long, dogrudan: Boolean = false): List<GlEffect> =
+            if (k.arkada?.etkin != true) emptyList() else listOf(ArkaEtki(k, W, H, i, tamMs, cizelgeBas, ofsMs, dogrudan))
+    }
+}
+
+private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShaderProgram(useHdr, 1) {
+    private val program = GlProgram(KENAR_VS, FS)
+    private val gen = e.boyut.first.toFloat(); private val yuk = e.boyut.second.toFloat()
+    private val yaziTex: Int
+    private val bosTex: Int
+    private val maskeTex = IntArray(2)
+    private val maskeNo = intArrayOf(-1, -1)      // dokularda hangi kare var
+    private val tampon: ByteArray? = e.maske?.let { ByteArray(it.w * it.h) }
+    private val bb: ByteBuffer? = e.maske?.let { ByteBuffer.allocateDirect(it.w * it.h) }
+
+    init {
+        program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+        bosTex = doku(); GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 1, 1, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4))
+        yaziTex = e.yazi?.let { y -> doku().also { GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, y.bmp, 0) } } ?: -1
+        if (e.maske != null) for (j in 0..1) maskeTex[j] = doku()
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+    }
+    private fun doku(): Int {
+        val t = IntArray(1); GLES20.glGenTextures(1, t, 0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[0])
+        for ((ad, d) in listOf(GLES20.GL_TEXTURE_MIN_FILTER to GLES20.GL_LINEAR, GLES20.GL_TEXTURE_MAG_FILTER to GLES20.GL_LINEAR,
+            GLES20.GL_TEXTURE_WRAP_S to GLES20.GL_CLAMP_TO_EDGE, GLES20.GL_TEXTURE_WRAP_T to GLES20.GL_CLAMP_TO_EDGE)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, ad, d)
+        return t[0]
+    }
+    /** no. karenin maskesi dokuda; koru: bu çizimde gereken öbür kare (üstüne yazılmaz). */
+    private fun maskeDoku(m: ArkaMaske, no: Int, koru: Int): Int {
+        for (j in 0..1) if (maskeNo[j] == no) return maskeTex[j]
+        val j = if (maskeNo[0] == koru) 1 else 0
+        m.coz(no, tampon!!); bb!!.clear(); bb.put(tampon); bb.flip()
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, maskeTex[j]); GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, m.w, m.h, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, bb)
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 4)
+        maskeNo[j] = no; return maskeTex[j]
+    }
+    override fun configure(inputWidth: Int, inputHeight: Int): Size = Size(inputWidth, inputHeight)
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        val d = try { e.durum(presentationTimeUs) } catch (_: Throwable) { null }
+        val m = e.maske; var t0 = bosTex; var t1 = bosTex; var oran = 0f
+        if (d != null && m != null) {
+            val i = m.sira(d.ms); val s = (i + 1).coerceAtMost(m.sayi - 1); oran = m.oran(d.ms, i)
+            t0 = maskeDoku(m, i, s); t1 = maskeDoku(m, s, i)
+        }
+        val z = if (d != null && m != null) Arka.zemin(e.a.zemin) else null
+        val (e0, e1) = Arka.esik(e.a); val y = d?.yer
+        GLES20.glDisable(GLES20.GL_BLEND)
+        program.use()
+        program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+        program.setSamplerTexIdUniform("uM0", t0, 1)
+        program.setSamplerTexIdUniform("uM1", t1, 2)
+        program.setSamplerTexIdUniform("uYazi", if (yaziTex < 0) bosTex else yaziTex, 3)
+        program.setFloatUniform("uOran", oran)
+        program.setFloatsUniform("uEsik", floatArrayOf(e0, e1))
+        program.setFloatsUniform("uHar", d?.harita ?: floatArrayOf(1f, 0f, 1f, 0f))
+        program.setFloatUniform("uAlfa", if (y == null || yaziTex < 0) 0f else d.alfa)
+        program.setFloatsUniform("uKutu", if (y == null) floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f) else floatArrayOf(y.cx, y.cy, y.hw, y.hh))
+        program.setFloatUniform("uZemin", if (z == null) 0f else 1f)
+        val g = if (z?.capraz == true) floatArrayOf(gen * gen / (gen * gen + yuk * yuk), yuk * yuk / (gen * gen + yuk * yuk)) else floatArrayOf(0f, 1f)
+        program.setFloatsUniform("uYon", g)
+        program.setFloatsUniform("uZ0", rgb(z?.a)); program.setFloatsUniform("uZ1", rgb(z?.b)); program.setFloatsUniform("uZ2", rgb(z?.c))
+        program.bindAttributesAndUniforms()
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+    private fun rgb(r: Long?): FloatArray { val c = (r ?: 0L).toInt(); return floatArrayOf((c shr 16 and 255) / 255f, (c shr 8 and 255) / 255f, (c and 255) / 255f) }
+    override fun release() {
+        super.release()
+        try { program.delete() } catch (_: Exception) {}
+        val l = listOf(bosTex, yaziTex, maskeTex[0], maskeTex[1]).filter { it > 0 }.toIntArray()
+        GLES20.glDeleteTextures(l.size, l, 0)
+    }
+
+    companion object {
+        const val FS = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform sampler2D uM0;
+uniform sampler2D uM1;
+uniform sampler2D uYazi;
+uniform float uOran;
+uniform vec2 uEsik;
+uniform vec4 uHar;
+uniform float uAlfa;
+uniform vec4 uKutu;
+uniform float uZemin;
+uniform vec2 uYon;
+uniform vec3 uZ0;
+uniform vec3 uZ1;
+uniform vec3 uZ2;
+varying vec2 vTexSamplingCoord;
+void main() {
+  vec3 c = texture2D(uTexSampler, vTexSamplingCoord).rgb;
+  vec2 p = vec2(vTexSamplingCoord.x, 1.0 - vTexSamplingCoord.y);
+  vec2 m = vec2(p.x * uHar.x + uHar.y, p.y * uHar.z + uHar.w);
+  float k = mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran);
+  if (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) k = 0.0;
+  k = smoothstep(uEsik.x, uEsik.y, k);
+  vec3 a = c;
+  float g = clamp(dot(p, uYon), 0.0, 1.0);
+  vec3 z = g < 0.55 ? mix(uZ0, uZ1, g / 0.55) : mix(uZ1, uZ2, (g - 0.55) / 0.45);
+  a = mix(a, z, uZemin);
+  vec2 q = (p - uKutu.xy) / (2.0 * uKutu.zw) + 0.5;
+  vec4 y = texture2D(uYazi, q) * uAlfa;
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) y = vec4(0.0);
+  a = a * (1.0 - y.a) + y.rgb;
+  gl_FragColor = vec4(mix(a, c, k), 1.0);
+}
+"""
+    }
+}

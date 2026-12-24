@@ -760,6 +760,17 @@ class EditorDurum(private val ctx: Context, id: String) {
         guncelle(yapi) { p -> if (s !in p.klipler.indices) p else p.copy(klipler = p.klipler.toMutableList().also { it[s] = f(it[s]) }) }
     }
 
+    /** 5.52: bütün fotoğrafların süresi + yeni eklenecekler. Yüz turu olan fotoğraf turunun süresinden kısalmaz (tur yarıda kesilmesin). */
+    fun fotoSureTumu(ms: Long) {
+        Varsayilan.fotoMsYaz(ctx, ms)
+        val n = proje.value.klipler.count { it.foto }; if (n == 0) { mesaj.value = "Eklenecek fotoğraflar ${sureOndalik(ms)} görünür"; return }
+        var uzun = 0
+        hepsine({ k -> if (!k.foto) k else {
+            val enAz = k.yuzTur?.takeIf { it.noktalar.isNotEmpty() }?.let { (YuzTur.toplamSn(it) * 1000).toLong() } ?: 0L
+            if (enAz > ms) uzun++
+            k.copy(fotoSureMs = maxOf(ms, enAz)) } }, yapi = true)
+        mesaj.value = "$n fotoğrafa uygulandı" + if (uzun > 0) " · yüz turu olan $uzun fotoğraf turu kadar uzun kaldı" else ""
+    }
     fun hepsine(f: (Klip) -> Klip, yapi: Boolean = false) = guncelle(yapi) { p -> p.copy(klipler = p.klipler.map(f)) }
 
     // ---------- 4.75: kadraj yolu (Düzenle › Klip › Kadraj yolu) ----------
@@ -1353,7 +1364,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             if (!proje.value.bos) for (i in yeni.indices) {     // varsayılan ayarlar seçilen her klibe hemen uygulanır
                 var kk = yeni[i]
                 if ("kadraj" in vs) kk = kk.copy(doldur = true)
-                if (kk.foto) kk = kk.copy(kenBurns = true, fotoSureMs = 5000, yuzOdak = "yuz" in vs)
+                if (kk.foto) kk = kk.copy(kenBurns = true, fotoSureMs = Varsayilan.fotoMs(ctx), yuzOdak = "yuz" in vs)
                 yeni[i] = kk
             }
             val ilkEkleme = proje.value.klipler.isEmpty()
@@ -2389,7 +2400,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                     klipler = if (sadece != null && !ilgili("kadraj") && !ilgili("yuz") && !ilgili("parlak")) p.klipler else p.klipler.map { k0 ->
                         var k = k0
                         if (ilgili("kadraj")) k = k.copy(doldur = "kadraj" in sec)   // 4.60: seçili değilse Sığdır
-                        if (sadece == null && k.foto) k = k.copy(kenBurns = true, fotoSureMs = 5000)
+                        if (sadece == null && k.foto) k = k.copy(kenBurns = true, fotoSureMs = Varsayilan.fotoMs(ctx))
                         if (k.id in yuzler) k = odakla(k, yuzler[k.id])
                         if (sadece == null) k = k.copy(kayX = 0f, kayY = 0f)   // akıllı kadraj baştan
                         if (ilgili("yuz")) { if ("yuz" in sec && k.foto) k = k.copy(yuzOdak = true) else if ("yuz" !in sec) k = k.copy(yuzOdak = false) }   // 4.60
@@ -2663,6 +2674,11 @@ class EditorDurum(private val ctx: Context, id: String) {
         kapakOneriHazirlaniyor.value = true
         kapsam.launch {
             val p = proje.value
+            // 5.52 (Ahmet: "öneride farklı giriş başlığı yazısı da üstünde olsun"): her karede ayrı başlık + ayrı stil; "Yeniden ara" sıradakilere geçer
+            val tur = konuTur ?: runCatching { MuzikSecici.konudanTur(ctx, p) }.getOrDefault("huzur").also { konuTur = it }
+            val basliklar = KonuOneri.kapakBasliklari(tur); val kay = kapakOneriSira
+            val kendi = p.giris.baslik.trim().takeIf { p.giris.acik && it.isNotEmpty() && kay == 0 }   // ilk öneride projenin kendi giriş başlığı
+            kapakOneriSira += 6
             val l = withContext(Dispatchers.IO) {
                 val adaylar = ArrayList<Triple<Kapak, android.graphics.Bitmap, Float>>()
                 val kl = p.klipler
@@ -2677,7 +2693,13 @@ class EditorDurum(private val ctx: Context, id: String) {
                         adaylar += Triple(p.kapak.copy(kaynakUri = k.uri, kaynakMs = if (k.foto) 0 else an, kaynakFoto = k.foto), b, kareSkoru(b))
                     }
                 }
-                adaylar.sortedByDescending { it.third }.take(6).map { it.first to it.second }
+                val (w, h) = Cizim.kapakBoyut(p.bicim); val olc = 640f / maxOf(w, h)
+                adaylar.sortedByDescending { it.third }.take(6).mapIndexedNotNull { n, a ->
+                    val stil = KAPAK_ONERI_STIL[(n + kay / 6) % KAPAK_ONERI_STIL.size]
+                    val yazi = if (n == 0 && kendi != null) kendi.replace('|', '\n') else KonuOneri.ikiSatir(basliklar[(n + kay) % basliklar.size])
+                    val kp = a.first.copy(yazi = yazi, stil = stil)
+                    runCatching { kp to Cizim.kapak(kp, a.second, p.logo, (w * olc).toInt(), (h * olc).toInt()) }.onFailure { Kayit.hata("kapak önerisi", it) }.getOrNull()
+                }
             }
             kapakOnerileri.value = l
             kapakOneriHazirlaniyor.value = false
@@ -2685,7 +2707,18 @@ class EditorDurum(private val ctx: Context, id: String) {
         }
     }
 
-    fun kapakOneriSec(k: Kapak) = kapakDegis { it.copy(kaynakUri = k.kaynakUri, kaynakMs = k.kaynakMs, kaynakFoto = k.kaynakFoto) }
+    private var kapakOneriSira = 0
+    private val KAPAK_ONERI_STIL = listOf("r_firca", "kalin", "r_firca_k2", "kutulu", "r_cuma", "bant")
+    /** yaziyla = önerinin başlığı ve stili de kapağa geçer; değilse yalnız kare (kapaktaki yazı ve stil kalır). */
+    fun kapakOneriSec(k: Kapak, yaziyla: Boolean = true) {
+        kapakDegis { it.copy(kaynakUri = k.kaynakUri, kaynakMs = k.kaynakMs, kaynakFoto = k.kaynakFoto).let { y -> if (yaziyla) y.copy(yazi = k.yazi, stil = k.stil) else y } }
+        mesaj.value = if (yaziyla) "Kapak seçildi · geri al ile döner" else "Kapak karesi seçildi"
+    }
+    /** 5.52: önerinin büyük, net hali (kaynak kare tam boy okunur). */
+    suspend fun kapakOneriBuyuk(k: Kapak): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
+        val p = proje.value; val (w, h) = Cizim.kapakBoyut(p.bicim)
+        runCatching { Cizim.kapak(k, kapakKaynak(k), p.logo, w, h) }.getOrNull()
+    }
 
     /** 3.70: seçili klibin hızı (0,25×–4×). Video klip bir kez işlenir (HizIsleyici); 1× = özgün dosya ve aralık geri gelir. */
     fun klipHiz(h: Float) {

@@ -56,6 +56,7 @@ internal fun PanelHazir(vm: EditorDurum, p: Proje, alt: String? = null) {
         KayitliAyarlarSayfasi(vm)
     } else {
         // 4.78: Kadraj kartı kalktı — Sığdır/Doldur Varsayılan ayarlar'da · 4.79: Kayıtlı ayarlarım Paketler'e taşındı → burada yalnız Varsayılan
+        Kart("Fotoğraf süresi", ton = turuncu) { FotoSureIcerik(vm, p) }   // 5.52
         Kart("Varsayılan ayarlar", ton = yesil) { VarsayilanSayfa(vm) }
     }
 }
@@ -76,4 +77,20 @@ internal fun BuyukKart(ad: String, alt: String, simge: String, ton: Color, secil
         Text((if (secili) "✓ " else "") + ad, color = Renk.yazi, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         Text(alt, color = Renk.soluk, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 13.sp)
     }
+}
+
+/** 5.52 (Ahmet: "slayt süresini hazır ayarlarda görünür bir yerde göreyim"): bütün fotoğrafların ekranda kalma süresi; yeni eklenenler de bununla gelir. */
+@Composable
+private fun FotoSureIcerik(vm: EditorDurum, p: Proje) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val sureler = p.klipler.filter { it.foto }.map { it.fotoSureMs }
+    fun yaz(ms: Long) = String.format(java.util.Locale("tr"), "%.1f sn", ms / 1000f)
+    val ayni = sureler.distinct().size == 1
+    val deger = if (ayni) sureler.first() else Varsayilan.fotoMs(ctx)
+    TonKaydirici("Her fotoğraf ekranda", deger / 1000f, 1f..15f, 0.5f, Color(TON[3]), { yaz((it * 1000).toLong()) }, altAlta = true) { v -> vm.fotoSureTumu((v * 1000).toLong()) }
+    Text(when {
+        sureler.isEmpty() -> "Projede fotoğraf yok; ekleyeceğin fotoğraflar bu süreyle gelir."
+        ayni -> "${sureler.size} fotoğrafın hepsi ${yaz(sureler.first())}. Değiştirince hepsine uygulanır."
+        else -> "${sureler.size} fotoğraf şu an ${yaz(sureler.min())} ile ${yaz(sureler.max())} arasında. Değiştirince hepsi aynı olur."
+    }, color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
 }

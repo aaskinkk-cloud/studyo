@@ -1352,7 +1352,7 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
                 vm.klipGuncelleId(k.id) { it.copy(doldur = false) }; vm.mesaj.value = "Klip ${secK + 1}: tamamı görünür" }
         }
     }
-    Not("Her zaman: YouTube 16:9, fotoğraf 5 sn, bir yaklaş bir uzaklaş, 0,8 sn yumuşak geçiş, kadraj yüze/ana nesneye göre. Fotoğraf ve video seçince kendiliğinden uygulanır. Kapattığın madde projeden de kalkar (müzik: yalnız uygulamanın eklediği hazır müzik).")
+    Not("Her zaman: YouTube 16:9, fotoğraf ${String.format(TR, "%.1f", Varsayilan.fotoMs(ctx) / 1000f)} sn, bir yaklaş bir uzaklaş, 0,8 sn yumuşak geçiş, kadraj yüze/ana nesneye göre. Fotoğraf ve video seçince kendiliğinden uygulanır. Kapattığın madde projeden de kalkar (müzik: yalnız uygulamanın eklediği hazır müzik).")
 }
 
 /** 4.85: fragman kesitinin küçük resmi (dokun = önizlemede o kesite git). */
@@ -1779,19 +1779,26 @@ internal fun KonumSecici(secili: String, ton: Color, onSec: (String) -> Unit) {
 
 /** Geçişler panelindeki süre satırı: etiket · − · kaydırıcı · + · değer (renk tonlu). */
 @Composable
-internal fun TonKaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, adim: Float, ton: Color, yaz: (Float) -> String, bitti: (Float) -> Unit) {
+internal fun TonKaydirici(etiket: String, deger: Float, aralik: ClosedFloatingPointRange<Float>, adim: Float, ton: Color, yaz: (Float) -> String, altAlta: Boolean = false, bitti: (Float) -> Unit) {
     var v by remember(deger) { mutableFloatStateOf(deger) }
     fun ayarla(x: Float) { val y = (Math.round(x / adim) * adim).coerceIn(aralik.start, aralik.endInclusive); v = y; bitti(y) }
     if (Duzen.kutulu && !Duzen.yaziliMenu) {
         // 5.09 (yalnız şekil): büyük − / + düğmeleri, değer çerçeveli rozette
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(etiket, color = Renk.soluk, fontSize = 14.sp, maxLines = 2, lineHeight = 17.sp, modifier = Modifier.width(84.dp))
-            Box(Modifier.size(38.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { ayarla(v - adim) }, contentAlignment = Alignment.Center) { Simge("eksi", Renk.yazi, 16.dp) }
-            InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, onValueChangeFinished = { ayarla(v) }, renk = Renk.yazi.copy(alpha = 0.9f),
-                modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
-            Box(Modifier.size(38.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { ayarla(v + adim) }, contentAlignment = Alignment.Center) { Simge("ekle", Renk.yazi, 16.dp) }
-            Text(yaz(v), color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp).widthIn(min = 64.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 8.dp))
+        @Composable fun Dugme(simge: String, d: Float) = Box(Modifier.size(38.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { ayarla(v + d) }, contentAlignment = Alignment.Center) { Simge(simge, Renk.yazi, 16.dp) }
+        @Composable fun Cubuk(m: Modifier) = InceSlider(value = v, onValueChange = { v = it }, valueRange = aralik, onValueChangeFinished = { ayarla(v) }, renk = Renk.yazi.copy(alpha = 0.9f), modifier = m.padding(horizontal = 6.dp))
+        @Composable fun Rozet() = Text(yaz(v), color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp).widthIn(min = 64.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 8.dp))
+        // 5.52 KÖK NEDEN ("Açılış süresi'nde iki düğme arasında ne olduğu anlaşılmayan kalın çizgi"): iç kutuda ad, düğmeler ve rozetten sonra kaydırıcıya
+        // ~18 dp kalıyordu (tutamacından dar) — küt bir çizgi görünüyordu. Yer 36 dp'den azsa ad + değer üstte, kaydırıcı altta tam genişlikte.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            if (altAlta || maxWidth < 280.dp) Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(etiket, color = Renk.soluk, fontSize = 14.sp, maxLines = 2, lineHeight = 17.sp, modifier = Modifier.weight(1f)); Rozet() }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Dugme("eksi", -adim); Cubuk(Modifier.weight(1f)); Dugme("ekle", adim) }
+            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(etiket, color = Renk.soluk, fontSize = 14.sp, maxLines = 2, lineHeight = 17.sp, modifier = Modifier.width(84.dp))
+                Dugme("eksi", -adim); Cubuk(Modifier.weight(1f)); Dugme("ekle", adim); Rozet()
+            }
         }
         return
     }
@@ -2221,14 +2228,16 @@ fun PanelKapak(vm: EditorDurum, p: Proje, alt: String? = null) {
                 YuvarlakSecim(if (hazirlaniyor) "Hazırlanıyor…" else "Öneriler", "sihir", turuncu, false) { vm.kapakOneriHazirla() }
             }
             if (oneriler.isNotEmpty()) {
-                Bolum("ÖNERİLER · dokun = seç")
+                var buyuk by remember { mutableStateOf(-1) }   // 5.52
+                if (buyuk in oneriler.indices) KapakOneriBuyuk(vm, oneriler, buyuk, { buyuk = it }) { buyuk = -1 }
+                Bolum("ÖNERİLER · dokun = büyük gör")
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(oneriler.size) { n ->
                         val (k, b) = oneriler[n]
                         val on = k.kaynakUri == kp.kaynakUri && k.kaynakMs == kp.kaynakMs
-                        Image(b.asImageBitmap(), null, Modifier.width(128.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))
+                        Image(b.asImageBitmap(), null, Modifier.width(if (oran < 1f) 96.dp else if (oran == 1f) 128.dp else 176.dp).aspectRatio(oran).clip(RoundedCornerShape(10.dp))
                             .border(if (on) 2.5.dp else 0.5.dp, if (on) Renk.yazi else Renk.cizgi, RoundedCornerShape(10.dp))
-                            .clickable { vm.kapakOneriSec(k) }, contentScale = ContentScale.Crop)
+                            .clickable { buyuk = n }, contentScale = ContentScale.Crop)
                     }
                 }
             } else Not("Oynatıcıyı istediğin ana getirip \"Önizlemedeki kare\"ye dokun ya da \"Öneriler\" ile en canlı kareleri getir.")

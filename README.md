@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.51 (yerel, deneme; 23.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.52 (yerel, deneme; 24.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.52 (24.12.2026): standart tutamaç, ince zaman çubuğu, fotoğraf süresi Hazır'da, başlıklı kapak önerileri
+
+- **Panel tutamacı:** sade, yuvarlak uçlu çizgi (48×5 dp), tema renginde (tema değişince değişir). 5.50–5.51'deki hap tasarımı kalktı.
+- **Zaman çubuğu** (oynatma düğmelerinin altı, 3.5'ten beri var): 6 → 3 dp, imleç 3×11 dp; dokunma alanı aynı.
+- **Fragman › Açılış süresi:** kök neden — iç kutuda kaydırıcıya ~18 dp yer kalıyordu, düğmelerin arasında küt bir çizgi görünüyordu. Dar yerde (`TonKaydirici`, < 280 dp) ad ve değer üstte, kaydırıcı altta tam genişlikte.
+- **Hazır › Hazır ayarlar › Fotoğraf süresi:** bütün fotoğrafların ekranda kalma süresi görünür ve ayarlanır (1–15 sn); yeni eklenen fotoğraflar da bu süreyle gelir. Yüz turu olan fotoğraf turundan kısalmaz.
+- **Kapak önerileri:** her karede farklı başlık ve stil çizili gelir (ilkinde projenin kendi giriş başlığı); dokununca büyük görünüm (‹ › / kaydır), "Kapak yap" ya da "Yalnız kare".
 
 ## Yerel 5.51 (23.12.2026): gömülü tutamaç, Fırça el yazısı şablonları
 

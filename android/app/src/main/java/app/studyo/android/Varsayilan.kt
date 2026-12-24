@@ -66,6 +66,9 @@ object Varsayilan {
         return s
     }
     /** Varsayılan logo: en son projeye uygulanan kütüphane logosu (yoksa en yeni eklenen). */
+    /** 5.52: fotoğrafların ekranda kalma süresi (ms) — Hazır › Hazır ayarlar › Fotoğraf süresi; yeni eklenen fotoğraflar da bununla gelir. */
+    fun fotoMs(ctx: Context): Long = ctx.getSharedPreferences("ayar", 0).getLong("fotoMs", 5000L).coerceIn(1000L, 15_000L)
+    fun fotoMsYaz(ctx: Context, ms: Long) = ctx.getSharedPreferences("ayar", 0).edit().putLong("fotoMs", ms).apply()
     fun sonLogo(ctx: Context): String? = ctx.getSharedPreferences("ayar", 0).getString("sonLogo", null)
     fun sonLogoYaz(ctx: Context, id: String) = ctx.getSharedPreferences("ayar", 0).edit().putString("sonLogo", id).apply()
     /** 4.34: kullanıcının son logo ayarları (yer, boyut, saydamlık) — yeni projelerde varsayılan. Yoksa sol üst · %12 · %60. */

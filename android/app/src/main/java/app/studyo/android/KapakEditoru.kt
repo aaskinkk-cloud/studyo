@@ -272,19 +272,53 @@ private fun KapakOneriAraci(vm: EditorDurum, kp: Kapak) {
     val oneriler by vm.kapakOnerileri.collectAsState()
     val hazirlaniyor by vm.kapakOneriHazirlaniyor.collectAsState()
     LaunchedEffect(Unit) { if (oneriler.isEmpty()) vm.kapakOneriHazirla() }
-    Text(if (hazirlaniyor) "En net ve canlı kareler aranıyor…" else "Dokun = kapak karesi olsun", color = Renk.soluk, fontSize = 12.5.sp)
+    var buyuk by remember { mutableStateOf(-1) }
+    if (buyuk in oneriler.indices) KapakOneriBuyuk(vm, oneriler, buyuk, { buyuk = it }) { buyuk = -1 }
+    Text(if (hazirlaniyor) "En net ve canlı kareler aranıyor…" else "Dokun = büyük gör", color = Renk.soluk, fontSize = 12.5.sp)
     if (oneriler.isNotEmpty()) LazyRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(oneriler.size) { n ->
             val (k, b) = oneriler[n]
             val on = k.kaynakUri == kp.kaynakUri && k.kaynakMs == kp.kaynakMs
             Image(b.asImageBitmap(), null, Modifier.height(150.dp).aspectRatio(b.width.toFloat() / b.height.coerceAtLeast(1)).clip(RoundedCornerShape(8.dp))
                 .border(if (on) 2.5.dp else 0.5.dp, if (on) Renk.yazi else Renk.cizgi, RoundedCornerShape(8.dp))
-                .clickable { vm.kapakOneriSec(k) }, contentScale = ContentScale.Crop)
+                .clickable { buyuk = n }, contentScale = ContentScale.Crop)
         }
     }
     if (!hazirlaniyor) Text("Yeniden ara", color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(8.dp))
             .clickable { vm.kapakOneriHazirla() }.padding(horizontal = 14.dp, vertical = 8.dp))
+}
+
+/** 5.52 (Ahmet: "öneriye dokununca daha büyük halini göreyim"): önerinin büyük görünümü; yana kaydır ya da ‹ › = diğer öneriler.
+ *  "Kapak yap" = kare + başlık + stil · "Yalnız kare" = kapaktaki yazı kalır. */
+@Composable
+internal fun KapakOneriBuyuk(vm: EditorDurum, oneriler: List<Pair<Kapak, Bitmap>>, n: Int, git: (Int) -> Unit, kapat: () -> Unit) {
+    val (k, kucuk) = oneriler[n]
+    val net by produceState<Bitmap?>(null, k) { value = null; value = vm.kapakOneriBuyuk(k) }
+    val son by rememberUpdatedState(n)
+    fun kay(d: Int) = git((son + d + oneriler.size) % oneriler.size)
+    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Öneri ${n + 1}/${oneriler.size}", color = Renk.yazi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = kapat), contentAlignment = Alignment.Center) { Simge("kapat", Renk.yazi, 22.dp) }
+            }
+            val b = net ?: kucuk
+            Image(b.asImageBitmap(), null, Modifier.padding(vertical = 8.dp).heightIn(max = 480.dp).aspectRatio(kucuk.width.toFloat() / kucuk.height.coerceAtLeast(1), matchHeightConstraintsFirst = kucuk.height > kucuk.width)
+                .clip(RoundedCornerShape(10.dp)).pointerInput(oneriler.size) {
+                    var t = 0f
+                    detectHorizontalDragGestures(onDragStart = { t = 0f }, onDragEnd = { if (t < -60f) kay(1) else if (t > 60f) kay(-1) }) { ch, d -> ch.consume(); t += d }
+                }, contentScale = ContentScale.Fit)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { kay(-1) }, contentAlignment = Alignment.Center) { Text("‹", color = Renk.yazi, fontSize = 22.sp) }
+                Box(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Renk.cizgi, RoundedCornerShape(12.dp)).clickable { vm.kapakOneriSec(k, false); kapat() }, contentAlignment = Alignment.Center) {
+                    Text("Yalnız kare", color = Renk.yazi, fontSize = 13.5.sp, maxLines = 1) }
+                Box(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).background(Renk.turuncu).clickable { vm.kapakOneriSec(k); kapat() }, contentAlignment = Alignment.Center) {
+                    Text("Kapak yap", color = Renk.turuncuM, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Renk.cizgi, CircleShape).clickable { kay(1) }, contentAlignment = Alignment.Center) { Text("›", color = Renk.yazi, fontSize = 22.sp) }
+            }
+        }
+    }
 }
 
 /** Zaman çizgisinin başındaki Kapak kutusu (VITA gibi): kapak karesi varsa kapak, yoksa ilk klip; dokun = Kapak düzenleyici. */

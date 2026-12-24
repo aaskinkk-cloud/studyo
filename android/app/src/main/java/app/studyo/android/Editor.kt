@@ -27,12 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -241,6 +235,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             Reels.STILLER.forEach { (_, ad) -> l += if (Duzen.hazirEski) AramaOge("Görünüm › Şablon › Giriş › $ad", "gorunum", "sablon", "giris", "giriş başlığı stil")
                 else AramaOge("Hazır › Giriş başlığı › $ad", "hazirb", "hazirlar", "girisb", "giriş başlığı stil") }   // 4.48
             SesEfekt.HAZIR.forEach { (_, ad) -> l += AramaOge("Ses › Seslendirme › Kayıtlar › $ad", "ses", "seslendirme", "kayitlar", "ses efekti seslendirme") }
+            if (!Duzen.hazirEski) l += AramaOge("Hazır › Hazır ayarlar › Fotoğraf süresi", "hazirb", "hazirlar", "hazir", "slayt süresi saniye fotoğraf geçiş")   // 5.52
             l += AramaOge("Yayın › Ayarlar › Tema rengi", "yayin", "ayarlar", null, "tema renk vurgu turkuaz")
             l
         }
@@ -462,8 +457,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                 .pointerInput(tamOran) { detectTapGestures(onDoubleTap = {
                     if (Duzen.ustPanel) { Duzen.ustCek = 0f; Duzen.ustKaydet(ctxT) } else { Duzen.onizlemeOran = tamOran; Duzen.elleOran = false; Duzen.oranKaydet(ctxT) } }) },
                 contentAlignment = Alignment.Center) {
-                // 5.44 (Ahmet: "tutamaç daha kalın, estetik ve hep ortada"): 56×9 dp hap, ince kenar; başlıklar ortaya kadar uzanmaz (yazı kısalır)
-                PanelTutamaci()   // 5.50 (Ahmet'in onayladığı örnek 1): plastik hap tutamaç — kenarlarda kabartma noktalar, ortada geniş yatay çizgi
+                PanelTutamaci()   // 5.44: hep ortada; başlıklar ortaya kadar uzanmaz (yazı kısalır)
                 // 4.59: seçenek düğmesi (tutamacın solunda): açık = menüler videonun üstüne çekilir, video küçülmez
                 Box(Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(30.dp, 24.dp).clip(RoundedCornerShape(8.dp))
                     .clickable {
@@ -789,20 +783,11 @@ private fun UstDugme(metin: String, simge: String, renk: Color, yaziRenk: Color,
     }
 }
 
-/** 5.50 · 5.51 (Ahmet: "içe geçik, soluk, kabarık olmasın, noktaları kaldır, tema rengiyle uyumlu"): paneli aşağı/yukarı taşıyan tutamaç —
- *  geniş hap (76×22 dp) yüzeye gömülü: tema renginin soluk tonu, üstte iç gölge, altta ince açık kenar; ortada gömülü yatay çizgi. Dış gölge yok. */
+/** 5.52 (Ahmet: "eskisi gibi kalın, estetik, standart bir çizgi; tema rengine uygun"): paneli aşağı/yukarı taşıyan tutamaç —
+ *  sade yuvarlak uçlu çizgi (48×5 dp), tema renginde; tema değişince kendiliğinden değişir. Dokunma alanı satırın tamamı. */
 @Composable
 private fun PanelTutamaci() {
-    val ton = Renk.turuncu
-    Box(Modifier.width(80.dp).height(26.dp).drawBehind {
-        val tw = 76.dp.toPx(); val tH = 22.dp.toPx(); val x = size.width / 2; val cy = size.height / 2
-        val tl = Offset(x - tw / 2, cy - tH / 2); val tr = CornerRadius(tH / 2, tH / 2)
-        drawRoundRect(ton.copy(alpha = 0.14f), tl, Size(tw, tH), tr)
-        drawRoundRect(Brush.verticalGradient(listOf(Color(0x38000000), Color.Transparent), tl.y, tl.y + tH * 0.5f), tl, Size(tw, tH), tr)
-        drawLine(Color(0x99FFFFFF), Offset(x - tw / 2 + tH / 2, cy + tH / 2 - 0.5.dp.toPx()), Offset(x + tw / 2 - tH / 2, cy + tH / 2 - 0.5.dp.toPx()), 1.dp.toPx())
-        drawLine(ton.copy(alpha = 0.45f), Offset(x - 14.dp.toPx(), cy), Offset(x + 14.dp.toPx(), cy), 2.6.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(Color(0x80FFFFFF), Offset(x - 14.dp.toPx(), cy + 1.6.dp.toPx()), Offset(x + 14.dp.toPx(), cy + 1.6.dp.toPx()), 0.8.dp.toPx(), cap = StrokeCap.Round)
-    })
+    Box(Modifier.width(48.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Renk.turuncu.copy(alpha = 0.7f)))
 }
 
 /** Kalın zaman çubuğu: dokun/sürükle = o ana git. */
@@ -816,9 +801,10 @@ private fun ZamanCubugu(konum: Long, toplam: Long, git: (Long) -> Unit) {
         contentAlignment = Alignment.CenterStart,
     ) {
         val w = maxWidth
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.cizgi))
-        Box(Modifier.width(w * f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Renk.turuncu))
-        Box(Modifier.offset(x = (w * f - 2.dp).coerceIn(0.dp, w - 4.dp)).width(4.dp).height(14.dp).clip(RoundedCornerShape(2.dp)).background(Renk.turuncu))
+        // 5.52 (Ahmet: "gözüme batıyor, inceltelim"): 6 → 3 dp çizgi, 4×14 → 3×11 dp imleç; dokunma alanı aynı (20 dp)
+        Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Renk.cizgi))
+        Box(Modifier.width(w * f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Renk.turuncu))
+        Box(Modifier.offset(x = (w * f - 1.5.dp).coerceIn(0.dp, w - 3.dp)).width(3.dp).height(11.dp).clip(RoundedCornerShape(2.dp)).background(Renk.turuncu))
     }
 }
 

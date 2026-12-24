@@ -49,3 +49,4 @@
 - 22.12.2026 · Takip/izleme işlerinde gecikme yaratan süzgeç (kayan ortalama) kullanma; titreşim için ölü bölge yeter. Kare okumada MediaCodec sıralı çözüm ilk yol.
 - 23.12.2026 · Görsel bir örneği (başlık şablonu, kaydırıcı tasarımı) uygulamaya koymadan önce örnek görseli gösterip onay al.
 - 23.12.2026 · "Kaydırma çubuğu/tutamaç" denince hangi öğe olduğunu (panel tutamacı mı, video zaman çubuğu mu) örnekte işaretleyip sor. Düğme satırlarında yazı kesiliyorsa ağırlık (weight) yerine yana kayan satır kullan.
+- 24.12.2026 · Sık görülen temel öğelerde (tutamaç, zaman çubuğu) süslü tasarım yerine standart, ince, tema renginde biçim kullan. Kaydırıcı içeren satırı dar kutuya koyarken kaydırıcıya kalan genişliği hesapla.

@@ -7,11 +7,20 @@ object KonuOneri {
     private val BASLIK = mapOf(
         "huzur" to listOf("Doğanın Sessizliğinde Bir Gün", "Yaylada Huzurlu Saatler", "Ormanın Derinliklerinde", "Karadeniz'in Yeşilinde", "Dağların Arasında Bir Mola"),
         "happy" to listOf("Güzel Bir Gün", "Neşeli Anlar", "Dostlarla Bir Gün", "Hayatın Küçük Mutlulukları"),
-        "warm" to listOf("Bir Bardak Çayın Hikâyesi", "Ocak Başında Çay Keyfi", "Demlikte Taze Çay", "Sofrada Paylaşılanlar"),
-        "drive" to listOf("Yola Düştük", "Kıvrım Kıvrım Yollarda", "Yol Hikâyesi", "Rotamız Belli"),
+        "warm" to listOf("Bir Bardak Çayın Hikayesi", "Ocak Başında Çay Keyfi", "Demlikte Taze Çay", "Sofrada Paylaşılanlar"),
+        "drive" to listOf("Yola Düştük", "Kıvrım Kıvrım Yollarda", "Yol Hikayesi", "Rotamız Belli"),
         "k_adag" to listOf("Taşların Hafızası", "Eski Zamanlardan Kalanlar", "Tarihin İzinde"),
         "k_dram" to listOf("Fırtınadan Önce", "Sisli Bir Akşam", "Gecenin Sessizliği"),
         "k_bach" to listOf("Sessiz Bir Köşe", "Kitaplar Arasında", "İçeriden Bir Gün"),
     )
     fun basliklar(tur: String): List<String> = BASLIK[tur] ?: BASLIK.getValue("huzur")
+    /** 5.52: kapak önerileri — önce konunun başlıkları, yetmezse genel olanlar (hepsi birbirinden farklı). */
+    fun kapakBasliklari(tur: String): List<String> = (basliklar(tur) + BASLIK.getValue("huzur") + BASLIK.getValue("happy")).distinct()
+    /** Üç ve daha çok kelimelik başlığı iki dengeli satıra böler (manşet görünümü). */
+    fun ikiSatir(t: String): String {
+        val k = t.trim().split(' ').filter { it.isNotEmpty() }
+        if (k.size < 3) return t.trim()
+        val i = (1 until k.size).minBy { n -> kotlin.math.abs(k.take(n).joinToString(" ").length - k.drop(n).joinToString(" ").length) }
+        return k.take(i).joinToString(" ") + "\n" + k.drop(i).joinToString(" ")
+    }
 }

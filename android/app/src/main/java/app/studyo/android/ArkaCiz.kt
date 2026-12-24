@@ -55,6 +55,33 @@ object Arka {
     /** Maske eşiği: renkli zeminde kenar biraz içeriden kesilir (eski arka planın ince halesi kalmasın). */
     fun esik(a: Arkada): Pair<Float, Float> = if (zemin(a.zemin) != null) 0.5f to 0.88f else 0.35f to 0.75f
 
+    /** 5.58: kesilen nesnenin taşıma/büyütme dönüşümü [ölçek, kayma x, kayma y]; yoksa null. Videonun kendi arka planında uygulanmaz:
+     *  nesne yerinden oynarsa asıl görüntüdeki hali de arkada görünürdü. Çıktı noktası = 0,5 + (p − 0,5)·ölçek + kayma. */
+    fun donusum(a: Arkada): FloatArray? =
+        if (zemin(a.zemin) == null || a.maske.isEmpty() || (abs(a.nX) < 1e-4f && abs(a.nY) < 1e-4f && abs(a.nOlcek - 1f) < 1e-4f)) null
+        else floatArrayOf(a.nOlcek.coerceIn(EN_KUCUK, EN_BUYUK), a.nX, a.nY)
+    const val EN_KUCUK = 0.2f
+    const val EN_BUYUK = 5f
+    fun ileri(t: FloatArray?, x: Float, y: Float): Pair<Float, Float> = if (t == null) x to y else (0.5f + (x - 0.5f) * t[0] + t[1]) to (0.5f + (y - 0.5f) * t[0] + t[2])
+    fun geri(t: FloatArray?, x: Float, y: Float): Pair<Float, Float> = if (t == null) x to y else (0.5f + (x - 0.5f - t[1]) / t[0]) to (0.5f + (y - 0.5f - t[2]) / t[0])
+
+    /** Parmak hareketi: (qx,qy) parmakların ortası, z yakınlaştırma, (dx,dy) kayma — hepsi kare oranı. Parmağın altındaki yer parmakla gider. */
+    fun nesneOynat(a: Arkada, qx: Float, qy: Float, z: Float, dx: Float, dy: Float): Arkada {
+        val o0 = a.nOlcek.coerceIn(EN_KUCUK, EN_BUYUK); val o = (o0 * z).coerceIn(EN_KUCUK, EN_BUYUK); val c = o / o0
+        return a.copy(nOlcek = o, nX = (qx + dx - 0.5f - (qx - 0.5f - a.nX) * c).coerceIn(-2f, 2f), nY = (qy + dy - 0.5f - (qy - 0.5f - a.nY) * c).coerceIn(-2f, 2f))
+    }
+
+    /** Çıktı karesindeki nokta (0…1) kesilen nesnenin üstünde mi (küçük pay ile). */
+    fun nesnede(a: Arkada, k: Klip, m: ArkaMaske, ms: Long, an: Yuz.An, x: Float, y: Float, W: Int, H: Int): Boolean {
+        if (!m.kapsar(ms)) return false
+        val (px, py) = geri(donusum(a), x, y); if (px !in 0f..1f || py !in 0f..1f) return false
+        val s = harita(k, an, W, H); val i = m.sira(ms); val v = m.coz(i); ArkaFircaIz.al(a.fircalar, m.w, m.h)?.uygula(m.ms[i], v)
+        val mx = ((px * s[0] + s[1]) * m.w).roundToInt(); val my = ((py * s[2] + s[3]) * m.h).roundToInt(); val r = max(2, m.w / 40)
+        for (yy in my - r..my + r step max(1, r / 2)) for (xx in mx - r..mx + r step max(1, r / 2))
+            if (xx in 0 until m.w && yy in 0 until m.h && (v[yy * m.w + xx].toInt() and 255) >= 128) return true
+        return false
+    }
+
     private const val GIR = 300f
     private const val CIK = 250f
 
@@ -75,7 +102,7 @@ object Arka {
     /** Yer elle seçilmediyse: yazının alt üçte biri kişinin/nesnenin üst kısmının arkasında kalır (okunur ve "arkada" görünür). */
     private fun tabanY(a: Arkada, k: Klip, m: ArkaMaske?, bas: Yuz.An, hh: Float, W: Int, H: Int): Float {
         if (a.y >= 0f) return a.y
-        val ust = m?.konum(ilkAn(a, k))?.let { Geometri.ciktiya(k, it.x, it.ust, W, H, bas).second / H } ?: return 0.36f
+        val ust = m?.konum(ilkAn(a, k))?.let { ileri(donusum(a), 0f, Geometri.ciktiya(k, it.x, it.ust, W, H, bas).second / H).second } ?: return 0.36f
         val enUst = 0.07f + hh; val enAlt = max(enUst, 0.88f - hh)
         return (ust + hh * 0.7f - hh).coerceIn(enUst, enAlt)
     }
@@ -83,15 +110,16 @@ object Arka {
 
     fun yer(a: Arkada, k: Klip, m: ArkaMaske?, ms: Long, an: Yuz.An, bas: Yuz.An, y: ArkaYaziResim, W: Int, H: Int): Yer {
         val hw = y.hw; val hh = y.hh; val uzun = a.stil == "bant_uzun"
-        val r = if (a.takip) m?.konum(ilkAn(a, k)) else null
+        val r = if (a.takip) m?.konum(ilkAn(a, k)) else null; val t = donusum(a)
         val ty = tabanY(a, k, m, bas, hh, W, H)
-        val tx = if (a.y < 0f && r != null) sinir(Geometri.ciktiya(k, r.x, r.y, W, H, bas).first / W, if (uzun) y.yw else hw, 0f) else a.x   // takipte yer seçilmediyse nesnenin arkasından başlar
+        val tx = if (a.y < 0f && r != null) sinir(ileri(t, Geometri.ciktiya(k, r.x, r.y, W, H, bas).first / W, 0f).first, if (uzun) y.yw else hw, 0f) else a.x   // takipte yer seçilmediyse nesnenin arkasından başlar
         val c = if (r != null) m?.konum(ms) else null
         if (r == null || c == null) return Yer(tx, ty, hw, hh, 1f, tx, ty)
-        val (x0, y0) = Geometri.ciktiya(k, r.x, r.y, W, H, bas); val (x1, y1) = Geometri.ciktiya(k, c.x, c.y, W, H, an)
+        val (x0, y0) = Geometri.ciktiya(k, r.x, r.y, W, H, bas).let { ileri(t, it.first / W, it.second / H) }
+        val (x1, y1) = Geometri.ciktiya(k, c.x, c.y, W, H, an).let { ileri(t, it.first / W, it.second / H) }
         val o = ((c.s / r.s.coerceAtLeast(0.01f)).coerceIn(0.6f, 1.7f) * an.s / bas.s.coerceAtLeast(0.01f)).coerceIn(if (uzun) 0.85f else 0.4f, 2.5f)      // uzun bant: küçülünce de kareyi boydan boya örter
         // nesne kenara gidince yazı da gider ama neredeyse tamamı karede kalır (okunur kalır)
-        return Yer(sinir(x1 / W + (tx - x0 / W) * o, (if (uzun) y.yw else hw) * o, 0.08f), sinir(y1 / H + (ty - y0 / H) * o, hh * o, 0.08f), hw * o, hh * o, o, tx, ty)
+        return Yer(sinir(x1 + (tx - x0) * o, (if (uzun) y.yw else hw) * o, 0.08f), sinir(y1 + (ty - y0) * o, hh * o, 0.08f), hw * o, hh * o, o, tx, ty)
     }
     /** Merkezi, yarı boyu h olan kutunun en çok `tasma` oranı kare dışında kalacak biçimde sınırlar. */
     private fun sinir(c: Float, h: Float, tasma: Float): Float { val p = h * (1f - 2f * tasma); return if (p >= 0.5f) 0.5f else c.coerceIn(p, 1f - p) }
@@ -104,8 +132,9 @@ object Arka {
     }
 
     /** Durağan önizleme: görüntünün üstüne konacak saydam katman (zemin + yazı, öndeki nesnenin yeri boş).
+     *  Nesne taşınmış/büyütülmüşse kare gerekir (kaynak görüntü): nesne yeni yerine çizilir, katman tamamen örter.
      *  Dışa aktarmadaki ArkaEtki ile aynı yer, eşik ve sıra. olcek: çıktı karesine göre küçültme (hız). */
-    fun katman(a: Arkada, k: Klip, m: ArkaMaske?, yazi: ArkaYaziResim?, ms: Long, an: Yuz.An, bas: Yuz.An, W: Int, H: Int, olcek: Float, tam: Boolean): Pair<Bitmap, Yer?>? {
+    fun katman(a: Arkada, k: Klip, m: ArkaMaske?, yazi: ArkaYaziResim?, ms: Long, an: Yuz.An, bas: Yuz.An, W: Int, H: Int, olcek: Float, tam: Boolean, kare: Bitmap? = null): Pair<Bitmap, Yer?>? {
         if (m != null && !m.kapsar(ms)) return null
         val z = if (m != null) zemin(a.zemin) else null
         val alfa = if (yazi != null) yaziAlfa(a, k, ms, tam) else 0f
@@ -130,8 +159,16 @@ object Arka {
             }
             val mb = Bitmap.createBitmap(m.w, m.h, Bitmap.Config.ARGB_8888).also { it.setPixels(px, 0, m.w, 0, 0, m.w, m.h) }
             val s = harita(k, an, W, H)     // tersi: maskenin çıktıdaki dikdörtgeni
-            c.drawBitmap(mb, null, RectF(-s[1] / s[0] * w, -s[3] / s[2] * h, (1f - s[1]) / s[0] * w, (1f - s[3]) / s[2] * h),
-                Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+            val t = donusum(a)
+            fun kutu(t: FloatArray?): RectF { val (l, u) = ileri(t, -s[1] / s[0], -s[3] / s[2]); val (r, d) = ileri(t, (1f - s[1]) / s[0], (1f - s[3]) / s[2]); return RectF(l * w, u * h, r * w, d * h) }
+            fun kip(x: PorterDuff.Mode) = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(x) }
+            if (t == null || kare == null) c.drawBitmap(mb, null, kutu(null), kip(PorterDuff.Mode.DST_OUT))
+            else {
+                val nb = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val nc = Canvas(nb)
+                val (l, u) = ileri(t, 0f, 0f); val (r, d) = ileri(t, 1f, 1f); nc.clipRect(l * w, u * h, r * w, d * h)   // dışa aktarma gibi: karenin dışında kalan kısım yok
+                nc.drawBitmap(kare, null, kutu(t), Paint(Paint.FILTER_BITMAP_FLAG)); nc.drawBitmap(mb, null, kutu(t), kip(PorterDuff.Mode.DST_IN))
+                c.drawBitmap(nb, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), null)
+            }
         }
         return b to y
     }

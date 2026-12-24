@@ -3027,7 +3027,8 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun arkaHepsine(k: Klip) {
         val a = k.arkada ?: return
         hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.maske ?: "", basMs = 0, sonMs = -1,
-            hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L, fircalar = x.arkada?.fircalar ?: emptyList())) })
+            hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L, fircalar = x.arkada?.fircalar ?: emptyList(),
+            nX = x.arkada?.nX ?: 0f, nY = x.arkada?.nY ?: 0f, nOlcek = x.arkada?.nOlcek ?: 1f)) })
         val l = proje.value.klipler.filter { it.arkada?.maske?.isEmpty() == true }.map { it.id }
         if (l.isEmpty()) mesaj.value = "Tüm kliplere uygulandı" else arkaTara(l)
     }

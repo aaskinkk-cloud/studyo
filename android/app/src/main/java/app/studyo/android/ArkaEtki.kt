@@ -97,6 +97,9 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         program.setSamplerTexIdUniform("uYazi", if (yaziTex < 0) bosTex else yaziTex, 3)
         program.setFloatUniform("uOran", oran)
         program.setFloatsUniform("uEsik", floatArrayOf(e0, e1))
+        // nesnenin dönüşümünün tersi: çıktı noktası → özgün karedeki nokta (dönüşüm yoksa aynısı)
+        val dn = Arka.donusum(e.a)?.takeIf { d != null && m != null }
+        program.setFloatsUniform("uNes", if (dn == null) floatArrayOf(1f, 0f, 0f) else floatArrayOf(1f / dn[0], 0.5f - (0.5f + dn[1]) / dn[0], 0.5f - (0.5f + dn[2]) / dn[0]))
         program.setFloatsUniform("uHar", d?.harita ?: floatArrayOf(1f, 0f, 1f, 0f))
         program.setFloatUniform("uAlfa", if (y == null || yaziTex < 0) 0f else d.alfa)
         program.setFloatsUniform("uKutu", if (y == null) floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f) else floatArrayOf(y.cx, y.cy, y.hw, y.hh))
@@ -125,6 +128,7 @@ uniform sampler2D uYazi;
 uniform float uOran;
 uniform vec2 uEsik;
 uniform vec4 uHar;
+uniform vec3 uNes;
 uniform float uAlfa;
 uniform vec4 uKutu;
 uniform float uZemin;
@@ -136,9 +140,12 @@ varying vec2 vTexSamplingCoord;
 void main() {
   vec3 c = texture2D(uTexSampler, vTexSamplingCoord).rgb;
   vec2 p = vec2(vTexSamplingCoord.x, 1.0 - vTexSamplingCoord.y);
-  vec2 m = vec2(p.x * uHar.x + uHar.y, p.y * uHar.z + uHar.w);
+  vec2 n = p * uNes.x + uNes.yz;
+  vec3 cn = texture2D(uTexSampler, vec2(n.x, 1.0 - n.y)).rgb;
+  vec2 m = vec2(n.x * uHar.x + uHar.y, n.y * uHar.z + uHar.w);
   float k = mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran);
   if (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) k = 0.0;
+  if (n.x < -0.0005 || n.x > 1.0005 || n.y < -0.0005 || n.y > 1.0005) k = 0.0;
   k = smoothstep(uEsik.x, uEsik.y, k);
   vec3 a = c;
   float g = clamp(dot(p, uYon), 0.0, 1.0);
@@ -148,7 +155,7 @@ void main() {
   vec4 y = texture2D(uYazi, q) * uAlfa;
   if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) y = vec4(0.0);
   a = a * (1.0 - y.a) + y.rgb;
-  gl_FragColor = vec4(mix(a, c, k), 1.0);
+  gl_FragColor = vec4(mix(a, cn, k), 1.0);
 }
 """
     }

@@ -63,6 +63,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.conflate
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -179,6 +180,11 @@ private fun Not(m: String) = AcilirNot(m)   // 3.72: bütün açıklamalar kapal
 
 // ===================================================== ÖNİZLEME =====================================================
 
+/** 5.58: Arkada önizleme çiziminin girdileri — eşitlikle karşılaştırılır, aynı girdi yeniden çizilmez. */
+private data class ArkaGirdi(val a: Arkada, val k: Klip, val yazi: ArkaYaziResim?, val maske: Pair<String, ArkaMaske?>?, val ms: Long, val s: Float, val tx: Float, val ty: Float, val oynuyor: Boolean, val kare: Bitmap?) { var an: Yuz.An? = null }
+private data class ArkaYaziGirdi(val metin: String, val stil: String, val renk: Long, val renk2: Long, val boyut: Float, val golge: Float, val takip: Boolean, val W: Int, val H: Int) { var a: Arkada? = null }
+private class ArkaKaynakKare(val id: String, val ms: Long, val bmp: Bitmap)
+
 /** Önizleme: dışa aktarmadaki bitmaplerin ve geçiş hesabının AYNISI (1080 ölçeğinde çizilip küçültülür). */
 @Composable
 fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: Modifier, logoPaneli: Boolean = false, katmanPaneli: Boolean = false, hareketPaneli: Boolean = false, renkPaneli: Boolean = false,
@@ -211,6 +217,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val arkaFirca by vm.arkaFirca.collectAsState()
     var arkaSur by remember { mutableStateOf<Arkada?>(null) }        // 5.56: parmakla taşınırken / büyütülürken geçici ayar
     val arkaYer = remember { arrayOfNulls<Arka.Yer>(1) }             // yazının o an ekrandaki yeri
+    val arkaMk = remember { arrayOfNulls<ArkaMaske>(1) }             // 5.58: önizlemedeki klibin maskesi (dokunulan yer kişi mi)
+    val arkaKare = remember { mutableStateOf<ArkaKaynakKare?>(null) } // 5.58: taşınan nesnenin alındığı kaynak kare (renk/filtre uygulanmış)
     val seciliNesne by vm.seciliNesne.collectAsState()
     val k = p.klipler.getOrNull(sira)
     // kare dışı koyu gri, kare sınırı ince açık çizgi: videonun nerede bittiği görünür
@@ -290,7 +298,9 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             val fotoSabit = k != null && k.foto && !(kompA && kompG)
             // 4.93 KÖK NEDEN ("efekt ekranda görünmüyor, kaydedince görünüyor"): durağan VİDEO karesinde renk/filtre/efekt yalnız Efekt/Renk
             // paneli açıkken uygulanıyordu; panel kapanınca oynatıcının ham karesi görünüyordu. Artık ayar varsa durağanken her zaman.
-            val ayarGoster = goruntuAyari
+            // 5.58: Arkada › kişi/nesne taşınıyorsa kaynak kare gerekir (panel açıkken de hazır tutulur ki ilk dokunuşta beklemesin)
+            val nesKare = k?.arkada?.let { a -> Arka.zemin(a.zemin) != null && a.maske.isNotEmpty() && (arkaPanel || Arka.donusum(a) != null) } == true
+            val ayarGoster = goruntuAyari || nesKare
             if ((ayarGoster || fotoSabit || videoDondur) && !oynuyorAkis && k != null && !gizlePaneli) {
                 val ctxR = LocalContext.current
                 val kaynakMs = if (k.foto) 0L else k.basMs + vm.player.currentPosition.coerceAtLeast(0)
@@ -317,6 +327,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 }
                 val bulanikDp = with(yog) { (k.arkaBulanik.coerceIn(0f, 1f) * 0.035f * minOf(constraints.maxWidth, constraints.maxHeight)).toDp() }
                 var onceGoster by remember { mutableStateOf(false) }
+                val kareMsS by rememberUpdatedState(kaynakMs)
+                if (nesKare) ayarli?.let { b -> SideEffect { if (arkaKare.value?.bmp !== b) arkaKare.value = ArkaKaynakKare(k.id, kareMsS, b) } }
                 (if (onceGoster) ham else ayarli ?: ham)?.let { bm ->
                     Box(Modifier.fillMaxSize().background(Color.Black).then(if (renkPaneli) Modifier.pointerInput(Unit) { detectTapGestures(onPress = { onceGoster = true; tryAwaitRelease(); onceGoster = false }) } else Modifier),
                         contentAlignment = Alignment.Center) {
@@ -438,21 +450,30 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             }
 
             // 5.56: arkada yazı / renkli arka plan — dışa aktarmadaki ArkaEtki ile aynı hesap (Arka.katman); öteki yazıların altında
-            arkaYer[0] = null
+            arkaYer[0] = null; arkaMk[0] = null
             val arkA = k?.arkada
             if (k != null && arkA != null && arkA.etkin && sira < p.klipler.size) key(k.id) {
                 val ark = arkaSur ?: arkA
                 val ky = kG ?: k
-                val yz by produceState<ArkaYaziResim?>(null, ark.metin, ark.stil, ark.renk, ark.renk2, ark.boyut, ark.golge, ark.takip, RW, RH) {
-                    value = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(ark, RW, RH) }.onFailure { Kayit.hata("arkada yazı çizimi", it) }.getOrNull() } }
                 val mk by produceState<Pair<String, ArkaMaske?>?>(null, ark.maske) { value = ark.maske to withContext(Dispatchers.IO) { ArkaMaske.al(ark.maske) } }
-                val arkMs = if (k.foto) 0L else k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
+                arkaMk[0] = mk?.takeIf { it.first == ark.maske }?.second
+                // 5.58: çizim sırayla ve hep en son duruma göre yapılır; parmakla sürüklerken yarım kalan çizimler görüntüyü bekletmez
+                val yGir by rememberUpdatedState(ArkaYaziGirdi(ark.metin, ark.stil, ark.renk, ark.renk2, ark.boyut, ark.golge, ark.takip, RW, RH).also { it.a = ark })
+                var yz by remember { mutableStateOf<ArkaYaziResim?>(null) }
+                LaunchedEffect(Unit) { snapshotFlow { yGir }.conflate().collect { g ->
+                    yz = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(g.a!!, g.W, g.H) }.onFailure { Kayit.hata("arkada yazı çizimi", it) }.getOrNull() } } }
+                val tasindi = Arka.donusum(ark) != null && !oynuyorAkis
+                val kr = arkaKare.value?.takeIf { tasindi && it.id == k.id }
+                val arkMs = if (k.foto) 0L else kr?.ms ?: (k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0))
                 val aS = kbAn ?: Yuz.an(ky, RW, RH, 0f, sira)
-                val kat by produceState<Pair<Bitmap, Arka.Yer?>?>(null, ark, yz, mk, arkMs, aS.s, aS.tx, aS.ty, oynuyorAkis) {
-                    val h = mk
-                    if (h != null && h.first == ark.maske) value = withContext(Dispatchers.Default) {
-                        runCatching { Arka.katman(ark, ky, h.second, yz, arkMs, aS, Yuz.an(ky, RW, RH, 0f, sira), RW, RH, 0.5f, !oynuyorAkis) }.onFailure { Kayit.hata("arkada yazı katmanı", it) }.getOrNull() }
-                }
+                val gir by rememberUpdatedState(ArkaGirdi(ark, ky, yz, mk, arkMs, aS.s, aS.tx, aS.ty, oynuyorAkis, kr?.bmp).also { it.an = aS })
+                var kat by remember { mutableStateOf<Pair<Bitmap, Arka.Yer?>?>(null) }
+                LaunchedEffect(RW, RH, sira) { snapshotFlow { gir }.conflate().collect { g ->
+                    val h = g.maske ?: return@collect; if (h.first != g.a.maske) return@collect
+                    if (Arka.donusum(g.a) != null && g.kare == null && !g.oynuyor) return@collect      // kaynak kare henüz okunmadı: önceki çizim kalır
+                    kat = withContext(Dispatchers.Default) {
+                        runCatching { Arka.katman(g.a, g.k, h.second, g.yazi, g.ms, g.an!!, Yuz.an(g.k, RW, RH, 0f, sira), RW, RH, 0.5f, !g.oynuyor, g.kare) }.onFailure { Kayit.hata("arkada yazı katmanı", it) }.getOrNull() }
+                } }
                 kat?.let { (bm, yer) -> arkaYer[0] = yer; Image(bm.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
             }
 
@@ -784,7 +805,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 val fSil by vm.arkaFircaSil.collectAsState(); val fBoy by vm.arkaFircaBoy.collectAsState()
                 val kF by rememberUpdatedState(k); val anF by rememberUpdatedState(kbAn ?: Yuz.an(k, RW, RH, 0f, sira))
                 var iz by remember { mutableStateOf<List<Offset>>(emptyList()) }
-                val rPx = fBoy * Geometri.boyut(k, RW, RH).first * anF.s * olcek      // fırçanın ekrandaki yarıçapı
+                val dnF = k.arkada?.let { Arka.donusum(it) }
+                val rPx = fBoy * Geometri.boyut(k, RW, RH).first * anF.s * olcek * (dnF?.get(0) ?: 1f)      // fırçanın ekrandaki yarıçapı
                 val rG by rememberUpdatedState(rPx)
                 Canvas(Modifier.fillMaxSize().pointerInput(k.id, gwS, ghS) {
                     awaitEachGesture {
@@ -800,7 +822,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         iz = emptyList()
                         if (!cok) {
                             val kk = kF
-                            val n = l.mapNotNull { o -> Geometri.kaynaga(kk, o.x / olcek, o.y / olcek, RW, RH, anF) }.flatMap { listOf(it.first, it.second) }
+                            val dn = kk.arkada?.let { Arka.donusum(it) }
+                            val n = l.mapNotNull { o -> val (gx, gy) = Arka.geri(dn, o.x / gwS, o.y / ghS); Geometri.kaynaga(kk, gx * RW, gy * RH, RW, RH, anF) }.flatMap { listOf(it.first, it.second) }
                             vm.arkaFircaEkle(kk.id, n, if (kk.foto) 0L else kk.basMs + vm.player.currentPosition.coerceAtLeast(0), kk.foto)
                         }
                     }
@@ -814,18 +837,43 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 OnizlemeIpucu("arkafirca", if (fSil) "Kalan nokta ve çizgilerin üstünden geç" else "Geri gelecek yerin üstünden geç")
             } else if (arkaSecim && k != null) {
                 Box(Modifier.fillMaxSize().background(Color(0x339EC3EE)).pointerInput(k.id) {
-                    detectTapGestures { o -> Geometri.kaynaga(k, o.x / olcek, o.y / olcek, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.arkaNesneSec(k.id, it.first, it.second) } }
+                    detectTapGestures { o -> val (gx, gy) = Arka.geri(k.arkada?.let { Arka.donusum(it) }, o.x / gwS, o.y / ghS)
+                        Geometri.kaynaga(k, gx * RW, gy * RH, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.arkaNesneSec(k.id, it.first, it.second) } }
                 }) { OnizlemeIpucu("arkada", "Önde kalacak kişiye ya da nesneye dokun") }
-            } else if (arkaPanel && k != null && k.arkada?.metin?.isNotBlank() == true) {
+            } else if (arkaPanel && k != null && k.arkada?.etkin == true) {
+                // 5.58: renkli arka planda kişiye/nesneye dokun = taşı · iki parmak = büyüt/küçült (yazıdan önce bakılır)
                 // 5.56: yazıyı tut = taşı · iki parmak = büyüt/küçült; yazının dışında sürükle = klibi kadrajda kaydır
                 val payA = with(yog) { 24.dp.toPx() }
-                val kA by rememberUpdatedState(k)
+                val kA by rememberUpdatedState(k); val anA by rememberUpdatedState(kbAn ?: Yuz.an(k, RW, RH, 0f, sira)); val konA by rememberUpdatedState(konum)
                 Box(Modifier.fillMaxSize().pointerInput(k.id, gwS, ghS) {
                     awaitEachGesture {
                         val ilk = awaitFirstDown(requireUnconsumed = false)
                         val yr = arkaYer[0]; val a0 = kA.arkada
                         val tut = yr != null && a0 != null && abs(ilk.position.x - yr.cx * gwS) <= yr.hw * gwS + payA && abs(ilk.position.y - yr.cy * ghS) <= yr.hh * ghS + payA
-                        if (tut && yr != null && a0 != null) {
+                        val mA = arkaMk[0]
+                        val nesne = a0 != null && mA != null && Arka.zemin(a0.zemin) != null &&
+                            Arka.nesnede(a0, kA, mA, if (kA.foto) 0L else kA.basMs + (konA - vm.baslangic(sira)).coerceAtLeast(0), anA, ilk.position.x / gwS, ilk.position.y / ghS, RW, RH)
+                        if (nesne && a0 != null) {
+                            // yazının yeri otomatikse sabitlenir: kişi oynarken yazı zıplamasın
+                            var g = if (a0.y < 0f && yr != null) a0.copy(x = yr.tabanX, y = yr.tabanY) else a0
+                            var top = Offset.Zero; var oynadi = false
+                            do {
+                                val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()
+                                if (!pan.x.isFinite() || !pan.y.isFinite()) continue
+                                top += pan
+                                if (!oynadi && (top.getDistance() > viewConfiguration.touchSlop || ev.changes.count { it.pressed } > 1)) { oynadi = true; vm.player.pause() }
+                                if (oynadi) {
+                                    val bas = ev.changes.filter { it.pressed && it.previousPressed }
+                                    if (bas.isNotEmpty()) {
+                                        val qx = bas.map { it.previousPosition.x }.average().toFloat() / gwS; val qy = bas.map { it.previousPosition.y }.average().toFloat() / ghS
+                                        g = Arka.nesneOynat(g, qx, qy, if (zoom.isFinite() && zoom > 0f) zoom else 1f, pan.x / gwS, pan.y / ghS); arkaSur = g
+                                    }
+                                    ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            } while (ev.changes.any { it.pressed })
+                            if (oynadi) vm.arkaDegis(kA.id) { it.copy(nX = g.nX, nY = g.nY, nOlcek = g.nOlcek, x = g.x, y = g.y) }
+                            arkaSur = null
+                        } else if (tut && yr != null && a0 != null) {
                             var g = a0.copy(x = yr.tabanX, y = yr.tabanY); var top = Offset.Zero; var oynadi = false
                             do {
                                 val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()

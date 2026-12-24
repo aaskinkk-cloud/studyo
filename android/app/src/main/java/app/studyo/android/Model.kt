@@ -379,6 +379,8 @@ data class Arkada(
     val hedefX: Float = -1f, val hedefY: Float = -1f, val hedefMs: Long = 0,
     /** 5.57: temizleme fırçası darbeleri (maske dosyası değişmez; geri alınabilir). */
     val fircalar: List<ArkaFirca> = emptyList(),
+    /** 5.58: kesilen kişinin/nesnenin karedeki kayması (kare oranı) ve boyu. Yalnız renkli arka planda (Arka.donusum). */
+    val nX: Float = 0f, val nY: Float = 0f, val nOlcek: Float = 1f,
 ) {
     val etkin: Boolean get() = metin.isNotBlank() || (zemin.isNotEmpty() && maske.isNotEmpty())
     /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */

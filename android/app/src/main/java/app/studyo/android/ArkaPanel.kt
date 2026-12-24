@@ -122,6 +122,16 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             Arka.ZEMINLER.forEach { z -> ZeminKarti(z.ad, z, a.zemin == z.kod) { vm.arkaDegis(id) { it.copy(zemin = z.kod) }; if (a.maske.isEmpty()) tara() } }
         }
 
+        // ---- kişi / nesne: taşı, büyüt ----
+        if (a.maske.isNotEmpty()) {
+            if (a.zemin.isEmpty()) Text("Kişiyi / nesneyi parmakla taşımak ve büyütmek için bir arka plan rengi seç.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
+            else {
+                Text("✋ Ekranda kişiyi / nesneyi tutup taşı · iki parmakla büyüt, küçült", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
+                Kaydirici("Kişi / nesne boyutu", a.nOlcek.coerceIn(0.2f, 3f), 0.2f..3f, { "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(nOlcek = v) } }
+                if (Arka.donusum(a) != null) DugmeSirasi("Kişiyi / nesneyi ilk yerine al" to { vm.arkaDegis(id) { it.copy(nX = 0f, nY = 0f, nOlcek = 1f) } })
+            }
+        }
+
         // ---- süre ----
         if (!k.foto && a.metin.isNotBlank()) {
             val sure = (k.sonMs - k.basMs) / 1000f

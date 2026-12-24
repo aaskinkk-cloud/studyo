@@ -46,7 +46,6 @@ val ALT_SAYFALAR: Map<String, List<AltSayfa>> get() = mapOf(   // 4.48: getter (
     "seslendirme" to listOf(AltSayfa("kayit", "Kayıt", "mikrofon"), AltSayfa("prompter", "Prompter", "prompter"), AltSayfa("okuyucu", "Okuyucu", "ses"), AltSayfa("kayitlar", "Kayıtlar", "nota")),
     "yazi" to listOf(AltSayfa("ekle", "Yazı", "metin"), AltSayfa("liste", "Videodaki", "katman")),   // 3.75: Hareketli, Yazı kartına katıldı
     "altyazi" to listOf(AltSayfa("oto", "Otomatik", "sihir"), AltSayfa("satir", "Satırlar", "altyazi"), AltSayfa("duzelt", "Toplu düzelt", "degistir"), AltSayfa("gorunum", "Görünüm", "gorunum")),
-    "kapak" to listOf(AltSayfa("kare", "Kare", "kapak"), AltSayfa("yazi", "Yazı", "metin"), AltSayfa("stil", "Stil", "sihir"), AltSayfa("efekt", "Efekt", "yildiz")),
 )
 
 /** Renk'in 2. katmanı: grup → ayar sayfaları (vm.renkSekme anahtarları). */

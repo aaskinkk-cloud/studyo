@@ -2644,7 +2644,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 }
             }
             mesgul.value = null
-            r.onSuccess { mesaj.value = "Kapak kaydedildi: Pictures/Stüdyo" }.onFailure { Kayit.hata("kapak", it); uyari.value = "Kapak kaydedilemedi: ${it.message}" }
+            r.onSuccess { mesaj.value = "Kapak kaydedildi: Galeri › Pictures/Stüdyo\nYouTube'a yüklerken “Küçük resim” olarak seç" }.onFailure { Kayit.hata("kapak", it); uyari.value = "Kapak kaydedilemedi: ${it.message}" }
         }
     }
 

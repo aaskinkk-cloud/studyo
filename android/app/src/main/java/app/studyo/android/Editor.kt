@@ -109,7 +109,7 @@ private val BOLUMLER: List<Bolum> get() = listOfNotNull(
     Bolum("efekt", "Efekt", "sihir", listOf("filtre" to "Filtre", "efekt" to "Efekt", "gecis" to "Geçiş")),
     Bolum("ses", "Ses", "nota", listOf("klipses" to "Klip sesi", "muzik" to "Müzik", "seslendirme" to "Seslendirme")),
     Bolum("metin", "Metin", "metin", listOf("yazi" to "Yazı", "takip" to "Takip", "altyazi" to "Altyazı")),
-    Bolum("yayin", "Yayın", "yildiz", listOf("logo" to "Logo", "kapak" to "Kapak", "ayarlar" to "Ayarlar", "disa" to "Dışa aktar")),   // 3.61: Ayarlar
+    Bolum("yayin", "Yayın", "yildiz", listOf("logo" to "Logo", "ayarlar" to "Ayarlar", "disa" to "Dışa aktar")),   // 3.61: Ayarlar · 5.53: Kapak kalktı (tam ekran Kapak düzenleyici tek yer)
 )
 
 @Composable
@@ -211,7 +211,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             val ek = mapOf("hiz" to "yavaş çekim hızlandır", "giris" to "başlık açılış büyük nokta logo büyüyerek", "girisb" to "giriş başlık stil reels", "acilis" to "açılış efekt büyük nokta logo büyüyerek", "ozet" to "özet bu videoda izleyecekleriniz içerik madde liste", "abone" to "hatırlatıcı zil", "ayar" to "yumuşak giriş çıkış fade solma",
                 "kayitli" to "sakla kaydet şablonum", "paket" to "biçim 16:9 9:16 reels shorts kare youtube sinema", "kesilen" to "nesne katman", "oto" to "otomatik altyazı konuşma",
                 "takip" to "takip yazısı takip eden yazı nesne izle", "logo" to "büyük logo geçişi filigran", "prompter" to "kayan yazı okuma kamera çekim", "okuyucu" to "sesli okuyucu metin oku tts dfki seslendir anlatıcı",
-                "kayitlar" to "ses efekti hız kırp sessizlik net temiz radyo kalın", "katmanlar" to "çizelge zaman çizelgesi katman", "kapak" to "küçük resim youtube kapak",
+                "kayitlar" to "ses efekti hız kırp sessizlik net temiz radyo kalın", "katmanlar" to "çizelge zaman çizelgesi katman", 
                 "yuzler" to "yüz yaklaş odak nokta tur numara durak ışık silüet otomatik yüz bul tümüne grupla seçerek yakınlaşma yok kapat", "gizle" to "yüz gizle bulanık flu sansür kişi mahremiyet", "ayri" to "reels dikey ayrı video yüz kişi dışa aktar", "ekle" to "kanca dikkat hazır yazı")
             BOLUMLER.forEach { bb ->
                 if (bb.anahtar == "renk") {
@@ -225,6 +225,8 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
                     ALT_SAYFALAR[h]?.forEach { a -> l += AramaOge("${bb.ad} › $ad › ${a.ad}", bb.anahtar, h, a.anahtar, ek[a.anahtar] ?: "") }
                 }
             }
+            // 5.53: Yayın › Kapak kalktı; arama tam ekran Kapak düzenleyiciyi açar (bolum = "kapak")
+            l += AramaOge("Kapak düzenleyici", "kapak", "kapak", null, "küçük resim youtube kapak kare yazı stil efekt öneri şablon")
             // 4.01: sayfaların içindeki seçenekler de aranır (ör. "doğal" → Renk › Hazır › Doğal; "vinyet" → Efekt › Efekt › Vinyet)
             RENK_HAZIR.forEach { (ad, _) -> l += if (Duzen.hazirRenkte) AramaOge("Renk › Hazır › $ad", "renk", "hazir", "hazir", "renk hazır ayar")
                 else AramaOge("Efekt › Filtre › Hazır › $ad", "efekt", "filtre", null, "renk hazır ayar") }   // 4.61
@@ -239,7 +241,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             l += AramaOge("Yayın › Ayarlar › Tema rengi", "yayin", "ayarlar", null, "tema renk vurgu turkuaz")
             l
         }
-        AramaPenceresi(liste, { o -> aramaAcik = false; git(o.bolum, o.hap, o.alt) }) { aramaAcik = false }
+        AramaPenceresi(liste, { o -> aramaAcik = false; if (o.bolum == "kapak") kapakAcik = true else git(o.bolum, o.hap, o.alt) }) { aramaAcik = false }
     }
 
     LaunchedEffect(mesaj) { if (mesaj != null) { delay(2200); vm.mesaj.value = null } }
@@ -1483,7 +1485,6 @@ private fun altDegisti(p: Proje, k: Klip?, hap: String, a: String): Boolean = wh
     "seslendirme" -> a == "kayitlar" && p.sesler.isNotEmpty()
     "yazi" -> a == "liste" && p.katmanlar.any { it.tur == "metin" }
     "altyazi" -> a == "satir" && p.altyazilar.isNotEmpty()
-    "kapak" -> when (a) { "kare" -> p.kapak.kaynakUri.isNotEmpty(); "yazi" -> p.kapak.yazi.isNotBlank(); "efekt" -> p.kapak.canli || p.kapak.logo; else -> false }
     "nesne", "knesne", "khareket" -> a == "kesilen" && p.nesneler.isNotEmpty()
     else -> false
 }
@@ -1515,7 +1516,6 @@ private fun Panel(vm: EditorDurum, p: Proje, sec: Int, bolum: String, hap: Strin
         "ayarlar" -> PanelAyarlar(vm, p, sec)   // 3.61
         "efekt" -> PanelEfekt(vm, p, sec)     // 3.59
         "altyazi" -> PanelAltyazi(vm, p, alt)
-        "kapak" -> PanelKapak(vm, p, alt)
         "nesne" -> PanelNesne(vm, p, alt)
         "foto", "video", "kesilen" -> PanelNesne(vm, p, hap)   // 4.29: Nesne ana menüsü
         "knesne" -> PanelNesne(vm, p, alt ?: "foto")

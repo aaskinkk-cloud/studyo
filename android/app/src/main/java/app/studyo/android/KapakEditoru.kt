@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
 
 // 3.63: Kapak düzenleyici (VITA düzeni, Ahmet'in onayladığı taslak). Zaman çizgisinin başındaki Kapak kutusundan açılır.
 // Üstte ✕ · geri al / yinele · Kaydet; ortada kapak; altında Videodan seç / İçe aktar, kare şeridi ve araçlar
-// (Şablon · Yazı · Efekt · Öneriler · Foto). Araç sayfalarında ✕ · başlık · ✓ satırı altta. Yayın › Kapak paneli aynen duruyor.
+// (Şablon · Yazı · Efekt · Öneriler · Foto). Araç sayfalarında ✕ · başlık · ✓ satırı altta. 5.53: Yayın › Kapak paneli kalktı, tek yer burası.
 
 private val KLASIK_KAPAK = listOf("kalin" to "Kalın kenarlı", "kutulu" to "Kutulu", "bant" to "Renkli bant")
 
@@ -58,7 +58,7 @@ fun KapakEditoru(vm: EditorDurum, kapat: () -> Unit) {
     var aracOnce by remember { mutableStateOf<Kapak?>(null) }
     val iceAktar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.kapakIceAktar(u) }
     LaunchedEffect(Unit) { vm.player.pause(); vm.kapakCiz() }
-    LaunchedEffect(mesaj) { if (mesaj != null) { delay(2200); vm.mesaj.value = null } }
+    LaunchedEffect(mesaj) { if (mesaj != null) { delay(if (mesaj!!.length > 50) 4500 else 2200); vm.mesaj.value = null } }
     BackHandler { if (arac.isNotEmpty()) arac = "" else kapat() }
 
     val kp = p.kapak

@@ -93,6 +93,10 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             if (eksik) Text("Klip uzatılmış; yeni kısım için yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
             else if (a.metin.isNotBlank()) Text("Yazı şu an önde. Düğmeye basınca klip bir kez taranır ve yazı arkaya geçer.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
         }
+        if (!eksik && !k.foto && (maske?.surum ?: 3) < 3) {
+            Dugme("Yeniden tara · kenar vücuda daha iyi otursun", Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
+            Text("Bu klip eski yöntemle taranmış; hareketli yerlerde arka plan kalıyordu.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        }
         DugmeSirasi(*listOfNotNull(
             "Nesneyi ekranda seç" to { vm.arkaDegis(id) { it }; vm.player.pause(); vm.arkaSecimde.value = true },
             if (a.hedefX >= 0f) "Öndeki her şey" to { vm.arkaDegis(id) { it.copy(hedefX = -1f, hedefY = -1f, fircalar = emptyList()) }; tara() } else if (a.maske.isNotEmpty()) "Yeniden tara" to { tara() } else null,

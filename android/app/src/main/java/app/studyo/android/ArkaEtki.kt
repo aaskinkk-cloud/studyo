@@ -106,6 +106,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         program.setFloatUniform("uCizVar", if (cz == null) 0f else 1f)
         program.setFloatsUniform("uCizRenk", rgb(e.a.cizgiRenk))
         program.setFloatUniform("uOran", oran)
+        program.setFloatsUniform("uTeksel", if (m == null) floatArrayOf(0f, 0f) else floatArrayOf(0.4f / m.w, 0.4f / m.h))
         program.setFloatsUniform("uEsik", floatArrayOf(e0, e1))
         // nesnenin dönüşümünün tersi: çıktı noktası → özgün karedeki nokta (dönüşüm yoksa aynısı)
         val dn = Arka.donusum(e.a)?.takeIf { d != null && m != null }
@@ -153,11 +154,13 @@ uniform vec3 uZ0;
 uniform vec3 uZ1;
 uniform vec3 uZ2;
 varying vec2 vTexSamplingCoord;
-// n: özgün karedeki nokta (0…1, y aşağı) → maske (eşiklenmiş)
+uniform vec2 uTeksel;
+float ham(vec2 m) { return mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran); }
+// n: özgün karedeki nokta (0…1, y aşağı) → maske (ışık çizgisi için yumuşak eşik)
 float maske(vec2 n) {
   vec2 m = vec2(n.x * uHar.x + uHar.y, n.y * uHar.z + uHar.w);
   if (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) return 0.0;
-  return smoothstep(uEsik.x, uEsik.y, mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran));
+  return smoothstep(0.15, 0.85, ham(m));
 }
 void main() {
   vec3 c = texture2D(uTexSampler, vTexSamplingCoord).rgb;
@@ -166,7 +169,9 @@ void main() {
   vec3 cn = texture2D(uTexSampler, vec2(n.x, 1.0 - n.y)).rgb;
   vec2 m = vec2(n.x * uHar.x + uHar.y, n.y * uHar.z + uHar.w);
   float ic = (m.x < 0.0 || m.x > 1.0 || m.y < 0.0 || m.y > 1.0) ? 0.0 : 1.0;
-  float k = maske(n);
+  // dört örnek: küçük maske büyük karede basamaklı görünmesin
+  float k = 0.25 * (ham(m + uTeksel) + ham(m - uTeksel) + ham(m + vec2(uTeksel.x, -uTeksel.y)) + ham(m + vec2(-uTeksel.x, uTeksel.y)));
+  k = ic * smoothstep(uEsik.x, uEsik.y, k);
   if (n.x < -0.0005 || n.x > 1.0005 || n.y < -0.0005 || n.y > 1.0005) { k = 0.0; ic = 0.0; }
   vec3 a = c;
   float g = clamp(dot(p, uYon), 0.0, 1.0);

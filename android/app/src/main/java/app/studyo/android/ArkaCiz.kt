@@ -102,7 +102,7 @@ object Arka {
     }
 
     /** Maske eşiği: renkli zeminde kenar biraz içeriden kesilir (eski arka planın ince halesi kalmasın). */
-    fun esik(a: Arkada): Pair<Float, Float> = if (zemin(a.zemin) != null) 0.5f to 0.88f else 0.35f to 0.75f
+    fun esik(a: Arkada): Pair<Float, Float> = if (zemin(a.zemin) != null || a.cizgi.isNotEmpty()) 0.5f to 0.88f else 0.42f to 0.82f
 
     /** 5.58: kesilen nesnenin taşıma/büyütme dönüşümü [ölçek, kayma x, kayma y]; yoksa null. Videonun kendi arka planında uygulanmaz:
      *  nesne yerinden oynarsa asıl görüntüdeki hali de arkada görünürdü. Çıktı noktası = 0,5 + (p − 0,5)·ölçek + kayma. */
@@ -208,7 +208,7 @@ object Arka {
             val (e0, e1) = esik(a); val px = IntArray(m.w * m.h); val mf = if (cz != null) FloatArray(px.size) else null
             for (j in px.indices) {
                 val v = ((a0[j].toInt() and 255) * (1f - f) + (a1[j].toInt() and 255) * f) / 255f
-                val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f); val q = t * t * (3f - 2f * t); px[j] = (q * 255f).roundToInt() shl 24; if (mf != null) mf[j] = q
+                val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f); val q = t * t * (3f - 2f * t); px[j] = (q * 255f).roundToInt() shl 24; if (mf != null) { val g = ((v - 0.15f) / 0.7f).coerceIn(0f, 1f); mf[j] = g * g * (3f - 2f * g) }     // çizginin kenarı daha yumuşak: basamak görünmesin
             }
             val mb = Bitmap.createBitmap(m.w, m.h, Bitmap.Config.ARGB_8888).also { it.setPixels(px, 0, m.w, 0, 0, m.w, m.h) }
             val s = harita(k, an, W, H)     // tersi: maskenin çıktıdaki dikdörtgeni

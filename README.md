@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.60 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.61 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.61 (25.12.2026): Arkada — hareketli videoda vücuda oturan ve daha hızlı kesim
+
+- **Kök neden** (Ahmet'in koşan kişi görüntüsü): uzun kliplerde ~15 kare/sn taranıyor, aradaki karelerde iki maske karıştırılıyordu; hızlı harekette yüz kesiliyor, gökyüzü kalıyor, yarı saydam gölge ve kopuk ışık çizgisi oluşuyordu.
+- Artık **her karenin kendi maskesi** var (60 kare/sn'ye kadar) ve maskeler karıştırılmaz. Kesme modeli anahtar karelerde çalışır (hareket çoksa ~100 ms, azsa ~200 ms); aradaki kareler iki yandan harekete göre taşınır ve kenar, o karenin kişi/arka plan renklerine göre düzeltilir (`ArkaAkis`).
+- Tarama boru hattı oldu: çözme, kesme modeli ve kenar düzeltme aynı anda yürür (`ArkaTara.Hat`). Model eskisinin en çok ~2/3'ü kadar çalışır.
+- Ölçüm (gerçek kenarı bilinen 3 sahne, 60'ar kare): toplam kenar hatası gökyüzü önünde %5,2 → %1,2; karışık arka planda %5,2 → %2,2; yavaş sahnede %4,7 → %1,7.
+- Işık çizgisi ve kesim kenarı daha yumuşak (basamak görünmez). Önceden taranmış videolarda panel "Yeniden tara" önerir.
 
 ## Yerel 5.60 (25.12.2026): Arkada › kendi resmin arka plan, yandan ışık çizgisi, siyah baş düzeltmesi
 

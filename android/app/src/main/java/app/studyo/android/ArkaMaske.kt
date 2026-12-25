@@ -24,7 +24,8 @@ class ArkaKare(val ms: Long, var x: Float, var y: Float, var ust: Float, var ala
 class ArkaIz(val x: Float, val y: Float, val ust: Float, val s: Float)
 
 class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, private val veri: Array<ByteArray>,
-                                    x: FloatArray, y: FloatArray, ust: FloatArray, alan: FloatArray) {
+                                    x: FloatArray, y: FloatArray, ust: FloatArray, alan: FloatArray,
+                                    /** 3 = 5.61: her kare taranmış, kenar renge oturtulmuş */ val surum: Int = 3) {
     val sayi: Int get() = ms.size
     private val iz: Array<ArkaIz>?     // hiçbir karede nesne yoksa null
 
@@ -68,12 +69,14 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
     /** Tarama bu anı kapsıyor mu (klip sonradan uzatıldıysa yeni kısım taranmamıştır). */
     fun kapsar(t: Long): Boolean = ms.size == 1 || (t >= ms.first() - PAY_MS && t <= ms.last() + PAY_MS)
 
-    /** İki kare arasındaki oran: 0 = önceki kare, 1 = sonraki. */
-    fun oran(t: Long, i: Int): Float = if (i >= ms.size - 1) 0f else ((t - ms[i]).toFloat() / (ms[i + 1] - ms[i]).coerceAtLeast(1)).coerceIn(0f, 1f)
+    private fun ara(t: Long, i: Int): Float = if (i >= ms.size - 1) 0f else ((t - ms[i]).toFloat() / (ms[i + 1] - ms[i]).coerceAtLeast(1)).coerceIn(0f, 1f)
+    /** Maskede kullanılacak oran: 0 = önceki kare, 1 = sonraki. 5.61: her karenin kendi maskesi varsa EN YAKINI alınır, iki maske karıştırılmaz
+     *  (karışım hızlı harekette yarı saydam gölge ve kesik yüz demekti). Seyrek eski taramada karışım sürer. */
+    fun oran(t: Long, i: Int): Float { val f = ara(t, i); return if (i < ms.size - 1 && ms[i + 1] - ms[i] <= 55) (if (f < 0.5f) 0f else 1f) else f }
 
     fun konum(t: Long): ArkaIz? {
         val z = iz ?: return null
-        val i = sira(t); val f = oran(t, i); val a = z[i]; if (f <= 0f) return a
+        val i = sira(t); val f = ara(t, i); val a = z[i]; if (f <= 0f) return a
         val b = z[i + 1]
         return ArkaIz(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.ust + (b.ust - a.ust) * f, a.s + (b.s - a.s) * f)
     }
@@ -86,7 +89,8 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
         private const val SIGMA_MS = 110f
         private const val PAY_MS = 250L
         private const val IMZA1 = 0x41524B31  // "ARK1" (5.56: temizlenmemiş)
-        private const val IMZA = 0x41524B32   // "ARK2" (5.57: kopuk noktalar silinmiş, kenar yumuşatılmış)
+        private const val IMZA2 = 0x41524B32  // "ARK2" (5.57: kopuk noktalar silinmiş, kenar yumuşatılmış)
+        private const val IMZA = 0x41524B33   // "ARK3" (5.61: her kare, kenar renge oturtulmuş)
 
         fun sikistir(m: ByteArray): ByteArray {
             val d = Deflater(Deflater.BEST_SPEED); d.setInput(m); d.finish()
@@ -151,7 +155,7 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
         fun oku(f: File): ArkaMaske? {
             if (!f.isFile) return null
             DataInputStream(f.inputStream().buffered()).use { d ->
-                val im = d.readInt(); if (im != IMZA && im != IMZA1) return null
+                val im = d.readInt(); if (im != IMZA && im != IMZA2 && im != IMZA1) return null
                 val w = d.readInt(); val h = d.readInt(); val n = d.readInt()
                 if (w !in 8..4096 || h !in 8..4096 || n !in 1..200_000) return null
                 val ms = LongArray(n); val x = FloatArray(n); val y = FloatArray(n); val u = FloatArray(n); val a = FloatArray(n)
@@ -159,7 +163,7 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
                     ByteArray(d.readInt()).also { d.readFully(it) } }
                 // 5.56'da taranmış fotoğraf: yeniden taramadan temizlenir (video kare kare pahalı; yeniden taranır)
                 if (im == IMZA1 && n == 1) v[0] = ByteArray(w * h).let { ac(v[0], it); sikistir(temizle(it, w, h)) }
-                return ArkaMaske(w, h, ms, v, x, y, u, a)
+                return ArkaMaske(w, h, ms, v, x, y, u, a, im - IMZA1 + 1)
             }
         }
 

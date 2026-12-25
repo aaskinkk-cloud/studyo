@@ -76,7 +76,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
     private fun maskeDoku(m: ArkaMaske, no: Int, koru: Int): Int {
         for (j in 0..1) if (maskeNo[j] == no) return maskeTex[j]
         val j = if (maskeNo[0] == koru) 1 else 0
-        m.coz(no, tampon!!); e.firca?.uygula(m.ms[no], tampon); bb!!.clear(); bb.put(tampon); bb.flip()
+        m.coz(no, tampon!!); e.firca?.uygula(m.ms[no], tampon, m); bb!!.clear(); bb.put(tampon); bb.flip()
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, maskeTex[j]); GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, m.w, m.h, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, bb)
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 4)
@@ -91,7 +91,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
             t0 = maskeDoku(m, i, s); t1 = maskeDoku(m, s, i)
         }
         val z = if (d != null && m != null) Arka.zemin(e.a.zemin) else null
-        val (e0, e1) = Arka.esik(e.a); val y = d?.yer
+        val (e0, e1) = Arka.esik(e.a, m); val y = d?.yer
         GLES20.glDisable(GLES20.GL_BLEND)
         program.use()
         program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
@@ -107,6 +107,9 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         program.setFloatsUniform("uCizRenk", rgb(e.a.cizgiRenk))
         program.setFloatUniform("uOran", oran)
         program.setFloatsUniform("uTeksel", if (m == null) floatArrayOf(0f, 0f) else floatArrayOf(0.4f / m.w, 0.4f / m.h))
+        // kenar rengi örneklerinin adımı (maske 0…1): 1024'lük maskede 1 px; 0 = kapalı (eski maskeler)
+        val adim = if (m?.surum == Arka.KISI) maxOf(m.w, m.h) / 1024f else 0f
+        program.setFloatsUniform("uKenar", if (m == null) floatArrayOf(0f, 0f) else floatArrayOf(adim / m.w, adim / m.h))
         program.setFloatsUniform("uEsik", floatArrayOf(e0, e1))
         // nesnenin dönüşümünün tersi: çıktı noktası → özgün karedeki nokta (dönüşüm yoksa aynısı)
         val dn = Arka.donusum(e.a)?.takeIf { d != null && m != null }
@@ -155,6 +158,7 @@ uniform vec3 uZ1;
 uniform vec3 uZ2;
 varying vec2 vTexSamplingCoord;
 uniform vec2 uTeksel;
+uniform vec2 uKenar;
 float ham(vec2 m) { return mix(texture2D(uM0, m).r, texture2D(uM1, m).r, uOran); }
 // n: özgün karedeki nokta (0…1, y aşağı) → maske (ışık çizgisi için yumuşak eşik)
 float maske(vec2 n) {
@@ -182,6 +186,7 @@ void main() {
   vec4 y = texture2D(uYazi, q) * uAlfa;
   if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) y = vec4(0.0);
   a = a * (1.0 - y.a) + y.rgb;
+  float yeni = max(uZemin, y.a);
   if (uCizVar > 0.5 && ic > 0.5 && k < 0.995) {
     float t = clamp((n.y - uCiz.z) / (uCiz.w - uCiz.z), 0.0, 1.0);
     vec2 kay = uCiz.xy * (0.18 + 0.82 * t * t * (3.0 - 2.0 * t));
@@ -192,6 +197,21 @@ void main() {
       en = max(en, maske(n - kay * f) * ag);
     }
     a = mix(a, uCizRenk, en);
+    yeni = max(yeni, en);
+  }
+  // kenardaki yarı saydam piksele eski arka planın rengi bulaşmıştır (parlak çizgi): kişinin içerideki rengiyle değiştir. Arkası değişmeyen yerde dokunma.
+  if (uKenar.x > 0.0 && yeni > 0.01 && k > 0.0) {
+    float h0 = ham(m);
+    if (h0 > 0.05 && h0 < 0.985) {
+      vec3 top = vec3(0.0); float t = 0.0;
+      for (int i = 0; i < 16; i++) {
+        float ac = float(i) * 0.7853982; float u = i < 8 ? 3.0 : 6.5;
+        vec2 dm = vec2(cos(ac), sin(ac)) * u * uKenar;
+        float q = ham(m + dm);
+        if (q > h0) { q = q * q; q = q * q; q = q * q; vec2 nn = n + dm / uHar.xz; top += q * texture2D(uTexSampler, vec2(nn.x, 1.0 - nn.y)).rgb; t += q; }
+      }
+      if (t > 0.05) cn = mix(cn, top / t, (1.0 - smoothstep(0.75, 0.985, h0)) * yeni);
+    }
   }
   gl_FragColor = vec4(mix(a, cn, k), 1.0);
 }

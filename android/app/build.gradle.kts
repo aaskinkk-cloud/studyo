@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "5.61." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName = "5.62." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         ndk { abiFilters += listOf("arm64-v8a") }   // telefon arm64; Vosk/JNA yerel kitaplıkları yalnız bu mimaride (APK küçük kalır)
     }
     signingConfigs {
@@ -34,7 +34,7 @@ android {
     lint { checkReleaseBuilds = false; abortOnError = false }
     packaging {
         resources { excludes += setOf("META-INF/*.kotlin_module", "META-INF/AL2.0", "META-INF/LGPL2.1") }
-        jniLibs { useLegacyPackaging = true }   // 4.63: yerel kitaplıklar (sesli okuyucu, silüet, altyazı) APK'da sıkıştırılır → APK ~75 MB'tan ~36 MB'a
+        jniLibs { pickFirsts += "**/libonnxruntime.so"; useLegacyPackaging = true }   // 4.63: yerel kitaplıklar (sesli okuyucu, silüet, altyazı) APK'da sıkıştırılır → APK ~75 MB'tan ~36 MB'a
     }
 }
 
@@ -80,4 +80,7 @@ dependencies {
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     // 4.02: sesli okuyucu — sherpa-onnx v1.12.40 (Apache-2.0) yerel kitaplıkları derlemede indirilir (jniLibs), ses modelinin arşivini açmak için:
     implementation("org.apache.commons:commons-compress:1.27.1")
+    // 5.62: video kişi kesme modeli (assets/model/kisi.onnx) — ONNX Runtime (MIT, ücretsiz, cihaz içinde). SÜRÜM, sherpa-onnx'in getirdiği libonnxruntime.so ile AYNI olmalı
+    // (v1.12.40 → 1.24.3): kitaplık tek kopya paketlenir (pickFirsts), Java köprüsü yalnız aynı sürümü yükler.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
 }

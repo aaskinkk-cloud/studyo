@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
  *  uygulamadaki Selfie Segmentation. Kareler Takipci gibi MediaCodec ile sırayla çözülür; video belleğe alınmaz. */
 object ArkaTara {
     private const val UZUN = 576            // maske / kesme çözünürlüğü (uzun kenar)
+    private const val UZUN_KISI = 1024      // 5.62: kişi motoru (kenar daha ince)
 
     class Sonuc(val yol: String, val kare: Int, val dolu: Int, val not: String?)
     class ArkaHata(m: String) : Exception(m)
@@ -128,14 +129,14 @@ object ArkaTara {
         } }
 
     /** @param hedef dokunularak seçilen nesne: (kaynak ms, x, y — kaynak karede 0…1). null = öndeki her şey. */
-    suspend fun tara(ctx: Context, k: Klip, hedef: Triple<Long, Float, Float>?, ilerleme: (Float) -> Unit): Sonuc = withContext(Dispatchers.IO) {
+    suspend fun tara(ctx: Context, k: Klip, hedef: Triple<Long, Float, Float>?, kesim: String, ilerleme: (Float) -> Unit): Sonuc = withContext(Dispatchers.IO) {
         val bag = this; val dur = { !bag.isActive }; val t0 = System.nanoTime()
-        var kareler: List<ArkaKare> = emptyList(); var W = 0; var H = 0; var anahtarSay = 0
+        var kareler: List<ArkaKare> = emptyList(); var W = 0; var H = 0; var anahtarSay = 0; var surum = if (k.foto) 3 else 5
         Kesici(hedef != null).use { ks ->
             fun kes(a: AkKare): List<ByteArray> { anahtarSay++; val b = Bitmap.createBitmap(a.px, a.w, a.h, Bitmap.Config.ARGB_8888); return ks.kes(b).also { b.recycle() } }
             /** Bütün kareleri sırayla verir; ana çözücü olmazsa yedek yol. */
-            fun gez(pay: (Float) -> Unit, bosalt: () -> Unit, isle: (AkKare) -> Unit) {
-                if (!coz(ctx, k, dur, pay, isle) && !dur()) { Kayit.yaz("Arkada yazı: yedek kare okuma"); bosalt(); yedek(ctx, k, dur, pay, isle) } }
+            fun gez(pay: (Float) -> Unit, bosalt: () -> Unit, uzun: Int = UZUN, isle: (AkKare) -> Unit) {
+                if (!coz(ctx, k, dur, pay, uzun, isle) && !dur()) { Kayit.yaz("Arkada yazı: yedek kare okuma"); bosalt(); yedek(ctx, k, dur, pay, uzun, isle) } }
 
             if (k.foto) {
                 val b0 = YuzTur.oku(k.uri, 1280) ?: throw ArkaHata("Fotoğraf okunamadı.")
@@ -163,6 +164,10 @@ object ArkaTara {
                     ArkaMaske.onar(l); secilen = l.associate { it.ms to it.veri }
                 }
                 val sec = secilen
+                // 5.62: önce kişi motoru. Klipteki asıl nesne kişi değilse (araba, hayvan, ürün) null döner ve nesne kesimi sürer
+                val kisi = if (kesim == "nesne") null else kisiTara(ctx, ks, sec, W, H, kesim == "kisi", dur, ::gez) { f -> ilerleme(if (hedef != null) 0.6f + f * 0.4f else f) }
+                ensureActive()
+                if (kisi != null) { W = kisi.w; H = kisi.h; kareler = kisi.l; surum = 4 } else {
                 // modelin tek karelik kaçırması: önceki anahtar maskesi harekete göre taşınır (üst üste en çok bir kez)
                 var onceK: AkKare? = null; var onceM: ByteArray? = null; var onceA = 0; var yama = false
                 fun maskeAl(a: AkKare): ByteArray {
@@ -180,21 +185,67 @@ object ArkaTara {
                     ensureActive(); hat.bitir(); ensureActive()
                     kareler = hat.sonuc.values.toList()
                 } finally { hat.close() }
+                }
             }
             ensureActive()
             if (kareler.isEmpty()) throw ArkaHata("Klibin kareleri okunamadı.")
             val dolu = kareler.count { it.alan > ArkaMaske.EN_AZ_ALAN }
             if (dolu == 0) throw ArkaHata("Bu klipte öne çıkan bir kişi ya da nesne bulunamadı.")
             val f = File(Depo.dizin("maske"), yeniId() + ".arka")
-            ArkaMaske.yaz(f, W, H, kareler)
-            Kayit.yaz("Arkada yazı: ${k.ad} ${kareler.size} kare (${dolu} dolu, $anahtarSay kesim) ${W}x$H ${f.length() / 1024} KB, ${(System.nanoTime() - t0) / 1_000_000_000} sn${if (hedef != null) " · seçilen nesne" else ""}")
+            ArkaMaske.yaz(f, W, H, kareler, surum)
+            Kayit.yaz("Arkada yazı: ${k.ad} ${kareler.size} kare (${dolu} dolu, $anahtarSay kesim) ${W}x$H ${f.length() / 1024} KB, ${(System.nanoTime() - t0) / 1_000_000_000} sn${if (hedef != null) " · seçilen nesne" else ""}${if (surum == 4) " · kişi motoru" else ""}")
             Sonuc(f.path, kareler.size, dolu, ks.not_)
         }
     }
+    private class KisiSonuc(val l: List<ArkaKare>, val w: Int, val h: Int)
+    private class KisiDegil : Exception()
+
+    /** Kişi motoruyla tarama. null: motor çalışmadı ya da öndeki kişi değil. Karar: klip boyunca ara ara nesne kesimine de bakılır; nesnenin üçte birinden azı kişi ise nesnedir.
+     *  sec: ekranda seçilen nesnenin anahtar karelerdeki maskeleri (sw×sh); yalnız onun çevresindeki kişi kalır. */
+    private fun kisiTara(ctx: Context, ks: Kesici, sec: Map<Long, ByteArray>?, sw: Int, sh: Int, zorla: Boolean, dur: () -> Boolean,
+                         gez: ((Float) -> Unit, () -> Unit, Int, (AkKare) -> Unit) -> Unit, ilerleme: (Float) -> Unit): KisiSonuc? {
+        val anlar = sec?.let { m -> java.util.TreeMap<Long, ByteArray>().apply { putAll(m) } }
+        fun acSec(v: ByteArray) = ByteArray(sw * sh).also { ArkaMaske.ac(v, it) }
+        val sonuc = java.util.concurrent.ConcurrentSkipListMap<Long, ArkaKare>(); var w = 0; var h = 0
+        var nesneAlan = 0L; var ortak = 0L; var bakis = 0; var kesiciVar = true
+        /** Model iş parçacığında, ~0,7 sn'de bir (seçim varsa seçilenle) karşılaştırma. */
+        fun sonda(no: Int, y: AkKare, m: ByteArray, mw: Int, mh: Int) {
+            if (zorla || no % 20 != 0 || !kesiciVar) return
+            val n: ByteArray; val nw: Int; val nh: Int
+            if (anlar != null) { n = acSec((anlar.floorEntry(y.ms) ?: anlar.firstEntry() ?: return).value); nw = sw; nh = sh }
+            else { val b = Bitmap.createBitmap(y.px, y.w, y.h, Bitmap.Config.ARGB_8888); val l = try { ks.kes(b) } catch (e: InterruptedException) { throw e } catch (e: Throwable) { kesiciVar = false; return } finally { b.recycle() }
+                if (ks.not_ != null) { kesiciVar = false; return }          // nesne modeli yok: karar verilemez, kişi motoru sürer
+                n = l.firstOrNull() ?: return; nw = y.w; nh = y.h }
+            for (yy in 0 until nh step 2) for (x in 0 until nw step 2) if (n[yy * nw + x] < 0) { nesneAlan++; if (m[min(mh - 1, yy * mh / nh) * mw + min(mw - 1, x * mw / nw)] < 0) ortak++ }
+            if (++bakis >= 4 && ortak < nesneAlan * 0.2f) throw KisiDegil()
+        }
+        /** Seçim varsa: komşu iki anahtar karedeki seçilen nesnenin çevresi dışında kalanlar (öbür kişiler) silinir. */
+        fun suz(ms: Long, m: ByteArray, mw: Int, mh: Int): ByteArray { val t = anlar ?: return m
+            val a = t.floorEntry(ms) ?: t.firstEntry() ?: return m; val b = t.ceilingEntry(ms)
+            return ArkaMat.kapidan(m, mw, mh, ArkaMat.kapi(acSec(a.value), b?.takeIf { it.key != a.key }?.let { acSec(it.value) }, sw, sh, max(6, sw / 28)), sw, sh) }
+        try {
+            ArkaKisi(ctx).use { model ->
+                fun kur() = ArkaKisiHat(model, File.createTempFile("arka", ".tmp", ctx.cacheDir), dur, ::suz, ::sonda, { ilerleme(0.72f + it * 0.28f) }) { ms, m, mw, mh -> sonuc[ms] = ArkaMaske.olc(ms, m, mw, mh) }
+                var hat = kur()
+                try {
+                    gez({ ilerleme(it * 0.72f) }, { hat.close(); sonuc.clear(); nesneAlan = 0; ortak = 0; bakis = 0; hat = kur() }, UZUN_KISI) { a -> w = a.w; h = a.h; hat.ekle(a) }
+                    if (dur()) return null
+                    hat.bitir(); if (dur()) return null
+                } finally { hat.close() }
+            }
+        } catch (e: KisiDegil) { Kayit.yaz("Arkada yazı: öndeki kişi değil, nesne kesimi"); return null }
+        catch (e: InterruptedException) { throw e }
+        catch (e: Throwable) { if (dur()) return null; Kayit.hata("arkada yazı: kişi motoru", e); return null }
+        val dolu = sonuc.values.count { it.alan > ArkaMaske.EN_AZ_ALAN }
+        Kayit.yaz("Arkada yazı: kişi motoru ${sonuc.size} kare ($dolu dolu), örtüşme ${if (nesneAlan > 0) ortak * 100 / nesneAlan else -1}%")
+        if (dolu == 0 || !zorla && nesneAlan > 0 && ortak < nesneAlan * 0.35f) return null
+        return KisiSonuc(sonuc.values.toList(), w, h)
+    }
+
     private const val NESNE_YOK = "Dokunduğun yerde ayrılabilen bir nesne bulunamadı. Nesnenin ortasına dokunmayı dene."
 
     /** Kareleri sırayla çözer, küçültüp gösterim yönünde verir. Başaramazsa false (yedek yola geçilir). */
-    private fun coz(ctx: Context, k: Klip, dur: () -> Boolean, ilerleme: (Float) -> Unit, isle: (AkKare) -> Unit): Boolean {
+    private fun coz(ctx: Context, k: Klip, dur: () -> Boolean, ilerleme: (Float) -> Unit, uzun: Int, isle: (AkKare) -> Unit): Boolean {
         val ex = MediaExtractor(); var kod: MediaCodec? = null; var n = 0; var kesmede = false
         try {
             val u = Uri.parse(k.uri)
@@ -216,7 +267,7 @@ object ArkaTara {
                 val ci = kod.dequeueOutputBuffer(bilgi, 5_000); if (ci < 0) continue
                 val ms = bilgi.presentationTimeUs / 1000
                 // her kare (60 kare/sn'ye kadar): ekrandaki kare kendi maskesini bulur
-                val kare = if (bilgi.size > 0 && ms >= k.basMs - 40 && ms <= k.sonMs + 40 && ms - onceki >= 15) kod.getOutputImage(ci)?.let { g -> resim(g, donus, ms).also { g.close() } } else null
+                val kare = if (bilgi.size > 0 && ms >= k.basMs - 40 && ms <= k.sonMs + 40 && ms - onceki >= 15) kod.getOutputImage(ci)?.let { g -> resim(g, donus, ms, uzun).also { g.close() } } else null
                 kod.releaseOutputBuffer(ci, false)
                 if (kare != null) { onceki = ms; kesmede = true; isle(kare); kesmede = false; n++
                     ilerleme(((ms - k.basMs).toFloat() / (k.sonMs - k.basMs).coerceAtLeast(1)).coerceIn(0f, 1f)) }
@@ -228,9 +279,9 @@ object ArkaTara {
     }
 
     /** YUV kare → küçük, dik ARGB pikseller (10 bit HDR'de üst bayt). Satırlar topluca okunur (hız). */
-    private fun resim(g: android.media.Image, donus: Int, ms: Long): AkKare {
-        val r = g.cropRect; val w = r.width(); val h = r.height(); val s = min(1f, UZUN.toFloat() / max(w, h))
-        val kw = max(16, (w * s).roundToInt()); val kh = max(16, (h * s).roundToInt())
+    private fun resim(g: android.media.Image, donus: Int, ms: Long, uzun: Int): AkKare {
+        val r = g.cropRect; val w = r.width(); val h = r.height(); val s = min(1f, uzun.toFloat() / max(w, h))
+        val kw = max(16, (w * s / 4).roundToInt() * 4); val kh = max(16, (h * s / 4).roundToInt() * 4)      // 4'ün katı: yarı ve çeyrek boylar tam otursun
         val (py, pu, pv) = g.planes; val yb = py.buffer; val ub = pu.buffer; val vb = pv.buffer
         val yp = py.pixelStride; val up = pu.pixelStride; val vp = pv.pixelStride
         val ek = if (yp >= 2) 1 else 0; val ax = max(1, w / kw / 2); val ay = max(1, h / kh / 2)
@@ -251,15 +302,15 @@ object ArkaTara {
     }
 
     /** Yedek yol: zamanla kare al (yavaş ama her cihazda çalışır). */
-    private fun yedek(ctx: Context, k: Klip, dur: () -> Boolean, ilerleme: (Float) -> Unit, isle: (AkKare) -> Unit) {
+    private fun yedek(ctx: Context, k: Klip, dur: () -> Boolean, ilerleme: (Float) -> Unit, uzun: Int, isle: (AkKare) -> Unit) {
         val r = MediaMetadataRetriever(); var W = 0; var H = 0
         try {
             r.setDataSource(ctx, Uri.parse(k.uri)); var t = k.basMs
             while (t <= k.sonMs && !dur()) {
-                val b = (if (Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST, UZUN, UZUN)
+                val b = (if (Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST, uzun, uzun)
                     else r.getFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST)) ?: break
-                val s = min(1f, UZUN.toFloat() / max(b.width, b.height))
-                val c = if (s < 1f) Bitmap.createScaledBitmap(b, max(16, (b.width * s).roundToInt()), max(16, (b.height * s).roundToInt()), true) else b
+                val s = min(1f, uzun.toFloat() / max(b.width, b.height))
+                val c = if (s < 1f) Bitmap.createScaledBitmap(b, max(16, (b.width * s / 4).roundToInt() * 4), max(16, (b.height * s / 4).roundToInt() * 4), true) else b
                 if (W == 0) { W = c.width; H = c.height }
                 val e = (if (c.width == W && c.height == H) c else Bitmap.createScaledBitmap(c, W, H, true)).let { if (it.config == Bitmap.Config.ARGB_8888) it else it.copy(Bitmap.Config.ARGB_8888, false) }
                 isle(AkKare(t, IntArray(W * H).also { e.getPixels(it, 0, W, 0, 0, W, H) }, W, H))

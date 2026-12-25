@@ -25,7 +25,7 @@ class ArkaIz(val x: Float, val y: Float, val ust: Float, val s: Float)
 
 class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, private val veri: Array<ByteArray>,
                                     x: FloatArray, y: FloatArray, ust: FloatArray, alan: FloatArray,
-                                    /** 3 = 5.61: her kare taranmış, kenar renge oturtulmuş */ val surum: Int = 3) {
+                                    /** 3 = 5.61: her kare taranmış, kenar renge oturtulmuş · 4 = 5.62 kişi motoru (gerçek yumuşak kenar) · 5 = 5.62 nesne kesimi (3 ile aynı) */ val surum: Int = 3) {
     val sayi: Int get() = ms.size
     private val iz: Array<ArkaIz>?     // hiçbir karede nesne yoksa null
 
@@ -89,8 +89,7 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
         private const val SIGMA_MS = 110f
         private const val PAY_MS = 250L
         private const val IMZA1 = 0x41524B31  // "ARK1" (5.56: temizlenmemiş)
-        private const val IMZA2 = 0x41524B32  // "ARK2" (5.57: kopuk noktalar silinmiş, kenar yumuşatılmış)
-        private const val IMZA = 0x41524B33   // "ARK3" (5.61: her kare, kenar renge oturtulmuş)
+        // "ARK2" (5.57: kopuk noktalar silinmiş, kenar yumuşatılmış) · "ARK3" (5.61) · "ARK4", "ARK5" (5.62) — bkz. surum
 
         fun sikistir(m: ByteArray): ByteArray {
             val d = Deflater(Deflater.BEST_SPEED); d.setInput(m); d.finish()
@@ -143,10 +142,10 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
             }
         }
 
-        fun yaz(f: File, w: Int, h: Int, l: List<ArkaKare>) {
+        fun yaz(f: File, w: Int, h: Int, l: List<ArkaKare>, surum: Int = 3) {
             f.parentFile?.mkdirs(); val g = File(f.path + ".tmp")
             DataOutputStream(g.outputStream().buffered()).use { o ->
-                o.writeInt(IMZA); o.writeInt(w); o.writeInt(h); o.writeInt(l.size)
+                o.writeInt(IMZA1 + surum - 1); o.writeInt(w); o.writeInt(h); o.writeInt(l.size)
                 for (k in l) { o.writeLong(k.ms); o.writeFloat(k.x); o.writeFloat(k.y); o.writeFloat(k.ust); o.writeFloat(k.alan); o.writeInt(k.veri.size); o.write(k.veri) }
             }
             if (!g.renameTo(f)) { f.delete(); if (!g.renameTo(f)) throw java.io.IOException("Maske dosyası yazılamadı") }
@@ -155,7 +154,7 @@ class ArkaMaske private constructor(val w: Int, val h: Int, val ms: LongArray, p
         fun oku(f: File): ArkaMaske? {
             if (!f.isFile) return null
             DataInputStream(f.inputStream().buffered()).use { d ->
-                val im = d.readInt(); if (im != IMZA && im != IMZA2 && im != IMZA1) return null
+                val im = d.readInt(); if (im !in IMZA1..IMZA1 + 4) return null
                 val w = d.readInt(); val h = d.readInt(); val n = d.readInt()
                 if (w !in 8..4096 || h !in 8..4096 || n !in 1..200_000) return null
                 val ms = LongArray(n); val x = FloatArray(n); val y = FloatArray(n); val u = FloatArray(n); val a = FloatArray(n)
@@ -207,8 +206,9 @@ class ArkaFircaIz private constructor(private val liste: List<ArkaFirca>, privat
     }
 
     /** ms anındaki maskeye (w×h) o anı kapsayan darbeleri sırayla işler. */
-    fun uygula(ms: Long, m: ByteArray) {
+    fun uygula(ms: Long, m: ByteArray, maske: ArkaMaske? = null) {
         for (z in izler) {
+            if (z.f.kisiMs >= 0 && maske != null) { gezen(z, ms, m, maske); continue }
             if (ms < z.f.basMs || (z.f.sonMs >= 0 && ms > z.f.sonMs)) continue
             for (y in 0 until z.yuk) for (x in 0 until z.gen) {
                 val c = z.v[y * z.gen + x].toInt() and 255; if (c == 0) continue
@@ -216,6 +216,17 @@ class ArkaFircaIz private constructor(private val liste: List<ArkaFirca>, privat
                 m[i] = (if (z.f.sil) a * (255 - c) / 255 else a + (255 - a) * c / 255).toByte()
             }
         }
+    }
+
+    /** Kişiyle giden darbe: kişinin merkezi ve boyu çizildiği andan bu ana nasıl değiştiyse iz de öyle taşınır. */
+    private fun gezen(z: Iz, ms: Long, m: ByteArray, maske: ArkaMaske) {
+        val a = maske.konum(z.f.kisiMs); val b = maske.konum(ms); val s = if (a == null || b == null) 1f else (b.s / a.s.coerceAtLeast(0.01f)).coerceIn(0.6f, 1.7f)
+        val ax = (a?.x ?: 0f) * w; val ay = (a?.y ?: 0f) * h; val bx = if (a == null) 0f else (b?.x ?: a.x) * w; val by = if (a == null) 0f else (b?.y ?: a.y) * h
+        val x0 = ((z.x0 - ax) * s + bx).toInt() - 1; val x1 = ((z.x0 + z.gen - ax) * s + bx).toInt() + 1; val y0 = ((z.y0 - ay) * s + by).toInt() - 1; val y1 = ((z.y0 + z.yuk - ay) * s + by).toInt() + 1
+        for (y in max(0, y0)..min(h - 1, y1)) { val v = ((y + 0.5f - by) / s + ay - z.y0).let { kotlin.math.floor(it).toInt() }; if (v !in 0 until z.yuk) continue
+            for (x in max(0, x0)..min(w - 1, x1)) { val u = kotlin.math.floor((x + 0.5f - bx) / s + ax - z.x0).toInt(); if (u !in 0 until z.gen) continue
+                val c = z.v[v * z.gen + u].toInt() and 255; if (c == 0) continue
+                val i = y * w + x; val k = m[i].toInt() and 255; m[i] = (if (z.f.sil) k * (255 - c) / 255 else k + (255 - k) * c / 255).toByte() } }
     }
 
     companion object {

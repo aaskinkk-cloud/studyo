@@ -358,7 +358,8 @@ private const val LOGO_ARA = 20_000L
 /** 5.57: Arkada › temizleme fırçasının bir darbesi. sil: true = arka planda kalan nokta/çizgi silinir, false = yanlış silinen yer geri gelir.
  *  noktalar: kaynak karede x,y sırayla (0…1) · r: yarıçap (kare eninin oranı) · geçerli olduğu aralık kaynak ms (bütün klip: 0…-1). */
 @Serializable
-data class ArkaFirca(val sil: Boolean = true, val r: Float = 0.03f, val noktalar: List<Float> = emptyList(), val basMs: Long = 0, val sonMs: Long = -1)
+data class ArkaFirca(val sil: Boolean = true, val r: Float = 0.03f, val noktalar: List<Float> = emptyList(), val basMs: Long = 0, val sonMs: Long = -1,
+    /** 5.62: >= 0 ise darbe kişiyle birlikte gider: bu anda (kaynak ms) çizildi; öbür anlarda kişinin yerine ve boyuna göre taşınır. */ val kisiMs: Long = -1)
 
 /** 5.56: Arkada yazı. Zamanlar KAYNAK dosyanın zamanı (ms). Maske bir kez çıkarılır (ArkaTara) ve dosyada durur (ArkaMaske). */
 @Serializable
@@ -383,6 +384,8 @@ data class Arkada(
     val nX: Float = 0f, val nY: Float = 0f, val nOlcek: Float = 1f,
     /** 5.60: kişinin/nesnenin BİR yanında inceden kalına ışık çizgisi: boş = yok · sol · sag. Kalınlık kare eninin oranı, isik 0…1. */
     val cizgi: String = "", val cizgiRenk: Long = 0xFFFFC400, val cizgiKalin: Float = 0.05f, val cizgiIsik: Float = 0.5f,
+    /** 5.62: videoda kesim: boş = otomatik (kişi varsa kişi motoru) · kisi · nesne (ML Kit; araba, hayvan, ürün). */
+    val kesim: String = "",
 ) {
     val etkin: Boolean get() = metin.isNotBlank() || ((zemin.isNotEmpty() || cizgi.isNotEmpty()) && maske.isNotEmpty())
     /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */

@@ -462,7 +462,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 var yz by remember { mutableStateOf<ArkaYaziResim?>(null) }
                 LaunchedEffect(Unit) { snapshotFlow { yGir }.conflate().collect { g ->
                     yz = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(g.a!!, g.W, g.H) }.onFailure { Kayit.hata("arkada yazı çizimi", it) }.getOrNull() } } }
-                val tasindi = Arka.donusum(ark) != null && !oynuyorAkis
+                val tasindi = (Arka.donusum(ark) != null || (arkaPanel && arkaMk[0]?.surum == Arka.KISI && Arka.zemin(ark.zemin) != null)) && !oynuyorAkis   // 5.62: panel açıkken kenar rengi de dışa aktarmadaki gibi temizlenir
                 val kr = arkaKare.value?.takeIf { tasindi && it.id == k.id }
                 val arkMs = if (k.foto) 0L else kr?.ms ?: (k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0))
                 val aS = kbAn ?: Yuz.an(ky, RW, RH, 0f, sira)
@@ -834,7 +834,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         style = androidx.compose.ui.graphics.drawscope.Stroke(rPx * 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                     iz.lastOrNull()?.let { drawCircle(Color.White, rPx, it, style = androidx.compose.ui.graphics.drawscope.Stroke(2f)) }
                 }
-                OnizlemeIpucu("arkafirca", if (fSil) "Kalan nokta ve çizgilerin üstünden geç" else "Geri gelecek yerin üstünden geç")
+                OnizlemeIpucu("arkafirca", if (fSil) "Fazla kalan yerin üstünden geç" else "Eksik yerin üstünden geç; geri dolar")
             } else if (arkaSecim && k != null) {
                 Box(Modifier.fillMaxSize().background(Color(0x339EC3EE)).pointerInput(k.id) {
                     detectTapGestures { o -> val (gx, gy) = Arka.geri(k.arkada?.let { Arka.donusum(it) }, o.x / gwS, o.y / ghS)

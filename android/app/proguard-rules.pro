@@ -24,3 +24,5 @@
 # yöntemini adla arıyor; R8 bu yöntemi köprüye gömüp sildiği için yerel kod yöntemi bulamayıp uygulamayı kapatıyordu.
 -keep class app.studyo.android.GeriCagri { *; }
 -keepclassmembers class * implements kotlin.jvm.functions.Function1 { public java.lang.Integer invoke(float[]); }
+# 5.62 kişi kesme motoru — ONNX Runtime: yerel köprü Java sınıflarını ve kurucularını adla arar
+-keep class ai.onnxruntime.** { *; }

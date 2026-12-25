@@ -93,16 +93,20 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             if (eksik) Text("Klip uzatılmış; yeni kısım için yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
             else if (a.metin.isNotBlank()) Text("Yazı şu an önde. Düğmeye basınca klip bir kez taranır ve yazı arkaya geçer.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
         }
-        if (!eksik && !k.foto && (maske?.surum ?: 3) < 3) {
-            Dugme("Yeniden tara · kenar vücuda daha iyi otursun", Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
-            Text("Bu klip eski yöntemle taranmış; hareketli yerlerde arka plan kalıyordu.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        if (!eksik && !k.foto && (maske?.surum ?: 5) < 4) {
+            Dugme("Yeniden tara · yeni kişi motoru", Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
+            Text("Bu klip eski yöntemle kesilmiş. Yeni motorda kenar titremez, delik ve fazlalık çok azalır.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
         }
         DugmeSirasi(*listOfNotNull(
             "Nesneyi ekranda seç" to { vm.arkaDegis(id) { it }; vm.player.pause(); vm.arkaSecimde.value = true },
             if (a.hedefX >= 0f) "Öndeki her şey" to { vm.arkaDegis(id) { it.copy(hedefX = -1f, hedefY = -1f, fircalar = emptyList()) }; tara() } else if (a.maske.isNotEmpty()) "Yeniden tara" to { tara() } else null,
         ).toTypedArray())
 
-        if (a.maske.isNotEmpty()) GenisDugme(if (a.fircalar.isEmpty()) "Temizleme fırçası · kalan nokta ve çizgileri sil" else "Temizleme fırçası · ${a.fircalar.size} darbe", "firca", Modifier.padding(vertical = 4.dp)) {
+        if (!k.foto) {
+            Text("Kesim", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Secenekler(listOf("" to "Otomatik", "kisi" to "Kişi", "nesne" to "Nesne"), a.kesim, sutun = 3) { v -> if (v != a.kesim) { vm.arkaDegis(id) { it.copy(kesim = v) }; if (a.maske.isNotEmpty()) tara() } }
+        }
+        if (a.maske.isNotEmpty()) GenisDugme(if (a.fircalar.isEmpty()) "Düzeltme fırçası · eksiği doldur, fazlayı sil" else "Düzeltme fırçası · ${a.fircalar.size} darbe", "firca", Modifier.padding(vertical = 4.dp)) {
             vm.player.pause(); vm.arkaFirca.value = id }
 
         // ---- hareket ----
@@ -168,22 +172,23 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             if (a.y >= 0f) "Yeri otomatik" to { vm.arkaDegis(id) { it.copy(x = 0.5f, y = -1f) } } else null,
             "Arkada yazıyı kaldır" to { vm.arkaKaldir(id) },
         ).toTypedArray())
-        AcilirNot("Klip bir kez taranır; öndeki kişi ya da nesne telefonda ayrılır, video dışarı gitmez. Yazı, stil ve arka plan sonra yeniden taramadan değişir. Kalabalık karede önde kalacak olanı \"Nesneyi ekranda seç\" ile dokunarak belirle. En temiz kenar, arka plandan belirgin ayrılan kişilerde çıkar.")
+        AcilirNot("Klip bir kez taranır; öndeki kişi ya da nesne telefonda ayrılır, video dışarı gitmez. Yazı, stil ve arka plan sonra yeniden taramadan değişir. Kişilerde kişi motoru, araba, hayvan ya da üründe nesne kesimi çalışır; yanlış seçerse Kesim satırından değiştir. Kalabalık karede önde kalacak olanı \"Nesneyi ekranda seç\" ile dokunarak belirle. En temiz kenar, arka plandan belirgin ayrılan kişilerde çıkar.")
     }
 }
 
 /** 5.57: temizleme fırçası ayarları — önizlemede sürükle; her darbe geri alınabilir. */
 @Composable
 private fun FircaAyarlari(vm: EditorDurum, k: Klip, a: Arkada) {
-    val sil by vm.arkaFircaSil.collectAsState(); val boy by vm.arkaFircaBoy.collectAsState(); val tum by vm.arkaFircaTum.collectAsState()
-    Text("Temizleme fırçası", color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    Text(if (sil) "Ekranda kalan noktaların ve çizgilerin üstünden geç." else "Yanlış silinen yerin üstünden geç; geri gelir.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
-    Secenekler(listOf("sil" to "Sil", "geri" to "Geri getir"), if (sil) "sil" else "geri", sutun = 2) { vm.arkaFircaSil.value = it == "sil" }
+    val sil by vm.arkaFircaSil.collectAsState(); val boy by vm.arkaFircaBoy.collectAsState(); val yer by vm.arkaFircaYer.collectAsState()
+    Text("Düzeltme fırçası", color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    Text(if (sil) "Fazla kalan yerin üstünden geç; silinir." else "Eksik ya da delik kalan yerin üstünden geç; geri dolar.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
+    Secenekler(listOf("geri" to "Eksiği doldur", "sil" to "Fazlayı sil"), if (sil) "sil" else "geri", sutun = 2) {
+        vm.arkaFircaSil.value = it == "sil"; vm.arkaFircaYer.value = if (it == "sil") "tum" else "kisi" }      // eksik yer kişinin üstündedir: onunla gider
     Kaydirici("Fırça boyutu", boy, 0.008f..0.12f, { "%${(it * 100).roundToInt().coerceAtLeast(1)}" }) { vm.arkaFircaBoy.value = it }
     if (!k.foto) {
         Text("Geçerli olduğu yer", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-        Secenekler(listOf("tum" to "Bütün klip", "an" to "Yalnız bu an"), if (tum) "tum" else "an", sutun = 2) { vm.arkaFircaTum.value = it == "tum" }
-        Text(if (tum) "Kişi klipte fırçalanan yerden geçiyorsa \"Yalnız bu an\" seç." else "Darbe bu anın yarım saniye öncesi ve sonrasında geçerli.", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        Secenekler(listOf("kisi" to "Kişiyle gitsin", "tum" to "Yerinde kalsın", "an" to "Yalnız bu an"), yer, sutun = 3) { vm.arkaFircaYer.value = it }
+        Text(when (yer) { "kisi" -> "Darbe klip boyunca kişiyle birlikte hareket eder."; "tum" -> "Darbe klip boyunca aynı yerde kalır; arka plandaki leke için."; else -> "Darbe bu anın yarım saniye öncesi ve sonrasında geçerli." }, color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
     }
     if (a.fircalar.isNotEmpty()) DugmeSirasi(
         "Son darbeyi geri al" to { vm.arkaDegis(k.id) { it.copy(fircalar = it.fircalar.dropLast(1)) } },

@@ -73,8 +73,8 @@ object ArkaAkis {
     }
 
     /** m: b karesinin maskesi; alan: a → b. Dönen: a karesindeki maske. */
-    fun tasi(m: ByteArray, w: Int, h: Int, f: AkAlan): ByteArray {
-        val o = ByteArray(w * h); val A = AkAlan.ADIM; val gw = f.gw
+    fun tasi(m: ByteArray, w: Int, h: Int, f: AkAlan, A: Int = AkAlan.ADIM): ByteArray {
+        val o = ByteArray(w * h); val gw = f.gw
         for (y in 0 until h) { val gy = min(y / A, f.gh - 2); val ty = (y - gy * A).toFloat() / A
             for (gx in 0 until gw - 1) { val x0 = gx * A; val x1 = if (gx == gw - 2) w else min(w, x0 + A)
                 val i = gy * gw + gx

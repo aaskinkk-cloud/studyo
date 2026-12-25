@@ -2,9 +2,20 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.61 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.62 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.62 (25.12.2026): Arkada — yeni kişi kesme motoru, dolan boşluklar
+
+- **Belirti (Ahmet, video):** kenar kare kare titriyor (parlama), pantolon altı ve omuz dişli, şapkada delik, elin yerinde hayalet, kenarda eski arka planın parlak rengi. **Kök neden:** kullanılan ML Kit kesimi fotoğraf içindir; her kareyi tek başına keser, önceki kareyi bilmez.
+- **Yeni motor:** videoda kişi için *Robust Video Matting* (MobileNetV3; Lin ve ark. 2021, GPL-3.0, ücretsiz, telefonda çalışır): önceki karelerin belleğini taşır, gerçek yumuşak kenar verir. `ArkaKisi` (ONNX Runtime 1.24.3, MIT) + `assets/model/kisi.onnx` (7,5 MB: yalnız maske çıktısı, ağırlıklar yarım duyarlıkta).
+- **Eksiklerin dolması (`ArkaKisiHat`):** klip bir de sondan başa okunur (her 3. kare); eldeki eşya gibi geç tanınan yerler baştan sona tamamlanır. `ArkaMat`: tek karelik parlama/kopma komşu karelere uydurulur, gövdedeki delik ve yarı saydam yer dolar, uzaktaki leke silinir. Maske 1024 px (önceki 576).
+- **Kenar rengi:** yarı saydam kenar pikselindeki eski arka plan rengi, kişinin içerideki rengiyle değişir (dışa aktarma ve önizleme aynı hesap).
+- **Kesim: Otomatik · Kişi · Nesne.** Otomatik: klip boyunca nesne kesimiyle karşılaştırılır; öndeki kişi değilse (araba, hayvan, ürün) eski nesne kesimi çalışır. Eski motor kaldırılmadı.
+- **Düzeltme fırçası** (eski Temizleme fırçası): Eksiği doldur · Fazlayı sil; geçerli olduğu yer: **Kişiyle gitsin** (yeni) · Yerinde kalsın · Yalnız bu an.
+- Eski taranmış videolar "Yeniden tara" ile yeni motora geçer. Fotoğraf kesimi değişmedi.
+- Dikkat: `onnxruntime-android` sürümü, sherpa-onnx'in getirdiği `libonnxruntime.so` ile aynı olmalı (v1.12.40 → 1.24.3).
 
 ## Yerel 5.61 (25.12.2026): Arkada — hareketli videoda vücuda oturan ve daha hızlı kesim
 

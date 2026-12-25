@@ -3003,12 +3003,12 @@ class EditorDurum(private val ctx: Context, id: String) {
     val arkaFirca = MutableStateFlow<String?>(null)
     val arkaFircaSil = MutableStateFlow(true)
     val arkaFircaBoy = MutableStateFlow(0.025f)
-    /** Videoda darbe bütün klipte mi, yalnız o anın çevresinde (±0,5 sn) mi geçerli. */
-    val arkaFircaTum = MutableStateFlow(true)
+    /** Videoda darbe nerede geçerli: kisi (kişiyle birlikte gider) · tum (bütün klip, yerinde) · an (o anın ±0,5 sn'si). */
+    val arkaFircaYer = MutableStateFlow("tum")
     fun arkaFircaEkle(id: String, noktalar: List<Float>, ms: Long, foto: Boolean) {
         if (noktalar.isEmpty()) return
-        val tum = foto || arkaFircaTum.value
-        arkaDegis(id) { it.copy(fircalar = it.fircalar + ArkaFirca(arkaFircaSil.value, arkaFircaBoy.value, noktalar, if (tum) 0L else (ms - 500).coerceAtLeast(0), if (tum) -1L else ms + 500)) }
+        val yer = if (foto) "tum" else arkaFircaYer.value; val tum = yer != "an"
+        arkaDegis(id) { it.copy(fircalar = it.fircalar + ArkaFirca(arkaFircaSil.value, arkaFircaBoy.value, noktalar, if (tum) 0L else (ms - 500).coerceAtLeast(0), if (tum) -1L else ms + 500, if (yer == "kisi") ms else -1L)) }
     }
     /** Tarama: ilerleme 0…1 ve açıklama. */
     val arkaIlerleme = MutableStateFlow<Pair<Float, String>?>(null)
@@ -3040,7 +3040,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val et = if (idler.size > 1) "Klip ${n + 1}/${idler.size} · kişi / nesne ayrılıyor" else "Kişi / nesne ayrılıyor"
                 if (no == arkaNo) arkaIlerleme.value = 0f to et
                 try {
-                    val r = ArkaTara.tara(ctx, k, if (a.hedefX >= 0f) Triple(a.hedefMs, a.hedefX, a.hedefY) else null) { f -> if (no == arkaNo) arkaIlerleme.value = f to et }
+                    val r = ArkaTara.tara(ctx, k, if (a.hedefX >= 0f) Triple(a.hedefMs, a.hedefX, a.hedefY) else null, a.kesim) { f -> if (no == arkaNo) arkaIlerleme.value = f to et }
                     klipGuncelleId(id) { kk -> if (kk.uri != k.uri) kk else kk.copy(arkada = kk.arkada?.copy(maske = r.yol)) }
                     tamam++; r.not?.let { not = it }
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {

@@ -101,8 +101,33 @@ object Arka {
         return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.setPixels(px, 0, w, 0, 0, w, h) }
     }
 
+    /** Kişi motorunun maskesi: kenardaki yarı saydam piksellere bulaşan eski arka plan rengi (parlak çizgi) kişinin kendi rengiyle değiştirilir. */
+    const val KISI = 4
+    /** Kenar rengi örneklerinin uzaklıkları (1024'lük maskede px) ve yönleri — dışa aktarmadaki gölgelendirici ile aynı. */
+    private val HALKA = floatArrayOf(3f, 6.5f)
+
+    /** Son kenar katmanı: kişiyi parmakla taşırken / büyütürken kare ve maske aynıdır, yeniden hesaplanmaz. */
+    private var kenarSon: Pair<List<Any>, Bitmap>? = null
+    private fun kenarBellek(anahtar: List<Any>, f: () -> Bitmap): Bitmap = kenarSon?.takeIf { it.first == anahtar }?.second ?: f().also { kenarSon = anahtar to it }
+
+    /** Kaynak karenin kenar pikselleri temizlenmiş hali (önizleme). v: ham maske 0…1. Kare maske ızgarasında ele alınır; dönen: yalnız kenarda dolu, saydam katman. */
+    private fun kenarRengi(kare: Bitmap, v: FloatArray, w: Int, h: Int): Bitmap {
+        val kw = kare.width; val kh = kare.height; val kp = IntArray(kw * kh).also { kare.getPixels(it, 0, kw, 0, 0, kw, kh) }; val o = max(w, h) / 1024f; val px = IntArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) { val a = v[y * w + x]; if (a < 0.05f || a > 0.985f) continue
+            var r = 0f; var g = 0f; var b = 0f; var t = 0f
+            for (u in HALKA) for (j in 0 until 8) { val xx = (x + cos(j * PI / 4) * u * o).roundToInt(); val yy = (y + sin(j * PI / 4) * u * o).roundToInt(); if (xx !in 0 until w || yy !in 0 until h) continue
+                val q = v[yy * w + xx]; if (q <= a) continue; val q4 = q * q * q * q; val c = q4 * q4
+                val X = ((xx + 0.5f) / w * kw).toInt(); val Y = ((yy + 0.5f) / h * kh).toInt()
+                val p = kp[Y * kw + X]; r += c * (p shr 16 and 255); g += c * (p shr 8 and 255); b += c * (p and 255); t += c }
+            if (t < 0.05f) continue
+            val e = ((a - 0.75f) / 0.235f).coerceIn(0f, 1f); val al = 1f - e * e * (3f - 2f * e)
+            px[y * w + x] = ((al * 255f).roundToInt() shl 24) or ((r / t).roundToInt() shl 16) or ((g / t).roundToInt() shl 8) or (b / t).roundToInt() }
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.setPixels(px, 0, w, 0, 0, w, h) }
+    }
+
     /** Maske eşiği: renkli zeminde kenar biraz içeriden kesilir (eski arka planın ince halesi kalmasın). */
-    fun esik(a: Arkada): Pair<Float, Float> = if (zemin(a.zemin) != null || a.cizgi.isNotEmpty()) 0.5f to 0.88f else 0.42f to 0.82f
+    fun esik(a: Arkada, m: ArkaMaske? = null): Pair<Float, Float> = if (m?.surum == KISI) (if (zemin(a.zemin) != null || a.cizgi.isNotEmpty()) 0.16f to 0.94f else 0.08f to 0.92f)      // 5.62: kenarın yumuşaklığı gerçek; içeriden kesmek gerekmez
+        else if (zemin(a.zemin) != null || a.cizgi.isNotEmpty()) 0.5f to 0.88f else 0.42f to 0.82f
 
     /** 5.58: kesilen nesnenin taşıma/büyütme dönüşümü [ölçek, kayma x, kayma y]; yoksa null. Videonun kendi arka planında uygulanmaz:
      *  nesne yerinden oynarsa asıl görüntüdeki hali de arkada görünürdü. Çıktı noktası = 0,5 + (p − 0,5)·ölçek + kayma. */
@@ -124,7 +149,7 @@ object Arka {
     fun nesnede(a: Arkada, k: Klip, m: ArkaMaske, ms: Long, an: Yuz.An, x: Float, y: Float, W: Int, H: Int): Boolean {
         if (!m.kapsar(ms)) return false
         val (px, py) = geri(donusum(a), x, y); if (px !in 0f..1f || py !in 0f..1f) return false
-        val s = harita(k, an, W, H); val i = m.sira(ms); val v = m.coz(i); ArkaFircaIz.al(a.fircalar, m.w, m.h)?.uygula(m.ms[i], v)
+        val s = harita(k, an, W, H); val i = m.sira(ms); val v = m.coz(i); ArkaFircaIz.al(a.fircalar, m.w, m.h)?.uygula(m.ms[i], v, m)
         val mx = ((px * s[0] + s[1]) * m.w).roundToInt(); val my = ((py * s[2] + s[3]) * m.h).roundToInt(); val r = max(2, m.w / 40)
         for (yy in my - r..my + r step max(1, r / 2)) for (xx in mx - r..mx + r step max(1, r / 2))
             if (xx in 0 until m.w && yy in 0 until m.h && (v[yy * m.w + xx].toInt() and 255) >= 128) return true
@@ -204,9 +229,12 @@ object Arka {
         }
         if (m != null) {
             val i = m.sira(ms); val f = m.oran(ms, i); val a0 = m.coz(i); val a1 = if (f > 0f) m.coz(i + 1) else a0
-            ArkaFircaIz.al(a.fircalar, m.w, m.h)?.let { z -> z.uygula(m.ms[i], a0); if (a1 !== a0) z.uygula(m.ms[i + 1], a1) }
-            val (e0, e1) = esik(a); val px = IntArray(m.w * m.h); val mf = if (cz != null) FloatArray(px.size) else null
-            for (j in px.indices) {
+            ArkaFircaIz.al(a.fircalar, m.w, m.h)?.let { z -> z.uygula(m.ms[i], a0, m); if (a1 !== a0) z.uygula(m.ms[i + 1], a1, m) }
+            val (e0, e1) = esik(a, m); val px = IntArray(m.w * m.h); val mf = if (cz != null) FloatArray(px.size) else null
+            if (f == 0f && mf == null) { // tek maske (oynatırken hız): tablo ile
+                val tb = IntArray(256) { val t = ((it / 255f - e0) / (e1 - e0)).coerceIn(0f, 1f); (t * t * (3f - 2f * t) * 255f).roundToInt() shl 24 }
+                for (j in px.indices) px[j] = tb[a0[j].toInt() and 255]
+            } else for (j in px.indices) {
                 val v = ((a0[j].toInt() and 255) * (1f - f) + (a1[j].toInt() and 255) * f) / 255f
                 val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f); val q = t * t * (3f - 2f * t); px[j] = (q * 255f).roundToInt() shl 24; if (mf != null) { val g = ((v - 0.15f) / 0.7f).coerceIn(0f, 1f); mf[j] = g * g * (3f - 2f * g) }     // çizginin kenarı daha yumuşak: basamak görünmesin
             }
@@ -220,11 +248,13 @@ object Arka {
                 c.save(); val (l, u) = ileri(dn, 0f, 0f); val (r, d) = ileri(dn, 1f, 1f); c.clipRect(l * w, u * h, r * w, d * h)
                 c.drawBitmap(cizgiResmi(mf, m.w, m.h, cz, s, a.cizgiRenk.toInt(), W, H), null, kutu(dn), Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
             }
-            if (t == null || kare == null) c.drawBitmap(mb, null, kutu(null), kip(PorterDuff.Mode.DST_OUT))
+            if (kare == null || (t == null && m.surum != KISI)) c.drawBitmap(mb, null, kutu(null), kip(PorterDuff.Mode.DST_OUT))
             else {
                 val nb = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val nc = Canvas(nb)
                 val (l, u) = ileri(t, 0f, 0f); val (r, d) = ileri(t, 1f, 1f); nc.clipRect(l * w, u * h, r * w, d * h)   // dışa aktarma gibi: karenin dışında kalan kısım yok
-                nc.drawBitmap(kare, null, kutu(t), Paint(Paint.FILTER_BITMAP_FLAG)); nc.drawBitmap(mb, null, kutu(t), kip(PorterDuff.Mode.DST_IN))
+                nc.drawBitmap(kare, null, kutu(t), Paint(Paint.FILTER_BITMAP_FLAG))
+                if (m.surum == KISI) nc.drawBitmap(kenarBellek(listOf(kare, m, i, f, a.fircalar)) { kenarRengi(kare, FloatArray(px.size) { ((a0[it].toInt() and 255) * (1f - f) + (a1[it].toInt() and 255) * f) / 255f }, m.w, m.h) }, null, kutu(t), Paint(Paint.FILTER_BITMAP_FLAG))
+                nc.drawBitmap(mb, null, kutu(t), kip(PorterDuff.Mode.DST_IN))
                 c.drawBitmap(nb, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), null)
             }
         }

@@ -1891,26 +1891,35 @@ private fun OkuyucuKart(vm: EditorDurum, p: Proje) {
     val is_ by vm.okuIs.collectAsState()
     val ilerleme by vm.okuIlerleme.collectAsState()
     val pr = remember { ctx.getSharedPreferences("okuyucu", android.content.Context.MODE_PRIVATE) }
-    var hazir by remember { mutableStateOf(Okuyucu.hazir(ctx)) }
-    LaunchedEffect(is_) { if (is_ == null) hazir = Okuyucu.hazir(ctx); if (hazir && is_ == null) Okuyucu.isit(ctx) }
+    // 5.64: film sesleri (Çörtük Elmalar) + DFKI; film seslerinin ton/efekt seçimi ayrı saklanır (varsayılan: filmdeki gibi doğal)
+    var ses by remember { mutableStateOf((pr.getString("ses", "anlatici") ?: "anlatici").let { if (it == Okuyucu.DFKI || FilmSesi.bul(it) != null) it else "anlatici" }) }
+    val film = ses != Okuyucu.DFKI; val ek = if (film) "Film" else ""
+    var hazir by remember(film) { mutableStateOf(Okuyucu.hazir(ctx, ses)) }
+    LaunchedEffect(is_, film) { if (is_ == null) hazir = Okuyucu.hazir(ctx, ses); if (hazir && is_ == null) Okuyucu.isit(ctx, ses) }
     DisposableEffect(Unit) { onDispose { if (vm.okuIs.value == "dinle") vm.okuyucuDurdur() } }
     var metin by remember(p.id) { mutableStateOf(p.okumaMetni) }
-    var ton by remember { mutableFloatStateOf(pr.getFloat("ton", 0.94f)) }
+    var ton by remember(film) { mutableFloatStateOf(pr.getFloat("ton$ek", if (film) 1f else 0.94f)) }
     var hiz by remember { mutableFloatStateOf(pr.getFloat("hiz", 1f)) }
-    var efekt by remember { mutableStateOf(pr.getString("efekt", "radyo") ?: "radyo") }
+    var efekt by remember(film) { mutableStateOf((if (film) "dogal" else "radyo").let { pr.getString("efekt$ek", it) ?: it }) }
     @Composable fun Cip(ad: String, on: Boolean, tik: () -> Unit) = Text(ad, color = if (on) Renk.turuncuM else Renk.yazi, fontSize = 12.5.sp,
         modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Renk.turuncu else Renk.kart)
             .border(1.dp, if (on) Renk.turuncu else Renk.cizgi, RoundedCornerShape(16.dp)).clickable(onClick = tik).padding(horizontal = 13.dp, vertical = 7.dp))
     Kart("Sesli okuyucu (metinden ses)") {
-        Text("Ses: DFKI (Türkçe · erkek)", color = Renk.yazi, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+        Text("Ses", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (FilmSesi.SESLER.map { it.kod to it.ad } + (Okuyucu.DFKI to "DFKI")).forEach { (k, ad) ->
+                Cip(ad, ses == k) { if (vm.okuIs.value == null) { ses = k; pr.edit().putString("ses", k).apply() } } }
+        }
+        Text(when (ses) { "anlatici" -> "Çörtük Elmalar'ın anlatıcısı · tok erkek"; "esnaf" -> "Çörtük Elmalar'daki esnaf · erkek"; "cocuk" -> "Çörtük Elmalar'daki çocuk"
+            Okuyucu.DFKI -> "Önceki ses · Türkçe erkek"; else -> "Film sesleriyle aynı motor" }, color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 3.dp))
         if (!hazir) {
             if (is_ == "indir") {
                 Text("Ses indiriliyor… %${(ilerleme * 100).roundToInt()}", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
                 LinearProgressIndicator(progress = { ilerleme }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Renk.turuncu, trackColor = Renk.cizgi)
                 Dugme("Vazgeç", Modifier.fillMaxWidth()) { vm.okuyucuDurdur() }
             } else {
-                Text("İlk kullanımda ses bir kez indirilir (~67 MB, GitHub). Sonra internetsiz, telefonda çalışır.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(vertical = 6.dp))
-                Dugme("Sesi indir", Modifier.fillMaxWidth(), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.okuyucuIndir() }
+                Text("${if (film) "Film sesleri" else "Bu ses"} ilk kullanımda bir kez indirilir (~${Okuyucu.boyutMb(ses)} MB, GitHub; Wi-Fi önerilir). Sonra internetsiz, telefonda çalışır.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(vertical = 6.dp))
+                Dugme("Sesi indir", Modifier.fillMaxWidth(), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.okuyucuIndir(ses) }
             }
             return@Kart
         }
@@ -1918,7 +1927,7 @@ private fun OkuyucuKart(vm: EditorDurum, p: Proje) {
             placeholder = { Text("Okunacak metni yaz ya da yapıştır (Prompter metniyle ortak)") }, maxLines = 8)
         Text("Ses tonu", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Okuyucu.TONLAR.forEach { (t, ad) -> Cip(ad, kotlin.math.abs(ton - t) < 0.005f) { ton = t; pr.edit().putFloat("ton", t).apply() } }
+            Okuyucu.TONLAR.forEach { (t, ad) -> Cip(ad, kotlin.math.abs(ton - t) < 0.005f) { ton = t; pr.edit().putFloat("ton$ek", t).apply() } }
         }
         Text("Okuma hızı", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1928,9 +1937,9 @@ private fun OkuyucuKart(vm: EditorDurum, p: Proje) {
         }
         Text("Eklenirken uygulanacak efekt", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SesEfekt.HAZIR.forEach { (k, ad) -> Cip(ad, efekt == k) { efekt = k; pr.edit().putString("efekt", k).apply() } }
+            SesEfekt.HAZIR.forEach { (k, ad) -> Cip(ad, efekt == k) { efekt = k; pr.edit().putString("efekt$ek", k).apply() } }
         }
-        Text("Tok, profesyonel anlatıcı için: Ses tonu Tok + Radyo ya da Kalın.", color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 3.dp))
+        Text(if (film) "Filmdeki gibi: Ses tonu Normal, hız 1×, efekt Doğal." else "Tok, profesyonel anlatıcı için: Ses tonu Tok + Radyo ya da Kalın.", color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 3.dp))
         when (is_) {
             "ekle" -> {
                 Text("Okunuyor ve ekleniyor… %${(ilerleme * 100).roundToInt()}", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
@@ -1939,12 +1948,12 @@ private fun OkuyucuKart(vm: EditorDurum, p: Proje) {
             }
             "dinle" -> Dugme("■ Durdur", Modifier.fillMaxWidth().padding(top = 8.dp), renk = Renk.kirmizi, yaziRenk = Color.White) { vm.okuyucuDurdur() }
             else -> Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Dugme("▶ Dinle", Modifier.weight(1f), etkin = metin.isNotBlank()) { vm.okuyucuDinle(metin, hiz, ton) }
+                Dugme("▶ Dinle", Modifier.weight(1f), etkin = metin.isNotBlank()) { vm.okuyucuDinle(metin, hiz, ton, ses) }
                 Dugme("Seslendirme olarak ekle", Modifier.weight(1.6f), renk = Renk.turuncu, yaziRenk = Renk.turuncuM, etkin = metin.isNotBlank() && p.klipler.isNotEmpty()) {
-                    vm.okuyucuEkle(metin, hiz, ton, efekt) }
+                    vm.okuyucuEkle(metin, hiz, ton, efekt, ses) }
             }
         }
-        AcilirNot("Metin telefonda sese çevrilir (Piper DFKI sesi, ücretsiz, internet gerekmez). Dinle cümle cümle hemen okur. " +
+        AcilirNot("Metin telefonda sese çevrilir (film sesleri: Supertonic 3; önceki ses: Piper DFKI; ücretsiz, internet gerekmez). Karşılıklı konuşma için her kişinin sözünü kendi sesiyle ayrı ayrı ekle. Dinle cümle cümle hemen okur. " +
             "Ekle: okunan ses, oynatma çizgisinin olduğu andan itibaren seslendirme kaydı olur; Kayıtlar'da efekt, hız, kırpma ve yer kaydırma uygulanabilir.")
     }
 }

@@ -6,6 +6,13 @@ Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı t
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
 
+## Yerel 5.64 (25.12.2026): Okuyucu'ya "Çörtük Elmalar" film sesleri
+
+- **Ses › Okuyucu:** filmdeki üç ses (Anlatıcı, Esnaf, Çocuk) ve aynı motorun 5 kadın + 3 erkek sesi eklendi; DFKI duruyor. Tek indirme (~145 MB, okur deposu `ses/`), sonra internetsiz. "Seslendirme olarak ekle" filmdeki kaliteyle (16 adım) üretir; Dinle daha hızlı kiple (8 adım).
+- **Motor:** `FilmSesi` — Supertonic 3 (kod MIT, model OpenRAIL-M), uygulamada zaten bulunan ONNX Runtime 1.24.3 üstünde doğrudan çalışır. sherpa-onnx 1.12.40 bu modeli desteklemiyor, yenisi de DFKI'yi ve kişi kesmeyi etkilerdi; bu yüzden kitaplıklar değiştirilmedi.
+- **`OkunusTr`:** motor rakamı güvenilir okuyamıyor; sayı, saat, tarih, Roma rakamı ve birimler okunuşuyla yazılır (Okur'daki `stOkunus` ile aynı kurallar).
+- Derlemede `FilmSesiTest` gerçek modelle 11 sesi üretip süre ve düzeyi denetler.
+
 ## Yerel 5.63 (25.12.2026): tutamaç takılmıyor
 
 - **Belirti (Ahmet, ekran görüntüsü):** video altındaki tutamaç ara sıra yukarı sürüklenmiyor. **Kök neden:** sürükleme (`pointerInput(Unit)`) editörün ilk çizimindeki önizleme yüksekliğini ezberliyordu; yatay (16:9) projeden sonra dikey (9:16) proje açılınca üst sınır yatay videoya göre kalıyordu (görüntüde ölçülen 520 px = 16:9 sınırı). **Çözüm:** sınır her harekette güncel boydan hesaplanır (`rememberUpdatedState`); önceki projeden kalan fazla çekme değeri ölü bölge yaratmaz. "Menüler videonun üstüne" açık ve kapalıyken aynı düzeltme geçerli.

@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "5.63." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName = "5.64." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         ndk { abiFilters += listOf("arm64-v8a") }   // telefon arm64; Vosk/JNA yerel kitaplıkları yalnız bu mimaride (APK küçük kalır)
     }
     signingConfigs {
@@ -83,4 +83,7 @@ dependencies {
     // 5.62: video kişi kesme modeli (assets/model/kisi.onnx) — ONNX Runtime (MIT, ücretsiz, cihaz içinde). SÜRÜM, sherpa-onnx'in getirdiği libonnxruntime.so ile AYNI olmalı
     // (v1.12.40 → 1.24.3): kitaplık tek kopya paketlenir (pickFirsts), Java köprüsü yalnız aynı sürümü yükler.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+    // 5.64: film seslerinin derleme sırasındaki sınaması (bilgisayarda gerçek ses üretir; APK'ya girmez)
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.24.3")
+    testImplementation("junit:junit:4.13.2")
 }

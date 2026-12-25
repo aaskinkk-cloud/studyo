@@ -2043,35 +2043,35 @@ class EditorDurum(private val ctx: Context, id: String) {
     val okuIs = MutableStateFlow<String?>(null)
     val okuIlerleme = MutableStateFlow(0f)
     private var okuJob: Job? = null
-    fun okuyucuIndir() {
+    fun okuyucuIndir(ses: String = Okuyucu.DFKI) {
         if (okuIs.value != null) return
         okuIs.value = "indir"; okuIlerleme.value = 0f
         okuJob = kapsam.launch {
-            try { Okuyucu.indir(ctx) { okuIlerleme.value = it }; mesaj.value = "Okuyucu sesi indirildi"; Okuyucu.isit(ctx) }
+            try { if (ses == Okuyucu.DFKI) Okuyucu.indir(ctx) { okuIlerleme.value = it } else Okuyucu.filmIndir(ctx) { okuIlerleme.value = it }; mesaj.value = "Okuyucu sesi indirildi"; Okuyucu.isit(ctx, ses) }
             catch (e: kotlinx.coroutines.CancellationException) { }
             catch (e: Throwable) { Kayit.hata("okuyucu indir", e); uyari.value = "Ses indirilemedi: ${e.message}" }
             finally { okuIs.value = null }
         }
     }
-    fun okuyucuDinle(metin: String, hiz: Float, ton: Float) {
+    fun okuyucuDinle(metin: String, hiz: Float, ton: Float, ses: String = Okuyucu.DFKI) {
         if (okuIs.value != null || metin.isBlank()) return
         player.pause(); okuIs.value = "dinle"
         okuJob = kapsam.launch {
-            try { Okuyucu.dinle(ctx, metin, hiz, ton) }
+            try { Okuyucu.dinle(ctx, metin, hiz, ton, ses) }
             catch (e: kotlinx.coroutines.CancellationException) { }
             catch (e: Throwable) { Kayit.hata("okuyucu dinle", e); uyari.value = "Okunamadı: ${e.message}" }
             finally { okuIs.value = null }
         }
     }
     /** Metni okuyup oynatma çizgisinin olduğu yere seslendirme kaydı olarak ekler; efekt seçiliyse işlenir (özgün WAV korunur). */
-    fun okuyucuEkle(metin: String, hiz: Float, ton: Float, efekt: String) {
+    fun okuyucuEkle(metin: String, hiz: Float, ton: Float, efekt: String, ses: String = Okuyucu.DFKI) {
         if (okuIs.value != null || metin.isBlank()) return
         player.pause(); val bas = anlik()
         okuIs.value = "ekle"; okuIlerleme.value = 0f
         okuJob = kapsam.launch {
             val f = File(Depo.dizin("ses"), "okuyucu_" + yeniId() + ".wav")
             try {
-                val sure = Okuyucu.dosyaya(ctx, metin, hiz, ton, f) { okuIlerleme.value = it }
+                val sure = Okuyucu.dosyaya(ctx, metin, hiz, ton, f, ses) { okuIlerleme.value = it }
                 val s = SesKaydi(yol = f.path, basMs = bas, sureMs = sure, ozgunMs = sure)
                 guncelle { p -> p.copy(sesler = (p.sesler + s).sortedBy { it.basMs }) }
                 kaydetSimdi(false)

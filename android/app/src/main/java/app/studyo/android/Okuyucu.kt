@@ -11,6 +11,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,6 +32,47 @@ object Okuyucu {
     private const val AD = "vits-piper-tr_TR-dfki-medium"
     /** Ses tonu (perde çarpanı; süre değişmez). Tok = daha pes, anlatıcı tınısı. */
     val TONLAR = listOf(1.06f to "İnce", 1f to "Normal", 0.94f to "Tok", 0.89f to "Daha tok")
+
+    // 5.64: film sesleri (Supertonic 3) ayrı klasörde; DFKI olduğu gibi durur
+    const val DFKI = "dfki"
+    fun filmDizin(ctx: Context) = File(ctx.filesDir, "okuyucu/film")
+    fun hazir(ctx: Context, ses: String) = if (ses == DFKI) hazir(ctx) else FilmSesi.hazir(filmDizin(ctx))
+    fun boyutMb(ses: String) = if (ses == DFKI) 67 else 145
+
+    /** Film seslerinin dosyaları: tek tek iner, yarım kalırsa kaldığı dosyadan sürer; boyutu tutmayan dosya kabul edilmez. */
+    suspend fun filmIndir(ctx: Context, ilerleme: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        val d = filmDizin(ctx); d.mkdirs(); val toplam = FilmSesi.DOSYALAR.sumOf { it.second }; var once = 0L
+        if (d.usableSpace < toplam + 50_000_000L) throw IllegalStateException("Telefonda yer az: yaklaşık 200 MB boş yer gerekli.")
+        for ((ad, boy) in FilmSesi.DOSYALAR) {
+            val f = File(d, ad)
+            if (f.length() != boy) {
+                var hata: Throwable? = null
+                for (kok in FilmSesi.ADRESLER) {
+                    val gec = File(d, "$ad.yarim")
+                    try {
+                        val c = URL(kok + ad).openConnection() as HttpURLConnection
+                        c.connectTimeout = 20000; c.readTimeout = 30000; c.instanceFollowRedirects = true; c.setRequestProperty("Accept-Encoding", "identity")
+                        try {
+                            if (c.responseCode !in 200..299) throw IllegalStateException("HTTP ${c.responseCode}")
+                            c.inputStream.use { i -> gec.outputStream().use { o -> val b = ByteArray(256 * 1024); var n: Int; var say = 0L
+                                while (i.read(b).also { n = it } >= 0) { coroutineContext.ensureActive(); o.write(b, 0, n); say += n; ilerleme((once + say).toFloat() / toplam) } } }
+                        } finally { c.disconnect() }
+                        if (gec.length() != boy) throw IllegalStateException("$ad eksik indi (${gec.length()} / $boy bayt)")
+                        f.delete(); if (!gec.renameTo(f)) throw IllegalStateException("$ad kaydedilemedi")
+                        hata = null; break
+                    } catch (e: kotlinx.coroutines.CancellationException) { gec.delete(); throw e }
+                    catch (e: Throwable) { gec.delete(); hata = e }
+                }
+                hata?.let { throw IllegalStateException("${it.message}. Bağlantıyı kontrol edip tekrar dene.") }
+            }
+            once += boy; ilerleme(once.toFloat() / toplam)
+        }
+        Kayit.yaz("Film sesleri hazır: ${d.path}")
+    }
+    private var film: FilmSesi? = null
+    private fun film(ctx: Context) = film ?: FilmSesi(filmDizin(ctx)).also { film = it }
+    /** Belleği boşaltır (iki motor aynı anda durmasın). */
+    private fun yalniz(ses: String) { if (ses == DFKI) { film?.close(); film = null } else { motor?.let { try { it.release() } catch (_: Throwable) {} }; motor = null } }
 
     fun dizin(ctx: Context) = File(ctx.filesDir, "okuyucu/$AD")
     fun hazir(ctx: Context): Boolean { val d = dizin(ctx)
@@ -85,15 +127,15 @@ object Okuyucu {
     }
 
     /** Motoru önceden yükler (sayfa açılınca) → "Dinle"ye basınca bekleme olmaz. */
-    suspend fun isit(ctx: Context) = withContext(Dispatchers.Default) { if (hazir(ctx)) kilit.withLock { try { motor(ctx) } catch (e: Throwable) { Kayit.hata("okuyucu", e) } } }
+    suspend fun isit(ctx: Context, ses: String = DFKI) = withContext(Dispatchers.Default) { if (hazir(ctx, ses)) kilit.withLock { try { yalniz(ses); if (ses == DFKI) motor(ctx) else film(ctx) } catch (e: Throwable) { Kayit.hata("okuyucu", e) } } }
 
     fun durdur() { dur = true }
 
     /** Cümle cümle üretip anında çalar. Dönüş: tamamlandı mı (durdurulmadıysa true). */
-    suspend fun dinle(ctx: Context, metin: String, hiz: Float, ton: Float): Boolean = withContext(Dispatchers.Default) {
+    suspend fun dinle(ctx: Context, metin: String, hiz: Float, ton: Float, ses: String = DFKI): Boolean = withContext(Dispatchers.Default) {
         kilit.withLock {
-            dur = false
-            val m = motor(ctx); val sr = m.sampleRate()
+            dur = false; yalniz(ses)
+            val fs = FilmSesi.bul(ses); val m = if (fs == null) motor(ctx) else null; val sr = m?.sampleRate() ?: FilmSesi.SR
             val min = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT)
             // 4.03 kök neden: tampon bayt sayısı kare boyunun (float mono = 4 bayt) katı olmalı; 22050 bayt 4'e bölünmüyordu → "Invalid audio buffer size".
             val tampon = maxOf(if (min > 0) min else 0, sr * 4 / 2).let { it - it % 4 }
@@ -102,11 +144,18 @@ object Okuyucu {
                 .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setBufferSizeInBytes(tampon).setTransferMode(AudioTrack.MODE_STREAM).build()
             try {
-                if (ton != 1f) try { tr.playbackParams = PlaybackParams().setPitch(ton).setSpeed(1f) } catch (_: Throwable) {}
+                if (ton != 1f && m != null) try { tr.playbackParams = PlaybackParams().setPitch(ton).setSpeed(1f) } catch (_: Throwable) {}
                 tr.play()
-                m.generateWithCallback(metin, 0, hiz.coerceIn(0.5f, 2f), GeriCagri { parca ->
+                if (m != null) m.generateWithCallback(metin, 0, hiz.coerceIn(0.5f, 2f), GeriCagri { parca ->
                     if (dur) 0 else { tr.write(parca, 0, parca.size, AudioTrack.WRITE_BLOCKING); if (dur) 0 else 1 }
-                })
+                }) else kotlinx.coroutines.coroutineScope {
+                    // üretim ayrı işte, bir cümle önden gider → cümleler arasında bekleme olmaz
+                    val kanal = kotlinx.coroutines.channels.Channel<FloatArray>(1)
+                    val uret = launch(Dispatchers.Default) { try { for ((c, ara) in OkunusTr.parcala(metin)) { if (dur) break
+                        val x = film(ctx).oku(c, fs!!, hiz.coerceIn(0.5f, 2f), ton, 8) { !dur } ?: break; kanal.send(x.copyOf(x.size + (ara * sr).toInt())) } } finally { kanal.close() } }
+                    for (x in kanal) { var i = 0; while (i < x.size && !dur) i += tr.write(x, i, minOf(4096, x.size - i), AudioTrack.WRITE_BLOCKING).also { if (it < 0) throw IllegalStateException("Ses çalınamadı ($it)") }
+                        if (dur) { uret.cancel(); break } }
+                }
                 if (!dur) { tr.stop() }   // stop(): tampondaki son cümle de çalınır
                 !dur
             } finally {
@@ -117,9 +166,19 @@ object Okuyucu {
     }
 
     /** Metni WAV dosyasına okur (ton uygulanmış). Dönüş: dosya + süre (ms). */
-    suspend fun dosyaya(ctx: Context, metin: String, hiz: Float, ton: Float, hedef: File, ilerleme: (Float) -> Unit): Long = withContext(Dispatchers.Default) {
+    suspend fun dosyaya(ctx: Context, metin: String, hiz: Float, ton: Float, hedef: File, ses: String = DFKI, ilerleme: (Float) -> Unit): Long = withContext(Dispatchers.Default) {
         kilit.withLock {
-            dur = false
+            dur = false; yalniz(ses)
+            FilmSesi.bul(ses)?.let { fs ->
+                // filmdeki kalite: 16 adım
+                val p = OkunusTr.parcala(metin); val hepsi = ArrayList<FloatArray>(); var top = 0
+                for ((n, c) in p.withIndex()) { val x = film(ctx).oku(c.first, fs, hiz.coerceIn(0.5f, 2f), ton, 16) { !dur } ?: throw kotlinx.coroutines.CancellationException("durduruldu")
+                    val y = if (n < p.size - 1) x.copyOf(x.size + (c.second * FilmSesi.SR).toInt()) else x; hepsi += y; top += y.size; ilerleme((n + 1f) / p.size * 0.97f) }
+                if (top == 0) throw IllegalStateException("Metinden ses üretilemedi")
+                val x = FloatArray(top); var i = 0; for (y in hepsi) { System.arraycopy(y, 0, x, i, y.size); i += y.size }
+                SesEfekt.wavKaydet(hedef, x, FilmSesi.SR); ilerleme(1f)
+                return@withLock top * 1000L / FilmSesi.SR
+            }
             val m = motor(ctx); val sr = m.sampleRate()
             val parcalar = ArrayList<FloatArray>(); var n = 0
             val toplamK = metin.length.coerceAtLeast(1)

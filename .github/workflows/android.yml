@@ -27,6 +27,18 @@ jobs:
           tar xjf /tmp/so.tar.bz2 -C /tmp/so ./jniLibs/arm64-v8a/libsherpa-onnx-jni.so ./jniLibs/arm64-v8a/libonnxruntime.so
           cp /tmp/so/jniLibs/arm64-v8a/*.so android/app/src/main/jniLibs/arm64-v8a/
           ls -la android/app/src/main/jniLibs/arm64-v8a
+      - name: Film sesleri sınaması (gerçek modelle ses üretir)
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p /tmp/film && cd /tmp/film
+          curl -sSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj --strip-components=1
+          for m in duration_predictor text_encoder vector_estimator vocoder; do mv $m.int8.onnx st3-$m.onnx; done
+          mv voice.bin st3-voice.bin; mv unicode_indexer.bin st3-indexer.bin
+          cd "$GITHUB_WORKSPACE/android" && FILM_SES=/tmp/film gradle --no-daemon testReleaseUnitTest --tests '*FilmSesiTest*' -i 2>&1 | tee ../derleme.log | grep -E "SES |PASSED|FAILED|SKIPPED|^e: |BUILD" 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: film-sesleri, path: /tmp/film/cikti_*, if-no-files-found: ignore, retention-days: 3 }
       - name: Derle
         working-directory: android
         shell: bash

@@ -443,15 +443,18 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
             val klipBaslikta = !katmanBaslikta && !(bolum == "renk" && panelAcik) && !(bolum == "katman" && panelAcik) &&
                 (!panelAcik || (!Duzen.yaziliMenu && bolum == "duzenle" && haplar["duzenle"] == "klip" && AltHafiza.al("klip") == "klipler"))
             val baslikEn = (LocalConfiguration.current.screenWidthDp / 2 - 28 - 50).coerceAtLeast(60).dp   // 5.44: başlık ortadaki tutamaca değmez
+            // 5.63 KÖK NEDEN ("tutamaç takılıyor"): sürükleme, editör açılırkenki İLK önizleme boyunu ezberliyordu. Yatay projeden sonra dikey proje açılınca
+            // sınır yatay videoya göre kalıyor, tutamaç yolun başında duruyordu. Artık sınır her harekette o anki boydan hesaplanır.
+            val onizYukG by rememberUpdatedState(onizlemeYuk); val ekranYukG by rememberUpdatedState(ekranYuk); val yogG by rememberUpdatedState(yog)
             Box(Modifier.fillMaxWidth().height(if (katmanBaslikta || klipBaslikta) 42.dp else 26.dp)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(onDragEnd = { if (Duzen.ustPanel) Duzen.ustKaydet(ctxT) else { Duzen.elleOran = true; Duzen.oranKaydet(ctxT) } }) { ch, d ->
                         ch.consume()
                         if (Duzen.ustPanel) {   // 4.59: video küçülmez; menüler videonun üstüne çekilir
-                            val enCok = (onizlemeYuk - 40.dp).value.coerceAtLeast(0f)
-                            Duzen.ustCek = (Duzen.ustCek - with(yog) { d.toDp().value }).coerceIn(0f, enCok)
+                            val enCok = (onizYukG - 40.dp).value.coerceAtLeast(0f)
+                            Duzen.ustCek = (Duzen.ustCek.coerceAtMost(enCok) - with(yogG) { d.toDp().value }).coerceIn(0f, enCok)      // önceki projeden kalan fazlalık ölü bölge olmasın
                         } else {
-                            val yukPx = with(yog) { ekranYuk.toPx() }
+                            val yukPx = with(yogG) { ekranYukG.toPx() }
                             Duzen.onizlemeOran = (Duzen.onizlemeOran + d / yukPx).coerceIn(Duzen.ORAN_EN_AZ, Duzen.ORAN_EN_COK)
                         }
                     }

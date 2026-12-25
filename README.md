@@ -2,9 +2,13 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.62 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.63 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.63 (25.12.2026): tutamaç takılmıyor
+
+- **Belirti (Ahmet, ekran görüntüsü):** video altındaki tutamaç ara sıra yukarı sürüklenmiyor. **Kök neden:** sürükleme (`pointerInput(Unit)`) editörün ilk çizimindeki önizleme yüksekliğini ezberliyordu; yatay (16:9) projeden sonra dikey (9:16) proje açılınca üst sınır yatay videoya göre kalıyordu (görüntüde ölçülen 520 px = 16:9 sınırı). **Çözüm:** sınır her harekette güncel boydan hesaplanır (`rememberUpdatedState`); önceki projeden kalan fazla çekme değeri ölü bölge yaratmaz. "Menüler videonun üstüne" açık ve kapalıyken aynı düzeltme geçerli.
 
 ## Yerel 5.62 (25.12.2026): Arkada — yeni kişi kesme motoru, dolan boşluklar
 

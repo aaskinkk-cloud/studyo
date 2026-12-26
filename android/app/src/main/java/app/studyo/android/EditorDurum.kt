@@ -52,6 +52,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     val kuyrukPl: ExoPlayer = ExoPlayer.Builder(ctx).build()
     private var kuyrukAnahtar: String? = null
     fun kuyrukHazirla(k: Klip, T: Long) {
+        if (videoKapali()) return
         val a = "${k.id}#${k.sonMs}#$T#${k.ses}#${k.sessiz}"
         if (a == kuyrukAnahtar) return
         kuyrukAnahtar = a
@@ -78,6 +79,10 @@ class EditorDurum(private val ctx: Context, id: String) {
     private var sesAktif: String? = null
     private var kaydedici: MediaRecorder? = null
     private var kayitDosya: File? = null
+    /** 5.69: dışa aktarma ekranı açık — hiçbir önizleme çözücüsü açılmaz. */
+    private var onizlemeKapali = false
+    /** 5.69: 8K projede kayıt sürerken açılmayı bekleyen önizleme. */
+    private var kayitBekliyor = false
 
     init {
         muzikSureIzle()
@@ -112,7 +117,27 @@ class EditorDurum(private val ctx: Context, id: String) {
         })
         listeKur(0, 0)
         muzikKur()
+        // 5.69: kayıt bitince bekletilen önizleme açılır
+        kapsam.launch { DisaServisi.durum.collect { if (kayitBekliyor && !kayitSuruyor()) { kayitBekliyor = false; if (!onizlemeKapali) { player.pause(); player.prepare() } } } }
     }
+
+    // ---------- 5.69: önizleme ile kayıt aynı video donanımını paylaşır ----------
+    // KÖK NEDEN (26.12 19:45–22:47 kayıtları, 7680×4320 klipler): önizleme aynı anda ÜÇ 8K çözücü açıyordu — düzenleme oynatıcısı (duraklatılmış da olsa
+    // çözücüsünü tutar) + akıcı oynatıcının o anki klibi + Media3'ün önceden açtığı sıradaki klip. Telefon üçüncüsünü açamayınca önizleme çöküyor,
+    // hemen ardından başlatılan kayıt da kodlayıcıyı açamayabiliyordu (19:46). 4K ve altında davranış aynen eskisi gibidir.
+    /** Projede 4K'dan büyük video var mı (8K, 5,3K…). */
+    private fun cokBuyuk(): Boolean = proje.value.klipler.any { !it.foto && it.gen.toLong() * it.yuk > 12_000_000L }
+    private fun kayitSuruyor() = DisaServisi.durum.value.let { it is DisaDurum.Calisiyor || it is DisaDurum.Dogrulaniyor }
+    /** Şu an önizleme için çözücü açılmamalı mı: dışa aktarma ekranı açık ya da 8K projede kayıt sürüyor. */
+    private fun videoKapali(): Boolean {
+        if (onizlemeKapali) return true
+        if (!kayitSuruyor() || !cokBuyuk()) return false
+        if (!kayitBekliyor) { kayitBekliyor = true; mesaj.value = "Kayıt sürüyor · 8K önizleme kayıt bitince açılacak" }
+        return true
+    }
+    /** Süren kişi kesme / takip taraması bitene kadar bekler (aynı çözücüyü ve işlemciyi kullanır; bitmeden kaydedilirse yazı arkaya geçmez). */
+    fun taramaSuruyor(): Boolean = arkaIs?.isActive == true || takipIs?.isActive == true
+    suspend fun disaOncesiTarama() { while (taramaSuruyor()) delay(200) }
 
     // ---------- zaman çizelgesi ----------
     fun baslangic(i: Int): Long { val p = proje.value; return (0 until i.coerceIn(0, p.klipler.size)).sumOf { p.zKlip(it).sureMs } }
@@ -141,17 +166,18 @@ class EditorDurum(private val ctx: Context, id: String) {
         val ii = i.coerceIn(0, liste.lastIndex)
         val sure = if (ii < p.klipler.size) p.zKlip(ii).sureMs else p.kapanisMs
         player.setMediaItems(liste, ii, ms.coerceIn(0, (sure - 1).coerceAtLeast(0)))
-        player.prepare()
+        if (!videoKapali()) player.prepare()
         sira.value = ii
         sesUygula()
     }
 
     /** Dışa aktarma sırasında donanım çözücüleri boşaltılır (büyük videolarda çakışmayı önler). */
-    fun onizlemeBirak() { kompSil(); player.pause(); player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null; muzikPl.stop(); sesPl.stop(); katmanPl.values.forEach { it.stop() } }
+    fun onizlemeBirak() { onizlemeKapali = true; kompSil(); player.pause(); player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null; muzikPl.stop(); sesPl.stop(); katmanPl.values.forEach { it.stop() } }
     // 5.31 KÖK NEDEN ("kaydettikten sonra taslağa dönünce sesler kayboluyor"): dışa aktarırken ses katmanı ve seslendirme oynatıcıları
     // durduruluyordu (stop = boşta); dönüşte yeniden hazırlanmıyordu — kaynak aynı olduğu için "zaten yüklü" sanılıp sessiz kalıyordu.
     // Artık dönüşte bırakılıp sıfırdan kurulur.
     fun onizlemeGeri() {
+        onizlemeKapali = false
         katmanPl.values.forEach { try { it.release() } catch (_: Exception) {} }; katmanPl.clear()
         sesAktif = null; try { sesPl.clearMediaItems() } catch (_: Exception) {}
         MuzikZarf.sar(konum.value)
@@ -247,6 +273,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (kompHazirlaniyor) { kompSil(); git(konum.value); return }
         if (kompAktif.value) { kompDuraklat(); return }
         if (player.isPlaying) { player.pause(); return }
+        if (videoKapali()) { mesaj.value = "Kayıt sürüyor · 8K önizleme kayıt bitince açılacak"; return }
         if (player.playbackState == Player.STATE_ENDED || konum.value >= proje.value.toplamMs - 60) git(0)
         if (kompBaslat()) return
         player.play()
@@ -311,7 +338,9 @@ class EditorDurum(private val ctx: Context, id: String) {
                 // projelerde her seferinde çalışan biçim. 3.20–3.31'deki çökme, diziye konan kısa mp4 parçalardan geliyordu.
                 // 3.40: fotoğraflar dışa aktarmadaki gibi sRGB'ye çevrilerek açılır (Media3'ün önizleme çözücüsü çevirmiyordu;
                 // telefon fotoğrafları Display P3) → önizleme renkleri = kayıt renkleri = geçişteki renkler.
-                val cp = androidx.media3.transformer.CompositionPlayer.Builder(ctx).setImageDecoderFactory(srgbResimCozucu())
+                val buyuk = cokBuyuk()
+                if (buyuk) Kayit.yaz("  8K klip: önizleme tek çözücüyle")
+                val cp = androidx.media3.transformer.CompositionPlayer.Builder(ctx).also { if (buyuk) androidx.media3.transformer.TekCozucu.uygula(it) }.setImageDecoderFactory(srgbResimCozucu())
                     .setVideoGraphFactory(androidx.media3.effect.SingleInputVideoGraph.Factory(Disa.renkIsleyici()))   // 4.82: kayıtla aynı renk işleyicisi
                     .build()
                 cp.addListener(object : Player.Listener {
@@ -360,6 +389,8 @@ class EditorDurum(private val ctx: Context, id: String) {
         kompAktif.value = true
         kompYuzey?.let { try { cp.setVideoSurfaceView(it) } catch (_: Exception) {} }
         MuzikZarf.sar(bas)
+        // 5.69: 8K'da düzenleme oynatıcısının çözücüsü boşaltılır; durdurunca (kompDuraklat / kompSil) yeniden hazırlanır, o ana kadar donmuş kare görünür
+        if (cokBuyuk()) { player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null }
         cp.seekTo(bas)
         if (cp.playbackState == Player.STATE_IDLE) cp.prepare()
         cp.play()
@@ -421,7 +452,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         kompDurgun.value = cp != null
         kompAktif.value = false; kompGorunur.value = false; oynuyor.value = false
         // düzenleme oynatıcısı hata yüzünden durmuşsa (ör. çözücü yetmedi) yeniden hazırlanır; yoksa sarma kare çizmez
-        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) { Kayit.yaz("Durdur: önizleme oynatıcısı boştaydı, yeniden hazırlandı"); player.prepare() }
+        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) { if (!cokBuyuk()) Kayit.yaz("Durdur: önizleme oynatıcısı boştaydı, yeniden hazırlandı"); player.prepare() }
         git(pos)
         // fotoğrafta kare bildirimi gelmeyebilir: fotoğraf hazırsa kısa süre sonra alttaki kare bırakılır (Sığdır'da kenarda görünmesin)
         if (cp != null) kapsam.launch {
@@ -443,7 +474,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (cp != null) try { cp.release() } catch (_: Exception) {}
         // akıcı oynatıcının çözücüleri bırakıldı: düzenleme oynatıcısı o anki kareyi yeniden çizsin (siyah kalmasın)
         if (cp != null && !player.isPlaying && player.mediaItemCount > 0) try {
-            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            if (player.playbackState == Player.STATE_IDLE && !videoKapali()) player.prepare()
             player.seekTo(player.currentMediaItemIndex, player.currentPosition.coerceAtLeast(0))
         } catch (e: Exception) { Kayit.hata("önizleme kare yenile", e) }
     }

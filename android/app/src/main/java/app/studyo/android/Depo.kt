@@ -29,6 +29,12 @@ object Kayit {
     fun hata(s: String, e: Throwable) =
         yaz("HATA $s: ${e.javaClass.simpleName}: ${e.message}\n" + e.stackTraceToString().lines().take(14).joinToString("\n"))
 
+    /** Paylaşılacak metin 16 bin harfle sınırlı; uzun yığın dökümleri asıl olayları (ör. kayıt hatasını) dışarıda bırakıyordu. Her dökümün ilk 4 satırı yeter; ÇÖKME tam kalır. */
+    fun ozet(): String { var n = 0; var tam = false
+        return metin().lineSequence().filter { s ->
+            if (s.startsWith("\tat ")) { n++; tam || n <= 4 } else { n = 0; if (s.contains("ÇÖKME")) tam = true else if (s.length > 16 && s[2] == '.' && s[8] == ':') tam = false; true }
+        }.joinToString("\n") }
+
     fun metin(): String = try { dosya?.readText()?.takeLast(60_000) ?: "" } catch (_: Exception) { "" }
 }
 

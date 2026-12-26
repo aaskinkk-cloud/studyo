@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.68 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.69 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.69 (26.12.2026): 8K kliplerde önizleme çökmesi ve kayıt güvenliği
+
+- **Belirti (Ahmet, hata kaydı):** 8K (7680×4320) kliplerde önizleme `DECODER_INIT_FAILED` ile çöküyor; bir kez hemen ardından başlatılan 4K kayıt da kodlayıcıyı açamadı. **Kök neden:** önizleme aynı anda üç 8K çözücü açıyordu (düzenleme oynatıcısı + akıcı oynatıcının o anki klibi + Media3'ün önceden açtığı sıradaki klip).
+- **Çözüm (yalnız 4K'dan büyük klip varsa):** akıcı önizleme klipleri tek çözücüyle sırayla çözer (`TekCozucu.java`), oynarken düzenleme oynatıcısı çözücüsünü bırakır; durdurunca yeniden hazırlanır, o ana kadar donmuş kare görünür. 4K ve altında önizleme aynen eskisi gibi.
+- **Kayıt sırasında:** dışa aktarma ekranı açıkken hiçbir önizleme çözücüsü açılmaz. 8K projede kayıt sürerken geri çıkılırsa önizleme kayıt bitince açılır. Süren Arkada / takip taraması varsa önce o biter, kayıt kendiliğinden başlar. Kaydın kodlayıcısı artık "önemsiz" işaretlenmez (`setCodecPriority`). Hız, bit hızı ve kodlayıcı ayarları değişmedi.
+- **Hata kaydı:** paylaşılan metinde uzun yığın dökümleri kısaltılır; asıl olaylar (kayıt hatası) sınıra takılıp dışarıda kalmaz. ÇÖKME dökümü tam kalır.
 
 ## Yerel 5.68 (26.12.2026): Çizelgede her çubukta uç ve uç menüsü
 - İstek: "Katmanlardaki tüm klipler, müzikler, yazılar ne varsa sağda ve solda tutmaçlar olsun. Üzerine bastırınca klip başı, klip sonu, video başı, video sonu… Arkadaki yazıyı katmanlarda ileriye geriye götüremiyorum."

@@ -25,6 +25,7 @@ import android.provider.MediaStore
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -620,6 +621,8 @@ object Disa {
 
     internal fun kodlayici(ctx: Context, kisa: Int, kalite: Float) = DefaultEncoderFactory.Builder(ctx)
         .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitHizi(kisa, kalite)).build())
+        // 5.69: Media3 kaydın kodlayıcısını önizlemeden daha önemsiz işaretliyordu (importance=2000); donanım dolunca telefon önce kaydı kapatırdı. Hız ve kaliteyi etkilemez.
+        .setCodecPriority(C.PRIORITY_MAX)
         .setEnableFallback(true).build()
 
     private fun bindir(y: Yerlesim, W: Int, H: Int): TextureOverlay = BitmapOverlay.createStaticBitmapOverlay(

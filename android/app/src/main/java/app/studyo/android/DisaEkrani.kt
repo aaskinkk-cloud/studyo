@@ -51,12 +51,18 @@ fun DisaEkrani(vm: EditorDurum, kapat: () -> Unit) {
 
     val kapsamUI = rememberCoroutineScope()
     var muzikHazirlaniyor by remember { mutableStateOf(false) }
+    var taramaBekle by remember { mutableStateOf(false) }
+    val taramaIlerleme by vm.arkaIlerleme.collectAsState()
     fun basla() {
         if (muzikHazirlaniyor) return
         // 4.83: hazır müzik videodan kısaysa önce video süresine üretilir, kayıt sonra başlar (servis projeyi diskten okur → önce kaydedilir)
         kapsamUI.launch {
             muzikHazirlaniyor = true
-            try { vm.disaOncesiMuzik() } finally { muzikHazirlaniyor = false }
+            try {
+                // 5.69: süren arkada / takip taraması kayıtla aynı donanımı kullanır → önce o biter, kayıt kendiliğinden başlar
+                if (vm.taramaSuruyor()) { taramaBekle = true; Kayit.yaz("Dışa aktarma: süren taramanın bitmesi bekleniyor"); vm.disaOncesiTarama() }
+                vm.disaOncesiMuzik()
+            } finally { muzikHazirlaniyor = false; taramaBekle = false }
             vm.kaydetSimdi(false)
             DisaServisi.baslat(ctx, p.id, kisa, kalite)
         }
@@ -203,6 +209,8 @@ fun DisaEkrani(vm: EditorDurum, kapat: () -> Unit) {
                         DisaServisi.durum.value = DisaDurum.Bos
                         baslatIstek()
                     }
+                    if (taramaBekle) Text("Süren tarama bitince kayıt kendiliğinden başlayacak" + (taramaIlerleme?.let { " · %${(it.first * 100).toInt()}" } ?: ""),
+                        color = Renk.turkuaz, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                     Text("Kayıt yeri: Galeri › Movies/Stüdyo", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 }
                 Kart("Kesintisiz çalışma", baslangicAcik = false, ton = tPembe) {

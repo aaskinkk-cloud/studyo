@@ -33,7 +33,7 @@ object GirisEfekt {
     fun logoAn(g: Giris, ms: Long): LogoGecis.An? = if (!g.logoBuyu) null else LogoGecis.anSure(ms - logoBas(g), g.logoGelMs, g.logoKalMs, g.logoGitMs)
     fun ozetAralik(p: Proje): Pair<Long, Long>? {
         if (!p.ozet.acik || p.ozet.maddeListe.isEmpty() && p.ozet.baslik.isBlank()) return null
-        val a = if (p.giris.acik) Zaman.girisAralik(p).second else (logoAralik(p)?.second ?: baslikBas(p.giris))
+        val a = if (p.ozet.basMs >= 0) p.ozet.basMs.coerceIn(0, (p.toplamMs - 500).coerceAtLeast(0)) else if (p.giris.acik) Zaman.girisOtoSon(p) else (logoAralik(p)?.second ?: baslikBas(p.giris))
         val b = (a + p.ozet.sureMs).coerceAtMost(p.toplamMs)
         return if (b > a) a to b else null
     }

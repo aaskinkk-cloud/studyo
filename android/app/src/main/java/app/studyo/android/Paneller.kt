@@ -464,7 +464,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                     yz = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(g.a!!, g.W, g.H) }.onFailure { Kayit.hata("arkada yazı çizimi", it) }.getOrNull() } } }
                 val tasindi = (Arka.donusum(ark) != null || (arkaPanel && arkaMk[0]?.surum == Arka.KISI && Arka.zemin(ark.zemin) != null)) && !oynuyorAkis   // 5.62: panel açıkken kenar rengi de dışa aktarmadaki gibi temizlenir
                 val kr = arkaKare.value?.takeIf { tasindi && it.id == k.id }
-                val arkMs = if (k.foto) 0L else kr?.ms ?: (k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0))
+                val arkMs = if (k.foto) (if (ark.basMs <= 0 && ark.sonMs < 0) 0L else (konum - vm.baslangic(sira)).coerceAtLeast(0)) else kr?.ms ?: (k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0))
                 val aS = kbAn ?: Yuz.an(ky, RW, RH, 0f, sira)
                 val gir by rememberUpdatedState(ArkaGirdi(ark, ky, yz, mk, arkMs, aS.s, aS.tx, aS.ty, oynuyorAkis, kr?.bmp).also { it.an = aS })
                 var kat by remember { mutableStateOf<Pair<Bitmap, Arka.Yer?>?>(null) }
@@ -730,7 +730,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             var logoSurukle by remember { mutableStateOf<Pair<Float, Float>?>(null) }
             logoY?.let { ly ->
                 val s = logoSurukle
-                if (sira < p.klipler.size || s != null)
+                if (sira < p.klipler.size && p.logo?.gorunur(konum) != false || s != null)   // 5.68: çizelgede kısaltılmışsa yalnız o aralıkta
                     Ciz(if (s == null) ly else Yerlesim(ly.bmp, s.first * 2f - 1f, 1f - 2f * s.second, 0f, 0f, ly.alfa), 1f)
             }
 

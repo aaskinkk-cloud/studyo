@@ -272,12 +272,15 @@ object Disa {
         if (!onizleme) MuzikZarf.sar(0)
         val fps = hedefKareHizi(ctx, p)
         Kayit.yaz("  Kare hızı: $fps fps")
-        val logo = p.logo?.let { Kaplama.logo(it, W, H) }
+        // 5.68: logo çizelgede kısaltılmışsa aralıklı bindirme olur; video boyunca ise eskisi gibi durağan
+        val logoHep = p.logo?.let { Kaplama.logo(it, W, H) }
+        val logo = logoHep?.takeIf { p.logo?.tam != false }
         // Zaman çizelgesinde aralıkla görünen öğeler (tüm kliplere ortak bitmapler)
         val zamanli = ArrayList<Triple<Yerlesim, Long, Long>>()
         val (gA, gB) = Zaman.girisAralik(p)
         val seritler = if (p.giris.acik && p.giris.reels) Reels.seritler(p.giris, W, H) else emptyList()
         if (!p.giris.reels) Cizim.giris(p.giris, W, H)?.let { zamanli += Triple(it, gA, gB) }
+        if (logoHep != null && logo == null) p.logo?.let { l -> zamanli += Triple(logoHep, l.basMs, if (l.sonMs < 0) p.toplamMs + 1000 else l.sonMs) }
         // "Abone ol": kart stilinde canlı (soldan açılır, dokunulur, "Abone olundu"); klasikte eski durağan bant
         val hatKart = if (p.hatirlatici.acik && p.hatirlatici.stil != "klasik") Cizim.hatirlaticiKartSet(p.hatirlatici, W, H, kapanisLogo(ctx, p), p.kapanis.kanal) else null   // 5.15: logo yoksa logo geçişi / son kullanılan
         val (hA, hB) = Zaman.hatirlaticiAralik(p)

@@ -169,6 +169,12 @@ object Arka {
         if (a.hedefX >= 0f && a.hedefMs in k.basMs..k.sonMs) { b = min(b, a.hedefMs - 100); s = max(s, a.hedefMs + 100) }
         return max(k.basMs, b)..min(k.sonMs, s)
     }
+    /** 5.68: yazının göründüğü yerin tamamı taranmış mı (m: klibin maskesi; hiç yoksa null). */
+    fun eksik(a: Arkada, k: Klip, m: ArkaMaske?): Boolean {
+        if (m == null) return true
+        val g = gerekli(a, k) ?: return false
+        return !k.foto && (!m.kapsar(g.first) || !m.kapsar(g.last - 100))
+    }
     private const val TARA_PAY = 500L
 
     private const val GIR = 300f
@@ -176,12 +182,14 @@ object Arka {
 
     /** Yazının o andaki görünürlüğü (kaynak ms). tam: durağan önizlemede solma yok. */
     fun yaziAlfa(a: Arkada, k: Klip, ms: Long, tam: Boolean): Float {
-        if (k.foto) return 1f
-        val b = max(k.basMs, a.basMs); val s = if (a.sonMs < 0) k.sonMs else min(k.sonMs, a.sonMs)
+        // 5.68: fotoğrafta da aralık seçilebilir (ms = fotoğrafın kendi zamanı); seçilmediyse bütün fotoğraf boyunca, solmasız
+        if (k.foto && a.basMs <= 0 && a.sonMs < 0) return 1f
+        val kb = if (k.foto) 0L else k.basMs; val ks = if (k.foto) k.fotoSureMs else k.sonMs
+        val b = max(kb, a.basMs); val s = if (a.sonMs < 0) ks else min(ks, a.sonMs)
         if (ms < b || ms > s) return 0f
         if (tam) return 1f
         // yazı bütün klip boyunca ise sonda solmaz (klibin kendi geçişi vardır); başta kısa bir belirme
-        val g = ((ms - b) / GIR).coerceIn(0f, 1f); val c = if (a.sonMs < 0 || a.sonMs >= k.sonMs) 1f else ((s - ms) / CIK).coerceIn(0f, 1f)
+        val g = ((ms - b) / GIR).coerceIn(0f, 1f); val c = if (a.sonMs < 0 || a.sonMs >= ks) 1f else ((s - ms) / CIK).coerceIn(0f, 1f)
         val f = min(g, c); return f * f * (3f - 2f * f)
     }
 

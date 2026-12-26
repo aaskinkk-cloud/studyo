@@ -110,7 +110,7 @@ object VarsayilanYap {
             logoKalMs = p.giris.logoKalMs, logoGitMs = p.giris.logoGitMs, bokeh = p.giris.bokeh, bokehMs = p.giris.bokehMs, bokehGuc = p.giris.bokehGuc, bokehYog = p.giris.bokehYog, bokehBoy = p.giris.bokehBoy))
         "abone" -> JSON.encodeToString(Hatirlatici.serializer(), p.hatirlatici.copy(acik = false, ofsX = 0f, ofsY = 0f))
         "kapanis" -> JSON.encodeToString(Kapanis.serializer(), p.kapanis.copy(acik = false, ofsX = 0f, ofsY = 0f))
-        "ozet" -> JSON.encodeToString(Ozet.serializer(), p.ozet.copy(acik = false, baslik = "", maddeler = "", ofsX = 0f, ofsY = 0f))
+        "ozet" -> JSON.encodeToString(Ozet.serializer(), p.ozet.copy(acik = false, baslik = "", maddeler = "", ofsX = 0f, ofsY = 0f, basMs = -1))
         else -> null
     }
     /** 0 = işaretsiz · 1 = işaretli ve güncel değerle aynı · 2 = işaretli ama değer sonradan değişti (dokun = güncel değeri varsayılan yap). */

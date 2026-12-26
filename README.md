@@ -2,9 +2,19 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.67 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.68 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.68 (26.12.2026): Çizelgede her çubukta uç ve uç menüsü
+- İstek: "Katmanlardaki tüm klipler, müzikler, yazılar ne varsa sağda ve solda tutmaçlar olsun. Üzerine bastırınca klip başı, klip sonu, video başı, video sonu… Arkadaki yazıyı katmanlarda ileriye geriye götüremiyorum."
+- Kök neden: Arkada yazı, Takip yazısı ve hazır öğelerin (giriş başlığı, özet, abone, logo, kapanış, açılış) çubukları yalnız gösterim içindi; klipte, kesilen nesnede ve altyazıda uç menüsü yoktu.
+- Ortak çubuk (`AralikCubugu`): dokun = seç, seçiliyken bir daha dokun = düzenle, gövdeden sürükle = taşı, sarı uçtan sürükle = kısalt/uzat, sarı uca bas = Klip başı / Klip sonu / Video başı / Video sonu.
+- Video klibinin ucunda: Klip başı/sonu kesilen bölümü geri getirir (öbür parçada görünen bölüm tekrar gelmez); Video başı/sonu klibi en başa/sona taşır.
+- Arkada ve takip yazısı kendi klibinin içinde taşınır. Taranmamış yere gelirse araç sırasında "Tara" çıkar. Fotoğrafta da arkadaki yazıya aralık verilebilir.
+- Giriş başlığı, özet ve köşe logosu istenen ana taşınabilir (`Giris.basMs`, `Ozet.basMs`, `Logo.basMs/sonMs`); abone kartının süresi ayarlanır (`Hatirlatici.sureMs`). Önizleme ve dışa aktarma aynı aralığı kullanır.
+- Kapanış hep sonda, açılış efekti hep başta kalır; süreleri uçtan değişir.
+- Kurallar `UcYer.kt`; sınama `UcYerTest`.
 
 ## Yerel 5.67 (26.12.2026): Arkada — yalnız yazının göründüğü aralık taranır
 

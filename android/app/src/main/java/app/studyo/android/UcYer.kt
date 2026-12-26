@@ -1,0 +1,62 @@
+package app.studyo.android
+
+/** 5.68: çizelgedeki çubukların taşınması ve iki ucunun ayarlanması (Android'siz; UcYerTest ile sınanır). Zamanlar ms. */
+object UcYer {
+    const val EN_AZ = 300L
+
+    /** Gövdeden taşıma: süre korunur, [lo, hi] dışına çıkmaz. Çubuk alanın tamamını kaplıyorsa kayacak yer yoktur:
+     *  ileri sürükleyince başı, geri sürükleyince sonu kısalır (çubuk parmağın altında ölü kalmaz). */
+    fun tasi(bas: Long, son: Long, d: Long, lo: Long, hi: Long): Pair<Long, Long> {
+        if (hi - lo < EN_AZ) return bas to son
+        val b0 = bas.coerceIn(lo, hi); val s0 = son.coerceIn(b0, hi); val sure = s0 - b0
+        if (tamMi(b0, s0, lo, hi)) {
+            val az = ((hi - lo) / 3).coerceIn(EN_AZ, 1000L)
+            return if (d >= 0) (lo + d).coerceAtMost(hi - az) to hi else lo to (hi + d).coerceAtLeast(lo + az)
+        }
+        val b = (b0 + d).coerceIn(lo, hi - sure); return b to b + sure
+    }
+    fun tamMi(bas: Long, son: Long, lo: Long, hi: Long) = son - bas >= hi - lo - 50
+
+    /** Bir ucu hedefe götürür. yan: -1 başı, 1 sonu. Öbür uç yerinde kalır, en az enAz sürer. */
+    fun uc(bas: Long, son: Long, yan: Int, hedef: Long, lo: Long, hi: Long, enAz: Long = EN_AZ): Pair<Long, Long> =
+        if (yan < 0) hedef.coerceAtMost(son - enAz).coerceAtLeast(lo) to son
+        else bas to hedef.coerceAtLeast(bas + enAz).coerceAtMost(maxOf(hi, bas + enAz))
+
+    /** Klibin kesilen başı nereye kadar geri gelebilir: aynı videodan başka bir klip o bölümü zaten gösteriyorsa onun bittiği yere, yoksa kaynağın başına. */
+    fun klipKaynakBas(l: List<Klip>, i: Int): Long { val k = l[i]
+        return l.filterIndexed { j, x -> j != i && !x.foto && x.uri == k.uri && x.sonMs <= k.basMs }.maxOfOrNull { it.sonMs } ?: 0L }
+    fun klipKaynakSon(l: List<Klip>, i: Int): Long { val k = l[i]
+        return maxOf(k.sonMs, l.filterIndexed { j, x -> j != i && !x.foto && x.uri == k.uri && x.basMs >= k.sonMs }.minOfOrNull { it.basMs } ?: k.kaynakSureMs) }
+}
+
+/** 5.68: klibin içinde duran yazılar (tur: arkada | takip) — çizelgede tutulup taşınır. Zamanlar kaynağın zamanı (ms); fotoğrafta fotoğrafın kendi zamanı.
+ *  zk: klibin ekrandaki hali (Proje.zKlip; geçiş örtüşmesi düşülmüş). */
+object KlipEk {
+    fun lo(k: Klip): Long = if (k.foto) 0L else k.basMs
+    fun hi(k: Klip, zk: Klip): Long = lo(k) + zk.sureMs
+
+    /** Yazının klip içindeki aralığı; bu parçada hiç görünmüyorsa null (bölünen klibin öbür yarısı). */
+    fun aralik(k: Klip, zk: Klip, tur: String): Pair<Long, Long>? {
+        val lo = lo(k); val hi = hi(k, zk)
+        val (b, s) = when (tur) {
+            "arkada" -> { val a = k.arkada?.takeIf { it.etkin } ?: return null; if (a.metin.isBlank()) lo to hi else a.basMs to (if (a.sonMs < 0) hi else a.sonMs) }
+            else -> { val t = k.takip ?: return null; t.basMs to Katman.takipSon(t) }
+        }
+        val x = b.coerceAtLeast(lo); val y = s.coerceAtMost(hi)
+        return if (y - x < 100) null else x to y
+    }
+
+    /** Yeni aralığı klibe yazar; null = o uç değişmedi. Klip ucuna dayanan yazı "klip boyunca" kalır (klip uzayınca onunla uzar). */
+    fun yaz(k: Klip, zk: Klip, tur: String, bas: Long?, son: Long?): Klip {
+        val lo = lo(k); val hi = hi(k, zk)
+        return when (tur) {
+            "arkada" -> k.copy(arkada = k.arkada?.let { a -> a.copy(basMs = if (bas == null) a.basMs else if (bas <= lo + 20) 0L else bas, sonMs = if (son == null) a.sonMs else if (son >= hi - 20) -1L else son) })
+            else -> k.copy(takip = k.takip?.let { t -> t.copy(basMs = bas ?: t.basMs, sonMs = if (son == null) t.sonMs else if (son >= hi - 20) (if (k.foto) hi else k.sonMs) else son) })
+        }
+    }
+
+    /** Fotoğraf ofs ms'den bölününce ikinci parçadaki yazı aynı anda görünmeye devam eder (videoda zaman kaynağa bağlı, gerek yok). */
+    fun fotoBol(k: Klip, ofs: Long): Klip { val a = k.arkada ?: return k
+        if (!k.foto || (a.basMs <= 0 && a.sonMs < 0)) return k
+        return k.copy(arkada = a.copy(basMs = (a.basMs - ofs).coerceAtLeast(0), sonMs = if (a.sonMs < 0) -1 else (a.sonMs - ofs).coerceAtLeast(0))) }
+}

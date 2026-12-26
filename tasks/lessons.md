@@ -61,3 +61,4 @@
 - 26.12.2026 · Çizelgede görünen her çubuk katmanlarla aynı kuralla çalışmalı (dokun = seç, sürükle = taşı, uçtan = kısalt). Yalnız gösterilen, tutulamayan çubuk koyma; konulacaksa kullanıcıya söyle.
 - 26.12.2026 · Ahmet bir onayı şarta bağlarsa ("yavaşlama olmayacaksa, kalite artacaksa evet") şart gerçekten sağlanmadan yapma; neyin sağlanmadığını söyle, zararsız dar seçeneği öner. Kodlayıcı/çözücü açılamadı hatasını hemen "çözünürlük düşür" diye çevirme: önce donanım meşgul mü bak, yeniden dene.
 - 26.12.2026 · Ağır işlem (tarama, kesme) yalnız sonucun görüneceği aralıkta yapılır; süre ayarı olan her özellikte işlemin o süreye uyduğunu kontrol et ve ne kadar işleneceğini düğmenin yanında yaz.
+- 26.12.2026 · Bir çubuk türünde bulunan hata (tutulamıyor, uç menüsü yok) düzeltilirken çizelgedeki BÜTÜN çubuk türleri aynı anda taranır ve ortak bileşene (AralikCubugu) bağlanır; eksikleri "ister misin" diye bırakma (5.65'te altyazı düzeltildi, arkada yazı kaldı).

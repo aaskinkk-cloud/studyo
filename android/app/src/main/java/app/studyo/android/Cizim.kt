@@ -638,10 +638,13 @@ object Zaman {
     }
 
     /** Giriş başlığı ve hatırlatıcının zaman aralıkları (ms). */
-    fun girisAralik(p: Proje): Pair<Long, Long> = GirisEfekt.baslikBas(p.giris).let { a -> a to (a + p.giris.sureMs).coerceAtMost(p.toplamMs) }   // 4.42: nokta/logo varsa sonra
+    fun girisAralik(p: Proje): Pair<Long, Long> = (if (p.giris.basMs >= 0) p.giris.basMs.coerceIn(0, (p.toplamMs - 500).coerceAtLeast(0)) else GirisEfekt.baslikBas(p.giris))
+        .let { a -> a to (a + p.giris.sureMs).coerceAtMost(p.toplamMs) }   // 4.42: nokta/logo varsa sonra · 5.68: elle taşınmışsa orada
+    /** 5.68: başlığın kendi yerindeki bitişi — ardından gelenler (özet, fragman) başlık elle taşınınca yerinden oynamasın. */
+    fun girisOtoSon(p: Proje): Long = (GirisEfekt.baslikBas(p.giris) + p.giris.sureMs).coerceAtMost(p.toplamMs)
     fun hatirlaticiAralik(p: Proje): Pair<Long, Long> {
-        val a = (p.klipMs * p.hatirlatici.anOran).toLong().coerceIn(0, (p.toplamMs - 4000).coerceAtLeast(0))
-        return a to a + 4000
+        val a = (p.klipMs * p.hatirlatici.anOran).toLong().coerceIn(0, (p.toplamMs - p.hatirlatici.sureMs).coerceAtLeast(0))
+        return a to a + p.hatirlatici.sureMs
     }
 }
 

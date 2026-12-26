@@ -255,7 +255,11 @@ data class Logo(
     val yol: String, val konum: String = "solUst", val boyut: Float = 0.09f, val opaklik: Float = 0.5f, val yuvarlak: Boolean = true,   // 4.34 · 5.43: varsayılan sol üst · %9 · %50
     val kutupId: String = "",                 // kütüphanedeki logo (seçili gösterimi için)
     val x: Float = -1f, val y: Float = -1f,   // serbest konum (merkez, 0…1); -1: köşe (konum) kullanılır
-)
+    val basMs: Long = 0, val sonMs: Long = -1,   // 5.68: göründüğü aralık (çizelgeden); 0 ve -1 = video boyunca
+) {
+    val tam: Boolean get() = basMs <= 0 && sonMs < 0
+    fun gorunur(ms: Long): Boolean = ms >= basMs && (sonMs < 0 || ms <= sonMs)
+}
 
 /** Klip geçişi (tüm projede). Çakışmalı geçişler (çapraz/eriyerek/kaydırma) iki klibi aynı anda oynatmayı gerektirir; henüz yok. */
 @Serializable
@@ -288,6 +292,8 @@ data class Giris(
     /** 4.80 (A7) · 5.03: Bokeh açılışı — gerçek mercek bulanıklığı (her parlak nokta halkaya dönüşür), süre boyunca doğrusal netleşir (LensCekirdek).
      *  bokehGuc: bulanıklık şiddeti (0,2…1) · bokehYog: halkaların belirginliği (0…1) · bokehBoy: halka (bulanıklık) boyutu çarpanı (0,5…2) */
     val bokeh: Boolean = false, val bokehMs: Long = 3000, val bokehGuc: Float = 0.8f, val bokehYog: Float = 0.6f, val bokehBoy: Float = 1f,
+    /** 5.68: başlığın çizelgede elle taşındığı an (ms); -1 = kendi yeri (açılış efektinden hemen sonra). */
+    val basMs: Long = -1,
 ) {
     val reels: Boolean get() = stil.startsWith("r_")
 }
@@ -297,7 +303,9 @@ data class Giris(
 data class Hatirlatici(val acik: Boolean = false, val anOran: Float = 0.5f, val yazi: String = "Kanalıma abone ol", val kucuk: String = "Yeni videolar için zili aç",
                        val stil: String = "kart", val dugme: String = "ABONE OL",
                        /** 4.43: ekranda parmakla taşıma (karenin oranı, sağ/aşağı +) ve iki parmakla boyut (0,6…1,6) */
-                       val ofsX: Float = 0f, val ofsY: Float = 0f, val olcek: Float = 1f)
+                       val ofsX: Float = 0f, val ofsY: Float = 0f, val olcek: Float = 1f,
+                       /** 5.68: ekranda kalma süresi (çizelgede uçtan ayarlanır) */
+                       val sureMs: Long = 4000)
 
 /** 4.85: görüntülü fragman ayarı — açıkken kesitler klipler arasında (klip.fragman = true) durur. sureSn: hedef toplam süre. */
 @Serializable
@@ -319,7 +327,8 @@ data class Fragman(val acik: Boolean = false, val sureSn: Int = 15,
 @Serializable
 data class Ozet(val acik: Boolean = false, val baslik: String = "Bu videoda izleyecekleriniz", val maddeler: String = "",
                 val sureMs: Long = 6000, val olcek: Float = 1f, val renk: Int = 0xFFFFC107.toInt(),
-                val ofsX: Float = 0f, val ofsY: Float = 0f) {   // 4.43: parmakla taşıma
+                val ofsX: Float = 0f, val ofsY: Float = 0f,   // 4.43: parmakla taşıma
+                val basMs: Long = -1) {   // 5.68: çizelgede elle taşındığı an; -1 = başlıktan hemen sonra
     val maddeListe: List<String> get() = maddeler.lines().map { it.trim() }.filter { it.isNotEmpty() }
 }
 

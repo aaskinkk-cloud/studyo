@@ -35,7 +35,7 @@ jobs:
           curl -sSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj --strip-components=1
           for m in duration_predictor text_encoder vector_estimator vocoder; do mv $m.int8.onnx st3-$m.onnx; done
           mv voice.bin st3-voice.bin; mv unicode_indexer.bin st3-indexer.bin
-          cd "$GITHUB_WORKSPACE/android" && FILM_SES=/tmp/film gradle --no-daemon testReleaseUnitTest --tests '*FilmSesiTest*' --tests '*AltyaziYerTest*' -i 2>&1 | tee ../derleme.log | grep -E "SES |PASSED|FAILED|SKIPPED|^e: |BUILD" 
+          cd "$GITHUB_WORKSPACE/android" && FILM_SES=/tmp/film gradle --no-daemon testReleaseUnitTest --tests '*FilmSesiTest*' --tests '*AltyaziYerTest*' --tests '*UcYerTest*' -i 2>&1 | tee ../derleme.log | grep -E "SES |PASSED|FAILED|SKIPPED|^e: |BUILD" 
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: film-sesleri, path: /tmp/film/cikti_*, if-no-files-found: ignore, retention-days: 3 }

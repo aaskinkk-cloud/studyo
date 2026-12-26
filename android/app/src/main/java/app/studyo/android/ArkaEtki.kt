@@ -33,7 +33,7 @@ class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, priv
         val ms = if (k.foto) 0L else k.basMs + yerel
         val m = maske
         if (m != null && !m.kapsar(ms)) return null
-        val alfa = if (yazi == null) 0f else Arka.yaziAlfa(a, k, ms, false)
+        val alfa = if (yazi == null) 0f else Arka.yaziAlfa(a, k, if (k.foto) yerel else ms, false)
         val s = an(yerel); val cz = Arka.cizgi(a, k, m, ms, s, W, H)
         if (alfa <= 0.004f && cz == null && (m == null || Arka.zemin(a.zemin) == null)) return null
         return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it, W, H) }, Arka.harita(k, s, W, H), cz)

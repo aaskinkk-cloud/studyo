@@ -1299,7 +1299,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (i >= p.klipler.size) { mesaj.value = "Bölmek için çizgiyi bir klibin üstüne getir"; return }
         val k = p.klipler[i]; val ofs = t - bas
         if (ofs < 300 || ofs > k.sureMs - 300) { mesaj.value = "Bölmek için çizgiyi klibin ortasına doğru getir"; return }
-        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to k.copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs)
+        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to KlipEk.fotoBol(k, ofs).copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs)
             else k.copy(sonMs = k.basMs + ofs) to k.copy(id = yeniId(), basMs = k.basMs + ofs)
         guncelle(true) { pp -> pp.copy(klipler = pp.klipler.toMutableList().apply { set(i, a); add(i + 1, b) }) }
         secili.value = i + 1
@@ -1687,6 +1687,91 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (tur.endsWith("Son")) sesUcDegis(id, 1, hedef - (s.basMs + s.sureMs))
         else { val d = hedef - s.basMs; sesUcDegis(id, if (d < 0 && s.kesMs < -d) 0 else -1, d) }
     }
+    // ---------- 5.68: çizelgedeki BÜTÜN çubuklarda aynı kural — uçtan sürükle, uca basınca Klip başı / Klip sonu / Video başı / Video sonu ----------
+    private fun yanOf(t: String) = if (t.endsWith("Son")) 1 else -1
+    /** Klibin sarı ucuna basınca. Klip başı/sonu: kesilen kısmı geri getirir · Video başı/sonu: klibi videonun başına/sonuna taşır. */
+    fun klipUca(i: Int, t: String) {
+        val l = proje.value.klipler; val k = l.getOrNull(i) ?: return
+        when (t) {
+            "videoBas", "videoSon" -> { val h = if (t == "videoBas") 0 else l.lastIndex
+                if (i == h) mesaj.value = if (h == 0 && t == "videoBas") "Klip zaten videonun başında" else "Klip zaten videonun sonunda"
+                else { klipTasi(i, h); mesaj.value = "Klip ${i + 1} videonun ${if (t == "videoBas") "başına" else "sonuna"} taşındı · geri al ile döner" } }
+            else -> { val yan = yanOf(t)
+                if (k.foto) { mesaj.value = "Fotoğrafın süresi uçtan sürükleyerek değişir"; return }
+                val d = if (yan < 0) UcYer.klipKaynakBas(l, i) - k.basMs else UcYer.klipKaynakSon(l, i) - k.sonMs
+                if (kotlin.math.abs(d) < 40) mesaj.value = if (yan < 0) "Klibin başında kesilmiş bölüm yok" else "Klibin sonunda kesilmiş bölüm yok"
+                else { secili.value = i; klipKenarKirp(yan, d); mesaj.value = "Kesilen ${if (yan < 0) "baş" else "son"} geri geldi · geri al ile döner" } }
+        }
+    }
+    fun nesneUca(id: String, t: String) {
+        val p = proje.value; val n = p.nesneler.firstOrNull { it.id == id } ?: return
+        val (b, s) = UcYer.uc(n.basMs, n.sonMs, yanOf(t), ucHedef(t, n.basMs, n.sonMs), 0, p.toplamMs); nesneZaman(id, b, s)
+    }
+    fun altyaziUca(id: String, t: String) {
+        val a = proje.value.altyazilar.firstOrNull { it.id == id } ?: return
+        val h = ucHedef(t, a.basMs, a.sonMs); altyaziUc(id, yanOf(t), h)
+        val y = proje.value.altyazilar.firstOrNull { it.id == id } ?: return
+        if (kotlin.math.abs((if (yanOf(t) < 0) y.basMs else y.sonMs) - h) > 50) mesaj.value = "Yandaki altyazıya dayandı"
+    }
+
+    /** Klibin içindeki yazı (tur: arkada | takip). yan: -1 başı · 0 taşı · 1 sonu; d: ms. Yazı kendi klibinin dışına çıkamaz. */
+    fun klipEkZaman(id: String, tur: String, yan: Int, d: Long) {
+        val p = proje.value; val i = p.klipler.indexOfFirst { it.id == id }; val k = p.klipler.getOrNull(i) ?: return
+        if (kotlin.math.abs(d) < 30) return
+        val zk = p.zKlip(i); val (b, s) = KlipEk.aralik(k, zk, tur) ?: return
+        if (tur == "arkada" && k.arkada?.metin.isNullOrBlank()) { mesaj.value = "Arka plan bütün klip boyunca kalır"; return }
+        val lo = KlipEk.lo(k); val hi = KlipEk.hi(k, zk); val tam = UcYer.tamMi(b, s, lo, hi)
+        val (nb, ns) = if (yan == 0) UcYer.tasi(b, s, d, lo, hi) else UcYer.uc(b, s, yan, (if (yan < 0) b else s) + d, lo, hi)
+        klipGuncelleId(id) { KlipEk.yaz(it, zk, tur, if (nb != b) nb else null, if (ns != s) ns else null) }
+        mesaj.value = when {
+            yan == 0 && tam -> if (d > 0) "Yazı klibin tamamındaydı · başı kısaldı" else "Yazı klibin tamamındaydı · sonu kısaldı"
+            kotlin.math.abs((if (yan < 0) nb - b else ns - s) - d) > 100 -> "Yazı kendi klibinin içinde kalır"
+            else -> mesaj.value
+        }
+        if (tur == "arkada") arkaKapsamBak(id)
+    }
+    fun klipEkUca(id: String, tur: String, t: String) {
+        val p = proje.value; val i = p.klipler.indexOfFirst { it.id == id }; val k = p.klipler.getOrNull(i) ?: return
+        val zk = p.zKlip(i); val (b, s) = KlipEk.aralik(k, zk, tur) ?: return
+        val d = if (yanOf(t) < 0) KlipEk.lo(k) - b else KlipEk.hi(k, zk) - s
+        if (kotlin.math.abs(d) < 30) mesaj.value = if (d <= 0 && yanOf(t) < 0) "Yazı zaten klibin başından başlıyor" else "Yazı zaten klibin sonuna kadar" else klipEkZaman(id, tur, yanOf(t), d)
+        if (t == "videoBas" && i > 0 || t == "videoSon" && i < p.klipler.lastIndex) mesaj.value = "Yazı kendi klibine bağlı · klibin ${if (t == "videoBas") "başına" else "sonuna"} alındı"
+    }
+    /** Yazı taranmamış bir yere geldiyse haber verir (Tara düğmesi araç sırasında çıkar). */
+    private fun arkaKapsamBak(id: String) { kapsam.launch {
+        val yol = proje.value.klipler.firstOrNull { it.id == id }?.arkada?.maske ?: return@launch; if (yol.isEmpty()) return@launch
+        val m = withContext(Dispatchers.IO) { ArkaMaske.al(yol) }
+        val k = proje.value.klipler.firstOrNull { it.id == id } ?: return@launch; val a = k.arkada ?: return@launch
+        if (a.maske == yol && Arka.eksik(a, k, m)) mesaj.value = "Yazının yeni yeri henüz taranmadı · üstteki Tara'ya dokun"
+    } }
+
+    /** Hazır öğeler (giriş başlığı, özet, abone, logo, kapanış, açılış efekti). yan: -1 başı · 0 taşı · 1 sonu; d: ms. */
+    fun hazirZaman(anahtar: String, yan: Int, d: Long) {
+        val p = proje.value; val T = p.toplamMs; if (p.klipler.isEmpty() || kotlin.math.abs(d) < 30) return
+        fun yeni(r: Pair<Long, Long>, enAz: Long) = if (yan == 0) UcYer.tasi(r.first, r.second, d, 0, T) else UcYer.uc(r.first, r.second, yan, (if (yan < 0) r.first else r.second) + d, 0, T, enAz)
+        when (anahtar) {
+            "giris" -> { val r = Zaman.girisAralik(p); val (b, s) = yeni(r, 1000); girisDegis { it.copy(basMs = if (b != r.first) b else it.basMs, sureMs = if (yan == 0 && s - b == r.second - r.first) it.sureMs else s - b) } }
+            "ozet" -> { val r = GirisEfekt.ozetAralik(p) ?: return; val (b, s) = yeni(r, 1500); ozetDegis { it.copy(basMs = if (b != r.first) b else it.basMs, sureMs = if (yan == 0 && s - b == r.second - r.first) it.sureMs else s - b) } }
+            // kartın canlandırması (belirme, dokunma, "Abone olundu") en az 2,5 sn ister
+            "abone" -> { val (b, s) = yeni(Zaman.hatirlaticiAralik(p), 2500); hatirlaticiDegis { it.copy(anOran = (b.toDouble() / p.klipMs.coerceAtLeast(1)).toFloat().coerceIn(0f, 1f), sureMs = s - b) } }
+            "logo" -> { val l = p.logo ?: return; val (b, s) = yeni(l.basMs.coerceIn(0, T) to (if (l.sonMs < 0) T else l.sonMs.coerceAtMost(T)), UcYer.EN_AZ)
+                logoDegis { it.copy(basMs = if (b < 20) 0 else b, sonMs = if (s > T - 20) -1 else s) } }
+            "kapanis" -> if (yan == 0) mesaj.value = "Kapanış hep videonun sonunda durur · süresi uçlarından değişir"
+                else kapanisDegis { it.copy(sureMs = (it.sureMs + if (yan < 0) -d else d).coerceIn(1000, 20_000)) }
+            "acilis" -> when {
+                yan <= 0 -> mesaj.value = "Açılış efekti hep videonun başında durur · süresi sağ ucundan değişir"
+                p.giris.bokeh -> girisDegis { it.copy(bokehMs = (it.bokehMs + d).coerceIn(1000, 10_000)) }
+                p.giris.logoBuyu -> girisDegis { it.copy(logoKalMs = (it.logoKalMs + d).coerceIn(300, 10_000)) }
+                else -> mesaj.value = "Nokta açılışının süresi sabittir"
+            }
+        }
+    }
+    fun hazirUca(anahtar: String, bas: Long, son: Long, t: String) {
+        if (anahtar == "kapanis") { mesaj.value = "Kapanış hep videonun sonunda durur · süresi uçlarından sürükleyerek değişir"; return }
+        if (anahtar == "acilis" && yanOf(t) < 0) { hazirZaman(anahtar, 0, 1000); return }
+        val h = ucHedef(t, bas, son); hazirZaman(anahtar, yanOf(t), h - if (yanOf(t) < 0) bas else son)
+    }
+
     fun katmanUc(o: KatmanOge, tur: String): KatmanOge {
         val p = proje.value; val T = p.toplamMs.coerceAtLeast(500)
         fun sinir(ms: Long): Pair<Long, Long> {
@@ -2156,6 +2241,10 @@ class EditorDurum(private val ctx: Context, id: String) {
             nesneler = p.nesneler.map { n -> if (n.klipId.isEmpty() && n.basMs >= T) { val b = k(n.basMs); n.copy(basMs = b, sonMs = maxOf(k(n.sonMs), b + 300)) } else n },
             altyazilar = p.altyazilar.map { a -> if (a.basMs >= T) { val b = k(a.basMs); a.copy(basMs = b, sonMs = maxOf(k(a.sonMs), b + 200)) } else a },
             sesler = p.sesler.map { v -> if (v.basMs >= T) v.copy(basMs = k(v.basMs)) else v },
+            // 5.68: çizelgede elle taşınmış başlık / özet / logo da araya giren bölümle birlikte kayar
+            giris = if (p.giris.basMs >= T && p.giris.basMs >= 0) p.giris.copy(basMs = k(p.giris.basMs)) else p.giris,
+            ozet = if (p.ozet.basMs >= T && p.ozet.basMs >= 0) p.ozet.copy(basMs = k(p.ozet.basMs)) else p.ozet,
+            logo = p.logo?.let { l -> if (l.tam) l else l.copy(basMs = if (l.basMs > 0) k(l.basMs) else 0, sonMs = if (l.sonMs < 0) -1 else k(l.sonMs)) },
         )
     }
 
@@ -2189,7 +2278,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         val g = q.giris
         if (q.fragman.konum == "son") return q to q.klipler.size          // 4.92: videonun sonu (kapanış kartından önce)
         val son = if (q.fragman.konum == "orta") q.klipMs / 2 else when {   // 4.92: videonun ortası (gerekirse klip bölünür)
-            g.acik -> Zaman.girisAralik(q).second
+            g.acik -> Zaman.girisOtoSon(q)
             g.logoBuyu -> GirisEfekt.logoAralik(q)?.second ?: 0L
             g.nokta -> GirisEfekt.NOKTA_MS
             else -> 0L

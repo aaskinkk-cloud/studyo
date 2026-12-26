@@ -51,8 +51,8 @@ object Ayarlar {
     fun anlik(p: Proje, k: Klip?): SakliAyar {
         val muzikTur = p.muzik?.let { m -> MuzikSentez.TURLER.firstOrNull { m.ad == "Hazır müzik · ${it.ad}" }?.anahtar }
         return SakliAyar(
-            giris = p.giris.copy(baslik = "", alt = "", bant = ""), hatirlatici = p.hatirlatici, kapanis = p.kapanis, gecis = p.gecis,
-            logo = p.logo?.copy(yol = ""), altyaziStil = p.altyaziStil, kapak = p.kapak.copy(kaynakUri = "", kaynakMs = 0, yazi = "", bant = ""), bicim = p.bicim,
+            giris = p.giris.copy(baslik = "", alt = "", bant = "", basMs = -1), hatirlatici = p.hatirlatici, kapanis = p.kapanis, gecis = p.gecis,
+            logo = p.logo?.copy(yol = "", basMs = 0, sonMs = -1), altyaziStil = p.altyaziStil, kapak = p.kapak.copy(kaynakUri = "", kaynakMs = 0, yazi = "", bant = ""), bicim = p.bicim,
             renk = k?.renk, filtre = k?.filtre ?: "yok", filtreGuc = k?.filtreGuc ?: 0.8f, efekt = k?.efekt ?: "yok", efektGuc = k?.efektGuc ?: 0.7f,
             muzikTur = muzikTur,
         )

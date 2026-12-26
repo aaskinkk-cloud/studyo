@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.63 (yerel, deneme; 25.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.65 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.65 (26.12.2026): altyazı çizelgede taşınır, kısaltılır, düzenlenir
+
+- **Belirti (Ahmet, ekran görüntüsü):** Katmanlar'da altyazı sola sürüklenemiyor, hiçbir işlem yapılamıyor. **Kök neden:** altyazı çizelgeye "hazır öğe" olarak yalnız gösterilmek için eklenmişti; satır seçimi, sürükleme ve araçları hiç yoktu.
+- **Çubuk (`AltyaziCubugu`):** katmanlarla aynı kural — dokun = seç · gövdeden sürükle = taşı · sarı uçtan sürükle = kısalt/uzat · çift dokun = yazıyı düzenle. Çubukta altyazının yazısı görünür; sürüklerken yeni başlangıç ve süre yazar. Satır başlığına dokun = sıradaki satır.
+- **Araçlar:** Yazıyı düzenle · Böl · Sil · Başına git · Buraya taşı · Başı=şimdi · Sonu=şimdi · Çoğalt · Gizle · Ayarlar · Bırak.
+- **`AltyaziYer`:** satırlar üst üste binmez (binen satır videoda görünmez): komşuya dayanır, dolu yere bırakılırsa en yakın boşluğa oturur; kelime zamanları birlikte gider. `AltyaziYerTest` derlemede çalışır.
 
 ## Yerel 5.64 (25.12.2026): Okuyucu'ya "Çörtük Elmalar" film sesleri
 

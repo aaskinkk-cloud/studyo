@@ -123,8 +123,13 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
         LaunchedEffect(secK, secNes, secSes, klipSecili) { if (secK != null || secNes != null || secSes != null || klipSecili) projeSec = null }
         val hazirlar = hazirOgeler(p)
         val hzO = if (ko == null && !klipSecili && sesO == null && !muzikSec && nesO == null) hazirlar.firstOrNull { it.anahtar == projeSec } else null
+        // 5.65: altyazıda satır satır seçim (sürükle, kısalt, böl, sil)
+        val secAlt by vm.seciliAltyazi.collectAsState()
+        val altO = if (hzO?.anahtar == "altyazi") p.altyazilar.firstOrNull { it.id == secAlt } else null
+        var altYaz by remember { mutableStateOf<String?>(null) }
+        altYaz?.let { id -> p.altyazilar.firstOrNull { it.id == id }?.let { a -> AltyaziDiyalog(a, { m -> vm.altyaziYaz(id, m) }) { altYaz = null } } }
         LaunchedEffect(projeSec, hazirlar.size) { if (projeSec != null && hazirlar.none { it.anahtar == projeSec }) projeSec = null }
-        var silOnay by remember(secK, klipSecili, secKlip, secSes, secNes, projeSec) { mutableStateOf(false) }
+        var silOnay by remember(secK, klipSecili, secKlip, secSes, secNes, projeSec, secAlt) { mutableStateOf(false) }
         val e = ko != null && !ko.kilitli
         // 3.45: araç sırası tek satır (sağa kayar) ya da alt alta satırlar; seçim hatırlanır
         val tercih = remember { ctx.getSharedPreferences("duzen", 0) }
@@ -208,6 +213,21 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         vm.seciliSes.value = null; silOnay = false
                     } else silOnay = true
                 }
+            } else if (altO != null) {
+                // 5.65 KÖK NEDEN ("altyazıyı sürükleyemiyorum, hiçbir işlem yapamıyorum"): altyazı çizelgede yalnız gösteriliyordu; satır seçimi ve sürükleme yoktu
+                AD("degistir", "Yazıyı düzenle", renk = Renk.turuncu) { altYaz = altO.id }
+                AD("makas", "Böl", renk = tonRenk(0, "")) { vm.altyaziBol(altO.id) }
+                AD("sil", if (silOnay) "Emin misin?" else "Sil", renk = Renk.kirmizi) {
+                    if (silOnay) { vm.altyaziSil(altO.id); silOnay = false; vm.mesaj.value = "Altyazı silindi · geri al ile döner" } else silOnay = true
+                }
+                AD("oynat", "Başına git", renk = tonRenk(0, "")) { vm.git(altO.basMs + 1) }
+                AD("kadraj", "Buraya taşı", renk = tonRenk(2, "")) { vm.altyaziTasi(altO.id, konum) }
+                AD("basa", "Başı=şimdi", renk = tonRenk(6, ""), etkin = konum < altO.sonMs - 300) { vm.altyaziUc(altO.id, -1, konum) }
+                AD("sonraki", "Sonu=şimdi", renk = tonRenk(7, ""), etkin = konum > altO.basMs + 300) { vm.altyaziUc(altO.id, 1, konum) }
+                AD("cogalt", "Çoğalt", renk = tonRenk(1, "")) { vm.altyaziCogalt(altO.id) }
+                AD(if (hzO!!.kapali) "goz" else "gozkapali", if (hzO.kapali) "Göster" else "Gizle", renk = if (hzO.kapali) Renk.kirmizi else tonRenk(4, "")) { vm.altyaziStilDegis { it.copy(acik = !it.acik) } }
+                AD("menu", "Ayarlar", renk = tonRenk(5, "")) { val (b, h, a) = hzO.yer; ayarAc(b, h, a) }
+                AD("kapat", "Bırak", renk = tonRenk(1, "")) { vm.seciliAltyazi.value = null; projeSec = null }
             } else if (hzO != null) {
                 // 4.73: seçili hazır öğe — başına git · ayarlar · (giriş başlığı) katmana kopyala · bırak · kaldır/gizle
                 AD("oynat", "Başına git", renk = tonRenk(0, "")) { vm.git(hzO.a + 1) }
@@ -483,8 +503,15 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             vm.seciliKatman.value = null; vm.seciliNesne.value = null; vm.seciliSes.value = null; klipSecili = false
                             projeSec = h.anahtar
                         }
-                        IzSatiri(h.simge, (if (h.kapali) "◌ " else "") + h.ad, SATIR, h.renk.copy(alpha = if (h.kapali) 0.4f else 1f), onClick = { sec(); vm.git(h.a + 1); if (h.anahtar == "giris") { val (yb, yh, ya) = h.yer; ayarAc(yb, yh, ya) } }) {
-                            for ((i, ar) in h.araliklar.withIndex()) key(i) {
+                        IzSatiri(h.simge, (if (h.kapali) "◌ " else "") + h.ad, SATIR, h.renk.copy(alpha = if (h.kapali) 0.4f else 1f), onClick = { sec()
+                            if (h.anahtar == "altyazi") { // başlığa dokun = sıradaki satırı seç, başına git
+                                val s = (p.altyazilar.firstOrNull { it.basMs > konum + 100 } ?: p.altyazilar.first()); vm.seciliAltyazi.value = s.id; vm.git(s.basMs + 1)
+                            } else vm.git(h.a + 1)
+                            if (h.anahtar == "giris") { val (yb, yh, ya) = h.yer; ayarAc(yb, yh, ya) } }) {
+                            if (h.anahtar == "altyazi") for (a in p.altyazilar) key(a.id) {
+                                AltyaziCubugu(vm, a, xMs(a.basMs), (a.sonMs - a.basMs) * pxMs, izGen, pxMs, h.renk.copy(alpha = if (h.kapali) 0.45f else 1f), projeSec == h.anahtar && secAlt == a.id,
+                                    sec = { sec(); vm.seciliAltyazi.value = a.id }) { sec(); vm.seciliAltyazi.value = a.id; altYaz = a.id }
+                            } else for ((i, ar) in h.araliklar.withIndex()) key(i) {
                                 // A1 (03.12.2026): giriş başlığı çubuğuna dokun = seç + düzenleme sayfası açılır (başlık, alt yazı, tarih/konum bantları burada düzenlenir)
                                 SeciliEkCubuk(if (h.araliklar.size == 1) h.yazi else "", xMs(ar.first), (ar.second - ar.first) * pxMs, izGen, h.renk.copy(alpha = if (h.kapali) 0.45f else 1f),
                                     projeSec == h.anahtar) { sec(); if (h.anahtar == "giris") { val (yb, yh, ya) = h.yer; ayarAc(yb, yh, ya) } }
@@ -951,6 +978,60 @@ private fun SeciliEkCubuk(yazi: String, x: Float, w: Float, izGen: Float, renk: 
         if (yazi.isNotEmpty()) Text(yazi, color = Renk.cubukYazi, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp))
     }
+}
+
+/** 5.65: altyazı satırının çubuğu — katmanlarla aynı kural: dokun = seç · seçiliyken gövdeden sürükle = taşı · sarı uçtan sürükle = kısalt/uzat · çift dokun = yazıyı düzenle. */
+@Composable
+private fun AltyaziCubugu(vm: EditorDurum, a: Altyazi, x: Float, w: Float, izGen: Float, pxMs: Float, renk: Color, secili: Boolean, sec: () -> Unit, duzenle: () -> Unit) {
+    val yog = LocalDensity.current
+    val ucPx = with(yog) { 36.dp.toPx() }
+    var gec by remember { mutableStateOf<Pair<Float, Float>?>(null) }      // (sol px, sağ px) — sürüklerken canlı
+    val (sl, sr) = gec ?: (0f to 0f)
+    val gx = x + sl; val gw = (w - sl + sr).coerceAtLeast(8f)
+    val (vx, vw, kay) = gorunur(gx, gw, izGen)
+    // sürükleme sırasında hep güncel değerler okunur (ilk çizimdeki hali ezberlenmez)
+    val kayG by rememberUpdatedState(kay); val gwG by rememberUpdatedState(gw); val aG by rememberUpdatedState(a); val pxG by rememberUpdatedState(pxMs)
+    val secG by rememberUpdatedState(sec); val duzenleG by rememberUpdatedState(duzenle)
+    if (vw <= 0f && gec == null) return
+    val solGor = kay > -1f; val sagGor = vx + vw >= gx + gw - 1f
+    Box(Modifier.offset { IntOffset(vx.roundToInt(), 0) }.width(with(yog) { vw.coerceAtLeast(1f).toDp() }).fillMaxHeight().clip(cubukSekil)
+        .background(renk.copy(alpha = (if (secili) 0.85f else 0.5f) * renk.alpha))
+        .border(if (secili) 2.dp else 0.dp, if (secili) Renk.yazi else Color.Transparent, cubukSekil)
+        .pointerInput(a.id) { detectTapGestures(onTap = { secG() }, onDoubleTap = { duzenleG() }) }
+        .then(if (!secili) Modifier else Modifier.pointerInput(a.id) {
+            var yan = 0
+            fun uc(t: Offset): Int { val g = t.x - kayG; val u = minOf(ucPx, gwG / 3f); return if (g < u) -1 else if (g > gwG - u) 1 else 0 }
+            sesSurukle(uc = { uc(it) }, korunan = { false }, govdeHemen = true,
+                bas = { t -> yan = uc(t); gec = 0f to 0f },
+                bit = { val (l, r) = gec ?: (0f to 0f); gec = null
+                    when (yan) { -1 -> vm.altyaziUc(aG.id, -1, aG.basMs + (l / pxG).toLong()); 1 -> vm.altyaziUc(aG.id, 1, aG.sonMs + (r / pxG).toLong())
+                        else -> vm.altyaziTasi(aG.id, aG.basMs + (l / pxG).toLong()) } },
+                ipt = { gec = null }) { _, d -> val (l, r) = gec ?: (0f to 0f)
+                gec = when (yan) { -1 -> (l + d.x) to r; 1 -> l to (r + d.x); else -> (l + d.x) to (r + d.x) } }
+        })) {
+        Text(a.metin.replace('\n', ' ').ifBlank { "Boş · yazı ekle" }, color = Renk.cubukYazi, fontSize = if (Duzen.kutulu) 12.5.sp else 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = if (secili && solGor) 28.dp else 10.dp, end = if (secili && sagGor) 28.dp else 8.dp))
+        if (secili) {
+            Box(Modifier.matchParentSize().border(2.5.dp, Renk.turuncu, cubukSekil))
+            // kısa satırda iki uç ortada boşluk bıraksın: uç, çubuğun üçte birini geçmez
+            val ucGen = with(yog) { minOf(22.dp.toPx(), gw / 4f).toDp() }
+            for ((gor, yer) in listOf(solGor to Alignment.CenterStart, sagGor to Alignment.CenterEnd)) if (gor) Box(Modifier.align(yer).width(ucGen).fillMaxHeight().background(Renk.turuncu), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(4.dp).fillMaxHeight(0.5f).clip(RoundedCornerShape(2.dp)).background(Renk.turuncuM)) }
+            if (gec != null) Text(sureOndalik((a.basMs + (sl / pxMs).toLong()).coerceAtLeast(0)) + " · " + sureOndalik((gw / pxMs).toLong()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(6.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+        }
+    }
+}
+
+/** 5.65: çizelgeden altyazı yazma / düzeltme. */
+@Composable
+private fun AltyaziDiyalog(a: Altyazi, yaz: (String) -> Unit, kapat: () -> Unit) {
+    var m by remember(a.id) { mutableStateOf(a.metin) }
+    androidx.compose.material3.AlertDialog(onDismissRequest = kapat, containerColor = Renk.kart,
+        title = { Text("Altyazı · ${sureOndalik(a.basMs)} → ${sureOndalik(a.sonMs)}", color = Renk.yazi, fontSize = 15.sp) },
+        text = { androidx.compose.material3.OutlinedTextField(m, { m = it }, Modifier.fillMaxWidth(), maxLines = 4, placeholder = { Text("Altyazıyı yaz") }) },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = kapat) { Text("Vazgeç", color = Renk.soluk) } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { yaz(m.trim()); kapat() }) { Text("Tamam", color = Renk.turuncu) } })
 }
 
 /** Müzik / seslendirme çubuğu: ses dalgası; dokun = ilgili panel. */

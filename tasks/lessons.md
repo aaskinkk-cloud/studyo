@@ -58,3 +58,4 @@
 - 25.12.2026 · Ahmet "iniyor ama kurmuyor" derse önce APK'yı (boyut, imza, sürüm) doğrula; dosya sağlamsa neden telefondaki engeldir (Otomatik Engelleyici, bilinmeyen kaynak izni).
 - 25.12.2026 · `pointerInput(Unit)` içinde çizimde hesaplanan değer (yükseklik, sınır, yoğunluk) doğrudan kullanılmaz: ilk çizimdeki hali ezberlenir. `rememberUpdatedState` ile okunur; sınırı değişebilen her sürüklemede bunu kontrol et (tutamaç yatay projeden sonra dikey projede takılıyordu).
 - 25.12.2026 · Yeni bir ses/model eklerken yerel kitaplığı yükseltmeden önce uygulamadaki ONNX Runtime ile doğrudan çalışıp çalışmadığına bak; kitaplık yükseltmesi DFKI ve kişi kesmeyi birlikte riske atar. Ses motorunu sayı, saat, yüzde içeren cümlelerle konuşma tanımaya dinletmeden "tamam" deme.
+- 26.12.2026 · Çizelgede görünen her çubuk katmanlarla aynı kuralla çalışmalı (dokun = seç, sürükle = taşı, uçtan = kısalt). Yalnız gösterilen, tutulamayan çubuk koyma; konulacaksa kullanıcıya söyle.

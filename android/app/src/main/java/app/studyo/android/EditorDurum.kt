@@ -2503,6 +2503,22 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     fun altyaziDegis(id: String, f: (Altyazi) -> Altyazi) = guncelle { p -> p.copy(altyazilar = p.altyazilar.map { if (it.id == id) f(it) else it }.sortedBy { it.basMs }) }
     fun altyaziSil(id: String) = guncelle { p -> p.copy(altyazilar = p.altyazilar.filter { it.id != id }) }
+    // 5.65: çizelgede altyazı — taşı, uçtan kısalt/uzat, böl, çoğalt (kurallar AltyaziYer'de)
+    /** Yazı değişince kelime zamanları (kelime vurgulu görünüm) yeni kelimelere eşit dağıtılır. */
+    fun altyaziYaz(id: String, m: String) = altyaziDegis(id) { a -> val k = m.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (m == a.metin) a else if (a.kelimeler.isEmpty() || k.isEmpty()) a.copy(metin = m, kelimeler = emptyList())
+        else { val s = ((a.sonMs - a.basMs) / k.size).coerceAtLeast(1); a.copy(metin = m, kelimeler = k.mapIndexed { j, w -> Kelime(a.basMs + j * s, a.basMs + (j + 1) * s, w) }) } }
+    fun altyaziTasi(id: String, bas: Long) {
+        val l = proje.value.altyazilar; val y = AltyaziYer.tasi(l, id, bas, proje.value.toplamMs); if (y == l) return
+        guncelle(yapi = false) { it.copy(altyazilar = y) }
+        val b = y.firstOrNull { it.id == id }?.basMs ?: return
+        if (kotlin.math.abs(b - bas.coerceAtLeast(0)) > 400) mesaj.value = "Orada yer yok · en yakın boş yere kondu"
+    }
+    fun altyaziUc(id: String, yan: Int, ms: Long) { val l = proje.value.altyazilar; val y = AltyaziYer.uc(l, id, yan, ms, proje.value.toplamMs); if (y != l) guncelle { it.copy(altyazilar = y) } }
+    fun altyaziBol(id: String) { val p = proje.value; val y = AltyaziYer.bol(p.altyazilar, id, anlik(), yeniId())
+        if (y == null) mesaj.value = "Bölmek için oynatıcıyı altyazının içine getir" else guncelle { it.copy(altyazilar = y) } }
+    fun altyaziCogalt(id: String) { val p = proje.value; val yeni = yeniId(); val y = AltyaziYer.cogalt(p.altyazilar, id, p.toplamMs, yeni)
+        if (y == null) mesaj.value = "Çoğaltmak için boş yer yok" else { guncelle { it.copy(altyazilar = y) }; seciliAltyazi.value = yeni } }
     fun altyaziTumunuSil() = guncelle { it.copy(altyazilar = emptyList()) }
 
     /** 3.49: toplu düzeltme — her satır sırayla bir altyazıya yazılır (zamanlar korunur); kelime zamanları satır süresine eşit dağıtılır. */

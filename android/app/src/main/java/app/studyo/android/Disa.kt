@@ -762,12 +762,14 @@ class DisaServisi : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             "basla" -> {
+                deneme = 0; bekleyeniSil()
                 val onde = onPlana("Hazırlanıyor…")
                 val pid = intent.getStringExtra("p")
                 if (!onde) hata("Arka planda çalışma izni alınamadı; dışa aktarma başlatılmadı.", "Ön plan hizmeti reddedildi (hata kaydında ayrıntı var). Bozuk dosya oluşmaması için işlem başlatılmadı.")
                 else if (pid == null) hata("Proje bulunamadı.", "") else basla(pid, intent.getIntExtra("k", 1080), intent.getFloatExtra("q", 1f), false, Disa.HDR_COZUCU)
             }
             "devam" -> {
+                deneme = 0; bekleyeniSil()
                 val onde = onPlana("Devam ediliyor…")
                 val sp = prefs()
                 val pid = sp.getString("proje", null)
@@ -776,7 +778,7 @@ class DisaServisi : Service() {
             }
             "duraklat" -> duraklat()
             "iptal" -> iptal()
-            else -> if (transformer == null && hazirlikIs?.isActive != true) bitir(false, null)
+            else -> if (transformer == null && hazirlikIs?.isActive != true && bekleyen == null) bitir(false, null)
         }
         return START_NOT_STICKY
     }
@@ -832,6 +834,10 @@ class DisaServisi : Service() {
     private var kisa = 1080
     private var kalite = 1f
     private var hdrKip = Disa.HDR_COZUCU
+    /** 5.66: kodlayıcı/çözücü açılamadığı için yapılan yeniden denemeler (en çok 2) ve sırada bekleyen deneme. Sorunsuz başlayan kayıtta hiç kullanılmaz. */
+    private var deneme = 0
+    private var bekleyen: Runnable? = null
+    private fun bekleyeniSil() { bekleyen?.let { h.removeCallbacks(it) }; bekleyen = null }
 
     private fun basla(pid: String, kisa: Int, kalite: Float, devam: Boolean, hdrKip: Int) {
         this.kisa = kisa; this.kalite = kalite; this.hdrKip = hdrKip
@@ -936,6 +942,7 @@ class DisaServisi : Service() {
             yol?.delete()
             val ayrinti = "$ad: ${exportException.message ?: ""}" + (exportException.cause?.let { " · ${it.javaClass.simpleName}: ${it.message}" } ?: "")
             val p = proje
+            exportException.cause?.let { c -> if (c is android.media.MediaCodec.CodecException) Kayit.yaz("  kodek: kod=${c.errorCode} geçici=${c.isTransient} tanı=${c.diagnosticInfo}") }
             val hdrVar = p?.klipler?.any { it.hdr } == true
             if (p != null && hdrVar && hdrKip == Disa.HDR_COZUCU && (ad.contains("DECOD") || ad.contains("VIDEO_FRAME_PROCESSING"))) {
                 // Aynı yöntemi tekrar denemek yerine yedek HDR yöntemine geç (bir kez)
@@ -947,11 +954,23 @@ class DisaServisi : Service() {
                 h.post { basla(p.id, kisa, kalite, false, Disa.HDR_SDR_GIBI) }
                 return
             }
+            // 5.66 KÖK NEDEN (26.12 kaydı: 8K klipler, önizleme çözücüsü iki kez düştükten 30 sn sonra kayıt açılamadı; birkaç dakika sonra aynı ayarla kaydetti):
+            // telefonun video donanımı o an dolu. Aynı ayarlarla, donanım boşalsın diye beklenerek en çok iki kez daha denenir.
+            if (p != null && deneme < 2 && (ad == "ERROR_CODE_ENCODER_INIT_FAILED" || ad == "ERROR_CODE_DECODER_INIT_FAILED")) {
+                deneme++
+                val bekle = deneme * 3000L; val eski = eskiYol?.takeIf { it.exists() && it.length() > 0 }
+                Kayit.yaz("Video donanımı meşgul → ${bekle / 1000} sn sonra aynı ayarla yeniden denenecek (${deneme + 1}/3)")
+                if (eski != null) prefs().edit().putString("yol", eski.path).apply()      // yarım kalan kayıt sürdürülüyorsa o dosyadan devam
+                durum.value = DisaDurum.Calisiyor(0, -1, "telefonun video donanımı meşgul · yeniden deneniyor (${deneme + 1}/3)")
+                bekleyen = Runnable { bekleyen = null; try { kilit?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; kilit = null; basla(p.id, kisa, kalite, eski != null, hdrKip) }.also { h.postDelayed(it, bekle) }
+                return
+            }
             hata(hataMetni(ad), ayrinti)
         }
     }
 
     private fun hataMetni(ad: String): String = when {
+        ad == "ERROR_CODE_DECODER_INIT_FAILED" || ad == "ERROR_CODE_ENCODER_INIT_FAILED" -> "Telefonun video donanımı meşgul; 3 kez denendi, açılamadı. Stüdyo'yu son uygulamalardan kapatıp aç ve önizlemeyi oynatmadan dışa aktar. Yine olmazsa daha düşük çözünürlük seç."
         ad.contains("DECOD") -> "Videolardan biri bu telefonda çözülemedi (biçim/kodek desteklenmiyor)."
         ad.contains("ENCOD") -> "Seçilen çözünürlükte video kodlayıcı açılamadı. Daha düşük bir çözünürlük seç."
         ad.contains("AUDIO") -> "Ses işlenemedi. Müzik ya da seslendirme dosyasını değiştirip dene."
@@ -1035,6 +1054,13 @@ class DisaServisi : Service() {
     }
 
     private fun duraklat() {
+        if (bekleyen != null) { // yeniden deneme beklenirken
+            bekleyeniSil()
+            prefs().edit().putBoolean("calisiyor", false).putBoolean("tek", false).apply()
+            Kayit.yaz("Duraklatıldı (yeniden deneme beklenirken)")
+            durum.value = DisaDurum.Duraklatildi("Duraklatıldı. Kayıt henüz başlamamıştı; devam edince baştan başlar.", false)
+            bitir(false, null); return
+        }
         if (transformer == null && hazirlikIs?.isActive == true) {
             hazirlikIs?.cancel(); hazirlikIs = null
             prefs().edit().putBoolean("calisiyor", false).putBoolean("tek", false).apply()
@@ -1056,6 +1082,7 @@ class DisaServisi : Service() {
     }
 
     private fun iptal() {
+        bekleyeniSil()
         hazirlikIs?.cancel(); hazirlikIs = null
         h.removeCallbacks(ilerleme)
         try { transformer?.cancel() } catch (_: Exception) {}
@@ -1100,7 +1127,7 @@ class DisaServisi : Service() {
     }
 
     override fun onDestroy() {
-        h.removeCallbacks(ilerleme)
+        h.removeCallbacks(ilerleme); bekleyeniSil()
         kapsam.cancel()
         try { kilit?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
         super.onDestroy()

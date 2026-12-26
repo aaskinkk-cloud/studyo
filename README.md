@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.65 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.66 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.66 (26.12.2026): kayıt açılamazsa kendiliğinden yeniden dener
+
+- **Belirti (Ahmet, hata kaydı):** 8K kliplerle 4K kayıt "video kodlayıcı açılamadı" diye başlamadı; birkaç dakika sonra aynı ayarla kaydetti. **Neden [Muhtemel]:** telefonun video donanımı o an doluydu (önizleme 8K çözücüde iki kez düşmüştü, kayıt 30 sn sonra denendi). Depolama değil: 133 GB boştu.
+- **Çözüm (yalnız hata yolu, `DisaServisi`):** `ENCODER_INIT` / `DECODER_INIT` hatasında aynı ayarla 3 ve 6 sn sonra en çok iki kez daha denenir. Sorunsuz başlayan kayıtta hiç çalışmaz; hız, kalite ve kodlayıcı ayarları aynıdır. Beklerken Duraklat / İptal çalışır.
+- Yanıltıcı "daha düşük çözünürlük seç" uyarısı yalnız üç deneme de tutmazsa, gerçek nedeniyle yazılır. Kodek tanı bilgisi hata kaydına eklendi.
+- Önizlemenin 8K'da donanımı paylaşması bilerek değiştirilmedi (Ahmet: bozulma/yavaşlama olmasın).
 
 ## Yerel 5.65 (26.12.2026): altyazı çizelgede taşınır, kısaltılır, düzenlenir
 

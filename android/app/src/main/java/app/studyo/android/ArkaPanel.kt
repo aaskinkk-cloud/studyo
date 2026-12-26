@@ -87,11 +87,18 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
 
         // ---- kişi / nesne ----
         val maske by produceState<ArkaMaske?>(null, a.maske) { value = withContext(Dispatchers.IO) { ArkaMaske.al(a.maske) } }
-        val eksik = maske?.let { !k.foto && (!it.kapsar(k.basMs) || !it.kapsar(k.sonMs - 100)) } == true
+        val gerek = Arka.gerekli(a, k)
+        val eksik = maske?.let { m -> !k.foto && gerek != null && (!m.kapsar(gerek.first) || !m.kapsar(gerek.last - 100)) } == true
         if (a.maske.isEmpty() || eksik) {
             Dugme("Kişiyi / nesneyi bul ve arkaya koy", Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
-            if (eksik) Text("Klip uzatılmış; yeni kısım için yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+            if (eksik) Text("Taranmamış bölüm var (yazı süresi ya da klip uzamış, arka plan eklenmiş); yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
             else if (a.metin.isNotBlank()) Text("Yazı şu an önde. Düğmeye basınca klip bir kez taranır ve yazı arkaya geçer.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+            // 5.67: ne kadarının taranacağı önceden yazılır
+            if (!k.foto && a.metin.isNotBlank() && k.sonMs - k.basMs > 10_000) { val ar = Arka.taranacak(a, k); val tam = ar.last - ar.first >= k.sonMs - k.basMs - 200
+                Text(if (!tam) "Yalnız yazının göründüğü bölüm taranır: ${sureOndalik(ar.last - ar.first)} / ${sureOndalik(k.sonMs - k.basMs)}"
+                    else if (a.zemin.isNotEmpty() || a.cizgi.isNotEmpty()) "Arka plan ya da ışık çizgisi açık: klibin tamamı taranır (${sureOndalik(k.sonMs - k.basMs)})"
+                    else "Klibin tamamı taranır (${sureOndalik(k.sonMs - k.basMs)}). Daha hızlı olsun diye önce aşağıdan Yazı başlangıcı ve Yazı bitişi'ni seç; yalnız o aralık taranır.",
+                    color = if (tam) Renk.turkuaz else Renk.yesil, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp)) }
         }
         if (!eksik && !k.foto && (maske?.surum ?: 5) < 4) {
             Dugme("Yeniden tara · yeni kişi motoru", Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }

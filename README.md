@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.66 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.67 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.67 (26.12.2026): Arkada — yalnız yazının göründüğü aralık taranır
+
+- **İstek (Ahmet):** 80 sn'lik videoda arkada yazı çok yavaş; yazı yalnız 20-30 sn görünsün. **Neden:** "Yazı başlangıcı / bitişi" ayarı vardı ama tarama yine klibin tamamında yapılıyordu.
+- **Çözüm:** `Arka.gerekli` (maskenin gerektiği süre) ve `Arka.taranacak` (+0,5 sn pay, ekranda seçilen nesnenin anı dahil). Yalnız yazı varsa o aralık taranır; arka plan değişikliği ya da ışık çizgisi varsa klibin tamamı. Aralığın dışında görüntü olduğu gibi kalır. Kesim kalitesi ve motor aynı.
+- Panelde tarama düğmesinin altında ne kadarının taranacağı yazar. Yazı süresi sonradan uzatılır ya da arka plan eklenirse "yeniden tara" uyarısı çıkar. Tümüne uygula: yalnız bir aralığı taranmış klipler bütünüyle taranır.
 
 ## Yerel 5.66 (26.12.2026): kayıt açılamazsa kendiliğinden yeniden dener
 

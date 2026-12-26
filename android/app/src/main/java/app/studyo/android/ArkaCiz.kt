@@ -156,6 +156,21 @@ object Arka {
         return false
     }
 
+    /** 5.67: maskenin gerektiği aralık (kaynak ms). Yalnız yazı varsa yazının göründüğü süre; arka plan ya da ışık çizgisi varsa bütün klip. null: hiçbir yerde gerekmez. */
+    fun gerekli(a: Arkada, k: Klip): LongRange? {
+        if (k.foto || a.zemin.isNotEmpty() || a.cizgi.isNotEmpty() || a.metin.isBlank()) return k.basMs..k.sonMs
+        val b = max(k.basMs, a.basMs); val s = if (a.sonMs < 0) k.sonMs else min(k.sonMs, a.sonMs)
+        return if (s - b < 100) null else b..s
+    }
+    /** Taranacak aralık: gereken süre + uçlarda pay (küçük ayarda yeniden tarama istemesin); ekranda seçilen nesnenin anı da içinde kalır. */
+    fun taranacak(a: Arkada, k: Klip): LongRange {
+        val g = gerekli(a, k) ?: return k.basMs..k.sonMs
+        var b = g.first - TARA_PAY; var s = g.last + TARA_PAY
+        if (a.hedefX >= 0f && a.hedefMs in k.basMs..k.sonMs) { b = min(b, a.hedefMs - 100); s = max(s, a.hedefMs + 100) }
+        return max(k.basMs, b)..min(k.sonMs, s)
+    }
+    private const val TARA_PAY = 500L
+
     private const val GIR = 300f
     private const val CIK = 250f
 

@@ -3056,7 +3056,10 @@ class EditorDurum(private val ctx: Context, id: String) {
                 val et = if (idler.size > 1) "Klip ${n + 1}/${idler.size} · kişi / nesne ayrılıyor" else "Kişi / nesne ayrılıyor"
                 if (no == arkaNo) arkaIlerleme.value = 0f to et
                 try {
-                    val r = ArkaTara.tara(ctx, k, if (a.hedefX >= 0f) Triple(a.hedefMs, a.hedefX, a.hedefY) else null, a.kesim) { f -> if (no == arkaNo) arkaIlerleme.value = f to et }
+                    // 5.67: yalnız yazının göründüğü aralık taranır (bütün klip gerekmiyorsa)
+                    val ar = if (k.foto) null else Arka.taranacak(a, k)
+                    if (ar != null && ar.last - ar.first < k.sonMs - k.basMs) Kayit.yaz("Arkada yazı: ${k.sureMs / 1000} sn'lik klibin ${(ar.last - ar.first) / 1000} sn'si taranıyor")
+                    val r = ArkaTara.tara(ctx, if (ar == null) k else k.copy(basMs = ar.first, sonMs = ar.last), if (a.hedefX >= 0f) Triple(a.hedefMs, a.hedefX, a.hedefY) else null, a.kesim) { f -> if (no == arkaNo) arkaIlerleme.value = f to et }
                     klipGuncelleId(id) { kk -> if (kk.uri != k.uri) kk else kk.copy(arkada = kk.arkada?.copy(maske = r.yol)) }
                     tamam++; r.not?.let { not = it }
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
@@ -3074,7 +3077,8 @@ class EditorDurum(private val ctx: Context, id: String) {
     /** ✓✓: bu klibin arkada yazı ayarları bütün kliplere; maskesi olmayan klipler sırayla taranır. */
     fun arkaHepsine(k: Klip) {
         val a = k.arkada ?: return
-        hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.maske ?: "", basMs = 0, sonMs = -1,
+        hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.takeIf { it.basMs <= 0 && it.sonMs < 0 }?.maske ?: "",      // yalnız bir aralığı taranmış klip bütünüyle yeniden taranır
+            basMs = 0, sonMs = -1,
             hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L, fircalar = x.arkada?.fircalar ?: emptyList(),
             nX = x.arkada?.nX ?: 0f, nY = x.arkada?.nY ?: 0f, nOlcek = x.arkada?.nOlcek ?: 1f)) })
         val l = proje.value.klipler.filter { it.arkada?.maske?.isEmpty() == true }.map { it.id }

@@ -165,7 +165,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             AD("kapak", "Kapak resmi al", renk = tonRenk(1, "")) { vm.durdur(); vm.kapakBuradan(); acKapak() }
             // 3.45: oynatıcının üstündeki klibi tek dokunuşla kadraja doldur / eski haline (Sığdır) döndür
             if (aktifKlip != null) AD("kadraj", if (aktifKlip.doldur) "Sığdır" else "Doldur", renk = tonRenk(2, "")) {
-                vm.klipGuncelle { it.copy(doldur = !it.doldur) }; vm.mesaj.value = if (aktifKlip.doldur) "Klip sığdırıldı" else "Klip kadraja dolduruldu"
+                vm.klipGuncelle { it.copy(doldur = !it.doldur) }; vm.mesaj.value = if (!KadrajOran.bosluk(aktifKlip.gen, aktifKlip.yuk, p.bicim)) "Klip zaten ${p.bicim}, kareyi dolduruyor · görüntü değişmez" else if (aktifKlip.doldur) "Klip sığdırıldı" else "Klip kadraja dolduruldu"
             }
             if (kl != null) {
                 val n = p.klipler.size

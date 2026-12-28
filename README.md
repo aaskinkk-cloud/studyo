@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.70 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.71 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.71 (28.12.2026): "Kadrajı doldur" sonucunu söyler
+
+- **Belirti (Ahmet):** bütün kliplerde "Kadrajı doldur" çalışmıyor ya da çalıştığı anlaşılmıyor. **Kök neden:** Varsayılan ayarlar'daki ✓ projedeki klipleri değil genel tercihi gösteriyordu; ✓ dururken dokunmak ayarı kapatıyor, görüntü değişmiyordu. Klipler kareyle aynı oranda ise zaten değişecek bir şey yoktu ve bu yazılmıyordu.
+- ✓ artık bu projede bütün kliplerin doldurulmuş olduğunu gösterir; dokununca kaç klibin değiştiği ya da neden değişmediği yazar (Katmanlar'daki Doldur'da da).
+- Videoların kayıtlı ölçüsü dosyadan denetlenir, oranı tutmayan düzeltilir; klip ölçüleri hata kaydına yazılır.
 
 ## Yerel 5.70 (28.12.2026): Video döndürme yeniden kodlamadan
 

@@ -2498,6 +2498,23 @@ class EditorDurum(private val ctx: Context, id: String) {
     /** 4.80 (A3): Varsayılan ayarlarda dokun = aktif, tekrar dokun = pasif — o madde hemen projeye uygulanır/kaldırılır ("Seçili ayarları uygula" düğmesi kalktı).
      *  Aynı kod yolu: sadece = null → bütün maddeler (yeni projede ilk eklemede); sadece = {madde} → yalnız o madde, diğer ayarlara dokunulmaz. */
     fun varsayilanMadde(a: String) = varsayilanUygula(setOf(a))
+    /** 5.71: "Kadrajı doldur" bütün kliplere. Kaç klipte görüntünün değiştiğini yazar. Videoların kayıtlı ölçüsü dosyadan denetlenir:
+     *  oranı tutmayan ölçü düzeltilir (yanlış ölçüde sığdır/doldur aynı görünürdü). */
+    fun kadrajTumu(v: Boolean) {
+        Varsayilan.ayarla(ctx, "kadraj", v)
+        kapsam.launch {
+            val olculer = HashMap<String, Pair<Int, Int>>()
+            withContext(Dispatchers.IO) { val gorulen = HashMap<String, MedyaBilgi>()
+                for (k in proje.value.klipler) if (!k.foto) { val b = gorulen.getOrPut(k.uri) { Medya.incele(ctx, Uri.parse(k.uri)) }
+                    if (!KadrajOran.ayni(k.gen, k.yuk, b.gen, b.yuk)) olculer[k.id] = b.gen to b.yuk } }
+            fun olculu(k: Klip) = olculer[k.id]?.let { (g, y) -> k.copy(gen = g, yuk = y) } ?: k
+            val p0 = proje.value; val once = p0.klipler.map { olculu(it) }
+            guncelle { p -> p.copy(klipler = p.klipler.map { olculu(it).copy(doldur = v) }) }
+            mesaj.value = KadrajOran.sonuc(once, p0.bicim, v)
+            Kayit.yaz("Kadrajı doldur=$v: ${once.size} klip, biçim ${p0.bicim}, oranı farklı ${once.count { KadrajOran.bosluk(it.gen, it.yuk, p0.bicim) }}, ölçüsü düzeltilen ${olculer.size}" +
+                " · " + once.take(12).joinToString { "${it.gen}x${it.yuk}${if (it.don != 0) " d${it.don}" else ""}${if (it.yolEtkin) " yol" else ""}" })
+        }
+    }
     /** 4.80 (A3): açılış efektleri tek kaynak — Hazır › Açılış efektleri kartları ve Varsayılan ayarlar aynı işlevi çağırır; ikisi de aynı durumu gösterir. */
     fun acilisDegis(a: String, v: Boolean) {
         Varsayilan.ayarla(ctx, a, v)

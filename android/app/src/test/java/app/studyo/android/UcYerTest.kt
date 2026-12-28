@@ -55,4 +55,13 @@ class UcYerTest {
         assertEquals(30_000L, UcYer.klipKaynakSon(l, 0)); assertEquals(0L, UcYer.klipKaynakBas(l, 2))
         assertTrue(UcYer.klipKaynakSon(l, 0) >= l[0].sonMs)
     }
+    @Test fun kadrajiDoldurSonucuSoyler() {
+        val yatay = v(0, 1000, id = "y").copy(gen = 7680, yuk = 4320); val dik = v(0, 1000, id = "d").copy(gen = 4320, yuk = 7680)
+        assertTrue(!KadrajOran.bosluk(7680, 4320, "16:9") && KadrajOran.bosluk(4320, 7680, "16:9") && !KadrajOran.bosluk(4320, 7680, "9:16") && KadrajOran.bosluk(0, 0, "16:9"))
+        assertEquals("Kadrajı doldur açık · 1 klipte kenar boşluğu kapandı", KadrajOran.sonuc(listOf(yatay, dik), "16:9", true))
+        assertEquals("Kadrajı doldur açık · kliplerin hepsi zaten 16:9, görüntü değişmez", KadrajOran.sonuc(listOf(yatay), "16:9", true))
+        assertEquals("Kadrajı doldur açık · klipler zaten kareyi dolduruyor", KadrajOran.sonuc(listOf(yatay, dik.copy(doldur = true)), "16:9", true))
+        assertEquals("Kadrajı doldur kapalı · 1 klip tam görünüyor, kenarı boş kalır", KadrajOran.sonuc(listOf(yatay, dik.copy(doldur = true)), "16:9", false))
+        assertTrue(!KadrajOran.ayni(7680, 4320, 4320, 7680) && KadrajOran.ayni(7680, 4320, 3840, 2160) && KadrajOran.ayni(7680, 4320, 0, 0) && !KadrajOran.ayni(0, 0, 4320, 7680))
+    }
 }

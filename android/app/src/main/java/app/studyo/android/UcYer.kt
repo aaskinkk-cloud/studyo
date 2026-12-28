@@ -60,3 +60,29 @@ object KlipEk {
         if (!k.foto || (a.basMs <= 0 && a.sonMs < 0)) return k
         return k.copy(arkada = a.copy(basMs = (a.basMs - ofs).coerceAtLeast(0), sonMs = if (a.sonMs < 0) -1 else (a.sonMs - ofs).coerceAtLeast(0))) }
 }
+
+/** 5.71: "Kadrajı doldur"un görünür sonucu olur mu — klibin en/boy oranı video biçiminden farklı mı (Android'siz; UcYerTest ile sınanır). */
+object KadrajOran {
+    fun kare(bicim: String): Float = when (bicim) { "9:16" -> 9f / 16f; "1:1" -> 1f; else -> 16f / 9f }
+    /** Sığdır'da kenarda boşluk kalır mı (oran farkı %1,5'ten büyük). Ölçü bilinmiyorsa true (boşluk olabilir). */
+    fun bosluk(gen: Int, yuk: Int, bicim: String): Boolean {
+        if (gen <= 0 || yuk <= 0) return true
+        val r = gen.toFloat() / yuk / kare(bicim); return r > 1.015f || r < 1f / 1.015f
+    }
+    /** Kayıtlı ölçünün oranı dosyanınkiyle uyuşuyor mu (uyuşmazsa sığdır/doldur yanlış hesaplanır). */
+    fun ayni(gen: Int, yuk: Int, gercekGen: Int, gercekYuk: Int): Boolean {
+        if (gercekGen <= 0 || gercekYuk <= 0) return true
+        if (gen <= 0 || yuk <= 0) return false
+        val r = (gen.toFloat() / yuk) / (gercekGen.toFloat() / gercekYuk); return r in 0.98f..1.02f
+    }
+    /** Düğmeye basınca yazılacak sonuç: once = değişmeden önceki klipler. */
+    fun sonuc(once: List<Klip>, bicim: String, doldur: Boolean): String {
+        val n = once.count { it.doldur != doldur && !it.yolEtkin && bosluk(it.gen, it.yuk, bicim) }
+        val oranli = once.count { !bosluk(it.gen, it.yuk, bicim) }
+        return if (doldur) when {
+            n > 0 -> "Kadrajı doldur açık · $n klipte kenar boşluğu kapandı"
+            oranli == once.size -> "Kadrajı doldur açık · kliplerin hepsi zaten $bicim, görüntü değişmez"
+            else -> "Kadrajı doldur açık · klipler zaten kareyi dolduruyor"
+        } else if (n > 0) "Kadrajı doldur kapalı · $n klip tam görünüyor, kenarı boş kalır" else "Kadrajı doldur kapalı · görüntü değişmez"
+    }
+}

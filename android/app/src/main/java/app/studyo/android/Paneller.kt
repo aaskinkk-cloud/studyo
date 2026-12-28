@@ -1405,15 +1405,19 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
     fun ayarla(m: List<String>) = (if (m[0] == "giris" && !Duzen.hazirEski) Triple("hazirb", "hazirlar", "girisb") else Varsayilan.BOLUM[m[0]])?.takeIf { m[0] != "kadraj" || Duzen.hazirEski }
     // 4.80 (A3): bütün maddelerde aynı davranış — dokun = aktif, tekrar dokun = pasif; dokunuş anında projeye uygulanır (uygula düğmesi kalktı).
     // Açılış efektleri Hazır › Açılış efektleri kartlarıyla aynı işlevi çağırır (vm.acilisDegis).
+    // 5.71 KÖK NEDEN ("Kadrajı doldur çalışmıyor"): ✓ genel tercihi gösteriyordu, projedeki klipleri değil → ✓ dururken klipler sığdırılmış olabiliyor,
+    // dokununca "kapat" sayılıp görüntü değişmiyordu. Artık ✓ = bu projede bütün klipler doldurulmuş.
+    fun acikMi(a: String) = if (a == "kadraj" && pp.klipler.isNotEmpty()) pp.klipler.all { it.doldur } else a in sec
     fun degistir(a: String) {
         if (a in Varsayilan.ACILIS) { vm.acilisDegis(a, a !in sec); sec = Varsayilan.secili(ctx); return }
+        if (a == "kadraj" && pp.klipler.isNotEmpty()) { vm.kadrajTumu(!acikMi(a)); sec = Varsayilan.secili(ctx); return }
         Varsayilan.degistir(ctx, a); sec = Varsayilan.secili(ctx)
         vm.varsayilanMadde(a)
     }
     fun git(t: Triple<String, String, String?>) { if (t.second == "sablon" && t.third != null) vm.sablonSekme.value = t.third!!; vm.gitIstek.value = t }
     @Composable
     fun Satir(i: Int, m: List<String>) {
-        val on = m[0] in sec
+        val on = acikMi(m[0])
         val ton = tonRenk(i, m[1])
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Renk.kart2 else Color.Transparent)
             .clickable { degistir(m[0]) }.padding(horizontal = 6.dp, vertical = 6.dp),
@@ -1441,7 +1445,7 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
             Varsayilan.GRUPLAR.forEach { (ad, ti, l) ->
                 val ton = tonRenk(ti, ad)
                 val acik = acikG[ad] ?: tercih.getBoolean("vgAcik_$ad", true)
-                val sayi = l.count { it in sec }
+                val sayi = l.count { acikMi(it) }
                 Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Renk.kart2.copy(alpha = 0.45f))) {
                     // akordiyon başlığı: dokun = aç/kapat (ad değiştirme menüsü yok)
                     Row(Modifier.fillMaxWidth().clickable { val y = !acik; acikG[ad] = y; tercih.edit().putBoolean("vgAcik_$ad", y).apply() }
@@ -1462,7 +1466,7 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
         "alt" -> Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) { Varsayilan.MADDELER.forEachIndexed { i, m -> Satir(i, m) } }
         else -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Varsayilan.MADDELER.forEachIndexed { i, m ->
-                val on = m[0] in sec
+                val on = acikMi(m[0])
                 val ton = tonRenk(i, m[1])
                 Column(Modifier.width(86.dp).clip(RoundedCornerShape(12.dp)).clickable { degistir(m[0]) }
                     .padding(vertical = 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {

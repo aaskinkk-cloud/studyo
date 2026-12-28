@@ -8,6 +8,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -32,9 +33,32 @@ object HizIsleyici {
     val HIZLAR = listOf(0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f, 4f)
     fun yaz(h: Float): String = (if (h == h.toInt().toFloat()) h.toInt().toString() else h.toString().replace('.', ',')) + "×"
 
-    /** 4.72: don = saat yönünde döndürme (0/90/180/270); sonMs < 0 = dosyanın tamamı (kırpma yok); hiz = 1 → hız etkisi eklenmez. */
-    suspend fun isle(ctx: Context, uri: String, basMs: Long, sonMs: Long, hiz: Float, sesli: Boolean, don: Int = 0, ilerle: (Int) -> Unit): File =
+    /** 4.72: don = saat yönünde döndürme (0/90/180/270); sonMs < 0 = dosyanın tamamı (kırpma yok); hiz = 1 → hız etkisi eklenmez.
+     *  5.70 KÖK NEDEN ("Döndürülemedi: Codec exception … width=7680"): yalnız döndürmede bile görüntü baştan H.264'e kodlanıyordu; telefon 8K H.264 kodlayamıyor.
+     *  Yalnız döndürmede görüntü artık YENİDEN KODLANMAZ: dosyaya "şu yöne çevir" bilgisi yazılır (telefonun dikey çekimleri de böyle saklanır) → kalite kaybı yok, saniyeler sürer.
+     *  Olmazsa (alışılmadık dosya) ve hız değişiminde yeniden kodlanır; kısa kenar en çok 2160 olur (dışa aktarma da en çok 4K). */
+    suspend fun isle(ctx: Context, uri: String, basMs: Long, sonMs: Long, hiz: Float, sesli: Boolean, don: Int = 0, ilerle: (Int) -> Unit): File {
+        val yalnizDon = kotlin.math.abs(hiz - 1f) <= 0.001f && sonMs < 0 && don % 360 != 0
+        if (yalnizDon) {
+            val (boyut, bos) = withContext(Dispatchers.IO) {
+                (runCatching { ctx.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize } }.getOrNull() ?: 0L) to Depo.dizin("hiz").usableSpace }
+            if (boyut > 0 && bos < boyut + 300_000_000L) throw java.io.IOException("yer yetersiz · ${Medya.mb(boyut + 300_000_000L)} boş alan gerekir")
+            try { return kodla(ctx, uri, basMs, sonMs, hiz, sesli, don, true, ilerle) }
+            catch (e: ExportException) { Kayit.hata("kodlamadan döndürme olmadı, yeniden kodlanacak", e) }
+        }
+        return kodla(ctx, uri, basMs, sonMs, hiz, sesli, don, false, ilerle)
+    }
+
+    /** Uzun kodek dökümü yerine kısa, anlaşılır neden (ayrıntı hata kaydında durur). */
+    fun neden(e: Throwable?): String = when {
+        e is ExportException -> { val ad = ExportException.getErrorCodeName(e.errorCode).removePrefix("ERROR_CODE_")
+            if (ad.startsWith("ENCOD") || ad.startsWith("DECOD")) "telefonun video donanımı bu videoyu işleyemedi ($ad). Stüdyo'yu kapatıp açıp yeniden dene." else "video işlenemedi ($ad)" }
+        else -> e?.message ?: e?.javaClass?.simpleName ?: "bilinmeyen hata"
+    }
+
+    private suspend fun kodla(ctx: Context, uri: String, basMs: Long, sonMs: Long, hiz: Float, sesli: Boolean, don: Int, kodlamadan: Boolean, ilerle: (Int) -> Unit): File =
         withContext(Dispatchers.Main) {
+            val kisa = if (kodlamadan) 0 else withContext(Dispatchers.IO) { Medya.incele(ctx, Uri.parse(uri)).let { minOf(it.gen, it.yuk) } }
             val cikti = File(Depo.dizin("hiz"), yeniId() + ".mp4")
             val mib = MediaItem.Builder().setUri(Uri.parse(uri))
             if (sonMs >= 0) mib.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(basMs).setEndPositionMs(sonMs).build())
@@ -47,11 +71,12 @@ object HizIsleyici {
             val d = ((don % 360) + 360) % 360
             // Media3 açıyı saat yönünün tersine alır: saat yönünde d derece = 360 - d
             if (d != 0) goruntu += ScaleAndRotateTransformation.Builder().setRotationDegrees((360 - d).toFloat()).build()
+            if (kisa > 2160) goruntu += Presentation.createForShortSide(2160)
             val eb = EditedMediaItem.Builder(mi).setEffects(Effects(sesler, goruntu))
             if (!sesli) eb.setRemoveAudio(true)
             val comp = Composition.Builder(listOf(EditedMediaItemSequence.Builder(listOf(eb.build())).build()))
-                .setHdrMode(Disa.HDR_COZUCU).build()
-            Kayit.yaz("Hız: ${yaz(hiz)} döndürme=$d° $basMs-$sonMs ms ses=$sesli → ${cikti.name}")
+                .setHdrMode(if (kodlamadan) Composition.HDR_MODE_KEEP_HDR else Disa.HDR_COZUCU).build()
+            Kayit.yaz("Hız: ${yaz(hiz)} döndürme=$d° $basMs-$sonMs ms ses=$sesli ${if (kodlamadan) "kodlamadan" else "yeniden kodlanır, kısa kenar $kisa"} → ${cikti.name}")
             suspendCancellableCoroutine { c ->
                 val h = Handler(Looper.getMainLooper())
                 val tutucu = ProgressHolder()
@@ -64,7 +89,7 @@ object HizIsleyici {
                     }
                 }
                 val t = Transformer.Builder(ctx)
-                    .setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .also { if (!kodlamadan) it.setVideoMimeType(MimeTypes.VIDEO_H264) }.setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                             h.removeCallbacks(izle); if (c.isActive) c.resume(cikti)

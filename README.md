@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.69 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.70 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.70 (28.12.2026): Video döndürme yeniden kodlamadan
+
+- **Belirti (Ahmet, ekran görüntüsü):** 8K klipte Döndür → "Döndürülemedi: Codec exception … width=7680 height=4320". **Kök neden:** yalnız döndürmede bile görüntü baştan H.264'e kodlanıyordu; telefonun kodlayıcısı 8K H.264'ü açamıyor.
+- **Çözüm:** yalnız döndürmede görüntü yeniden kodlanmaz; dosyaya yön bilgisi yazılır (telefonun dikey çekimleri gibi). Kalite kaybı yok, bütün çözünürlüklerde çok daha hızlı. Alışılmadık dosyada eski yola (yeniden kodlama) düşer.
+- **Hız değişimi:** aynı kodlayıcıyı kullandığı için 8K'da o da hata verirdi; 4K'dan büyük kaynak işlenirken kısa kenar 2160'a iner (dışa aktarma da en çok 4K). Özgün dosya silinmez, 1×'te geri gelir.
+- Döndürme / hız kopyaları hiç silinmiyordu; artık bir proje silinince hiçbir projede kullanılmayanlar temizlenir.
+- 8K projede bu işlemler sırasında önizlemenin çözücüleri boşaltılır. Hata penceresinde kodek dökümü yerine kısa neden yazar; ayrıntı hata kaydındadır.
 
 ## Yerel 5.69 (26.12.2026): 8K kliplerde önizleme çökmesi ve kayıt güvenliği
 

@@ -137,6 +137,19 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
     /** Süren kişi kesme / takip taraması bitene kadar bekler (aynı çözücüyü ve işlemciyi kullanır; bitmeden kaydedilirse yazı arkaya geçmez). */
     fun taramaSuruyor(): Boolean = arkaIs?.isActive == true || takipIs?.isActive == true
+    /** 5.70: döndürme / hız işlemi. 8K projede önizlemenin çözücüleri önce boşaltılır (son kare ekranda kalır), iş bitince geri açılır. */
+    private suspend fun dosyaIsle(uri: String, basMs: Long, sonMs: Long, hiz: Float, sesli: Boolean, don: Int, ilerle: (Int) -> Unit): File {
+        if (!cokBuyuk() || onizlemeKapali) return HizIsleyici.isle(ctx, uri, basMs, sonMs, hiz, sesli, don, ilerle)
+        onizlemeKapali = true
+        try {
+            kompSil(); player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null
+            delay(300)      // çözücüler arka planda bırakılır
+            return HizIsleyici.isle(ctx, uri, basMs, sonMs, hiz, sesli, don, ilerle)
+        } finally {
+            onizlemeKapali = false
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 && !videoKapali()) player.prepare()
+        }
+    }
     suspend fun disaOncesiTarama() { while (taramaSuruyor()) delay(200) }
 
     // ---------- zaman çizelgesi ----------
@@ -2904,9 +2917,9 @@ class EditorDurum(private val ctx: Context, id: String) {
                 kapsam.launch {
                     player.pause()
                     mesgul.value = "Hız: normal (1×) · döndürme korunuyor…"
-                    val r = runCatching { HizIsleyici.isle(ctx, aUri, 0, -1, 1f, k.sesVar, k.don) { pr -> mesgul.value = "Hız: normal (1×) · döndürme korunuyor %$pr" } }
+                    val r = runCatching { dosyaIsle(aUri, 0, -1, 1f, k.sesVar, k.don) { pr -> mesgul.value = "Hız: normal (1×) · döndürme korunuyor %$pr" } }
                     val f = r.getOrNull()
-                    if (f == null) { mesgul.value = null; r.exceptionOrNull()?.let { Kayit.hata("klip hızı 1×", it) }; uyari.value = "Hız geri alınamadı: ${r.exceptionOrNull()?.message ?: "bilinmeyen hata"}"; return@launch }
+                    if (f == null) { mesgul.value = null; r.exceptionOrNull()?.let { Kayit.hata("klip hızı 1×", it) }; uyari.value = "Hız geri alınamadı: ${HizIsleyici.neden(r.exceptionOrNull())}"; return@launch }
                     val u = Uri.fromFile(f)
                     val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, u) }.getOrNull() }
                     mesgul.value = null
@@ -2925,12 +2938,12 @@ class EditorDurum(private val ctx: Context, id: String) {
         kapsam.launch {
             player.pause()
             mesgul.value = "Hız uygulanıyor (${HizIsleyici.yaz(h)})…"
-            val r = runCatching { HizIsleyici.isle(ctx, aUri, aBas, aSon, h, k.sesVar, k.don) { pr -> mesgul.value = "Hız uygulanıyor (${HizIsleyici.yaz(h)}) %$pr" } }
+            val r = runCatching { dosyaIsle(aUri, aBas, aSon, h, k.sesVar, k.don) { pr -> mesgul.value = "Hız uygulanıyor (${HizIsleyici.yaz(h)}) %$pr" } }
             val f = r.getOrNull()
             if (f == null) {
                 mesgul.value = null
                 r.exceptionOrNull()?.let { Kayit.hata("klip hızı", it) }
-                uyari.value = "Hız uygulanamadı: ${r.exceptionOrNull()?.message ?: "bilinmeyen hata"}"
+                uyari.value = "Hız uygulanamadı: ${HizIsleyici.neden(r.exceptionOrNull())}"
                 return@launch
             }
             val u = Uri.fromFile(f)
@@ -2992,13 +3005,15 @@ class EditorDurum(private val ctx: Context, id: String) {
                     guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else it.copy(uri = kaynak, don = 0, donKaynak = "", takip = null, arkada = it.arkada?.sifirla(), yol = emptyList(),
                         gen = b?.gen?.takeIf { g -> g > 0 } ?: (if (it.don % 180 != 0) it.yuk else it.gen), yuk = b?.yuk?.takeIf { y -> y > 0 } ?: (if (it.don % 180 != 0) it.gen else it.yuk), kayX = 0f, kayY = 0f) }) }
                 } else {
-                    val f = if (hizli) HizIsleyici.isle(ctx, kaynak, k.asilBasMs, k.asilSonMs, k.hiz, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
-                        else HizIsleyici.isle(ctx, kaynak, 0, -1, 1f, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
+                    val f = if (hizli) dosyaIsle(kaynak, k.asilBasMs, k.asilSonMs, k.hiz, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
+                        else dosyaIsle(kaynak, 0, -1, 1f, k.sesVar, d) { pr -> mesgul.value = "Döndürülüyor (${donAdi(d)})$ek %$pr" }
                     val u = Uri.fromFile(f)
                     val b = withContext(Dispatchers.IO) { runCatching { Medya.incele(ctx, u) }.getOrNull() }
                     val ters = (d - k.don) % 180 != 0
                     guncelle(true) { p -> p.copy(klipler = p.klipler.map { if (it.id != id) it else {
-                        val g = b?.gen?.takeIf { x -> x > 0 } ?: (if (ters) it.yuk else it.gen); val y = b?.yuk?.takeIf { x -> x > 0 } ?: (if (ters) it.gen else it.yuk)
+                        // 5.70: hızlı 8K klip 4K'ya işlenir; klipte özgün ölçü tutulur (1×'e dönünce özgün dosya geri gelir)
+                        val bo = b?.takeIf { _ -> !(hizli && minOf(it.gen, it.yuk) > 2160) }
+                        val g = bo?.gen?.takeIf { x -> x > 0 } ?: (if (ters) it.yuk else it.gen); val y = bo?.yuk?.takeIf { x -> x > 0 } ?: (if (ters) it.gen else it.yuk)
                         if (hizli) { val sure = b?.sureMs?.takeIf { x -> x > 0 } ?: it.sonMs
                             it.copy(uri = u.toString(), basMs = 0, sonMs = sure, kaynakSureMs = sure, gen = g, yuk = y, don = d, donKaynak = "", takip = null, arkada = it.arkada?.sifirla(), yol = emptyList(), kayX = 0f, kayY = 0f) }
                         else { val tam = b?.sureMs?.takeIf { x -> x > 0 } ?: it.kaynakSureMs
@@ -3015,7 +3030,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         } catch (e: kotlinx.coroutines.CancellationException) {
             mesaj.value = "Döndürme durduruldu"; throw e
         } catch (e: Throwable) {
-            Kayit.hata("döndür", e); uyari.value = "Döndürülemedi: ${e.message ?: e.javaClass.simpleName}"; return false
+            Kayit.hata("döndür", e); uyari.value = "Döndürülemedi: ${HizIsleyici.neden(e)}"; return false
         } finally {
             mesgul.value = null; mesgulIptal.value = null
         }

@@ -136,13 +136,15 @@ object Depo {
                     // 4.72: hızın ve döndürmenin özgün kaynakları da korunur (izinleri bırakılmaz, dosyaları silinmez)
                     for (x in listOf(k.asilUri, k.donKaynak)) if (x.isNotEmpty()) { uriler += x; Uri.parse(x).path?.let { yollar += it } } }
                 p.klipler.forEach { k -> k.arkada?.maske?.let { if (it.isNotEmpty()) yollar += it } }   // 5.56: arkada yazı maskeleri
+                // 5.70: döndürme / hız kopyaları ("hiz") da temizlenir (hiç silinmiyor, birikiyordu); kapağın kaynak karesi korunur
+                p.kapak.kaynakUri.takeIf { it.isNotEmpty() }?.let { uriler += it; Uri.parse(it).path?.let { y -> yollar += y } }
                 p.muzik?.let { uriler += it.uri }
                 p.sesler.forEach { yollar += it.yol; if (it.islenmis.isNotEmpty()) yollar += it.islenmis }   // 3.90: işlenmiş efekt dosyası da korunur
                 p.logo?.let { yollar += it.yol }
                 p.katmanlar.forEach { if (it.yol.isNotEmpty()) { if (it.tur == "ses") uriler += it.yol else yollar += it.yol } }
                 p.nesneler.forEach { yollar += it.yol; if (it.kareDizin.isNotEmpty()) yollar += it.kareDizin; if (it.orjYol.isNotEmpty()) yollar += it.orjYol }
             }
-            for (d in listOf("foto", "ses", "logo", "medya", "nesne", "katman", "maske")) dizin(d).listFiles()?.forEach { if (it.path !in yollar) { if (it.isDirectory) it.deleteRecursively() else it.delete() } }
+            for (d in listOf("foto", "ses", "logo", "medya", "nesne", "katman", "maske", "hiz")) dizin(d).listFiles()?.forEach { if (it.path !in yollar) { if (it.isDirectory) it.deleteRecursively() else it.delete() } }
             val cr = app.contentResolver
             for (izin in cr.persistedUriPermissions) if (izin.uri.toString() !in uriler) {
                 try { cr.releasePersistableUriPermission(izin.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}

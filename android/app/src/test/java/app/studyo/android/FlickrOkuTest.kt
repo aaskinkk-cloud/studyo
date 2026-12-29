@@ -20,7 +20,7 @@ class FlickrOkuTest {
         val istek = ArrayList<String>()
         val s = FlickrOku.listele("kabatas", A) { a -> istek += a.substringAfter(A)
             baslik + (1..(if ("/with/" in a) 38 else 24)).joinToString("") { link(it) } }!!
-        assertEquals((1..38).map { no(it) }, s.sira); assertEquals(38, s.toplam); assertEquals(listOf("/", "/with/${no(24)}", "/with/${no(38)}", "/page2"), istek)
+        assertEquals((1..38).map { no(it) }, s.sira); assertEquals(38, s.toplam); assertEquals(listOf("/", "/with/${no(24)}"), istek)
     }
     @Test fun eksikOldugunuBilir() = runBlocking {
         val s = FlickrOku.listele("kabatas", A) { a -> if ("/with/" in a) null else baslik + (1..24).joinToString("") { link(it) } }!!
@@ -33,11 +33,16 @@ class FlickrOkuTest {
     @Test fun kopanBaglantiYenidenDenenir() = runBlocking {
         val bekle = ArrayList<Long>(); var n = 0; var koptu = 0
         val r = YenidenDene.yap(bekle = { bekle += it }, koptu = { koptu++ }) { if (++n < 4) throw java.net.SocketException("Connection reset"); "b" }
-        assertEquals("b", r); assertEquals(3, koptu); assertEquals(listOf(300L, 600L, 1200L), bekle)
+        assertEquals("b", r); assertEquals(3, koptu); assertEquals(listOf(50L, 200L, 500L), bekle)
         n = 0; val h = runCatching { YenidenDene.yap(bekle = { }) { n++; throw java.net.SocketException("x") } }
         assertTrue(h.exceptionOrNull() is java.io.IOException); assertEquals(YenidenDene.EN_COK, n)
         n = 0; val i = runCatching { YenidenDene.yap(bekle = { }) { n++; throw java.util.concurrent.CancellationException() } }
         assertTrue(i.isFailure); assertEquals(1, n)
+    }
+    @Test fun kosutIndirmedeSiraKorunur() = runBlocking {
+        val ayni = java.util.concurrent.atomic.AtomicInteger(); var enCok = 0
+        val r = YenidenDene.kosut((1..20).toList(), 6) { _, a -> enCok = maxOf(enCok, ayni.incrementAndGet()); kotlinx.coroutines.delay((21L - a) * 3); ayni.decrementAndGet(); a }
+        assertEquals((1..20).toList(), r); assertEquals(6, enCok)
     }
     @Test fun enBuyukBoyutOnce() {
         val g = FlickrOku.gorseller(FlickrOku.duz(link(1) + """"\/\/live.staticflickr.com\/3004\/${no(1)}_aaaa1111_k.jpg""""))[no(1)]!!

@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 3.81: Google Fotoğraflar paylaşılan albüm bağlantısından fotoğrafları (ve videoları) almak — ücretsiz, hesap/anahtar gerekmez.
@@ -38,7 +39,8 @@ object AlbumIndir {
         repeat(6) {          // yönlendirmeleri elle izle (goo.gl → photos.google.com)
             val c = URL(u).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
-            c.connectTimeout = 15_000; c.readTimeout = 30_000
+            if (kimlik == MASAUSTU) { c.connectTimeout = 8_000; c.readTimeout = 12_000 }   // Flickr: küçük dosyalar; takılan istek uzun beklenmez, yinelenir
+            else { c.connectTimeout = 15_000; c.readTimeout = 30_000 }
             c.setRequestProperty("User-Agent", kimlik); c.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9")
             val kod = c.responseCode
             if (kod in 300..399) { val y = c.getHeaderField("Location"); c.disconnect(); if (y.isNullOrEmpty()) throw Exception("yönlendirme boş"); u = URL(URL(u), y).toString() }
@@ -62,8 +64,8 @@ object AlbumIndir {
     /** @return indirilen dosyaların adresleri ve (varsa) hata metni. ilerleme(sıra, toplam). */
     suspend fun indir(ctx: Context, link: String, ilerleme: (Int, Int) -> Unit): Pair<List<Uri>, String?> = withContext(Dispatchers.IO) {
         if (flickrMi(link)) return@withContext flickr(ctx, link, ilerleme)
-        var kopma = 0; var yanit = 200
-        val html = try { YenidenDene.yap(koptu = { kopma++ }) {
+        val kopma = AtomicInteger(); var yanit = 200
+        val html = try { YenidenDene.yap(koptu = { kopma.incrementAndGet() }) {
             val c = ac(link); mesgulse(c)
             try { if (c.responseCode != 200) { yanit = c.responseCode; "" } else c.inputStream.bufferedReader().readText() }
             finally { c.disconnect() }
@@ -73,21 +75,22 @@ object AlbumIndir {
         Kayit.yaz("Google Fotoğraflar albümü: ${adresler.size} öğe (${html.length} bayt sayfa)")
         if (adresler.isEmpty()) return@withContext emptyList<Uri>() to "Albümde fotoğraf bulunamadı. Bağlantı paylaşımı açık mı? (Google Fotoğraflar › albüm › Paylaş › Bağlantı oluştur)"
         val dizin = File(ctx.filesDir, "albumler/" + (link.hashCode().toLong() and 0xffffffffL).toString(16)).apply { mkdirs() }
-        val sonuc = ArrayList<Uri>(); var hata = 0
-        adresler.forEachIndexed { i, a ->
+        val biten = AtomicInteger(); ilerleme(0, adresler.size)
+        val gelen = YenidenDene.kosut(adresler, 3) { i, a ->   // 5.76: üçü birden (özgün dosyalar ve videolar büyük)
             ensureActive()
-            ilerleme(i + 1, adresler.size)
+            var son: Uri? = null
+            run {
             val hazir = dizin.listFiles()?.firstOrNull { it.nameWithoutExtension == "%03d".format(i + 1) && it.length() > 0 }
-            if (hazir != null) { sonuc += Uri.fromFile(hazir); return@forEachIndexed }
+            if (hazir != null) { son = Uri.fromFile(hazir); return@run }
             try {
                 // 4.36 KÖK NEDEN ("albümdeki video fotoğraf olarak geliyor"): =d video öğesinde videonun kapak resmini verir. Önce =dv
                 // (video dosyası) denenir; video gelirse o indirilir, değilse =d (fotoğrafın özgün dosyası).
                 // 5.75: =dv isteği koparsa video, kapak resmi sanılıyordu → önce yeniden denenir
-                val cv = try { YenidenDene.yap(4, koptu = { kopma++ }) { ac("$a=dv").also { mesgulse(it) } } } catch (e: java.io.IOException) { null }
+                val cv = try { YenidenDene.yap(4, koptu = { kopma.incrementAndGet() }) { ac("$a=dv").also { mesgulse(it) } } } catch (e: java.io.IOException) { null }
                 val videoMu = cv != null && runCatching { cv.responseCode == 200 && (cv.contentType ?: "").startsWith("video/") }.getOrDefault(false)
                 if (!videoMu) runCatching { cv?.disconnect() }
                 var ilk = if (videoMu) cv else null
-                val f = YenidenDene.yap(koptu = { kopma++ }) {
+                val f = YenidenDene.yap(koptu = { kopma.incrementAndGet() }) {
                     val c = ilk ?: ac(if (videoMu) "$a=dv" else "$a=d"); ilk = null          // =d: özgün dosya (çekim tarihi bilgisiyle)
                     mesgulse(c)
                     val tur = c.contentType ?: ""
@@ -102,19 +105,22 @@ object AlbumIndir {
                     if (c.responseCode != 200 || uz == null) { c.disconnect(); null }
                     else File(dizin, "%03d$uz".format(i + 1)).also { govdeyi(c, File(dizin, "%03d.yarim".format(i + 1)), it) }
                 }
-                if (f != null) sonuc += Uri.fromFile(f) else hata++
-            } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { hata++; Kayit.hata("albüm öğesi ${i + 1}", e) }
+                if (f != null) son = Uri.fromFile(f)
+            } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { Kayit.hata("albüm öğesi ${i + 1}", e) }
+            }
+            ilerleme(biten.incrementAndGet(), adresler.size); son
         }
-        if (kopma > 0) Kayit.yaz("Albüm: bağlantı $kopma kez koptu, yeniden denendi; inemeyen $hata")
+        val sonuc = gelen.filterNotNull(); val hata = gelen.size - sonuc.size
+        if (kopma.get() > 0) Kayit.yaz("Albüm: bağlantı ${kopma.get()} kez koptu, yeniden denendi; inemeyen $hata")
         sonuc to (if (hata > 0) "$hata öğe indirilemedi. Aynı bağlantıyı yeniden eklersen inenler hazır gelir, eksikler denenir." else null)
     }
 
     /** 5.73 (Ahmet: "direkt linkten çeksek, Google Photos mantığı"): herkese açık Flickr albümü. Flickr'ın girişsiz ziyaretçiye verdiği en büyük boyut alınır. */
     private suspend fun flickr(ctx: Context, link: String, ilerleme: (Int, Int) -> Unit): Pair<List<Uri>, String?> {
-        val is_ = currentCoroutineContext(); var kopma = 0
-        suspend fun sayfa(adres: String): Pair<Int, String> = YenidenDene.yap(koptu = { kopma++ }) { val c = ac(adres, MASAUSTU); mesgulse(c)
+        val is_ = currentCoroutineContext(); val kopma = AtomicInteger()
+        suspend fun sayfa(adres: String): Pair<Int, String> = YenidenDene.yap(koptu = { kopma.incrementAndGet() }) { val c = ac(adres, MASAUSTU); mesgulse(c)
             try { c.responseCode.let { k -> k to if (k == 200) c.inputStream.bufferedReader().readText() else "" } } finally { c.disconnect() } }
-        val (kul, no) = FlickrOku.album(link) ?: try { YenidenDene.yap(koptu = { kopma++ }) { val c = ac(link, MASAUSTU); mesgulse(c); try { FlickrOku.album(c.url.toString()) } finally { c.disconnect() } } }
+        val (kul, no) = FlickrOku.album(link) ?: try { YenidenDene.yap(koptu = { kopma.incrementAndGet() }) { val c = ac(link, MASAUSTU); mesgulse(c); try { FlickrOku.album(c.url.toString()) } finally { c.disconnect() } } }
             catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { Kayit.hata("flickr bağlantısı", e); return emptyList<Uri>() to "Albüm açılamadı: internet bağlantısını kontrol et." }
             ?: return emptyList<Uri>() to "Bu bir Flickr albüm bağlantısı değil. Flickr'da albümü aç › Paylaş › bağlantıyı kopyala."
         var kod = 0
@@ -130,9 +136,9 @@ object AlbumIndir {
         suspend fun fotoSayfasi(id: String): List<FlickrOku.Gorsel> = try { FlickrOku.gorseller(FlickrOku.duz(sayfa("https://www.flickr.com/photos/$kul/$id/").second))[id] } catch (e: java.io.IOException) { null } ?: emptyList()
         val tekTek = s.sira.none { id -> s.gorsel[id]!!.any { FlickrOku.buyukMu(it.ek) } } && fotoSayfasi(s.sira[0]).any { FlickrOku.buyukMu(it.ek) }
         val dizin = File(ctx.filesDir, "albumler/flickr_$no").apply { mkdirs() }
-        val sonuc = ArrayList<Uri>(); var hata = 0
-        for ((i, id) in s.sira.withIndex()) {
-            is_.ensureActive(); ilerleme(i + 1, s.sira.size)
+        val biten = AtomicInteger(); ilerleme(0, s.sira.size); val bas = System.currentTimeMillis()
+        val gelen = YenidenDene.kosut(s.sira, 6) { _, id ->   // 5.76 (Ahmet: "çok yavaş alıyor"): tek tek değil, altısı birden; sıra korunur
+            is_.ensureActive()
             val adaylar = FlickrOku.adaylar(s.gorsel[id]!! + if (tekTek) fotoSayfasi(id) else emptyList())
             // 5.75 KÖK NEDEN ("38 fotoğrafın 18'i küçük geldi"): bağlantı kopunca sıradaki KÜÇÜK boyuta geçiliyordu. Küçük boyuta yalnız sunucu
             // "bu boyut yok" derse geçilir; ağ hatasında aynı boyut yeniden denenir.
@@ -141,7 +147,7 @@ object AlbumIndir {
                 for (g in adaylar) {
                     val hedef = File(dizin, "${id}_${g.ek.ifEmpty { "500" }}." + g.adres.substringAfterLast('.'))
                     if (hedef.length() > 0) { f = hedef; break }
-                    val indi = YenidenDene.yap(koptu = { kopma++ }) {
+                    val indi = YenidenDene.yap(koptu = { kopma.incrementAndGet() }) {
                         is_.ensureActive()
                         val c = ac(g.adres, MASAUSTU); mesgulse(c)
                         if (c.responseCode == 200 && (c.contentType ?: "").startsWith("image/") && !c.url.toString().contains("unavailable")) { govdeyi(c, File(dizin, "$id.yarim"), hedef); true }
@@ -150,12 +156,14 @@ object AlbumIndir {
                     if (indi) { f = hedef; break }
                 }
             } catch (e: java.io.IOException) { Kayit.hata("flickr fotoğrafı $id", e) }
-            if (f != null) sonuc += Uri.fromFile(f) else hata++
+            ilerleme(biten.incrementAndGet(), s.sira.size); f
         }
+        val sonuc = gelen.filterNotNull().map { Uri.fromFile(it) }; val hata = gelen.size - sonuc.size
+        Kayit.yaz("Flickr: ${sonuc.size} fotoğraf ${(System.currentTimeMillis() - bas) / 1000} sn'de")
         val not = listOfNotNull(
             if (s.sira.size < s.toplam) "albümde ${s.toplam} fotoğraf yazıyor, ${s.sira.size} tanesi okunabildi" else null,
             if (hata > 0) "$hata fotoğraf indirilemedi; aynı bağlantıyı yeniden eklersen inenler hazır gelir, eksikler denenir" else null)
-        if (kopma > 0) Kayit.yaz("Flickr: bağlantı $kopma kez koptu, yeniden denendi; inemeyen $hata")
+        if (kopma.get() > 0) Kayit.yaz("Flickr: bağlantı ${kopma.get()} kez koptu, yeniden denendi; inemeyen $hata")
         return sonuc to not.joinToString(" · ").ifEmpty { null }
     }
 }

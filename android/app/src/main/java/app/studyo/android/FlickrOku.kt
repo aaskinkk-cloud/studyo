@@ -42,9 +42,10 @@ object FlickrOku {
         for (sayfa in 1..100) {
             val h = duz(getir(if (sayfa == 1) "$kok/" else "$kok/page$sayfa") ?: if (sayfa == 1) return null else break)
             if (sayfa == 1) toplam = toplam(h)
-            if (!al(h)) break
+            if (!al(h) || sira.size == toplam) break   // 5.76: sayfada yazan sayıya ulaşıldıysa fazladan sayfa istenmez
             var adim = 0
-            while (adim++ < 50 && al(duz(getir("$kok/with/${sira.last()}") ?: break))) { }
+            while (adim++ < 50 && sira.size != toplam && al(duz(getir("$kok/with/${sira.last()}") ?: break))) { }
+            if (sira.size == toplam) break
         }
         return Sonuc(sira.filter { it in gorsel }, gorsel, maxOf(toplam, sira.size))
     }

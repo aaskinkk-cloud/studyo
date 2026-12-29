@@ -3,6 +3,7 @@ package app.studyo.android
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -21,7 +22,10 @@ object AlbumIndir {
     /** Paylaşılan metinden gelen albüm isteği (Ana ekran ↔ editör). */
     val istek = MutableStateFlow<String?>(null)
 
-    private val LINK = Regex("""https?://(photos\.app\.goo\.gl|photos\.google\.com|goo\.gl/photos)/\S+""")
+    // 5.73: Flickr albümü — flic.kr/s/… kısa bağlantısı ya da flickr.com/photos/<ad>/albums/<no>
+    private val LINK = Regex("""https?://(?:(?:photos\.app\.goo\.gl|photos\.google\.com|goo\.gl/photos|flic\.kr/s)/\S+|(?:www\.|m\.)?flickr\.com/photos/[^/\s]+/(?:sets|albums)/\d+\S*)""")
+    fun flickrMi(link: String) = link.contains("flic.kr/") || link.contains("flickr.com/")
+    private const val MASAUSTU = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
     private val GORSEL = Regex(""""(https://lh3\.googleusercontent\.com/pw/[A-Za-z0-9_\-]+)",(\d+),(\d+)""")
     private const val TARAYICI = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
@@ -29,13 +33,13 @@ object AlbumIndir {
     /** 3.96: metindeki bütün albüm bağlantıları (sırayla, tekrarsız). */
     fun baglar(metin: String?): List<String> = metin?.let { m -> LINK.findAll(m).map { it.value.trimEnd('.', ',', ')', '"') }.distinct().toList() } ?: emptyList()
 
-    private fun ac(adres: String): HttpURLConnection {
+    private fun ac(adres: String, kimlik: String = TARAYICI): HttpURLConnection {
         var u = adres
         repeat(6) {          // yönlendirmeleri elle izle (goo.gl → photos.google.com)
             val c = URL(u).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = 15_000; c.readTimeout = 30_000
-            c.setRequestProperty("User-Agent", TARAYICI); c.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9")
+            c.setRequestProperty("User-Agent", kimlik); c.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9")
             val kod = c.responseCode
             if (kod in 300..399) { val y = c.getHeaderField("Location"); c.disconnect(); if (y.isNullOrEmpty()) throw Exception("yönlendirme boş"); u = URL(URL(u), y).toString() }
             else return c
@@ -45,6 +49,7 @@ object AlbumIndir {
 
     /** @return indirilen dosyaların adresleri ve (varsa) hata metni. ilerleme(sıra, toplam). */
     suspend fun indir(ctx: Context, link: String, ilerleme: (Int, Int) -> Unit): Pair<List<Uri>, String?> = withContext(Dispatchers.IO) {
+        if (flickrMi(link)) return@withContext flickr(ctx, link, ilerleme)
         val html = try {
             val c = ac(link)
             try { if (c.responseCode != 200) return@withContext emptyList<Uri>() to "Albüm açılamadı (kod ${c.responseCode})."; c.inputStream.bufferedReader().readText() }
@@ -86,5 +91,54 @@ object AlbumIndir {
             } catch (e: Exception) { hata++; Kayit.hata("albüm öğesi ${i + 1}", e) }
         }
         sonuc to (if (hata > 0) "$hata öğe indirilemedi." else null)
+    }
+
+    /** 5.73 (Ahmet: "direkt linkten çeksek, Google Photos mantığı"): herkese açık Flickr albümü. Flickr'ın girişsiz ziyaretçiye verdiği en büyük boyut alınır. */
+    private suspend fun flickr(ctx: Context, link: String, ilerleme: (Int, Int) -> Unit): Pair<List<Uri>, String?> {
+        val is_ = currentCoroutineContext()
+        fun sayfa(adres: String): Pair<Int, String> { val c = ac(adres, MASAUSTU)
+            return try { c.responseCode.let { k -> k to if (k == 200) c.inputStream.bufferedReader().readText() else "" } } finally { c.disconnect() } }
+        val (kul, no) = FlickrOku.album(link) ?: try { val c = ac(link, MASAUSTU); try { FlickrOku.album(c.url.toString()) } finally { c.disconnect() } }
+            catch (e: Exception) { Kayit.hata("flickr bağlantısı", e); return emptyList<Uri>() to "Albüm açılamadı: internet bağlantısını kontrol et." }
+            ?: return emptyList<Uri>() to "Bu bir Flickr albüm bağlantısı değil. Flickr'da albümü aç › Paylaş › bağlantıyı kopyala."
+        var kod = 0
+        val s = FlickrOku.listele(kul, no) { a -> is_.ensureActive()
+            try { val (k, h) = sayfa(a); if (kod == 0 || k != 200) kod = k; h.ifEmpty { null } } catch (e: java.io.IOException) { Kayit.hata("flickr sayfası", e); null } }
+        Kayit.yaz("Flickr albümü $no: ${s?.sira?.size ?: 0} / ${s?.toplam ?: 0} fotoğraf (yanıt $kod)")
+        if (s == null || s.sira.isEmpty()) return emptyList<Uri>() to when (kod) {
+            0 -> "Albüm açılamadı: internet bağlantısını kontrol et."
+            403, 404 -> "Albüm açılamadı. Flickr'da herkese açık (Public) olmalı."
+            429 -> "Flickr çok sık istek nedeniyle beklemeye aldı. Birkaç dakika sonra yeniden dene."
+            else -> "Albümde fotoğraf okunamadı. Flickr'dan ZIP indirip buradan seçebilirsin." }
+        // albüm sayfasında büyük boyut yazmıyorsa ilk fotoğrafın kendi sayfasına bakılır; orada varsa her fotoğrafta sorulur
+        fun fotoSayfasi(id: String) = runCatching { FlickrOku.gorseller(FlickrOku.duz(sayfa("https://www.flickr.com/photos/$kul/$id/").second))[id] }.getOrNull() ?: emptyList()
+        val tekTek = s.sira.none { id -> s.gorsel[id]!!.any { FlickrOku.buyukMu(it.ek) } } && fotoSayfasi(s.sira[0]).any { FlickrOku.buyukMu(it.ek) }
+        val dizin = File(ctx.filesDir, "albumler/flickr_$no").apply { mkdirs() }
+        val sonuc = ArrayList<Uri>(); var hata = 0; var kucuk = 0
+        for ((i, id) in s.sira.withIndex()) {
+            is_.ensureActive(); ilerleme(i + 1, s.sira.size)
+            val adaylar = FlickrOku.adaylar(s.gorsel[id]!! + if (tekTek) fotoSayfasi(id) else emptyList())
+            var f: File? = null
+            for (g in adaylar) {
+                val ad = "${id}_${g.ek.ifEmpty { "500" }}." + g.adres.substringAfterLast('.')
+                val hedef = File(dizin, ad); if (hedef.length() > 0) f = hedef
+                else try {
+                    val c = ac(g.adres, MASAUSTU)
+                    try {
+                        if (c.responseCode == 200 && (c.contentType ?: "").startsWith("image/") && !c.url.toString().contains("unavailable")) {
+                            val y = File(dizin, "$id.yarim"); c.inputStream.use { gi -> y.outputStream().use { gi.copyTo(it, 256 * 1024) } }
+                            if (y.length() > 0 && y.renameTo(hedef)) f = hedef else y.delete()
+                        }
+                    } finally { c.disconnect() }
+                } catch (e: java.io.IOException) { Kayit.hata("flickr fotoğrafı $id", e) }
+                if (f != null) { if (!FlickrOku.buyukMu(g.ek)) kucuk++; break }
+            }
+            if (f != null) sonuc += Uri.fromFile(f) else hata++
+        }
+        val not = listOfNotNull(
+            if (s.sira.size < s.toplam) "albümde ${s.toplam} fotoğraf yazıyor, ${s.sira.size} tanesi okunabildi" else null,
+            if (hata > 0) "$hata fotoğraf indirilemedi" else null,
+            if (kucuk > 0) "$kucuk fotoğraf en çok 1024 piksel geldi; Flickr bağlantıdan daha büyüğünü vermiyor. Özgün boyut için ZIP kullan" else null)
+        return sonuc to not.joinToString(" · ").ifEmpty { null }
     }
 }

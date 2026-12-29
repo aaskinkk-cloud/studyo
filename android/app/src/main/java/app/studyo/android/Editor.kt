@@ -1204,7 +1204,7 @@ private fun KlipSeridi(vm: EditorDurum, p: Proje, sec: Int, ekle: () -> Unit, ku
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Simge("baglanti", Renk.yazi, 24.dp)
                     Text("Albüm", color = Renk.yazi, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-                    Text("Google · ZIP", color = Renk.soluk, fontSize = 9.5.sp, maxLines = 1)
+                    Text("Google·Flickr·ZIP", color = Renk.soluk, fontSize = 9.5.sp, maxLines = 1)
                 }
             }
         }
@@ -2320,7 +2320,7 @@ private fun AlbumPenceresi(vm: EditorDurum, kapat: () -> Unit) {
     }
     val zipSec = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> if (l.isNotEmpty()) { vm.ekle(l); kapat() } }   // 5.72
     AlertDialog(onDismissRequest = kapat, containerColor = Renk.kart,
-        title = { Text("Google Fotoğraflar albümleri", color = Renk.yazi, fontSize = 16.sp) },
+        title = { Text("Albüm ekle", color = Renk.yazi, fontSize = 16.sp) },
         text = {
             Column {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).border(1.5.dp, Renk.turuncu, RoundedCornerShape(12.dp)).clickable { zipSec.launch(ZipAlbum.TURLER) }.padding(12.dp),
@@ -2330,15 +2330,15 @@ private fun AlbumPenceresi(vm: EditorDurum, kapat: () -> Unit) {
                         Text("Flickr'dan indirdiğin .zip · birden fazla seçilebilir", color = Renk.soluk, fontSize = 11.5.sp) }
                 }
                 OutlinedTextField(metin, { metin = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp), singleLine = false, minLines = 3, maxLines = 8,
-                    label = { Text("Albüm bağlantıları (her satıra bir tane)") }, placeholder = { Text("https://photos.app.goo.gl/…") })
+                    label = { Text("Albüm bağlantıları (her satıra bir tane)") }, placeholder = { Text("https://photos.app.goo.gl/… ya da https://flic.kr/s/…") })
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (linkler.isEmpty()) "Bağlantı yok" else "${linkler.size} albüm", color = if (linkler.isEmpty()) Renk.soluk else Renk.turuncu, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                     SimgeDugme("yukle", "Panodan ekle", renk = Renk.turuncu) { panodan() }
                 }
-                Text(if (link != null) "Albümlerdeki fotoğraf ve videolar sırayla, özgün boyutlarında indirilip videoya eklenir (albüm sırasıyla)." else "Bağlantıları yapıştır (photos.app.goo.gl ya da photos.google.com/share).",
+                Text(if (link != null) (if (linkler.any { AlbumIndir.flickrMi(it) }) "Fotoğraflar albüm sırasıyla indirilip videoya eklenir. Flickr bağlantıdan genellikle en çok 1024 piksel verir." else "Albümlerdeki fotoğraf ve videolar sırayla, özgün boyutlarında indirilip videoya eklenir (albüm sırasıyla).") else "Google Fotoğraflar ya da Flickr albüm bağlantısını yapıştır.",
                     color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 AcilirNot("Google Fotoğraflar'da albümü aç › Paylaş › Bağlantı oluştur › kopyala (ya da doğrudan Stüdyo'yu seç). " +
-                    "Bağlantı \"bağlantıya sahip olan herkes\" ile paylaşılmış olmalı. Yalnız birkaç fotoğraf istiyorsan: Google Fotoğraflar'da seç › Paylaş › Stüdyo.")
+                    "Bağlantı \"bağlantıya sahip olan herkes\" ile paylaşılmış olmalı. Yalnız birkaç fotoğraf istiyorsan: Google Fotoğraflar'da seç › Paylaş › Stüdyo.\n\nFlickr: albüm herkese açık (Public) olmalı. Albümü aç › Paylaş › bağlantıyı kopyala (flic.kr/s/…).")
             }
         },
         confirmButton = { TextButton(enabled = link != null, onClick = { vm.albumAl(linkler); kapat() }) {

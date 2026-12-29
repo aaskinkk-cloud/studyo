@@ -2,9 +2,14 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.72 (yerel, deneme; 29.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.73 (yerel, deneme; 29.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.73 (29.12.2026): Flickr albümü bağlantıdan
+- Albüm penceresi Flickr albüm bağlantısını da alır (`flic.kr/s/…`, `flickr.com/photos/<ad>/albums/<no>`); Google Fotoğraflar gibi yapıştırma, panodan ekleme, birden çok bağlantı ve Paylaş › Stüdyo çalışır.
+- `FlickrOku.kt` (Android'siz): sayfa ilk anda 24 fotoğraf yazar; eldeki son numarayla `/with/<no>` istenerek devamı alınır, sonra `/page2`… Sayfada yazan sayıdan az okunursa kullanıcıya söylenir. Testi: `FlickrOkuTest`.
+- Sınır: albüm herkese açık olmalı; Flickr girişsiz ziyaretçiye genellikle en çok 1024 piksel verir. Özgün boyut için ZIP (5.72).
 
 ## Yerel 5.72 (29.12.2026): ZIP albümleri (Flickr vb.)
 

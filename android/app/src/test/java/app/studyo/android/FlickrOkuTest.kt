@@ -30,6 +30,15 @@ class FlickrOkuTest {
         val s = FlickrOku.listele("k", A) { a -> "<span>150 photos</span>" + (if (a.endsWith("page2")) 101..124 else if (a.endsWith(no(124)) || a.endsWith(no(150))) 101..150 else if ("/with/" in a) 1..100 else 1..24).joinToString("") { link(it) } }!!
         assertEquals((1..150).map { no(it) }, s.sira)
     }
+    @Test fun kopanBaglantiYenidenDenenir() = runBlocking {
+        val bekle = ArrayList<Long>(); var n = 0; var koptu = 0
+        val r = YenidenDene.yap(bekle = { bekle += it }, koptu = { koptu++ }) { if (++n < 4) throw java.net.SocketException("Connection reset"); "b" }
+        assertEquals("b", r); assertEquals(3, koptu); assertEquals(listOf(300L, 600L, 1200L), bekle)
+        n = 0; val h = runCatching { YenidenDene.yap(bekle = { }) { n++; throw java.net.SocketException("x") } }
+        assertTrue(h.exceptionOrNull() is java.io.IOException); assertEquals(YenidenDene.EN_COK, n)
+        n = 0; val i = runCatching { YenidenDene.yap(bekle = { }) { n++; throw java.util.concurrent.CancellationException() } }
+        assertTrue(i.isFailure); assertEquals(1, n)
+    }
     @Test fun enBuyukBoyutOnce() {
         val g = FlickrOku.gorseller(FlickrOku.duz(link(1) + """"\/\/live.staticflickr.com\/3004\/${no(1)}_aaaa1111_k.jpg""""))[no(1)]!!
         val a = FlickrOku.adaylar(g); assertEquals(listOf("k", "b", "c", "z", ""), a.map { it.ek })

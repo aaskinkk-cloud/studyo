@@ -47,14 +47,28 @@ object AlbumIndir {
         throw Exception("çok fazla yönlendirme")
     }
 
+    /** 5.75: gövdeyi dosyaya yazar. Başarıda bağlantı kapatılmaz, sıradaki istek aynı bağlantıyı kullanır (her fotoğrafta yeni TLS el
+     *  sıkışması kopmaları artırıyordu); hatada kapatılır ve yarım dosya silinir. Sunucu meşgulse (429, 5xx) ağ hatası sayılır. */
+    private fun mesgulse(c: HttpURLConnection) { val k = c.responseCode; if (k == 429 || k >= 500) { c.disconnect(); throw java.io.IOException("sunucu yanıtı $k") } }
+    private fun govdeyi(c: HttpURLConnection, gecici: File, hedef: File) {
+        try {
+            c.inputStream.use { g -> gecici.outputStream().use { g.copyTo(it, 256 * 1024) } }
+            val beklenen = c.contentLengthLong
+            if (gecici.length() <= 0 || beklenen > 0 && gecici.length() != beklenen) throw java.io.IOException("eksik indi")
+        } catch (e: java.io.IOException) { c.disconnect(); gecici.delete(); throw e }
+        if (!gecici.renameTo(hedef)) { gecici.delete(); throw java.io.IOException("dosya yazılamadı") }
+    }
+
     /** @return indirilen dosyaların adresleri ve (varsa) hata metni. ilerleme(sıra, toplam). */
     suspend fun indir(ctx: Context, link: String, ilerleme: (Int, Int) -> Unit): Pair<List<Uri>, String?> = withContext(Dispatchers.IO) {
         if (flickrMi(link)) return@withContext flickr(ctx, link, ilerleme)
-        val html = try {
-            val c = ac(link)
-            try { if (c.responseCode != 200) return@withContext emptyList<Uri>() to "Albüm açılamadı (kod ${c.responseCode})."; c.inputStream.bufferedReader().readText() }
+        var kopma = 0; var yanit = 200
+        val html = try { YenidenDene.yap(koptu = { kopma++ }) {
+            val c = ac(link); mesgulse(c)
+            try { if (c.responseCode != 200) { yanit = c.responseCode; "" } else c.inputStream.bufferedReader().readText() }
             finally { c.disconnect() }
-        } catch (e: Exception) { Kayit.hata("albüm sayfası", e); return@withContext emptyList<Uri>() to "Albüm açılamadı: internet bağlantısını kontrol et." }
+        } } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { Kayit.hata("albüm sayfası", e); return@withContext emptyList<Uri>() to "Albüm açılamadı: internet bağlantısını kontrol et." }
+        if (yanit != 200) return@withContext emptyList<Uri>() to "Albüm açılamadı (kod $yanit)."
         val adresler = GORSEL.findAll(html).map { it.groupValues[1] }.distinct().toList()
         Kayit.yaz("Google Fotoğraflar albümü: ${adresler.size} öğe (${html.length} bayt sayfa)")
         if (adresler.isEmpty()) return@withContext emptyList<Uri>() to "Albümde fotoğraf bulunamadı. Bağlantı paylaşımı açık mı? (Google Fotoğraflar › albüm › Paylaş › Bağlantı oluştur)"
@@ -68,11 +82,14 @@ object AlbumIndir {
             try {
                 // 4.36 KÖK NEDEN ("albümdeki video fotoğraf olarak geliyor"): =d video öğesinde videonun kapak resmini verir. Önce =dv
                 // (video dosyası) denenir; video gelirse o indirilir, değilse =d (fotoğrafın özgün dosyası).
-                val cv = runCatching { ac("$a=dv") }.getOrNull()
+                // 5.75: =dv isteği koparsa video, kapak resmi sanılıyordu → önce yeniden denenir
+                val cv = try { YenidenDene.yap(4, koptu = { kopma++ }) { ac("$a=dv").also { mesgulse(it) } } } catch (e: java.io.IOException) { null }
                 val videoMu = cv != null && runCatching { cv.responseCode == 200 && (cv.contentType ?: "").startsWith("video/") }.getOrDefault(false)
                 if (!videoMu) runCatching { cv?.disconnect() }
-                val c = if (videoMu) cv!! else ac("$a=d")          // =d: özgün dosya (çekim tarihi bilgisiyle)
-                try {
+                var ilk = if (videoMu) cv else null
+                val f = YenidenDene.yap(koptu = { kopma++ }) {
+                    val c = ilk ?: ac(if (videoMu) "$a=dv" else "$a=d"); ilk = null          // =d: özgün dosya (çekim tarihi bilgisiyle)
+                    mesgulse(c)
                     val tur = c.contentType ?: ""
                     val uz = when {
                         tur.startsWith("video/") -> ".mp4"
@@ -82,24 +99,23 @@ object AlbumIndir {
                         tur.startsWith("image/") -> ".jpg"
                         else -> null
                     }
-                    if (c.responseCode != 200 || uz == null) { hata++; return@forEachIndexed }
-                    val gecici = File(dizin, "%03d.yarim".format(i + 1))
-                    c.inputStream.use { g -> gecici.outputStream().use { g.copyTo(it, 256 * 1024) } }
-                    val f = File(dizin, "%03d$uz".format(i + 1))
-                    if (gecici.length() > 0 && gecici.renameTo(f)) sonuc += Uri.fromFile(f) else { gecici.delete(); hata++ }
-                } finally { c.disconnect() }
-            } catch (e: Exception) { hata++; Kayit.hata("albüm öğesi ${i + 1}", e) }
+                    if (c.responseCode != 200 || uz == null) { c.disconnect(); null }
+                    else File(dizin, "%03d$uz".format(i + 1)).also { govdeyi(c, File(dizin, "%03d.yarim".format(i + 1)), it) }
+                }
+                if (f != null) sonuc += Uri.fromFile(f) else hata++
+            } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { hata++; Kayit.hata("albüm öğesi ${i + 1}", e) }
         }
-        sonuc to (if (hata > 0) "$hata öğe indirilemedi." else null)
+        if (kopma > 0) Kayit.yaz("Albüm: bağlantı $kopma kez koptu, yeniden denendi; inemeyen $hata")
+        sonuc to (if (hata > 0) "$hata öğe indirilemedi. Aynı bağlantıyı yeniden eklersen inenler hazır gelir, eksikler denenir." else null)
     }
 
     /** 5.73 (Ahmet: "direkt linkten çeksek, Google Photos mantığı"): herkese açık Flickr albümü. Flickr'ın girişsiz ziyaretçiye verdiği en büyük boyut alınır. */
     private suspend fun flickr(ctx: Context, link: String, ilerleme: (Int, Int) -> Unit): Pair<List<Uri>, String?> {
-        val is_ = currentCoroutineContext()
-        fun sayfa(adres: String): Pair<Int, String> { val c = ac(adres, MASAUSTU)
-            return try { c.responseCode.let { k -> k to if (k == 200) c.inputStream.bufferedReader().readText() else "" } } finally { c.disconnect() } }
-        val (kul, no) = FlickrOku.album(link) ?: try { val c = ac(link, MASAUSTU); try { FlickrOku.album(c.url.toString()) } finally { c.disconnect() } }
-            catch (e: Exception) { Kayit.hata("flickr bağlantısı", e); return emptyList<Uri>() to "Albüm açılamadı: internet bağlantısını kontrol et." }
+        val is_ = currentCoroutineContext(); var kopma = 0
+        suspend fun sayfa(adres: String): Pair<Int, String> = YenidenDene.yap(koptu = { kopma++ }) { val c = ac(adres, MASAUSTU); mesgulse(c)
+            try { c.responseCode.let { k -> k to if (k == 200) c.inputStream.bufferedReader().readText() else "" } } finally { c.disconnect() } }
+        val (kul, no) = FlickrOku.album(link) ?: try { YenidenDene.yap(koptu = { kopma++ }) { val c = ac(link, MASAUSTU); mesgulse(c); try { FlickrOku.album(c.url.toString()) } finally { c.disconnect() } } }
+            catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { Kayit.hata("flickr bağlantısı", e); return emptyList<Uri>() to "Albüm açılamadı: internet bağlantısını kontrol et." }
             ?: return emptyList<Uri>() to "Bu bir Flickr albüm bağlantısı değil. Flickr'da albümü aç › Paylaş › bağlantıyı kopyala."
         var kod = 0
         val s = FlickrOku.listele(kul, no) { a -> is_.ensureActive()
@@ -111,34 +127,35 @@ object AlbumIndir {
             429 -> "Flickr çok sık istek nedeniyle beklemeye aldı. Birkaç dakika sonra yeniden dene."
             else -> "Albümde fotoğraf okunamadı. Flickr'dan ZIP indirip buradan seçebilirsin." }
         // albüm sayfasında büyük boyut yazmıyorsa ilk fotoğrafın kendi sayfasına bakılır; orada varsa her fotoğrafta sorulur
-        fun fotoSayfasi(id: String) = runCatching { FlickrOku.gorseller(FlickrOku.duz(sayfa("https://www.flickr.com/photos/$kul/$id/").second))[id] }.getOrNull() ?: emptyList()
+        suspend fun fotoSayfasi(id: String): List<FlickrOku.Gorsel> = try { FlickrOku.gorseller(FlickrOku.duz(sayfa("https://www.flickr.com/photos/$kul/$id/").second))[id] } catch (e: java.io.IOException) { null } ?: emptyList()
         val tekTek = s.sira.none { id -> s.gorsel[id]!!.any { FlickrOku.buyukMu(it.ek) } } && fotoSayfasi(s.sira[0]).any { FlickrOku.buyukMu(it.ek) }
         val dizin = File(ctx.filesDir, "albumler/flickr_$no").apply { mkdirs() }
-        val sonuc = ArrayList<Uri>(); var hata = 0; var kucuk = 0
+        val sonuc = ArrayList<Uri>(); var hata = 0
         for ((i, id) in s.sira.withIndex()) {
             is_.ensureActive(); ilerleme(i + 1, s.sira.size)
             val adaylar = FlickrOku.adaylar(s.gorsel[id]!! + if (tekTek) fotoSayfasi(id) else emptyList())
+            // 5.75 KÖK NEDEN ("38 fotoğrafın 18'i küçük geldi"): bağlantı kopunca sıradaki KÜÇÜK boyuta geçiliyordu. Küçük boyuta yalnız sunucu
+            // "bu boyut yok" derse geçilir; ağ hatasında aynı boyut yeniden denenir.
             var f: File? = null
-            for (g in adaylar) {
-                val ad = "${id}_${g.ek.ifEmpty { "500" }}." + g.adres.substringAfterLast('.')
-                val hedef = File(dizin, ad); if (hedef.length() > 0) f = hedef
-                else try {
-                    val c = ac(g.adres, MASAUSTU)
-                    try {
-                        if (c.responseCode == 200 && (c.contentType ?: "").startsWith("image/") && !c.url.toString().contains("unavailable")) {
-                            val y = File(dizin, "$id.yarim"); c.inputStream.use { gi -> y.outputStream().use { gi.copyTo(it, 256 * 1024) } }
-                            if (y.length() > 0 && y.renameTo(hedef)) f = hedef else y.delete()
-                        }
-                    } finally { c.disconnect() }
-                } catch (e: java.io.IOException) { Kayit.hata("flickr fotoğrafı $id", e) }
-                if (f != null) { if (!FlickrOku.buyukMu(g.ek)) kucuk++; break }
-            }
+            try {
+                for (g in adaylar) {
+                    val hedef = File(dizin, "${id}_${g.ek.ifEmpty { "500" }}." + g.adres.substringAfterLast('.'))
+                    if (hedef.length() > 0) { f = hedef; break }
+                    val indi = YenidenDene.yap(koptu = { kopma++ }) {
+                        is_.ensureActive()
+                        val c = ac(g.adres, MASAUSTU); mesgulse(c)
+                        if (c.responseCode == 200 && (c.contentType ?: "").startsWith("image/") && !c.url.toString().contains("unavailable")) { govdeyi(c, File(dizin, "$id.yarim"), hedef); true }
+                        else { c.disconnect(); false }
+                    }
+                    if (indi) { f = hedef; break }
+                }
+            } catch (e: java.io.IOException) { Kayit.hata("flickr fotoğrafı $id", e) }
             if (f != null) sonuc += Uri.fromFile(f) else hata++
         }
         val not = listOfNotNull(
             if (s.sira.size < s.toplam) "albümde ${s.toplam} fotoğraf yazıyor, ${s.sira.size} tanesi okunabildi" else null,
-            if (hata > 0) "$hata fotoğraf indirilemedi" else null,
-            if (kucuk > 0) "$kucuk fotoğraf en çok 1024 piksel geldi; Flickr bağlantıdan daha büyüğünü vermiyor. Özgün boyut için ZIP kullan" else null)
+            if (hata > 0) "$hata fotoğraf indirilemedi; aynı bağlantıyı yeniden eklersen inenler hazır gelir, eksikler denenir" else null)
+        if (kopma > 0) Kayit.yaz("Flickr: bağlantı $kopma kez koptu, yeniden denendi; inemeyen $hata")
         return sonuc to not.joinToString(" · ").ifEmpty { null }
     }
 }

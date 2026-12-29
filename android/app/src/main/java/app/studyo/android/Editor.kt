@@ -2336,7 +2336,7 @@ private fun AlbumPenceresi(vm: EditorDurum, kapat: () -> Unit) {
                     Text(if (linkler.isEmpty()) "Bağlantı yok" else "${linkler.size} albüm", color = if (linkler.isEmpty()) Renk.soluk else Renk.turuncu, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                     SimgeDugme("yukle", "Panodan ekle", renk = Renk.turuncu) { panodan() }
                 }
-                Text(if (link != null) (if (linkler.any { AlbumIndir.flickrMi(it) }) "Fotoğraflar albüm sırasıyla indirilip videoya eklenir. Flickr bağlantıdan genellikle en çok 1024 piksel verir." else "Albümlerdeki fotoğraf ve videolar sırayla, özgün boyutlarında indirilip videoya eklenir (albüm sırasıyla).") else "Google Fotoğraflar ya da Flickr albüm bağlantısını yapıştır.",
+                Text(if (link != null) (if (linkler.any { AlbumIndir.flickrMi(it) }) "Fotoğraflar albüm sırasıyla indirilip videoya eklenir. Flickr en çok 1024 piksel verir (ücretsiz hesapta ZIP de öyle)." else "Albümlerdeki fotoğraf ve videolar sırayla, özgün boyutlarında indirilip videoya eklenir (albüm sırasıyla).") else "Google Fotoğraflar ya da Flickr albüm bağlantısını yapıştır.",
                     color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 AcilirNot("Google Fotoğraflar'da albümü aç › Paylaş › Bağlantı oluştur › kopyala (ya da doğrudan Stüdyo'yu seç). " +
                     "Bağlantı \"bağlantıya sahip olan herkes\" ile paylaşılmış olmalı. Yalnız birkaç fotoğraf istiyorsan: Google Fotoğraflar'da seç › Paylaş › Stüdyo.\n\nFlickr: albüm herkese açık (Public) olmalı. Albümü aç › Paylaş › bağlantıyı kopyala (flic.kr/s/…).")

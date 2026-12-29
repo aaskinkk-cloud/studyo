@@ -1381,7 +1381,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 mesgulIptal.value = { albumIs?.cancel() }
                 for ((j, link) in linkler.withIndex()) {
                     val ön = if (linkler.size > 1) "Albüm ${j + 1}/${linkler.size} · " else ""
-                    mesgul.value = ön + (if (AlbumIndir.flickrMi(link)) "Flickr" else "Google Fotoğraflar") + " albümü açılıyor…"
+                    mesgul.value = ön + "Google Fotoğraflar albümü açılıyor…"
                     val r = runCatching { AlbumIndir.indir(ctx, link) { i, n -> mesgul.value = ön + "alınıyor $i / $n…" } }
                     r.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it; Kayit.hata("albüm ${j + 1}", it); notlar += "Albüm ${j + 1}: alınamadı" }
                     r.getOrNull()?.let { (u, h) -> l += u.filter { it !in l }; if (u.isEmpty()) notlar += "Albüm ${j + 1}: ${h ?: "boş"}" else h?.let { notlar += "Albüm ${j + 1}: $it" } }

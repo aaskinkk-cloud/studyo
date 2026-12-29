@@ -7,7 +7,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 
-/** 5.75: ağ kopmasına dayanıklı istek (Android'siz; FlickrOkuTest ile sınanır). Yalnız ağ hatasında (IOException) aynı işi bekleyerek
+/** 5.75: ağ kopmasına dayanıklı istek (Android'siz; YenidenDeneTest ile sınanır). Yalnız ağ hatasında (IOException) aynı işi bekleyerek
  *  yeniden dener; son denemede de olmazsa hatayı verir. Vazgeç (iptal) ve öbür hatalar hemen geçer. */
 object YenidenDene {
     const val EN_COK = 8

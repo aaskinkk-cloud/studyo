@@ -178,7 +178,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
     }
 
     val ekleSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.ekle(it) }
-    val ekle = { ekleSecici.launch(arrayOf("video/*", "image/*")) }
+    val ekle = { ekleSecici.launch(ZipAlbum.SECIM) }
 
     val cik = { vm.kaydetSimdi(false); kapat() }
     if (disaAcik) {
@@ -1204,7 +1204,7 @@ private fun KlipSeridi(vm: EditorDurum, p: Proje, sec: Int, ekle: () -> Unit, ku
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Simge("baglanti", Renk.yazi, 24.dp)
                     Text("Albüm", color = Renk.yazi, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-                    Text("Google Fotoğraflar", color = Renk.soluk, fontSize = 9.5.sp, maxLines = 1)
+                    Text("Google · ZIP", color = Renk.soluk, fontSize = 9.5.sp, maxLines = 1)
                 }
             }
         }
@@ -2318,10 +2318,17 @@ private fun AlbumPenceresi(vm: EditorDurum, kapat: () -> Unit) {
         val eklenecek = AlbumIndir.baglar(yeni).filter { it !in linkler }
         if (eklenecek.isEmpty()) vm.mesaj.value = "Panoda yeni albüm bağlantısı yok" else metin = (metin.trimEnd() + "\n" + eklenecek.joinToString("\n")).trim()
     }
+    val zipSec = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> if (l.isNotEmpty()) { vm.ekle(l); kapat() } }   // 5.72
     AlertDialog(onDismissRequest = kapat, containerColor = Renk.kart,
         title = { Text("Google Fotoğraflar albümleri", color = Renk.yazi, fontSize = 16.sp) },
         text = {
             Column {
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).border(1.5.dp, Renk.turuncu, RoundedCornerShape(12.dp)).clickable { zipSec.launch(ZipAlbum.TURLER) }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Simge("fotoekle", Renk.turuncu, 22.dp); Spacer(Modifier.width(10.dp))
+                    Column { Text("ZIP albümü seç", color = Renk.yazi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Flickr'dan indirdiğin .zip · birden fazla seçilebilir", color = Renk.soluk, fontSize = 11.5.sp) }
+                }
                 OutlinedTextField(metin, { metin = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp), singleLine = false, minLines = 3, maxLines = 8,
                     label = { Text("Albüm bağlantıları (her satıra bir tane)") }, placeholder = { Text("https://photos.app.goo.gl/…") })
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

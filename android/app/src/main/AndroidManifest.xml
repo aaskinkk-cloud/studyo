@@ -48,6 +48,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
                 <data android:mimeType="video/*" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+            <!-- 5.72: Dosyalarım'da ZIP albümüne dokun › Stüdyo -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/zip" />
+                <data android:scheme="content" android:mimeType="application/x-zip-compressed" />
             </intent-filter>
             <!-- 4.56: web Karanlık Oda'dan yerel ana ekrana dönüş (studyo://ana; Chrome BROWSABLE ister) -->
             <intent-filter>

@@ -1392,17 +1392,54 @@ class EditorDurum(private val ctx: Context, id: String) {
         }
     }
 
+    /** 5.72: ZIP'lerdeki fotoğraf ve videoları sırayla hazırlar. "Vazgeç" o ana kadar alınanları bırakır. Dönen: durduruldu mu. */
+    private suspend fun zipEkle(zipler: List<Pair<Uri, String>>, yeni: ArrayList<Klip>, sorunlar: ArrayList<String>): Boolean {
+        var dur = false
+        mesgulIptal.value = { dur = true; mesgul.value = "Durduruluyor…" }
+        try {
+            for ((j, z) in zipler.withIndex()) {
+                if (dur) break
+                val (u, ad) = z; val on = if (zipler.size > 1) "ZIP ${j + 1}/${zipler.size} · " else ""
+                mesgul.value = on + "açılıyor…"
+                val acik = withContext(Dispatchers.IO) { runCatching { ZipAlbum.ac(ctx, u) } }
+                    .onFailure { Kayit.hata("zip aç $ad", it); sorunlar += "$ad: ${it.message ?: "açılamadı"}" }.getOrNull() ?: continue
+                try {
+                    val l = acik.oku.ogeler
+                    Kayit.yaz("ZIP albümü: $ad · ${l.count { it.tur == "foto" }} fotoğraf, ${l.count { it.tur == "video" }} video, atlanan ${acik.oku.atlanan}")
+                    if (l.isEmpty()) { sorunlar += "$ad: içinde fotoğraf ya da video yok"; continue }
+                    val yer = withContext(Dispatchers.IO) { runCatching { ZipAlbum.yer(ctx, ZipAlbum.gereken(l)) }.exceptionOrNull() }
+                    if (yer != null) { sorunlar += "$ad: ${yer.message}"; continue }
+                    for ((n, o) in l.withIndex()) {
+                        if (dur) break
+                        mesgul.value = on + "Ekleniyor ${n + 1}/${l.size}…"
+                        withContext(Dispatchers.IO) { runCatching {
+                            val f = ZipAlbum.cikar(ctx, acik, o)
+                            var tut = false
+                            try { val r = klipHazirla(Uri.fromFile(f)); tut = r.first != null && o.tur == "video"; r.first?.copy(ad = o.kisaAd) to r.second } finally { if (!tut) f.delete() }
+                        } }.onSuccess { (k, sorun) -> if (k != null) yeni += k; if (sorun != null) { sorunlar += sorun; Kayit.yaz("ZIP: $sorun") } }
+                            .onFailure { e -> Kayit.hata("zip öğesi ${o.kisaAd}", e); sorunlar += "${o.kisaAd}: ${e.message ?: e.javaClass.simpleName}" }
+                    }
+                } finally { withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { acik.close(); ZipAlbum.temizle(ctx) } }
+            }
+        } finally { mesgulIptal.value = null }
+        return dur
+    }
+
     /** sona = true: projenin sonuna (4.72: galeriden paylaşılanı "projeye ekle"); false: seçili (aktif) klibin arkasına. */
     fun ekle(uriler: List<Uri>, sona: Boolean = false) {
         if (uriler.isEmpty()) return
         kapsam.launch {
             val yeni = ArrayList<Klip>(); val sorunlar = ArrayList<String>()
-            for ((n, u) in uriler.withIndex()) {
-                mesgul.value = "Ekleniyor ${n + 1}/${uriler.size}…"
+            // 5.72: ZIP albümü (Flickr vb.) — içindekiler ZIP'teki sırayla, seçilen dosyanın yerine girer
+            val zipler = withContext(Dispatchers.IO) { uriler.filter { ZipAlbum.mi(ctx, it) }.map { it to Medya.adBoyut(ctx, it).first }.sortedWith(compareBy(ZipOku.DOGAL) { it.second }) }
+            val zipSet = zipler.map { it.first }.toSet()
+            for ((n, u) in uriler.filter { it !in zipSet }.withIndex()) {
+                mesgul.value = "Ekleniyor ${n + 1}/${uriler.size - zipSet.size}…"
                 val sonuc = withContext(Dispatchers.IO) { runCatching { klipHazirla(u) } }
                 sonuc.onSuccess { (k, sorun) -> if (k != null) yeni += k; if (sorun != null) sorunlar += sorun }
                     .onFailure { e -> Kayit.hata("ekle", e); sorunlar += "${u.lastPathSegment}: ${e.message ?: e.javaClass.simpleName}" }
             }
+            val durduruldu = if (zipler.isNotEmpty()) zipEkle(zipler, yeni, sorunlar) else false
             mesgul.value = null
             val vs = if (proje.value.bos) emptySet() else Varsayilan.secili(ctx)
             if (!proje.value.bos) for (i in yeni.indices) {     // varsayılan ayarlar seçilen her klibe hemen uygulanır
@@ -1418,11 +1455,11 @@ class EditorDurum(private val ctx: Context, id: String) {
                 guncelle(true) { p -> p.copy(klipler = p.klipler.toMutableList().also { it.addAll(s, yeni) }) }
                 kaydetSimdi(false)
                 sec(s)
-                mesaj.value = "${yeni.size} klip eklendi"
+                mesaj.value = if (durduruldu) "Durduruldu · ${yeni.size} klip eklendi" else "${yeni.size} klip eklendi"
                 if (ilkEkleme && !proje.value.bos) varsayilanUygula()   // ilk seçimde giriş, abone ol, kapanış ve YouTube 16:9 da gelir
                 else if (!proje.value.bos && proje.value.muzik?.ad?.startsWith("Hazır müzik") == true) hazirMuzikYenile()   // video uzadı: müzik de uzasın
             }
-            if (sorunlar.isNotEmpty()) uyari.value = "Eklenemeyenler:\n\n" + sorunlar.joinToString("\n\n")
+            if (sorunlar.isNotEmpty()) uyari.value = "Eklenemeyenler:\n\n" + sorunlar.take(12).joinToString("\n\n") + if (sorunlar.size > 12) "\n\n… ve ${sorunlar.size - 12} dosya daha (hata kaydında)" else ""
         }
     }
 
@@ -1431,7 +1468,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         val tip = (if (u0.scheme == ContentResolver.SCHEME_CONTENT) cr.getType(u0) else null) ?: ""
         val (ad, boy) = Medya.adBoyut(ctx, u0)
         val kucuk = ad.lowercase()
-        val foto = tip.startsWith("image/") || (tip.isEmpty() && listOf(".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif").any { kucuk.endsWith(it) })
+        val foto = tip.startsWith("image/") || (tip.isEmpty() && listOf(".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp").any { kucuk.endsWith(it) })
         if (foto) {
             val r = Medya.fotoHazirla(ctx, u0) ?: return null to "$ad: fotoğraf açılamadı (desteklenmeyen biçim)."
             Kayit.yaz("Fotoğraf eklendi: $ad ${Medya.mb(boy)} → ${r.second}x${r.third}")

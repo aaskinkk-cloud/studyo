@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
         val l = ArrayList<Uri>()
         when (i.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { l += it }
+            Intent.ACTION_VIEW -> i.data?.takeIf { it.scheme == "content" }?.let { l += it }      // 5.72: Dosyalarım'da ZIP'e dokun › Stüdyo
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { l.addAll(it) }
         }
         if (l.isNotEmpty()) { sonPaylasim = i; paylasilan.value = l; return }
@@ -126,12 +127,18 @@ fun Uygulama(paylasilan: List<Uri>, paylasimBitti: () -> Unit, webAc: (Boolean) 
         if (albumIstek != null && acik == null) { val p = Proje(ad = "Albüm " + SimpleDateFormat("d MMM HH:mm", TR).format(Date())); Depo.kaydet(p); acik = p.id }
     }
 
+    // 5.72: tek ZIP albümünden açılan projenin adı albümün adıdır
+    val zctx = LocalContext.current
+    fun yeniProje(l: List<Uri>) = Proje(ad = ZipAlbum.projeAdi(zctx, l) ?: ("Video " + SimpleDateFormat("d MMM HH:mm", TR).format(Date())))
+    val zipVar = remember(paylasilan) { paylasilan.any { ZipAlbum.mi(zctx, it) } }      // web fotoğraf editörü ZIP açamaz
+    val paylasimBaslik = if (zipVar && paylasilan.size == 1) "ZIP albümü" else "${paylasilan.size} dosya paylaşıldı"
+
     if (paylasilan.isNotEmpty() && acik != null) {
         // 4.72: proje açıkken galeriden paylaşılan video/fotoğraf — yeni proje mi, açık projeye mi (aktif klibin arkasına ya da sona) sorulur
         val acikAd = remember(acik) { acik?.let { Depo.yukle(it)?.ad } ?: "" }
         AlertDialog(
             onDismissRequest = paylasimBitti,
-            title = { Text("${paylasilan.size} dosya paylaşıldı") },
+            title = { Text(paylasimBaslik) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Açık proje: $acikAd. Nereye eklensin?", color = Renk.soluk, fontSize = 13.sp)
@@ -139,26 +146,26 @@ fun Uygulama(paylasilan: List<Uri>, paylasimBitti: () -> Unit, webAc: (Boolean) 
                         colors = ButtonDefaults.buttonColors(containerColor = Renk.turuncu, contentColor = Renk.turuncuM)) { Text("Aktif klibin arkasına ekle") }
                     OutlinedButton(onClick = { bekleyenSona = true; bekleyen = paylasilan; paylasimBitti() }, modifier = Modifier.fillMaxWidth()) { Text("Projenin sonuna ekle") }
                     OutlinedButton(onClick = {
-                        val p = Proje(ad = "Video " + SimpleDateFormat("d MMM HH:mm", TR).format(Date()))
+                        val p = yeniProje(paylasilan)
                         Depo.kaydet(p); bekleyenSona = false; bekleyen = paylasilan; acik = p.id; paylasimBitti()
                     }, modifier = Modifier.fillMaxWidth()) { Text("Yeni video projesi aç") }
                 }
             },
-            confirmButton = { TextButton(onClick = { webAc(true); paylasimBitti() }) { Text("Fotoğraf editörü (web)") } },
+            confirmButton = { if (!zipVar) TextButton(onClick = { webAc(true); paylasimBitti() }) { Text("Fotoğraf editörü (web)") } },
             dismissButton = { TextButton(onClick = paylasimBitti) { Text("Vazgeç") } },
         )
     } else if (paylasilan.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = paylasimBitti,
-            title = { Text("${paylasilan.size} dosya paylaşıldı") },
+            title = { Text(paylasimBaslik) },
             text = { Text("Ne yapılsın?") },
             confirmButton = {
                 TextButton(onClick = {
-                    val p = Proje(ad = "Video " + SimpleDateFormat("d MMM HH:mm", TR).format(Date()))
+                    val p = yeniProje(paylasilan)
                     Depo.kaydet(p); bekleyenSona = false; bekleyen = paylasilan; acik = p.id; paylasimBitti()
                 }) { Text("Yeni video projesi") }
             },
-            dismissButton = { TextButton(onClick = { webAc(true); paylasimBitti() }) { Text("Fotoğraf editörü (web)") } },
+            dismissButton = { if (zipVar) TextButton(onClick = paylasimBitti) { Text("Vazgeç") } else TextButton(onClick = { webAc(true); paylasimBitti() }) { Text("Fotoğraf editörü (web)") } },
         )
     }
 
@@ -173,7 +180,7 @@ fun Uygulama(paylasilan: List<Uri>, paylasimBitti: () -> Unit, webAc: (Boolean) 
             webAc = { webAc(false) },
             webUrl = webUrl,
             yeniSecimle = { l ->
-                val p = Proje(ad = "Video " + SimpleDateFormat("d MMM HH:mm", TR).format(Date()))
+                val p = yeniProje(l)
                 Depo.kaydet(p); bekleyen = l; acik = p.id
             },
         )

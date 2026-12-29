@@ -133,7 +133,7 @@ fun AnaSayfaStudyo(
         // kamera bölgesi de aynı zeminde (ayrı şerit yok)
         Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             when (sekme) {
-                0 -> AnaSekme(projeler, disa, ac, yeni = { secici.launch(arrayOf("image/*", "video/*")) }, kv = yeni, webAc = webAc, webUrl = webUrl) { sekme = 1 }
+                0 -> AnaSekme(projeler, disa, ac, yeni = { secici.launch(ZipAlbum.SECIM) }, kv = yeni, webAc = webAc, webUrl = webUrl) { sekme = 1 }
                 1, 2 -> ProjeSekme(sekme == 2, gorunen, arsivde, arsivSayisi, secim, disa, arsivDegis, secimDegis, ac, yenile, topluSil, silIste, adIste, tvIste)
                 else -> AyarSekme(geriYukle)
             }

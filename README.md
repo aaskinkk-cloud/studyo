@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.71 (yerel, deneme; 26.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.72 (yerel, deneme; 29.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.72 (29.12.2026): ZIP albümleri (Flickr vb.)
+
+- **İstek (Ahmet):** "Flickr'daki albümlerimi zipli olarak indiriyorum… stüdyo bunları fotoğraf albümü için açsın."
+- ZIP dört yerden açılır: ana sayfada yeni video seçimi, editörde Ekle, Albüm › ZIP albümü seç, Dosyalarım'da ZIP'e dokun ya da Paylaş › Stüdyo. Birden fazla ZIP birlikte seçilebilir ("albüm 2" < "albüm 10").
+- İçindeki fotoğraf ve videolar ZIP'teki sırayla projeye girer; varsayılan ayarlar (kadraj, fotoğraf süresi, çekim tarihi) normal eklemedeki gibi uygulanır. Yeni projenin adı albümün adı olur. "Vazgeç" o ana kadar alınanları bırakır.
+- ZIP kopyalanmadan yerinde okunur (`ZipOku.kt`): indirilirken üretilen ZIP'ler, 4 GB'tan büyükler ve Türkçe adlar açılır. Yarım inen ya da bozuk dosya açık hata verir; bozuk bir fotoğraf diğerlerini durdurmaz. Sınama: `ZipOkuTest`.
 
 ## Yerel 5.71 (28.12.2026): "Kadrajı doldur" sonucunu söyler
 

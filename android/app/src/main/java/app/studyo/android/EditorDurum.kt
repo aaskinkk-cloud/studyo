@@ -30,7 +30,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     val proje = MutableStateFlow((Depo.yukle(id) ?: Proje(id = id).also { Depo.kaydet(it) }).let { p ->
         // 3.43: önceki sürümde bozuk (NaN) kaydedilmiş katman değerleri açılışta onarılır
         fun Float.ok(v: Float) = if (isNaN() || isInfinite()) v else this
-        p.copy(katmanlar = p.katmanlar.map { o -> o.copy(x = o.x.ok(0.5f), y = o.y.ok(0.5f), olcek = o.olcek.ok(if (o.tur == "metin") 0.075f else 0.35f),
+        p.copy(sesler = SesSatir.numarala(p.sesler), katmanlar = p.katmanlar.map { o -> o.copy(x = o.x.ok(0.5f), y = o.y.ok(0.5f), olcek = o.olcek.ok(if (o.tur == "metin") 0.075f else 0.35f),
             aci = o.aci.ok(0f), opaklik = o.opaklik.ok(1f), ses = o.ses.ok(1f), hiz = o.hiz.ok(1f)) }).let { kopyaNesneTemizle(sabitArkaPlan(nesneGoc(it))) }
     })
     val secili = MutableStateFlow(0)
@@ -45,7 +45,8 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     val player: ExoPlayer = ExoPlayer.Builder(ctx).build()
     private val muzikPl: ExoPlayer = ExoPlayer.Builder(ctx).build()
-    private val sesPl: ExoPlayer = ExoPlayer.Builder(ctx).build()
+    private val sesPller = ArrayList<ExoPlayer>()                       // 5.74: seslendirme oynatıcıları (gerektikçe açılır)
+    private val sesCalan = LinkedHashMap<String, ExoPlayer>()          // çalan kaydın kimliği → oynatıcısı
 
     /** Önizlemede üst üste binen geçiş: giden klibin gerçek son T ms'si ikinci oynatıcıda (dışa aktarmadaki kuyrukla aynı).
      *  Eskiden son kare MediaMetadataRetriever ile alınıyordu; HDR videoda bu kare soluk/parlak çıktığı için geçişte parlama görünüyordu. */
@@ -76,7 +77,6 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun kuyrukBekle() { if (kuyrukPl.isPlaying) kuyrukPl.pause() }
     private var kaydetIs: Job? = null
     private var tikIs: Job? = null
-    private var sesAktif: String? = null
     private var kaydedici: MediaRecorder? = null
     private var kayitDosya: File? = null
     /** 5.69: dışa aktarma ekranı açık — hiçbir önizleme çözücüsü açılmaz. */
@@ -100,13 +100,13 @@ class EditorDurum(private val ctx: Context, id: String) {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 oynuyor.value = isPlaying
-                if (isPlaying) tikBasla() else { muzikPl.pause(); sesPl.pause(); sesAktif = null; katmanSesDurdur(); konum.value = anlik() }
+                if (isPlaying) tikBasla() else { muzikPl.pause(); sesDurdur(); katmanSesDurdur(); konum.value = anlik() }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
                     if (kaydediyor.value) kayitDurdur()
-                    muzikPl.pause(); sesPl.pause(); katmanSesDurdur()
+                    muzikPl.pause(); sesDurdur(); katmanSesDurdur()
                 }
             }
 
@@ -185,14 +185,14 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
 
     /** Dışa aktarma sırasında donanım çözücüleri boşaltılır (büyük videolarda çakışmayı önler). */
-    fun onizlemeBirak() { onizlemeKapali = true; kompSil(); player.pause(); player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null; muzikPl.stop(); sesPl.stop(); katmanPl.values.forEach { it.stop() } }
+    fun onizlemeBirak() { onizlemeKapali = true; kompSil(); player.pause(); player.stop(); kuyrukPl.stop(); kuyrukAnahtar = null; muzikPl.stop(); sesCalan.clear(); sesPller.forEach { it.stop() }; katmanPl.values.forEach { it.stop() } }
     // 5.31 KÖK NEDEN ("kaydettikten sonra taslağa dönünce sesler kayboluyor"): dışa aktarırken ses katmanı ve seslendirme oynatıcıları
     // durduruluyordu (stop = boşta); dönüşte yeniden hazırlanmıyordu — kaynak aynı olduğu için "zaten yüklü" sanılıp sessiz kalıyordu.
     // Artık dönüşte bırakılıp sıfırdan kurulur.
     fun onizlemeGeri() {
         onizlemeKapali = false
         katmanPl.values.forEach { try { it.release() } catch (_: Exception) {} }; katmanPl.clear()
-        sesAktif = null; try { sesPl.clearMediaItems() } catch (_: Exception) {}
+        sesCalan.clear(); sesPller.forEach { try { it.clearMediaItems() } catch (_: Exception) {} }
         MuzikZarf.sar(konum.value)
         listeKur(sira.value, 0); muzikKur(); sesUygula()
     }
@@ -532,21 +532,24 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (player.isPlaying) muzikPl.play() else muzikPl.pause()
     }
 
+    /** 5.74: o anda çalması gereken bütün AÇIK kayıtlar birlikte çalar.
+     *  KÖK NEDEN: tek oynatıcı ilk kaydı seçiyordu; üst üste binen kayıtlarda ilki kapalıysa açık olan da duyulmuyordu. */
     private fun sesTakip() {
         if (kaydediyor.value) return
         val t = anlik()
-        val s = proje.value.sesler.firstOrNull { t >= it.basMs && t < it.basMs + it.sureMs }
-        if (s == null) {
-            if (sesAktif != null) { sesPl.pause(); sesAktif = null }
-            return
-        }
-        sesPl.volume = (duyum(s.ses) * sesSolma(t - s.basMs, s.sureMs, s.sesGirisMs, s.sesCikisMs)).coerceIn(0f, 1f)   // 5.33: açılma/kısılma
-        if (sesAktif != s.id) {
-            sesAktif = s.id
-            sesPl.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(s.calYol))))
-            sesPl.prepare(); sesPl.seekTo(t - s.basMs + s.kesMs); sesPl.play()   // 4.82: baştan kırpma
+        val aktif = proje.value.sesler.filter { SesSatir.acik(it) && t >= it.basMs && t < it.basMs + it.sureMs }.take(4)
+        sesCalan.keys.filter { id -> aktif.none { it.id == id } }.forEach { sesCalan.remove(it)?.pause() }
+        for (s in aktif) {
+            val yeni = s.id !in sesCalan
+            val pl = sesCalan.getOrPut(s.id) { sesPller.firstOrNull { it !in sesCalan.values } ?: ExoPlayer.Builder(ctx).build().also { sesPller += it } }
+            pl.volume = (duyum(s.ses) * sesSolma(t - s.basMs, s.sureMs, s.sesGirisMs, s.sesCikisMs)).coerceIn(0f, 1f)   // 5.33: açılma/kısılma
+            if (yeni) {
+                pl.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(s.calYol))))
+                pl.prepare(); pl.seekTo(t - s.basMs + s.kesMs); pl.play()   // 4.82: baştan kırpma
+            }
         }
     }
+    private fun sesDurdur() { sesPller.forEach { it.pause() }; sesCalan.clear() }
 
     // ---------- düzenleme ----------
     // geri al / yinele: 40 adım; 800 ms içindeki ardışık değişiklikler (yazı yazma, sürükleme) tek adım sayılır
@@ -2183,7 +2186,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         }
         if (player.playbackState == Player.STATE_ENDED) git(0)
         kaydedici = r; kayitDosya = f; kayitBas.value = anlik(); kaydediyor.value = true
-        sesUygula(); muzikPl.pause(); sesPl.pause()
+        sesUygula(); muzikPl.pause(); sesDurdur()
         player.play()
     }
 
@@ -2198,7 +2201,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             f?.delete(); uyari.value = "Kayıt çok kısa ya da alınamadı."; return
         }
         val sure = Medya.retrieverSure(ctx, Uri.fromFile(f)).takeIf { it > 0 } ?: (anlik() - kayitBas.value).coerceAtLeast(500)
-        val s = SesKaydi(yol = f.path, basMs = kayitBas.value, sureMs = sure)
+        val s = SesKaydi(yol = f.path, basMs = kayitBas.value, sureMs = sure, no = SesSatir.yeniNo(proje.value.sesler, false))
         guncelle { p -> p.copy(sesler = (p.sesler + s).sortedBy { it.basMs }) }
         kaydetSimdi(false)
         mesaj.value = "Seslendirme eklendi (${sureYaz(sure)})"
@@ -2238,7 +2241,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             val f = File(Depo.dizin("ses"), "okuyucu_" + yeniId() + ".wav")
             try {
                 val sure = Okuyucu.dosyaya(ctx, metin, hiz, ton, f, ses) { okuIlerleme.value = it }
-                val s = SesKaydi(yol = f.path, basMs = bas, sureMs = sure, ozgunMs = sure)
+                val s = SesKaydi(yol = f.path, basMs = bas, sureMs = sure, ozgunMs = sure, no = SesSatir.yeniNo(proje.value.sesler, true))
                 guncelle { p -> p.copy(sesler = (p.sesler + s).sortedBy { it.basMs }) }
                 kaydetSimdi(false)
                 mesaj.value = "Okunan metin seslendirme olarak eklendi (${sureYaz(sure)}) · Kayıtlar"
@@ -2281,7 +2284,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             }
             mesgul.value = null
             guncelle { p -> p.copy(sesler = p.sesler.map { s -> sonuc[s.id] ?: s }.sortedBy { it.basMs }) }
-            sesAktif = null   // çalan seslendirme yeni dosyadan yeniden başlasın
+            sesDurdur()   // çalan seslendirme yeni dosyadan yeniden başlasın
             mesaj.value = if (hata > 0) "$hata kayıt işlenemedi (hata kaydında); özgün kayıt duruyor" else "Seslendirme güncellendi"
         }
     }
@@ -3312,7 +3315,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun altyaziOtomatik(kaynak: String) {
         if (altyaziIs?.isActive == true) return
         val p = proje.value
-        if (kaynak == "ses" && p.sesler.isEmpty()) { uyari.value = "Projede seslendirme kaydı yok."; return }
+        if (kaynak == "ses" && p.sesler.none { SesSatir.acik(it) }) { uyari.value = if (p.sesler.isEmpty()) "Projede seslendirme kaydı yok." else "Seslendirme kayıtlarının hepsi kapalı. Katmanlar'da birini aç."; return }
         if (kaynak == "klip" && p.klipler.none { !it.foto && it.sesVar && !it.sessiz }) { uyari.value = "Sesi açık video klip yok."; return }
         altyaziIs = kapsam.launch {
             try {
@@ -3492,7 +3495,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (kaydediyor.value) kayitDurdur()
         kaydetSimdi(false)
         kapsam.cancel()
-        player.release(); muzikPl.release(); sesPl.release(); kuyrukPl.release()
+        player.release(); muzikPl.release(); sesPller.forEach { it.release() }; kuyrukPl.release()
         katmanPl.values.forEach { try { it.release() } catch (_: Exception) {} }; katmanPl.clear()
         try { sesHavuzu?.release() } catch (_: Exception) {}
     }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -135,7 +134,7 @@ fun AnaSayfaKO(
 ) {
     val ctx = LocalContext.current
     val seciliProjeler = secim?.let { s -> gorunen.filter { it.id in s } } ?: emptyList()
-    LazyColumn(Modifier.fillMaxSize().background(Renk.zemin)
+    LazyColumn(Modifier.fillMaxSize().background(Renk.zemin).windowInsetsPadding(WindowInsets.navigationBars)
         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // başlık: lamba imi + Stüdyo (kamera bölgesi de aynı zeminde — ayrı şerit yok)

@@ -129,7 +129,7 @@ object Disa {
             }
             bas += d
         }
-        for (s in p.sesler) ar += longArrayOf(s.basMs * 1000, (s.basMs + s.sureMs) * 1000)
+        for (s in p.sesler) if (SesSatir.acik(s)) ar += longArrayOf(s.basMs * 1000, (s.basMs + s.sureMs) * 1000)
         if (sesKatmanlari) for (o in p.katmanlar) if (o.tur == "ses" && !o.gizli && o.ses > 0.01f && !o.otoKis) ar += longArrayOf(o.basMs * 1000, o.sonMs * 1000)
         ar.sortBy { it[0] }
         val bir = ArrayList<LongArray>()
@@ -474,8 +474,7 @@ object Disa {
                 if (adet > 0) diziler += mb.sonaKadar(imlec).build()
             }
         }
-        val sesler = p.sesler.sortedBy { it.basMs }.filter { it.basMs < toplam }
-        if (sesler.isNotEmpty()) {
+        for (sesler in SesSatir.seritler(p.sesler, toplam)) {   // 5.74: kapalı kayıtlar katılmaz; üst üste binenler ayrı dizide, birlikte duyulur
             val b = EditedMediaItemSequence.Builder(listOf<EditedMediaItem>()).experimentalSetForceAudioTrack(true)
             var imlec = 0L; var adet = 0
             for (s in sesler) {

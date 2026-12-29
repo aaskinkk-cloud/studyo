@@ -157,7 +157,7 @@ fun AramaPenceresi(liste: List<AramaOge>, git: (AramaOge) -> Unit, kapat: () -> 
     }
     val odak = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { odak.requestFocus() } }
-    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).heightIn(max = 560.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Simge("ara", Renk.soluk, 20.dp); Spacer(Modifier.width(8.dp))

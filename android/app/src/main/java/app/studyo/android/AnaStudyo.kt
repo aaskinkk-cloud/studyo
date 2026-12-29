@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -140,7 +139,7 @@ fun AnaSayfaStudyo(
         }
         // alt gezinme
         Box(Modifier.fillMaxWidth().height(0.8.dp).background(AS.cizgi))
-        Row(Modifier.fillMaxWidth().background(AS.alt).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+        Row(Modifier.fillMaxWidth().background(AS.alt).windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = 6.dp, vertical = 6.dp)) {
             listOf("ev" to "Ana sayfa", "klasor" to "Projelerim", "taslak" to "Taslaklar", "ayar" to "Ayarlar").forEachIndexed { i, (s, ad) ->
                 val on = i == sekme

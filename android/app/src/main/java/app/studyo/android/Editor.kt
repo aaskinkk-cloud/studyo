@@ -1356,7 +1356,7 @@ private fun SimgeDugmesi(ad: String, renk: Long, zemin: Color = Color(0xB3000000
 /** 3.53: Kırp / Süre sayfası — Geçişler paneli biçiminde (ortada başlık, sağda Tamam). Önce Düzenle › Klip'teki "Kırp ve ekle" kartındaydı. */
 @Composable
 private fun KirpSecimi(vm: EditorDurum, p: Proje, k: Klip, kapat: () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).padding(horizontal = 14.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(48.dp))
@@ -1379,7 +1379,7 @@ private fun KirpSecimi(vm: EditorDurum, p: Proje, k: Klip, kapat: () -> Unit) {
  *  Önce Görünüm › Kadraj alt menüsündeydi. Önizlemede sürükle = kaydır, çift dokun = ortala (değişmedi). */
 @Composable
 private fun KadrajSecimi(vm: EditorDurum, p: Proje, k: Klip, kapat: () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).padding(horizontal = 14.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.clip(RoundedCornerShape(10.dp)).clickable { vm.hepsine({ it.copy(doldur = k.doldur) }); vm.mesaj.value = "Kadraj tüm kliplere uygulandı"; kapat() }.padding(6.dp),
@@ -1420,6 +1420,7 @@ private fun HareketYonMenusu(k: Klip, kapat: () -> Unit, ayarlar: () -> Unit, yu
     val secili = if (k.turEtkin) "tur" else if (!k.kenBurns) "sabit" else k.hareket.ifEmpty { "otomatik" }
     androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter, offset = androidx.compose.ui.unit.IntOffset(0, -120), onDismissRequest = kapat,
         properties = androidx.compose.ui.window.PopupProperties(focusable = true)) {
+        CubukKapali()   // 5.74
         Column(Modifier.width(222.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xF0111417)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(18.dp)).padding(8.dp)) {
             Text("Hareket yönü", color = Color(0xFFFFD54F), fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             val izgara = listOf(
@@ -1454,7 +1455,7 @@ private val HAREKET_ADI = mapOf("yakin" to "Yakınlaş", "uzak" to "Uzaklaş", "
 /** 3.67: seçili klip kartındaki hareket simgesinden açılan Hareket sayfası (Görünüm › Hareket'in aynısı). */
 @Composable
 private fun HareketSecimi(vm: EditorDurum, k: Klip, kapat: () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
             PanelHareket(vm, k)
             Row(Modifier.fillMaxWidth().clickable { kapat() }.padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -1496,7 +1497,7 @@ private fun altDegisti(p: Proje, k: Klip?, hap: String, a: String): Boolean = wh
 /** Klipler arasındaki geçiş simgesinden açılan Geçişler paneli (3.25, Ahmet'in görseli). */
 @Composable
 internal fun GecisSecimi(vm: EditorDurum, p: Proje, i: Int, kapat: () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).padding(vertical = 8.dp)) {
             GecisIcerik(vm, p, ara = i, kapat = kapat)
         }
@@ -1834,7 +1835,7 @@ private fun PanelSeslendirme(vm: EditorDurum, p: Proje, alt: String? = null) {
     if ((alt == null || alt == "kayitlar") && p.sesler.isNotEmpty()) Kart("Kayıtlar (${p.sesler.size})") {
         p.sesler.forEach { s ->
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(Renk.kart2).padding(10.dp)) {
-                Text("${sureYaz(s.basMs)} → ${sureYaz(s.basMs + s.sureMs)}  (${sureYaz(s.sureMs)})", color = Renk.yazi, fontWeight = FontWeight.SemiBold)
+                Text("${SesSatir.ad(s)}${if (SesSatir.acik(s)) "" else " (kapalı)"} · ${sureYaz(s.basMs)} → ${sureYaz(s.basMs + s.sureMs)}  (${sureYaz(s.sureMs)})", color = Renk.yazi, fontWeight = FontWeight.SemiBold)
                 var v by remember(s.id, s.ses) { mutableFloatStateOf(s.ses) }
                 Etiketli("Ses", "%${(v * 100).roundToInt()}")
                 InceSlider(value = v, onValueChange = { v = it }, valueRange = 0f..1.5f,

@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.73 (yerel, deneme; 29.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.74 (yerel, deneme; 29.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.74 (29.12.2026): seslendirme satırları, satır başında aç/kapa, gezinme tuşları
+- Katmanlar çizelgesinde her seslendirme kaydı kendi satırında: "Sesim 1…" (kendi kaydın), "Okuyucu 1…" (uygulamanın okuduğu). Numara `SesKaydi.no`; kayıt taşınınca adı ve satırı değişmez (`SesSatir.kt`).
+- Satır başındaki simge aç/kapa düğmesidir: ses, müzik ve seslendirmede hoparlör; yazı, görsel, çıkartma, kesilen nesne ve altyazıda göz. Açınca önceki ses düzeyi geri gelir (`oncekiSes`).
+- Kapalı kayıt önizlemeye, dışa aktarmaya, müzik kısmaya ve otomatik altyazıya katılmaz. Açık ve üst üste binen kayıtlar önizlemede de dışa aktarmada da birlikte duyulur (önce tek kayıt çalıyordu).
+- Gezinme tuşları (`AltCubuk.kt`): çubuk uygulamaya yer bildiren kipte açılır, alt menü yukarı çıkar; 3,5 sn sonra ya da uygulamaya dokununca kapanır, ekran yine dolar. Açılır menü ve pencereler çubuğu geri getirmez; alt menüde kısa/yatay kaydırma çubuğu açık bırakmaz.
+- Yeni menü/pencere yazarken paket içindeki `DropdownMenu`, `AlertDialog`, `Dialog` kullanılır (material3 olanı doğrudan çağırma).
 
 ## Yerel 5.73 (29.12.2026): Flickr albümü bağlantıdan
 - Albüm penceresi Flickr albüm bağlantısını da alır (`flic.kr/s/…`, `flickr.com/photos/<ad>/albums/<no>`); Google Fotoğraflar gibi yapıştırma, panodan ekleme, birden çok bağlantı ve Paylaş › Stüdyo çalışır.

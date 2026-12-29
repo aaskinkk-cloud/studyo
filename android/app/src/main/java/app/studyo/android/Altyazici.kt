@@ -205,7 +205,7 @@ object Altyazici {
         try {
             val isler = ArrayList<Triple<Uri, LongArray, Long>>()   // dosya, [bas, son], zaman çizelgesi ofseti
             if (kaynak == "ses") {
-                for (s in p.sesler) isler += Triple(Uri.fromFile(File(s.yol)), longArrayOf(s.kesMs, s.kesMs + s.sureMs), s.basMs)   // 4.82: kırpılmış aralık
+                for (s in p.sesler) if (SesSatir.acik(s)) isler += Triple(Uri.fromFile(File(s.yol)), longArrayOf(s.kesMs, s.kesMs + s.sureMs), s.basMs)   // 4.82: kırpılmış aralık
             } else {
                 var bas = 0L
                 for (k in p.klipler.indices.map { p.zKlip(it) }) {

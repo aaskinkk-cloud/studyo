@@ -199,8 +199,8 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     AD("sonraki", "Sonu kes", renk = tonRenk(7, "")) { vm.muzikUcDegis(1, vm.konum.value - muzikBitis(m, p.toplamMs)) }
                 }
                 AD(if (kapali) "sessiz" else "ses", if (kapali) "Sesi aç" else "Sessiz", renk = if (kapali) Renk.kirmizi else tonRenk(4, "")) {
-                    if (sesO != null) vm.sesDegis(sesO.id) { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) }
-                    else vm.muzikDegis { it.copy(ses = if (it.ses <= 0.001f) 0.5f else 0f) }
+                    if (sesO != null) vm.sesDegis(sesO.id) { it.acKapa() }
+                    else vm.muzikDegis { it.acKapa() }
                 }
                 if (sesO != null) {
                     AD("geri", "−0,5 sn", renk = tonRenk(2, "")) { vm.sesKaydir(sesO.id, -500) }
@@ -305,7 +305,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             Box {
                 var acUc by remember { mutableStateOf(false) }
                 AD("sonraki", "Uçlar", renk = tonRenk(5, ""), etkin = e) { acUc = true }
-                androidx.compose.material3.DropdownMenu(expanded = acUc && ko != null, onDismissRequest = { acUc = false }, containerColor = Renk.kart) {
+                DropdownMenu(expanded = acUc && ko != null, onDismissRequest = { acUc = false }, containerColor = Renk.kart) {
                     listOf("klipBas" to "Klip başı  |‹", "videoBas" to "Video başı  |«", "klipSon" to "Klip sonu  ›|", "videoSon" to "Video sonu  »|", "basaTasi" to "Videonun başına taşı  |◀").forEach { (t, ad) ->
                         androidx.compose.material3.DropdownMenuItem(text = { Text(ad, color = Renk.yazi) }, onClick = {
                             ko?.let { vm.katmanDegis(it.id) { o -> vm.katmanUc(o, t) } }; if (t == "basaTasi") vm.git(0); acUc = false })
@@ -467,7 +467,12 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         val o = p.katmanlar[i]
                         if (o.satirGizli && !gizliGoster) continue   // 3.47: yalnız çizelgede gizli satır (videoda görünür); "Zaman" köşesinden gösterilir
                         key(o.id) {
-                            IzSatiri(turSimgeC(o.tur), (if (o.satirGizli) "◌ " else "") + o.ad.ifBlank { o.metin }.ifBlank { "Katman" }, SATIR, katRenk(o.tur).copy(alpha = if (o.gizli || o.satirGizli) 0.4f else 1f),
+                            val kapaliK = if (o.tur == "ses") o.gizli || o.ses <= 0.001f else o.gizli
+                            IzSatiri(if (o.tur == "ses") (if (kapaliK) "sessiz" else "ses") else if (kapaliK) "gozkapali" else "goz", (if (o.satirGizli) "◌ " else "") + o.ad.ifBlank { o.metin }.ifBlank { "Katman" }, SATIR, katRenk(o.tur).copy(alpha = if (o.gizli || o.satirGizli) 0.4f else 1f),
+                                kapali = kapaliK, kapat = {
+                                    if (o.kilitli) vm.mesaj.value = "Katman kilitli"
+                                    else { vm.katmanDegis(o.id) { if (it.gizli) it.copy(gizli = false) else if (it.tur == "ses") it.acKapa() else it.copy(gizli = true) }; vm.mesaj.value = if (kapaliK) "Açıldı" else "Kapatıldı" }
+                                },
                                 tasi = if (o.kilitli) null else { adim -> vm.katmanTasi(i, (i - adim).coerceIn(0, n - 1)); vm.mesaj.value = if (adim < 0) "Öne alındı" else "Arkaya gönderildi" },
                                 onClick = {
                                     // 3.45: simgeye her dokunuşta aynı türdeki bir sonraki öğeye geçer (zamana göre), sahnesine gider
@@ -484,7 +489,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     // seçiliyken sürükle = taşı (başka klibin üstüne de), uçtan sürükle = kısalt/uzat, uzun bas = menü
                     val secNes2 by vm.seciliNesne.collectAsState()
                     p.nesneler.forEachIndexed { ni, ns -> key("n" + ns.id) {
-                        IzSatiri(if (ns.hareketli) "klip" else "kisi", (if (ns.gizli) "◌ " else "") + "Kesilen ${ni + 1}", SATIR, Color(0xFFFF8A65).copy(alpha = if (ns.gizli) 0.4f else 1f),
+                        IzSatiri(if (ns.gizli) "gozkapali" else "goz", "Kesilen ${ni + 1}", SATIR, Color(0xFFFF8A65), kapali = ns.gizli, kapat = { vm.nesneGizle(ns.id) },
                             onClick = { vm.seciliKatman.value = null; vm.seciliNesne.value = ns.id; vm.git(ns.basMs + 1) }) {
                             NesneCubugu(vm, ns, xMs(ns.basMs), (ns.sonMs - ns.basMs) * pxMs, secNes2 == ns.id, pxMs, izGen)
                         }
@@ -533,7 +538,8 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                             vm.seciliKatman.value = null; vm.seciliNesne.value = null; vm.seciliSes.value = null; klipSecili = false
                             projeSec = h.anahtar; ekSec = null
                         }
-                        IzSatiri(h.simge, (if (h.kapali) "◌ " else "") + h.ad, SATIR, h.renk.copy(alpha = if (h.kapali) 0.4f else 1f), onClick = { sec()
+                        IzSatiri(if (h.anahtar != "altyazi") h.simge else if (h.kapali) "gozkapali" else "goz", h.ad, SATIR, h.renk, kapali = h.kapali,
+                            kapat = if (h.anahtar == "altyazi") ({ vm.altyaziStilDegis { it.copy(acik = !it.acik) } }) else null, onClick = { sec()
                             if (h.anahtar == "altyazi") { // başlığa dokun = sıradaki satırı seç, başına git
                                 val s = (p.altyazilar.firstOrNull { it.basMs > konum + 100 } ?: p.altyazilar.first()); vm.seciliAltyazi.value = s.id; vm.git(s.basMs + 1)
                             } else vm.git(h.a + 1)
@@ -553,22 +559,22 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                     p.muzik?.let { m ->
                         val son = muzikBitis(m, p.toplamMs)   // 5.24: sağ uçtan kısaltılmış olabilir
                         val muzikiSec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = "muzik" }
-                        IzSatiri("nota", (if (m.ses <= 0.001f) "◌ " else "") + "Müzik", SATIR, Color(0xFF4CC38A), onClick = { muzikiSec(); vm.git(0) }) {
+                        IzSatiri(if (m.ses <= 0.001f) "sessiz" else "ses", "Müzik", SATIR, Color(0xFF4CC38A), kapali = m.ses <= 0.001f, kapat = { vm.muzikDegis { it.acKapa() } }, onClick = { muzikiSec(); vm.git(0) }) {
                             SesCubugu(m.uri, m.ad, xMs(m.videoBasMs), (son - m.videoBasMs).coerceAtLeast(0) * pxMs, izGen, Color(0xFF4CC38A), m.kaynakBasMs, m.sureMs, 1f, pxMs, secili = secSes == "muzik", sessiz = m.ses <= 0.001f, sec = muzikiSec,
                                 kirp = { yan, dMs -> vm.muzikUcDegis(yan, dMs) }, solma = m.girisMs to m.cikisMs,
                                 solmaDegis = { bas, v -> vm.muzikDegis { if (bas) it.copy(girisMs = v) else it.copy(cikisMs = v) } },
                                 uca = { t -> vm.muzikUca(t) }) { muzikiSec() }   // 5.25: ses penceresi çubuktan açılmaz (Ayarlar araç çubuğunda)   // 5.23: başlama anı + şarkı bölümü
                         }
                     }
-                    // ---- seslendirme ----
-                    if (p.sesler.isNotEmpty()) IzSatiri("mikrofon", "Ses kaydı", SATIR, Color(0xFFEF5350), onClick = {
-                        val l = p.sesler.sortedBy { it.basMs }; val h = l.firstOrNull { it.basMs > konum + 100 } ?: l.first()
-                        vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = h.id; vm.git(h.basMs)
-                    }) {
-                        for (s in p.sesler) key(s.id) {
-                            SesCubugu(android.net.Uri.fromFile(java.io.File(s.yol)).toString(), "", xMs(s.basMs), s.sureMs * pxMs, izGen, Color(0xFFEF5350), s.kesMs, s.sureMs, 1f, pxMs,
-                                secili = secSes == s.id, sessiz = s.ses <= 0.001f,
-                                sec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = s.id }, ac = { vm.seciliSes.value = s.id },
+                    // ---- seslendirme: 5.74 her kayıt kendi satırında; satır başındaki hoparlör = kapat/aç ----
+                    for (s in SesSatir.satirlar(p.sesler)) key(s.id) {
+                        val sec = { vm.seciliKatman.value = null; vm.seciliNesne.value = null; klipSecili = false; vm.seciliSes.value = s.id }
+                        val kapali = !SesSatir.acik(s); val renk = if (SesSatir.okuyucuMu(s)) Color(0xFFF08A3C) else Color(0xFFEF5350)
+                        IzSatiri(if (kapali) "sessiz" else "ses", SesSatir.ad(s), SATIR, renk, kapali = kapali,
+                            kapat = { vm.sesDegis(s.id) { it.acKapa() }; vm.mesaj.value = SesSatir.ad(s) + if (kapali) " açık" else " kapalı" },
+                            onClick = { sec(); vm.git(s.basMs) }) {
+                            SesCubugu(android.net.Uri.fromFile(java.io.File(s.yol)).toString(), "", xMs(s.basMs), s.sureMs * pxMs, izGen, renk, s.kesMs, s.sureMs, 1f, pxMs,
+                                secili = secSes == s.id, sessiz = kapali, sec = sec, ac = { vm.seciliSes.value = s.id },
                                 kirp = { yan, dMs -> vm.sesUcDegis(s.id, yan, dMs) }, solma = s.sesGirisMs to s.sesCikisMs,   // 5.33: katman gibi tutamaçlar; dokununca pencere açılmaz
                                 solmaDegis = { bas, v -> vm.sesDegis(s.id) { if (bas) it.copy(sesGirisMs = v) else it.copy(sesCikisMs = v) } },
                                 uca = { t -> vm.sesUca(s.id, t) })
@@ -600,7 +606,7 @@ private fun turSimgeC(t: String) = when (t) { "metin" -> "metin"; "gorsel" -> "k
 /** Bir iz satırı: solda simge + ad (sabit), sağda çubuklar (mutlak konumlu). */
 @Composable
 private fun IzSatiri(simge: String, ad: String, yuk: androidx.compose.ui.unit.Dp, renk: Color, onClick: () -> Unit,
-                     tasi: ((Int) -> Unit)? = null, icerik: @Composable BoxScope.() -> Unit) {
+                     tasi: ((Int) -> Unit)? = null, kapali: Boolean = false, kapat: (() -> Unit)? = null, icerik: @Composable BoxScope.() -> Unit) {
     // 3.47: satır başlığını yukarı/aşağı sürükle = katmanı öne/arkaya taşı (satır parmağı izler)
     var dy by remember { mutableFloatStateOf(0f) }
     val satirPx = with(LocalDensity.current) { yuk.toPx() }
@@ -619,11 +625,13 @@ private fun IzSatiri(simge: String, ad: String, yuk: androidx.compose.ui.unit.Dp
                     onDragCancel = { dy = 0f },
                 ) { ch, d -> ch.consume(); dy += d }
             })
-            .padding(horizontal = if (kt) 8.dp else 4.dp),
+            .padding(start = if (kapat != null) 0.dp else if (kt) 8.dp else 4.dp, end = if (kt) 8.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (ekleHap) Arrangement.Center else Arrangement.Start) {
-            Simge(simge, renk, if (kt) 17.dp else 14.dp)
-            Spacer(Modifier.width(if (kt) 6.dp else 3.dp))
-            Text(ad, color = if (ekleHap) Renk.turuncu else if (kt) Renk.yazi.copy(alpha = 0.9f) else Renk.yazi.copy(alpha = 0.8f), fontSize = if (kt) 12.5.sp else 10.sp,
+            // 5.74: satır başında aç/kapa (hoparlör ya da göz) — kapalıyken kırmızı ve çizgili
+            if (kapat != null) Box(Modifier.width(if (kt) 32.dp else 24.dp).fillMaxHeight().clickable(onClick = kapat), contentAlignment = Alignment.Center) {
+                Simge(simge, if (kapali) Renk.kirmizi else renk, if (kt) 18.dp else 14.dp) }
+            else { Simge(simge, renk, if (kt) 17.dp else 14.dp); Spacer(Modifier.width(if (kt) 6.dp else 3.dp)) }
+            Text(ad, color = if (ekleHap) Renk.turuncu else if (kapali) Renk.soluk.copy(alpha = 0.7f) else if (kt) Renk.yazi.copy(alpha = 0.9f) else Renk.yazi.copy(alpha = 0.8f), fontSize = if (kt) 12.5.sp else 10.sp,
                 fontWeight = if (ekleHap) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), content = icerik)
@@ -648,7 +656,7 @@ private fun NesneCubugu(vm: EditorDurum, n: Nesne, x: Float, w: Float, secili: B
         zaman = { yan, d -> if (abs(d) >= 30) { val (a, b) = UcYer.run { if (yan == 0) tasi(n.basMs, n.sonMs, d, 0, Long.MAX_VALUE / 4) else uc(n.basMs, n.sonMs, yan, (if (yan < 0) n.basMs else n.sonMs) + d, 0, Long.MAX_VALUE / 4) }
             vm.nesneZaman(n.id, a, b) } },
         uca = { t -> vm.nesneUca(n.id, t) }, uzun = { vm.seciliNesne.value = n.id; menu = true }) {
-        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Renk.kart) {
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Renk.kart) {
             @Composable fun Oge(ad: String, renk2: Color = Renk.yazi, f: () -> Unit) = androidx.compose.material3.DropdownMenuItem(text = { Text(ad, color = renk2) }, onClick = { menu = false; f() })
             Oge("Başına git") { vm.git(n.basMs + 1) }
             Oge("Kopyala (önüne)") { vm.nesneCogalt(n.id) }
@@ -897,7 +905,7 @@ private fun KatmanCubugu(vm: EditorDurum, o: KatmanOge, i: Int, n: Int, x: Float
         Box(Modifier.align(if (ucMenu < 0) Alignment.BottomStart else Alignment.BottomEnd)) {
             val solUc = ucMenu < 0
             if (ucMenu == 3 || ucMenu == -3) UcMenu(solUc, true, { ucMenu = 0 }) { t -> vm.katmanDegis(o.id) { vm.katmanUc(it, t) } }
-            androidx.compose.material3.DropdownMenu(expanded = ucMenu == 2 || ucMenu == -2 || ucMenu == 1 || ucMenu == -1, onDismissRequest = { ucMenu = 0 }, containerColor = Renk.kart) {
+            DropdownMenu(expanded = ucMenu == 2 || ucMenu == -2 || ucMenu == 1 || ucMenu == -1, onDismissRequest = { ucMenu = 0 }, containerColor = Renk.kart) {
                 // 3.51: tek, eksiksiz menü — dokunulan uca göre sıralanır (sağ uç: sonlar önce, sol uç: başlar önce); ses katmanında ses düzeyi
                 // 3.72: başta "Katmanın başına git" (oynatıcı), yazıda "Yazıyı düzenle"; uzun basınca en altta Sil. Kilitliyken yalnız gitme/sil.
                 fun sec(t: String) { vm.katmanDegis(o.id) { vm.katmanUc(it, t) }; if (t == "basaTasi") vm.git(0); ucMenu = 0 }
@@ -1068,7 +1076,7 @@ private fun AltyaziCubugu(vm: EditorDurum, a: Altyazi, x: Float, w: Float, izGen
 @Composable
 private fun AltyaziDiyalog(a: Altyazi, yaz: (String) -> Unit, kapat: () -> Unit) {
     var m by remember(a.id) { mutableStateOf(a.metin) }
-    androidx.compose.material3.AlertDialog(onDismissRequest = kapat, containerColor = Renk.kart,
+    AlertDialog(onDismissRequest = kapat, containerColor = Renk.kart,
         title = { Text("Altyazı · ${sureOndalik(a.basMs)} → ${sureOndalik(a.sonMs)}", color = Renk.yazi, fontSize = 15.sp) },
         text = { androidx.compose.material3.OutlinedTextField(m, { m = it }, Modifier.fillMaxWidth(), maxLines = 4, placeholder = { Text("Altyazıyı yaz") }) },
         dismissButton = { androidx.compose.material3.TextButton(onClick = kapat) { Text("Vazgeç", color = Renk.soluk) } },
@@ -1176,7 +1184,7 @@ private val KLIP_UC_NOT = mapOf("klipBas" to "kesilen başı geri getir", "klipS
 internal fun UcMenu(sol: Boolean, acik: Boolean, kapat: () -> Unit, notlar: Map<String, String> = emptyMap(), sec: (String) -> Unit) {
     val basl = listOf("klipBas" to ("Klip başı" to "|‹"), "videoBas" to ("Video başı" to "|«"))
     val sonl = listOf("klipSon" to ("Klip sonu" to "›|"), "videoSon" to ("Video sonu" to "»|"))
-    androidx.compose.material3.DropdownMenu(expanded = acik, onDismissRequest = kapat, containerColor = Renk.kart) {
+    DropdownMenu(expanded = acik, onDismissRequest = kapat, containerColor = Renk.kart) {
         (if (sol) basl + sonl else sonl + basl).forEach { (t, ad) ->
             androidx.compose.material3.DropdownMenuItem(text = { val n = notlar[t]
                     if (n == null) Text(ad.first, color = Renk.yazi) else Column { Text(ad.first, color = Renk.yazi); Text(n, color = Renk.soluk, fontSize = 12.sp) } },
@@ -1307,7 +1315,7 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
     ekPanel?.let { (tur, i) ->
         val k = p.klipler.getOrNull(i)
         if (k == null) ekPanel = null
-        else androidx.compose.ui.window.Dialog(onDismissRequest = { ekPanel = null }) {
+        else Dialog(onDismissRequest = { ekPanel = null }) {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(14.dp)).background(Renk.zemin).verticalScroll(rememberScrollState()).padding(8.dp)) {
                 if (tur == "takip") PanelTakip(vm, k) else if (tur == "arkada") PanelArkada(vm, k) else EskiKlipYazisi(vm, k, i)   // 3.53: yazılar tek veri (katman); eski klip yazısı taşınır
                 Dugme("Tamam", Modifier.fillMaxWidth().padding(top = 6.dp)) { ekPanel = null }
@@ -1373,10 +1381,10 @@ private fun SesDiyalog(vm: EditorDurum, p: Proje, acMuzik: () -> Unit) {
     val tavan = if (m != null) 1f else 1.5f
     var v by remember(id, deger) { mutableFloatStateOf(deger) }
     fun yaz(x: Float) { if (m != null) vm.muzikDegis { it.copy(ses = x) } else if (o != null) vm.katmanDegis(o.id) { it.copy(ses = x) } else vm.sesDegis(sk!!.id) { it.copy(ses = x) } }
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = { vm.sesPenceresi.value = null },
         containerColor = Renk.kart,
-        title = { Text(if (m != null) "Müzik · ${m.ad.ifBlank { "parça" }}" else if (o != null) o.ad.ifBlank { "Ses" } else "Seslendirme", color = Renk.yazi, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(if (m != null) "Müzik · ${m.ad.ifBlank { "parça" }}" else if (o != null) o.ad.ifBlank { "Ses" } else SesSatir.ad(sk!!), color = Renk.yazi, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
                 Text(if (v <= 0.001f) "Kapalı" else "Ses %${(v * 100).roundToInt()}", color = Renk.turuncu, fontWeight = FontWeight.SemiBold)

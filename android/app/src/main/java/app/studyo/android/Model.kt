@@ -164,7 +164,9 @@ data class Muzik(val uri: String, val ad: String = "", val ses: Float = 0.5f, va
     /** 5.23 video sonu solma: son sonSolmaMs'de müzik ve video sesi birlikte süzülerek biter (0 = yok) */
     val sonSolmaMs: Long = 0,
     /** 5.24: müziğin videoda bittiği an (−1 = video sonu ya da şarkı sonu); çizelgede sağ uçtan kısaltılır */
-    val sonMs: Long = -1)
+    val sonMs: Long = -1,
+    /** 5.74: kapatılmadan önceki düzey */
+    val oncekiSes: Float = 0f)
 
 /** 5.29 KÖK NEDEN ("müziği %9'a indirdim, hâlâ çok çıkıyor"): kaydırıcı değeri doğrudan genlik çarpanıydı; kulak logaritmik duyar,
  *  %9 genlik ≈ −21 dB yüksek sesli bir şarkıda hâlâ belirgin. Artık kulağa göre: %100'e kadar karesi (%50 → −12 dB, %9 → −42 dB),
@@ -244,7 +246,9 @@ data class SesKaydi(val id: String = yeniId(), val yol: String, val basMs: Long,
      *  sureMs = çalınacak uzunluk; işleme (efekt/hız) yeniden yapılınca kırpma korunur. */
     val kesMs: Long = 0, val kesSonMs: Long = 0,
     /** 5.33: seslendirme de katman gibi — yavaşça açılma / kısılma (ms; çizelgedeki tutamaçlar ve "5 sn'de kıs") */
-    val sesGirisMs: Long = 0, val sesCikisMs: Long = 0) {
+    val sesGirisMs: Long = 0, val sesCikisMs: Long = 0,
+    /** 5.74: kapatılmadan önceki düzey · satır numarası ("Sesim 1", "Okuyucu 1"; 0 = henüz verilmedi) */
+    val oncekiSes: Float = 0f, val no: Int = 0) {
     val islemVar: Boolean get() = efekt != "dogal" || kotlin.math.abs(hiz - 1f) > 0.001f || kirp
     /** Çalınacak dosya: işlem seçili ve işlenmiş dosya duruyorsa o, yoksa özgün kayıt. */
     val calYol: String get() = if (islemVar && islenmis.isNotEmpty() && java.io.File(islenmis).exists()) islenmis else yol
@@ -486,6 +490,8 @@ data class KatmanOge(
     val efektSes: Boolean = true,
     /** 4.73: ikinci alan — şablon yazıda (r_*) vurgu bantları (| ile ayrı), giriş başlığı stilinde (g_*) alt satır. */
     val alt: String = "",
+    /** 5.74: kapatılmadan önceki ses düzeyi */
+    val oncekiSes: Float = 0f,
 ) {
     val gorsel: Boolean get() = tur != "ses"
 }

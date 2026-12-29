@@ -226,7 +226,7 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 KucukHap("basa", "Baştan şimdiye", Modifier.weight(1f), e) { d { vm.katmanAralik(it, "basa") } }
-                if (o.tur == "ses") KucukHap(if (o.ses <= 0.001f) "sessiz" else "ses", if (o.ses <= 0.001f) "Sesi aç" else "Sessiz", Modifier.weight(1f), e) { d { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) } }
+                if (o.tur == "ses") KucukHap(if (o.ses <= 0.001f) "sessiz" else "ses", if (o.ses <= 0.001f) "Sesi aç" else "Sessiz", Modifier.weight(1f), e) { d { it.acKapa() } }
                 else KucukHap("gorunum", if (o.gizli) "Göster" else "Gizle", Modifier.weight(1f), e, secili = o.gizli) { d { it.copy(gizli = !it.gizli) } }
             }
         } else
@@ -235,7 +235,7 @@ private fun KatmanAyarlari(vm: EditorDurum, p: Proje, o: KatmanOge, konum: Long)
             SimgeDugme("sonraki", "Şimdiden sona", Modifier.weight(1f), renk = tonRenk(5, ""), etkin = e) { d { vm.katmanAralik(it, "sona") } }
             SimgeDugme("basa", "Baştan şimdiye", Modifier.weight(1f), renk = tonRenk(6, ""), etkin = e) { d { vm.katmanAralik(it, "basa") } }
             if (o.tur == "ses") SimgeDugme(if (o.ses <= 0.001f) "sessiz" else "ses", if (o.ses <= 0.001f) "Sesi aç" else "Sessiz", Modifier.weight(1f), renk = tonRenk(7, ""), etkin = e) {
-                d { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) } }
+                d { it.acKapa() } }
             else SimgeDugme("gorunum", if (o.gizli) "Göster" else "Gizle", Modifier.weight(1f), renk = tonRenk(7, ""), etkin = e) { d { it.copy(gizli = !it.gizli) } }
         }
 
@@ -420,13 +420,13 @@ private fun TumKatmanlar(vm: EditorDurum, p: Proje) {
     Kart("Ses ve görünürlük · tümü") {
         p.muzik?.let { m ->
             HizliSatir("nota", "Müzik · ${m.ad.ifBlank { "parça" }}", Color(0xFF4CC38A), m.ses, 0f..1f, m.ses <= 0.001f, "Ses",
-                kapat = { vm.muzikDegis { it.copy(ses = if (it.ses <= 0.001f) 0.5f else 0f) } }, tum = null) { v -> vm.muzikDegis { it.copy(ses = v) } }
+                kapat = { vm.muzikDegis { it.acKapa() } }, tum = null) { v -> vm.muzikDegis { it.copy(ses = v) } }
             AnahtarSatiri("Videoda ses varken müziği otomatik kıs", m.otoKis) { v -> vm.muzikDegis { it.copy(otoKis = v) } }
         }
         // 4.67: seslendirme kayıtları da burada (önceden yalnız Ses › Seslendirme › Kayıtlar'daydı) — sessize al, ses düzeyi, sil
-        for (sk in p.sesler) key("ses_" + sk.id) {
-            HizliSatir("mikrofon", "Seslendirme · ${sureYaz(sk.basMs)} → ${sureYaz(sk.basMs + sk.sureMs)}", Color(0xFFEF5350), sk.ses, 0f..1.5f, sk.ses <= 0.001f, "Ses",
-                kapat = { vm.sesDegis(sk.id) { it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) } }, tum = null,
+        for (sk in SesSatir.satirlar(p.sesler)) key("ses_" + sk.id) {
+            HizliSatir("mikrofon", "${SesSatir.ad(sk)} · ${sureYaz(sk.basMs)} → ${sureYaz(sk.basMs + sk.sureMs)}", Color(0xFFEF5350), sk.ses, 0f..1.5f, sk.ses <= 0.001f, "Ses",
+                kapat = { vm.sesDegis(sk.id) { it.acKapa() } }, tum = null,
                 sec = { vm.git(sk.basMs) }, sil = { vm.sesSil(sk.id); vm.mesaj.value = "Seslendirme silindi · geri al ile döner" }) { v -> vm.sesDegis(sk.id) { it.copy(ses = v) } }
         }
         for (o in p.katmanlar.asReversed()) key(o.id) {
@@ -434,7 +434,7 @@ private fun TumKatmanlar(vm: EditorDurum, p: Proje) {
             val ad = (if (o.satirGizli) "◌ " else "") + o.ad.ifBlank { o.metin.lineSequence().firstOrNull() ?: "" }.ifBlank { turAdi(o.tur) }
             HizliSatir(turSimge(o.tur), ad, when (o.tur) { "metin" -> Color(0xFF7E57C2); "gorsel" -> Color(0xFF2EC5D3); "cikartma" -> Color(0xFFF5A524); "ses" -> Color(0xFF4CC38A); else -> Renk.soluk },
                 if (ses) o.ses else o.opaklik, if (ses) 0f..1.5f else 0.05f..1f, if (ses) o.ses <= 0.001f else o.gizli, if (ses) "Ses" else "Opaklık",
-                kapat = { vm.katmanDegis(o.id) { if (ses) it.copy(ses = if (it.ses <= 0.001f) 1f else 0f) else it.copy(gizli = !it.gizli) } },
+                kapat = { vm.katmanDegis(o.id) { if (ses) it.acKapa() else it.copy(gizli = !it.gizli) } },
                 tum = { vm.katmanDegis(o.id) { vm.katmanAralik(it, "tum") } }, kilitli = o.kilitli,
                 sec = { vm.katmanDegis(o.id) { it.copy(satirGizli = false) }; vm.seciliKatman.value = o.id }) { v -> vm.katmanDegis(o.id) { if (ses) it.copy(ses = v) else it.copy(opaklik = v) } }
         }

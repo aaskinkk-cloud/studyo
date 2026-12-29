@@ -380,7 +380,7 @@ internal fun KapakOneriBuyuk(vm: EditorDurum, oneriler: List<Pair<Kapak, Bitmap>
     val net by produceState<Bitmap?>(null, k) { value = null; value = vm.kapakOneriBuyuk(k) }
     val son by rememberUpdatedState(n)
     fun kay(d: Int) = git((son + d + oneriler.size) % oneriler.size)
-    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Öneri ${n + 1}/${oneriler.size}", color = Renk.yazi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

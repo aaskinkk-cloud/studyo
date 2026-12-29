@@ -80,7 +80,7 @@ fun DisaEkrani(vm: EditorDurum, kapat: () -> Unit) {
 
     // 3.28: Şablon sayfasıyla aynı TON renk ailesi
     val tSari = Color(TON[0]); val tYesil = Color(TON[1]); val tTurkuaz = Color(TON[2]); val tTuruncu = Color(TON[3]); val tPembe = Color(TON[4])
-    Column(Modifier.fillMaxSize().background(Renk.zemin)) {
+    Column(Modifier.fillMaxSize().background(Renk.zemin).windowInsetsPadding(WindowInsets.navigationBars)) {
         Row(
             Modifier.fillMaxWidth().background(Renk.kart)
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))

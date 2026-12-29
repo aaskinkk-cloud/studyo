@@ -118,7 +118,7 @@ fun MuzikHizliEkran(vm: EditorDurum, p: Proje) {
     val acik by vm.muzikHizli.collectAsState()
     val m = p.muzik
     if (!acik || m == null) return
-    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.muzikHizli.value = false }) {
+    Dialog(onDismissRequest = { vm.muzikHizli.value = false }) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Renk.kart).padding(18.dp)) {
             Text("Şarkının hangi kısmı çalsın?", color = Renk.yazi, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(m.ad, color = Renk.soluk, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 10.dp))

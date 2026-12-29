@@ -58,10 +58,12 @@ class MainActivity : ComponentActivity() {
         AnaRenk.yukle(this); DugmeRenk.yukle(this)   // 4.69
         DisaServisi.acilisKontrol(this)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false   // 5.74: gezinme tuşlarının zemini uygulamanın kendi rengi
         tamEkran()
         paylasimAl(intent)
         setContent {
             StudyoTema {
+                CubukOtoGizle(::cubukGizle)   // 5.74
                 Uygulama(paylasilan.value, { paylasilan.value = emptyList() }, ::webAc, ::webUrl)
             }
         }
@@ -83,10 +85,18 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        cubukGizle()
+    }
+
+    /** 5.74: DEFAULT kip — parmakla açılınca uygulamaya yer bildirilir, alt menü yukarı çıkar (AltCubuk). */
+    private fun cubukGizle() = WindowCompat.getInsetsController(window, window.decorView).run {
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        AltCubuk.dokunus(ev, window.decorView, ::cubukGizle)
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun paylasimAl(i: Intent?) {
@@ -267,7 +277,7 @@ fun AnaSayfa(ac: (String) -> Unit, yeni: () -> Unit, webAc: () -> Unit, webUrl: 
                 }
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {   // 4.59: iki kart aynı boyda, yazıya göre uzar
                     Column(

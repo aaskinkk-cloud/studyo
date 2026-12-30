@@ -35,6 +35,7 @@ object Arka {
         ArkaStil("el", "El yazısı", 0xFFFFFFFF, 0xFFFFE08A, true, "Yayla\nhavası"),
         ArkaStil("bant", "Bant", 0xFFE3101B, 0xFFFFD60A, true, "BUGÜN\nNE VAR?"),
         ArkaStil("bant_uzun", "Uzun bant", 0xFFE3101B, 0xFFFFD60A, true, "BUGÜN\nNE VAR?"),   // 5.57: yana taşınınca uçları görünmez
+        ArkaStil("akan", "Akan yazı", 0xFFFFFFFF, 0xFFFFFFFF, true, "Selam\nOlsun"),   // 5.78: Ahmet'in videosundaki fırça yazı; satırlar aynı boyda
     )
     fun bantMi(k: String) = k == "bant" || k == "bant_uzun"
     fun stil(k: String) = STILLER.firstOrNull { it.kod == k } ?: STILLER[0]
@@ -292,10 +293,11 @@ class ArkaYaziResim(val bmp: Bitmap, val hw: Float, val hh: Float, /** yazının
 /** Yazıyı seçilen stilde çizer. Her satır karenin enine yayılır (örnekteki gibi büyük, satırlar sıkı). */
 object ArkaYazi {
     private val TR = java.util.Locale("tr")
-    private class Satir(val s: String, val fs: Float, val gen: Float, val ust: Float, val alt: Float, val bosluk: Float)
+    private const val KAYMA = 0.03f
+    private class Satir(val s: String, val fs: Float, val gen: Float, val ust: Float, val alt: Float, val bosluk: Float, /** akan: mürekkebin sol boşluğu */ val sol: Float = 0f)
 
     private fun tip(stil: String): Typeface = when (stil) {
-        "manset" -> Yazilar.mont900; "firca" -> Yazilar.shrikhand; "el" -> Yazilar.kaushan; else -> Yazilar.anton }
+        "manset" -> Yazilar.mont900; "firca" -> Yazilar.shrikhand; "el" -> Yazilar.kaushan; "akan" -> Yazilar.damion; else -> Yazilar.anton }
 
     /** Enter ile bölünmüşse aynen (en çok 5 satır). Tek satır uzunsa kelimeler dengeli bölünür. */
     fun satirlar(metin: String, stil: String): List<String> {
@@ -326,18 +328,24 @@ object ArkaYazi {
         val dikey = if (a.stil == "dev") when (l.size) { 1 -> 1.55f; 2 -> 1.2f; else -> 1f } else 1f
         val r = Rect()
         val tavan = kisa * (if (a.stil == "dev") 0.6f else 0.42f) * a.boyut.coerceIn(0.3f, 1.6f)
+        // 5.78: akan yazıda her satır karenin enine yayılmaz; hepsi en uzun satırın boyunda, alt satır hafif sağdan başlar.
+        // Harf uçları yazı genişliğinin dışına taştığından en, gerçek mürekkep sınırından ölçülür (kenara yapışmasın, ortalı dursun)
+        val akan = a.stil == "akan"
+        fun en(s: String): Float = if (akan) { p.getTextBounds(s, 0, s.length, r); r.width().toFloat() } else p.measureText(s)
+        fun sigan(s: String): Float { p.textSize = 100f; return min(genis / max(1f, en(s)) * 100f, tavan) }
+        val esit = if (akan) l.minOf { sigan(it) } / (1f + KAYMA * (l.size - 1)) else 0f
         fun olc(carpan: Float): List<Satir> = l.map { s ->
-            p.textSize = 100f; val fs = (min(genis / max(1f, p.measureText(s)) * 100f, tavan)) * carpan
+            val fs = (if (akan) esit else sigan(s)) * carpan
             p.textSize = fs; p.getTextBounds(s, 0, s.length, r)
-            val gen = p.measureText(s); val u = -r.top * dikey; val d = max(0, r.bottom) * dikey
+            val gen = en(s); val sol = if (akan) r.left.toFloat() else 0f; val u = -r.top * dikey; val d = max(0, r.bottom) * dikey
             p.getTextBounds("H", 0, 1, r); val cap = -r.top * dikey
-            Satir(s, fs, gen, max(u, cap * 0.7f), d, cap * when (a.stil) { "bant", "bant_uzun" -> 0.36f; "firca" -> 0.1f; "el" -> 0.05f; "dev" -> 0.1f; else -> 0.13f })
+            Satir(s, fs, gen, max(u, cap * 0.7f), d, cap * when (a.stil) { "bant", "bant_uzun" -> 0.36f; "firca" -> 0.1f; "el", "akan" -> 0.05f; "dev" -> 0.1f; else -> 0.13f }, sol)
         }
         fun boy(o: List<Satir>): Float = o.sumOf { (it.ust + it.alt).toDouble() }.toFloat() + o.drop(1).sumOf { it.bosluk.toDouble() }.toFloat()
         var o = olc(1f); val b0 = boy(o); if (b0 > H * 0.8f) o = olc(H * 0.8f / b0)
         val bh = boy(o); val aci = when (a.stil) { "firca" -> -6f; "el", "bant", "bant_uzun" -> -5f; else -> 0f }
         // uzun bant: merkezi karenin bir kenarına kadar taşınsa da iki ucu dışarıda kalır (yarı en ≥ 1 kare)
-        val enGenis = if (uzun) W * 2.4f else if (bant) W * 1.2f else o.maxOf { it.gen }
+        val enGenis = if (uzun) W * 2.4f else if (bant) W * 1.2f else if (akan) { val m = o.maxOf { it.gen }; o.withIndex().maxOf { (i, s) -> s.gen + i * m * KAYMA } } else o.maxOf { it.gen }
         val pay = kisa * 0.05f; val ek = if (bant) o.maxOf { it.bosluk } else 0f
         val rad = abs(aci) * PI.toFloat() / 180f; val ic = bh + ek * 2
         val bw = ceil(enGenis * cos(rad) + ic * sin(rad) + pay * 2).toInt(); val bb = ceil(ic * cos(rad) + enGenis * sin(rad) + pay * 2).toInt()
@@ -356,11 +364,11 @@ object ArkaYazi {
             p.textSize = s.fs; p.style = Paint.Style.FILL; p.clearShadowLayer()
             when {
                 bant -> p.color = if (parlak(renk)) 0xFF111111.toInt() else 0xFFFFFFFF.toInt()
-                a.stil == "firca" || a.stil == "el" -> { p.color = renk; golge(p) }
+                a.stil == "firca" || a.stil == "el" || akan -> { p.color = renk; golge(p) }
                 a.stil == "kontur" && i % 2 == 0 -> { p.color = a.renk.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = max(2f, s.fs * 0.022f); p.strokeJoin = Paint.Join.ROUND }
                 else -> { p.color = a.renk.toInt(); golge(p) }
             }
-            c.save(); c.translate(mx - s.gen / 2f, taban); if (dikey != 1f) c.scale(1f, dikey)
+            c.save(); c.translate(if (akan) mx - enGenis / 2f + i * o.maxOf { it.gen } * KAYMA - s.sol else mx - s.gen / 2f, taban); if (dikey != 1f) c.scale(1f, dikey)
             c.drawText(s.s, 0f, 0f, p); c.restore()
             y += s.ust + s.alt
         }

@@ -36,6 +36,8 @@ class Blok(
     val aralik: Float = 0f, val agir: Boolean = false, val parilti: Int? = null,
     /** 4.95: verilirse kalın/ağır yerine bu yazı tipi kullanılır (takip yazısı stilleri). */
     val tip: Typeface? = null,
+    /** 5.78: satır aralığı çarpanı (fırça yazıda satırlar sıkı) */
+    val satir: Float = 1.04f,
 )
 
 object Cizim {
@@ -51,10 +53,10 @@ object Cizim {
         }
     }
 
-    private fun duzen(m: CharSequence, p: TextPaint, gen: Int, sol: Boolean): StaticLayout =
+    private fun duzen(m: CharSequence, p: TextPaint, gen: Int, sol: Boolean, satir: Float = 1.04f): StaticLayout =
         StaticLayout.Builder.obtain(m, 0, m.length, p, gen.coerceAtLeast(10))
             .setAlignment(if (sol) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER)
-            .setLineSpacing(0f, 1.04f).setIncludePad(false).build()
+            .setLineSpacing(0f, satir).setIncludePad(false).build()
 
     private fun genislik(l: StaticLayout): Float {
         var w = 1f
@@ -70,7 +72,7 @@ object Cizim {
         val olc = ogeler.map { b ->
             val p = boya(b)
             val pad = if (b.zemin != null) b.boy * 0.38f else b.boy * 0.15f + b.kontur
-            val l = duzen(b.metin, p, (enGen - 2 * pad).toInt(), sol)
+            val l = duzen(b.metin, p, (enGen - 2 * pad).toInt(), sol, b.satir)
             Ol(b, p, l, genislik(l), pad)
         }
         val gen = olc.maxOf { it.lw + 2 * it.pad }.toInt().coerceAtLeast(2)
@@ -89,7 +91,7 @@ object Cizim {
             c.translate(x0 + o.pad - if (sol) 0f else (enG - o.lw) / 2f, y + o.pad)
             if (o.b.kontur > 0f) {
                 val kp = TextPaint(o.p).apply { style = Paint.Style.STROKE; strokeWidth = o.b.kontur; strokeJoin = Paint.Join.ROUND; color = 0xFF000000.toInt(); clearShadowLayer() }
-                duzen(o.b.metin.toString(), kp, enG, sol).draw(c)
+                duzen(o.b.metin.toString(), kp, enG, sol, o.b.satir).draw(c)
             }
             o.l.draw(c)
             c.restore()

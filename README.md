@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.77 (yerel, deneme; 29.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.78 (yerel, deneme; 30.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.78 (30.12.2026): "Akan" fırça yazı
+- Ahmet'in videosundaki "Selam Olsun" yazısına en yakın ücretsiz yazı tipi **Damion** (SIL OFL, Türkçe harfler tam; `res/font/damion.ttf`) eklendi; örnek sohbette onaylandı.
+- **Takip › Yazı stili › Akan:** seçilince yazı çizgisiz ve kutusuz gelir (kalın siyah kenar yok, yumuşak gölge, sıkı satırlar). Çizgi istenirse Zarif / Köşe / İğne seçilir.
+- **Arkada › Hazır stil › Akan yazı:** satırlar aynı boyda, alt satır hafif sağdan başlar; satır renkleri, boyut, gölge, yer öbür stillerdeki gibi.
+- Var olan stillerin çizimi değişmedi.
 
 ## Yerel 5.77 (29.12.2026): Flickr bağlantısından alma kaldırıldı
 - Flickr albümü ZIP ile alınır (5.72); bağlantıdan çekme (5.73–5.76) kaldırıldı: aynı boyutu veriyordu, Flickr'ın sayfa yapısına bağlıydı ve bağlantı sık kopuyordu.

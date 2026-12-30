@@ -49,10 +49,12 @@ object Yazilar {
     val shrikhand by lazy { yukle(R.font.shrikhand, Typeface.create(YEDEK_AGIR, Typeface.BOLD_ITALIC)) }
     // 5.51: Fırça manşet · el yazısı — Kaushan Script (SIL OFL, Türkçe harfler dahil)
     val kaushan by lazy { yukle(R.font.kaushan_script, Typeface.create("cursive", Typeface.BOLD)) }
+    // 5.78: Akan — Damion (SIL OFL, Türkçe harfler dahil): Ahmet'in videosundaki "Selam Olsun" fırça yazısına en yakın (takip + arkada)
+    val damion by lazy { yukle(R.font.damion, Typeface.create("cursive", Typeface.BOLD)) }
     /** Takip yazısının yazı tipi; null = eski görünüm (sistem yazısı). */
     fun takip(ad: String): Typeface? = when (ad) {
         "kalem" -> caveat; "el" -> patrick; "defter" -> kalam; "daktilo" -> courier
-        "sade" -> nunito; "zarif" -> playfair; "manset" -> bebas; else -> null
+        "sade" -> nunito; "zarif" -> playfair; "manset" -> bebas; "akan" -> damion; else -> null
     }
 
     /** Web'deki aile + ağırlık eşlemesi: COND = Barlow Condensed, GEO = Montserrat, ANTON. */

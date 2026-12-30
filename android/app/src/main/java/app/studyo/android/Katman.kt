@@ -118,7 +118,7 @@ object Katman {
     }
 
     /** 4.95: el yazısı tipleri aynı punto ile küçük görünür — gözle eşit boyuta getirir. */
-    fun takipBoyCarpani(t: Takip): Float = when (t.yaziTipi) { "kalem" -> 1.3f; "el" -> 1.12f; "defter" -> 1.08f; "manset" -> 1.18f; else -> 1f }
+    fun takipBoyCarpani(t: Takip): Float = when (t.yaziTipi) { "kalem" -> 1.3f; "el" -> 1.12f; "defter" -> 1.08f; "manset" -> 1.18f; "akan" -> 1.3f; else -> 1f }
 
     /** 4.94: Enter her zaman böler; satirOto açıksa uzun satır kelime sınırından dengeli bölünür. */
     fun takipSatirlar(s: String, p: Paint, enGen: Float, oto: Boolean): List<String> {
@@ -150,10 +150,11 @@ object Katman {
         val boy = t.boyut * k * takipBoyCarpani(t)
         val enGen = takipEnGen(t, W)
         val tip = Yazilar.takip(t.yaziTipi)
+        val akan = t.yaziTipi == "akan"; val sat = if (akan) 0.68f else 1.04f; val sade = t.kutu || akan   // 5.78: akan yazıda kalın siyah kenar yok, yalnız yumuşak gölge
         // Enter'lar korunur; satirOto kapalıysa StaticLayout yalnız çok uzun satırı (kare kenarında) böler
         return Cizim.bloklar(listOf(
-            Blok(t.metin.trim(), boy, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kontur = if (t.kutu) 0f else boy * 0.14f, golge = if (t.kutu) null else 0xAA000000.toInt(), tip = tip),
-            Blok(t.alt.trim(), boy * 0.62f, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kalin = false, kontur = if (t.kutu) 0f else boy * 0.1f, tip = tip),
+            Blok(t.metin.trim(), boy, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kontur = if (sade) 0f else boy * 0.14f, golge = if (t.kutu) null else 0xAA000000.toInt(), tip = tip, satir = sat),
+            Blok(t.alt.trim(), boy * 0.62f, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kalin = false, kontur = if (sade) 0f else boy * 0.1f, tip = tip, satir = sat),
         ), enGen.toInt(), bosluk = 0.1f)
     }
 
@@ -213,7 +214,7 @@ object Katman {
         val enGen = takipEnGen(t.copy(yer = when (yon) { 0, 2 -> "ust"; else -> if (t.yer == "oto") "sag" else t.yer }), W)
         val bS = takipSatirlar(t.metin, baslik, enGen, t.satirOto)
         val aS = takipSatirlar(t.alt, altP, enGen, t.satirOto)
-        val BA = boy * 1.1f; val AA = boy * 0.78f        // satır aralıkları (başlık / alt)
+        val BA = boy * (if (t.yaziTipi == "akan") 0.92f else 1.1f); val AA = boy * 0.78f        // satır aralıkları (başlık / alt)
         val metinW = max(bS.maxOfOrNull { baslik.measureText(it) } ?: 0f, aS.maxOfOrNull { altP.measureText(it) } ?: 0f)
         val metinH = (if (bS.isEmpty()) 0f else (bS.size - 1) * BA + boy * 1.05f) + aS.size * AA
         val bosluk = boy * 0.28f            // yazı ile çizgi arası

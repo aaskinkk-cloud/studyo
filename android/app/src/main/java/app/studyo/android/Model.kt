@@ -423,7 +423,7 @@ data class Takip(
     val satirOto: Boolean = true,
     /** 4.95: yer = "elle" iken yazı bloğunun merkezi, noktaya göre kaydırma (kare genişliği / yüksekliği oranı). Parmakla taşınır. */
     val ofsX: Float = 0f, val ofsY: Float = 0f,
-    /** 4.95: yazı tipi: standart | kalem | el | defter | daktilo | sade | zarif | manset */
+    /** 4.95: yazı tipi: standart | kalem | el | defter | daktilo | sade | zarif | manset | akan */
     val yaziTipi: String = "standart",
 )
 

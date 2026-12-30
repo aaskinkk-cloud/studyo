@@ -11,3 +11,5 @@ Kaynak: Google Fonts (@expo-google-fonts paketleri). Ücretsiz; uygulama içinde
 - Caveat (caveat_700.ttf, Kalem) · Patrick Hand (patrick_hand.ttf, El yazısı) · Kalam (kalam_700.ttf, Defter)
 - Courier Prime (courier_prime_700.ttf, Daktilo) · Nunito (nunito_800.ttf, Sade)
 Kaynak: github.com/google/fonts; değişken yazılar sabit ağırlığa çevrildi, Latin + Latin Genişletilmiş (Türkçe) alt kümesi alındı.
+
+5.78 — Akan (takip yazısı ve Arkada › Akan yazı): Damion (damion.ttf), The Damion Project Authors, SIL Open Font License 1.1; lisans OFL-damion.txt. Kaynak: github.com/google/fonts.

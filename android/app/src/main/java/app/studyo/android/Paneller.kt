@@ -2386,7 +2386,11 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 Text(if (t.yer == "elle") "✋ Yer elle seçildi · ekranda yazıyı tutup yeniden taşıyabilirsin" else "✋ Ekranda yazıyı parmakla tutup istediğin yere taşı",
                     color = if (t.yer == "elle") Renk.turkuaz else Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                 Text("Yazı stili", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                TakipYaziTipleri(t.yaziTipi) { ad -> vm.takipDegis { it.copy(yaziTipi = ad) } }
+                TakipYaziTipleri(t.yaziTipi) { ad ->
+                    // 5.78: Akan onaylanan örnekteki gibi gelir (çizgisiz, kutusuz); çizgi yine üstten açılır
+                    if (ad == "akan" && t.yaziTipi != "akan") { vm.takipDegis { it.copy(yaziTipi = ad, stil = "kutu", kutu = false) }; vm.mesaj.value = "Çizgisiz sade yazı · çizgi istersen yukarıdan Zarif, Köşe ya da İğne" }
+                    else vm.takipDegis { it.copy(yaziTipi = ad) }
+                }
                 Text("Satır bölme", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Secenekler(listOf("oto" to "Otomatik", "enter" to "Yalnız Enter"), if (t.satirOto) "oto" else "enter", sutun = 2) { v -> vm.takipDegis { it.copy(satirOto = v == "oto") } }
                 Kaydirici("Boyut", t.boyut, 0.03f..0.1f, { "%${(it * 100).roundToInt()}" }) { v -> vm.takipDegis { it.copy(boyut = v) } }
@@ -2431,15 +2435,16 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
     }
 }
 
-/** 4.95: takip yazısı stilleri — her hap kendi yazı tipiyle görünür; 4'erli iki hizalı sıra (boş hücre yok). */
+/** 4.95: takip yazısı stilleri — her hap kendi yazı tipiyle görünür; 3'erli üç hizalı sıra (boş hücre yok). */
 private val TAKIP_TIPLER = listOf(
     Triple("standart", "Standart", null), Triple("kalem", "Kalem", R.font.caveat_700), Triple("el", "El yazısı", R.font.patrick_hand), Triple("defter", "Defter", R.font.kalam_700),
     Triple("daktilo", "Daktilo", R.font.courier_prime_700), Triple("sade", "Sade", R.font.nunito_800), Triple("zarif", "Zarif", R.font.playfair_700), Triple("manset", "Manşet", R.font.bebas_neue),
+    Triple("akan", "Akan", R.font.damion),   // 5.78
 )
 
 @Composable
 private fun TakipYaziTipleri(secili: String, sec: (String) -> Unit) {
-    TAKIP_TIPLER.chunked(4).forEach { sira ->
+    TAKIP_TIPLER.chunked(3).forEach { sira ->
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             sira.forEach { (ad, etiket, font) ->
                 val on = ad == secili
@@ -2448,7 +2453,7 @@ private fun TakipYaziTipleri(secili: String, sec: (String) -> Unit) {
                 Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(sekil).background(if (on) Renk.turuncu.copy(alpha = 0.18f) else Renk.kart2)
                     .border(1.5.dp, if (on) Renk.turuncu else Color.Transparent, sekil).clickable { sec(ad) }.padding(horizontal = 4.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center) {
-                    Text(etiket, color = if (on) Renk.turuncu else Renk.yazi, fontFamily = aile, fontSize = if (ad == "kalem") 17.sp else 14.sp,
+                    Text(etiket, color = if (on) Renk.turuncu else Renk.yazi, fontFamily = aile, fontSize = if (ad == "kalem" || ad == "akan") 17.sp else 14.sp,
                         fontWeight = if (font == null) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }

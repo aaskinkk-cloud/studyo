@@ -2,9 +2,18 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.83 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.84 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.84 (31.12.2026): nesne kaybolunca takip de kaybolur, süre şeridi, tam ekranda oynatma
+- **Nesne ekrandan çıkınca** takip yazısı ve takip resmi yumuşakça (0,2 sn) gizlenir; nesne geri gelince kendiliğinden bulunur ve yeniden görünürler. Dönmezse o anda biterler. Kaybolan nesne en çok 30 sn aranır; önünden kısa süre (≤ 0,5 sn) bir şey geçmesi gizleme sayılmaz.
+- `NoktaIzleyici` **hafıza**: nesnenin üstündeki köşelerin görüntüsü ve noktaya göre yerleri saklanır, bütün karede aranır; ancak çok sayıda köşe aynı düzende oturursa kabul edilir. Önceden izlenmiş yazı / resim değişmez: bir kez yeniden takip gerekir. Yüz gizleme'deki elle takip de aynı bilgiyi kullanır.
+- **Süre ve belirginlik kartı** (Takip › Yazı, Takip › Resim, Nesne › Kesilenler): tek şeritte alttaki kollar baş/son, üstteki noktalar belirme/solma; sürüklerken video o ana gider. "Başı = şu an · Sonu = şu an", altında Belirginlik. Sonda solma yeni. ✓✓ belirginlik, belirme ve solmayı hepsine uygular.
+- **Takip › Resim sadeleşti:** "+ Resim" ve kesilenler tek sırada, telefonun fotoğraf seçicisi açılır; seç → noktaya dokun. İnce ayarlar "Diğer ayarlar"da, "Ana nesne geri çekilsin" kapalı kartta. Takip › Yazı'da görünüm ayarları kendi kartında.
+- **Tam ekran:** açılınca kaldığı yerden (sondaysa baştan) oynar, çıkınca durur.
+- Kod: `SureSeridi.kt`, `SeritHesap` ve `IzHesap.gorunurluk/gorunenler/yazi` (`AnaHesap.kt`; `TakipResimTest`), `TakipNokta.g`, `Takip.saydam/belSure/solSure`, `Nesne.solSure`; çıkıp dönen nesne `NoktaIzleyiciTest`'te.
+- Doğrulama: Ahmet'in videosundan ve üretilmiş görüntüden kurulan 9 çıkıp-dönme denemesinde nesne yokken hiçbir karede görünmedi, dönünce 1–6 karede bulundu. Hiç dönmeyen üç denemede izleyicinin 0–11 karelik yanlış bulması 0,4 sn altı süzgecinden sonra sıfıra indi.
 
 ## Yerel 5.83 (31.12.2026): takip resmi, zamanla belirme, ana nesne geri çekilir
 - **Takip resmi (Metin › Takip › Resim):** resim yüklenir, arka planı telefonda temizlenir, dokunulan noktaya yapışır (5.82 izleyicisi). Kesilenlerden de seçilir; aynı nesnedir, kopya oluşmaz. Takip yazısıyla aynı anda çalışır, noktaları ve izlemeleri ayrıdır. Parmakla taşınınca noktaya uzaklığı korunur. **Nesne yaklaşınca büyüsün** anahtarı izin ölçülen büyümesini kullanır.

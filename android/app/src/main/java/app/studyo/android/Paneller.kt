@@ -608,7 +608,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                             val tb = remember(n.yol, to, n.golge, ref) { Katman.nesne(n.copy(olcek = to, x = 0.5f, y = 0.5f), RW, RH) }
                             val e = NesneBag.ekranda(pz, kk, RW, RH, a)
                             val anB = if (tamGor) NesneAnim.duzenle(n, konum) else NesneAnim.an(n, konum)   // 4.39
-                            tb?.let { CizN(Yerlesim(it.bmp, e.x * 2f - 1f, 1f - e.y * 2f, 0f, 0f), anB.alfa, n, a.s * pz.kw / n.kw / pay, anB) }
+                            tb?.let { CizN(Yerlesim(it.bmp, e.x * 2f - 1f, 1f - e.y * 2f, 0f, 0f), anB.alfa * (if (n.takipli) IzHesap.gorunurluk(n.iz, izMs(n)) else 1f), n, a.s * pz.kw / n.kw / pay, anB) }
                         }
                     } else {
                         val ny = remember(n.yol, n.olcek, n.golge, n.x, n.y, ref) { Katman.nesne(n, RW, RH) }
@@ -628,9 +628,12 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                 if (tb != null && nk != null) {
                     val (px, py) = Geometri.ciktiya(k, nk.first, nk.second, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))
                     val y = Katman.takipYerlesimG(tb, px, py, RW, RH)
-                    GelenKare(tb.gelis, (src - maxOf(k.basMs, t.basMs)).toFloat(), oynuyorAkis)?.let { b -> Ciz(Yerlesim(b, y.zx, y.zy, y.kx, y.ky), 1f) } ?: Ciz(y, 1f)
+                    // 5.84: panelde duraklatılmışken henüz belirmemiş yazının yeri hafifçe görünür; nesne ekranda değilse hiç görünmez
+                    val gr = IzHesap.gorunurluk(t.noktalar, src)
+                    val al = IzHesap.yazi(t, minOf(Katman.takipSon(t), k.sonMs), src).let { if (takipPanel && !oynuyorAkis) maxOf(it, minOf(0.18f, t.saydam) * gr) else it }
+                    GelenKare(tb.gelis, (src - maxOf(k.basMs, t.basMs)).toFloat(), oynuyorAkis)?.let { b -> Ciz(Yerlesim(b, y.zx, y.zy, y.kx, y.ky), al) } ?: Ciz(y, al)
                     val (x0, y0) = y.solUst(RW, RH)
-                    takipKutu[0] = x0; takipKutu[1] = y0; takipKutu[2] = x0 + y.bmp.width; takipKutu[3] = y0 + y.bmp.height; takipKutu[4] = px; takipKutu[5] = py
+                    if (gr > 0.01f) { takipKutu[0] = x0; takipKutu[1] = y0; takipKutu[2] = x0 + y.bmp.width; takipKutu[3] = y0 + y.bmp.height; takipKutu[4] = px; takipKutu[5] = py }
                 }
             }
             // 5.79: başın / nesnenin etrafındaki yazılar — dışa aktarmadaki EtrafBindirme ile aynı hesap (Etraf.hazirla + yer)
@@ -2541,66 +2544,54 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 OutlinedTextField(m, { m = it; vm.takipDegis { tt -> tt.copy(metin = it) } }, Modifier.fillMaxWidth().padding(top = 6.dp), label = { Text("Yazı (Enter = alt satır)") }, minLines = 1, maxLines = 5)
                 var a by remember(k.id, surum) { mutableStateOf(t.alt) }
                 OutlinedTextField(a, { a = it; vm.takipDegis { tt -> tt.copy(alt = it) } }, Modifier.fillMaxWidth().padding(top = 4.dp), label = { Text("Alt satır (isteğe bağlı)") }, singleLine = true)
-                // görünüm: yan yana, çizgi simgeli
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(Triple("cagri", "Zarif", "t_cagri"), Triple("kose", "Köşe", "t_kose"), Triple("igne", "İğne", "t_igne"), Triple("kutu", "Kutulu", "t_kutu"))
-                        .forEachIndexed { i, (s, ad, sm) -> SecimKarti(ad, "", t.stil == s, Modifier.weight(1f), sira = i, simge = sm) { vm.takipDegis { it.copy(stil = s) } } }
-                }
-                // 4.94: yazının noktaya göre yeri ve satır bölme
-                Text("Yazının yeri (noktaya göre)", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                Secenekler(listOf("oto" to "Oto", "sol" to "Solda", "ust" to "Üstte", "sag" to "Sağda"), t.yer, sutun = 4) { y -> vm.takipDegis { it.copy(yer = y) } }
-                Text(if (t.yer == "elle") "✋ Yer elle seçildi · ekranda yazıyı tutup yeniden taşıyabilirsin" else "✋ Ekranda yazıyı parmakla tutup istediğin yere taşı",
-                    color = if (t.yer == "elle") Renk.turkuaz else Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                Text("Yazı stili", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                TakipYaziTipleri(t.yaziTipi) { ad ->
-                    // 5.78: Akan onaylanan örnekteki gibi gelir (çizgisiz, kutusuz); çizgi yine üstten açılır
-                    if (ad in setOf("akan", "akan2") && t.yaziTipi != ad) { vm.takipDegis { it.copy(yaziTipi = ad, stil = "kutu", kutu = false) }; vm.mesaj.value = "Çizgisiz sade yazı · çizgi istersen yukarıdan Zarif, Köşe ya da İğne" }
-                    else vm.takipDegis { it.copy(yaziTipi = ad) }
-                }
-                if (t.yaziTipi == "akan2" && t.stil == "kutu" && !t.kutu) {   // 5.79
-                    AnahtarSatiri("Fırça darbesi", t.darbe) { v -> vm.takipDegis { it.copy(darbe = v) } }
-                    AnahtarSatiri("Yazılarak gelsin", t.yazil) { v -> vm.takipDegis { it.copy(yazil = v) } }
-                }
-                Text("Satır bölme", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                Secenekler(listOf("oto" to "Otomatik", "enter" to "Yalnız Enter"), if (t.satirOto) "oto" else "enter", sutun = 2) { v -> vm.takipDegis { it.copy(satirOto = v == "oto") } }
-                Kaydirici("Boyut", t.boyut, 0.03f..0.1f, { "%${(it * 100).roundToInt()}" }) { v -> vm.takipDegis { it.copy(boyut = v) } }
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    YAZI_RENK.forEach { r ->
-                        Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
-                            .border(if (t.renk == r) 2.dp else 0.5.dp, if (t.renk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
-                            .clickable { vm.takipDegis { it.copy(renk = r) } })
-                    }
-                }
-                val darbeli = t.yaziTipi == "akan2" && t.stil == "kutu" && !t.kutu && t.darbe
-                if (t.stil == "kutu") AnahtarSatiri("Arka kutu", t.kutu) { v -> vm.takipDegis { it.copy(kutu = v) } }
-                if (t.stil != "kutu" || darbeli) {
-                    Text(if (darbeli) "Fırça darbesinin rengi" else "Çizgi rengi", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0xFFF2C94C, 0xFFFFFFFF, 0xFF2EC5D3, 0xFFFF6B6B, 0xFF86C06E).forEach { r ->
-                            Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
-                                .border(if (t.cizgiRenk == r) 2.dp else 0.5.dp, if (t.cizgiRenk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
-                                .clickable { vm.takipDegis { it.copy(cizgiRenk = r) } })
-                        }
-                    }
-                }
-                // bitiş: otomatik (nesne kaybolunca / klip sonu) ya da elle (3.42)
-                if (!k.foto) {
-                    val bas = (t.basMs - k.basMs).coerceAtLeast(0) / 1000f
-                    val tavan = (k.sonMs - k.basMs) / 1000f
-                    val son = ((Katman.takipSon(t).coerceAtMost(k.sonMs) - k.basMs) / 1000f).coerceIn(bas, tavan)
-                    if (tavan - bas > 0.3f) Kaydirici(if (t.sonMs >= 0) "Bitiş (elle)" else "Bitiş (otomatik)", son, (bas + 0.2f).coerceAtMost(tavan)..tavan, { sureOndalik((it * 1000).toLong()) }) { v ->
-                        vm.takipDegis { it.copy(sonMs = k.basMs + (v * 1000).toLong()) }
-                    }
-                    DugmeSirasi(
-                        "Bitiş: şu an" to {
-                            val yerel = (vm.konum.value - vm.baslangic(vm.secili.value)).coerceAtLeast(0)
-                            val ms = k.basMs + yerel
-                            if (ms <= t.basMs + 200) vm.mesaj.value = "Bitiş, başlangıçtan sonra olmalı" else { vm.takipDegis { it.copy(sonMs = ms) }; vm.mesaj.value = "Yazı burada bitecek" }
-                        },
-                        "Otomatik bitiş" to { vm.takipDegis { it.copy(sonMs = -1) }; vm.mesaj.value = "Nesne kaybolunca biter" },
-                    )
-                }
                 DugmeSirasi("Takip yazısını kaldır" to { vm.takipKaldir() })
+            }
+        }
+    }
+    val t = k.takip; if (k.foto || t == null || ilerleme != null || secimde) return
+    val pr by vm.proje.collectAsState()
+    SureYaziKarti(vm, pr, k, t)      // 5.84: süre, belirme/solma ve belirginlik tek kartta
+    Kart("Yazının görünümü") {
+        // görünüm: yan yana, çizgi simgeli
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(Triple("cagri", "Zarif", "t_cagri"), Triple("kose", "Köşe", "t_kose"), Triple("igne", "İğne", "t_igne"), Triple("kutu", "Kutulu", "t_kutu"))
+                .forEachIndexed { i, (s, ad, sm) -> SecimKarti(ad, "", t.stil == s, Modifier.weight(1f), sira = i, simge = sm) { vm.takipDegis { it.copy(stil = s) } } }
+        }
+        // 4.94: yazının noktaya göre yeri ve satır bölme
+        Text("Yazının yeri (noktaya göre)", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Secenekler(listOf("oto" to "Oto", "sol" to "Solda", "ust" to "Üstte", "sag" to "Sağda"), t.yer, sutun = 4) { y -> vm.takipDegis { it.copy(yer = y) } }
+        Text(if (t.yer == "elle") "✋ Yer elle seçildi · ekranda yazıyı tutup yeniden taşıyabilirsin" else "✋ Ekranda yazıyı parmakla tutup istediğin yere taşı",
+            color = if (t.yer == "elle") Renk.turkuaz else Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        Text("Yazı stili", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        TakipYaziTipleri(t.yaziTipi) { ad ->
+            // 5.78: Akan onaylanan örnekteki gibi gelir (çizgisiz, kutusuz); çizgi yine üstten açılır
+            if (ad in setOf("akan", "akan2") && t.yaziTipi != ad) { vm.takipDegis { it.copy(yaziTipi = ad, stil = "kutu", kutu = false) }; vm.mesaj.value = "Çizgisiz sade yazı · çizgi istersen yukarıdan Zarif, Köşe ya da İğne" }
+            else vm.takipDegis { it.copy(yaziTipi = ad) }
+        }
+        if (t.yaziTipi == "akan2" && t.stil == "kutu" && !t.kutu) {   // 5.79
+            AnahtarSatiri("Fırça darbesi", t.darbe) { v -> vm.takipDegis { it.copy(darbe = v) } }
+            AnahtarSatiri("Yazılarak gelsin", t.yazil) { v -> vm.takipDegis { it.copy(yazil = v) } }
+        }
+        Text("Satır bölme", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Secenekler(listOf("oto" to "Otomatik", "enter" to "Yalnız Enter"), if (t.satirOto) "oto" else "enter", sutun = 2) { v -> vm.takipDegis { it.copy(satirOto = v == "oto") } }
+        Kaydirici("Boyut", t.boyut, 0.03f..0.1f, { "%${(it * 100).roundToInt()}" }) { v -> vm.takipDegis { it.copy(boyut = v) } }
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            YAZI_RENK.forEach { r ->
+                Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
+                    .border(if (t.renk == r) 2.dp else 0.5.dp, if (t.renk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
+                    .clickable { vm.takipDegis { it.copy(renk = r) } })
+            }
+        }
+        val darbeli = t.yaziTipi == "akan2" && t.stil == "kutu" && !t.kutu && t.darbe
+        if (t.stil == "kutu") AnahtarSatiri("Arka kutu", t.kutu) { v -> vm.takipDegis { it.copy(kutu = v) } }
+        if (t.stil != "kutu" || darbeli) {
+            Text(if (darbeli) "Fırça darbesinin rengi" else "Çizgi rengi", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0xFFF2C94C, 0xFFFFFFFF, 0xFF2EC5D3, 0xFFFF6B6B, 0xFF86C06E).forEach { r ->
+                    Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
+                        .border(if (t.cizgiRenk == r) 2.dp else 0.5.dp, if (t.cizgiRenk == r) Renk.yazi else Renk.cizgi, RoundedCornerShape(9.dp))
+                        .clickable { vm.takipDegis { it.copy(cizgiRenk = r) } })
+                }
             }
         }
     }
@@ -2716,7 +2707,7 @@ fun PanelNesne(vm: EditorDurum, p: Proje, alt: String? = null) {
             }
         } }
     }
-    if (alt == null || alt == "kesilen") p.nesneler.firstOrNull { it.id == secili }?.let { ResimAyarlari(vm, p, it) }      // 5.83
+    if (alt == null || alt == "kesilen") p.nesneler.firstOrNull { it.id == secili }?.let { ResimAyarlari(vm, p, it, sureli = true) }      // 5.83
 }
 
 
@@ -2772,19 +2763,8 @@ private fun KesilenlerSayfasi(vm: EditorDurum, p: Proje, secili: String?) {
         }
         if (n == null) { Text("Bir nesneye dokun: seçilir, önizlemede çerçevesiyle görünür.", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)); return@Kart }
         Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp).background(Renk.cizgi))
-        // süre
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Simge("klip", Renk.turuncu, 15.dp)
-            Text("${sureOndalik(n.basMs)} → ${sureOndalik(n.sonMs)}", color = Renk.yazi, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
-            Text("  ${String.format(TR, "%.1f", (n.sonMs - n.basMs) / 1000f)} sn" + if (n.hareketli) " · hareketli" else "", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            @Composable fun Hap(ad: String, m: Modifier, tik: () -> Unit) = Box(m.height(36.dp).clip(RoundedCornerShape(18.dp)).background(Renk.kart2).clickable(onClick = tik),
-                contentAlignment = Alignment.Center) { Text(ad, color = Renk.yazi, fontSize = 12.5.sp, maxLines = 1) }
-            Hap("Baş = şu an", Modifier.weight(1f)) { val t = vm.anlik(); vm.nesneDegis(n.id) { it.copy(basMs = t, sonMs = maxOf(it.sonMs, t + 500)) } }
-            Hap("Son = şu an", Modifier.weight(1f)) { val t = vm.anlik(); vm.nesneDegis(n.id) { it.copy(sonMs = maxOf(t, it.basMs + 500)) } }
-            Hap("Klip boyunca", Modifier.weight(1f)) { vm.nesneKlipBoyunca(n.id) }
-        }
+        // süre, belirme / solma, belirginlik — tek şerit (5.84; "Baş = şu an · Son = şu an · Klip boyunca" düğmeleri şeridin altında)
+        SureNesne(vm, p, n)
         // boyut
         if (n.bagli) TonKaydirici("Boyut", n.kw, 0.05f..2f, 0.01f, Renk.turuncu, { "%${(it * 100).roundToInt()}" }) { v -> vm.nesneDegis(n.id) { it.copy(kw = v) } }
         else TonKaydirici("Boyut", n.olcek, 0.05f..2f, 0.01f, Renk.turuncu, { "%${(it * 100).roundToInt()}" }) { v -> vm.nesneDegis(n.id) { it.copy(olcek = v) } }

@@ -21,6 +21,13 @@ import kotlin.math.roundToInt
  *  okunur; parlaklığı arka plana benzeyen yer de renginden ayırt edilir. */
 object Takipci {
     private const val GEN = 640
+    /** Kaybolan nesnenin geri gelmesi en çok bu kadar beklenir (ms). */
+    private const val ARAMA = 30_000L
+
+    /** Görünmeyen karelerin büyümesi ölçüm değildir: iki yandaki görünür karelerin arasından geçilir (geri gelişte boy sıçramasın). */
+    private fun gorunmezken(b: List<Float>, g: BooleanArray): List<Float> { val o = b.toMutableList(); var i = 1
+        while (i < o.size) { if (g[i]) { i++; continue }; var j = i; while (j < o.size && !g[j]) j++; val a = o[i - 1]; val c = if (j < o.size) b[j] else a; for (q in i until j) o[q] = a + (c - a) * (q - i + 1) / (j - i + 1); i = j }
+        return o }
 
     /** Küçültülmüş kareyi gösterim yönüne çevirir. */
     private fun cevir(kw: Int, kh: Int, y: FloatArray, u: FloatArray, v: FloatArray, donus: Int): NoktaIzleyici.Kare {
@@ -122,16 +129,18 @@ object Takipci {
             val sure = k.kaynakSureMs.coerceAtLeast(1)
             val dikeyGoster = k.yuk > k.gen
             val iz = NoktaIzleyici(); var gw = 1; var gh = 1
-            var sonIyi = 0; var kayipMs = 0L; 
-            fun bitti() = kayipMs >= 1500   // 1,5 sn görünmedi = nesne/sahne bitti → izleme son görüldüğü yerde biter (kısa örtülmede yeniden bulunur)
-            fun sifirla() { anlar.clear(); sonIyi = 0; kayipMs = 0 }
+            var kayipMs = 0L; var atla = false; val disarida = ArrayList<Boolean>()
+            fun bitti() = kayipMs >= ARAMA      // 5.84: nesne ekrandan çıkınca izleme bitmez, geri gelir mi diye aranır; bu kadar görünmezse bırakılır
+            fun sifirla() { anlar.clear(); disarida.clear(); kayipMs = 0 }
 
             fun isleKare(g: NoktaIzleyici.Kare, ms: Long) {
+                if (kayipMs > 2000) { atla = !atla; if (atla) return }      // uzun kayıpta kare atlayarak aranır (hız)
                 val gorundu = if (anlar.isEmpty()) { gw = g.w; gh = g.h; iz.basla(g, (x * g.w).coerceIn(0f, g.w - 1f), (y * g.h).coerceIn(0f, g.h - 1f)); true }
                     else if (g.w != gw || g.h != gh) return
-                    else iz.ilerle(g) && iz.x > -0.01f * gw && iz.x < 1.01f * gw && iz.y > -0.01f * gh && iz.y < 1.01f * gh      // kareden çıkan nokta da "görünmüyor"
-                if (gorundu) kayipMs = 0 else kayipMs += ms - anlar.last()
-                anlar += ms; if (gorundu) sonIyi = anlar.size
+                    else iz.ilerle(g)
+                val dis = anlar.isNotEmpty() && !(iz.x > -0.01f * gw && iz.x < 1.01f * gw && iz.y > -0.01f * gh && iz.y < 1.01f * gh)      // kareden çıkan nokta da "görünmüyor"
+                if (gorundu && !dis) kayipMs = 0 else kayipMs += ms - anlar.last()
+                anlar += ms; disarida += dis
             }
             fun isle(b: Bitmap, ms: Long) {
                 val dondur = (b.height > b.width) != dikeyGoster && k.gen != k.yuk
@@ -172,17 +181,18 @@ object Takipci {
                     ilerleme(((t - basMs).toFloat() / (k.sonMs - basMs).coerceAtLeast(1)).coerceIn(0f, 1f))
                 }
             }
-            // nesne kaybolduysa kayıp kareler atılır: yazı son görüldüğü yerde biter
-            val say = if (sonIyi in 1 until anlar.size) sonIyi else anlar.size; if (say == 0) return@withContext emptyList()
+            if (anlar.isEmpty()) return@withContext emptyList()
+            // nesnenin ekranda olmadığı kareler gizli işaretlenir; dönmediyse iz kaybolduğu yerde (gizli tek noktayla) biter
+            val gor = IzHesap.gorunenler(anlar, iz.saglamlar.take(anlar.size), disarida); val sonIyi = gor.indexOfLast { it } + 1; val say = min(anlar.size, sonIyi + 1)
             // önü kısa süre kapandıysa tahmin yerine iki görüldüğü yer arası düz geçilir
             val yx = FloatArray(say) { iz.yol[it][0] / gw }; val yy = FloatArray(say) { iz.yol[it][1] / gh }; var i = 1
             while (i < say) { if (iz.saglamlar[i]) { i++; continue }; var j = i; while (j < say && !iz.saglamlar[j]) j++
                 if (j < say) for (q in i until j) { val o = (anlar[q] - anlar[i - 1]).toFloat() / (anlar[j] - anlar[i - 1]).coerceAtLeast(1); yx[q] = yx[i - 1] + (yx[j] - yx[i - 1]) * o; yy[q] = yy[i - 1] + (yy[j] - yy[i - 1]) * o }
                 i = j }
             // yalnız ~1 pikselden küçük titreşim yarı yarıya süzülür, gerçek hareket gecikmeden geçer (5.45)
-            val esik = 1.2f / GEN; var px = x; var py = y; val by = IzHesap.yumusat(iz.buyume.take(say))      // 5.83: takip resmi yaklaşınca büyür
+            val esik = 1.2f / GEN; var px = x; var py = y; val by = IzHesap.yumusat(gorunmezken(iz.buyume.take(say), gor))      // 5.83: takip resmi yaklaşınca büyür
             List(say) { q -> val dx = yx[q] - px; val dy = yy[q] - py; if (dx * dx + dy * dy < esik * esik) { px += dx * 0.5f; py += dy * 0.5f } else { px = yx[q]; py = yy[q] }
-                TakipNokta(anlar[q], px.coerceIn(0f, 1f), py.coerceIn(0f, 1f), by.getOrElse(q) { 1f }) }
+                TakipNokta(anlar[q], px.coerceIn(0f, 1f), py.coerceIn(0f, 1f), by.getOrElse(q) { 1f }, gor[q]) }
         } finally {
             try { r.release() } catch (_: Exception) {}
         }

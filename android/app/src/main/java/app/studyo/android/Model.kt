@@ -441,7 +441,8 @@ data class EtrafYazi(
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */
 @Serializable
-data class TakipNokta(val ms: Long, val x: Float, val y: Float, /** 5.83: nesnenin dokunulan ana göre büyümesi (yaklaşınca > 1) */ val b: Float = 1f)
+data class TakipNokta(val ms: Long, val x: Float, val y: Float, /** 5.83: nesnenin dokunulan ana göre büyümesi (yaklaşınca > 1) */ val b: Float = 1f,
+    /** 5.84: nokta bu anda ekranda görünüyor mu; false iken takip yazısı / resmi gizlidir (IzHesap.gorunurluk) */ val g: Boolean = true)
 
 @Serializable
 data class Takip(
@@ -461,6 +462,8 @@ data class Takip(
     val yaziTipi: String = "standart",
     /** 5.79: Akan'da (akan2, çizgisiz) fırça darbesi ve yazılarak geliş */
     val darbe: Boolean = true, val yazil: Boolean = true,
+    /** 5.84: belirginlik (0…1); başta belirme ve sonda solma süresi (ms, 0 = yok) */
+    val saydam: Float = 1f, val belSure: Long = 0, val solSure: Long = 0,
 )
 
 /** Nesne katmanı: fotoğraftan kesilmiş saydam PNG; konum kare içinde 0…1 (merkez), genişlik karenin oranı, zaman çizelgesinde aralık. */
@@ -485,6 +488,7 @@ data class Nesne(
     val giris: String = "sol", val cikis: String = "sol", val bekleme: String = "yok",
     /** 5.83: belirginlik (0 = görünmez … 1 = tam). belir: belBas anından (zaman çizelgesi ms) başlayıp belSure içinde belIlk'ten tam belirginliğe. */
     val saydam: Float = 1f, val belir: Boolean = false, val belBas: Long = 0, val belSure: Long = 3000, val belIlk: Float = 0f,
+    /** 5.84: sonda solma süresi (ms, 0 = yok) */ val solSure: Long = 0,
     /** 5.83: takip resmi — klipId'deki videonun izlenen noktası (kaynak ms, kaynak kare 0…1). izX/izY: resmin merkezinin noktaya uzaklığı (kare oranı);
      *  kw: büyüme 1 iken genişlik. izBuyu: nesne yaklaşınca resim de büyür. Poz: IzHesap.poz. */
     val iz: List<TakipNokta> = emptyList(), val izX: Float = 0f, val izY: Float = 0f, val izBuyu: Boolean = true,

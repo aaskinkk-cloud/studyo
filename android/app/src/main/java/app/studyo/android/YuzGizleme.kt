@@ -319,7 +319,7 @@ object YuzGizleme {
         val w = h * boy / en * 0.8f
         if (k.foto) return listOf(YuzIz(0L, x, y, w, h))
         val l = try { Takipci.izle(ctx, k, ms, x, y, ilerleme) } catch (e: Throwable) { Kayit.hata("yüz gizle: elle takip", e); emptyList() }
-        return if (l.isEmpty()) listOf(YuzIz(ms, x, y, w, h)) else l.map { YuzIz(it.ms, it.x, it.y, w, h) }
+        return if (l.isEmpty()) listOf(YuzIz(ms, x, y, w, h)) else l.filter { it.g }.map { YuzIz(it.ms, it.x, it.y, w, h) }
     }
 
     /** Önizleme için kare (kaynak zamanı ms); en çok 1080 px. */

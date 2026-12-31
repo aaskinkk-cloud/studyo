@@ -214,7 +214,7 @@ object NesneAnim {
         return An((a * IzHesap.belirginlik(n, ms)).coerceIn(0f, 1f), s, dy, aci)
     }
     /** Durağan önizlemede seçili nesne: giriş/çıkış solması yok, elle belirginlik aynen; henüz belirmemişse yeri görünsün diye çok hafif kalır (5.83). */
-    fun duzenle(n: Nesne, ms: Long): An = An(if (n.belir) maxOf(IzHesap.belirginlik(n, ms), minOf(0.18f, n.saydam)) else n.saydam, 1f, 0f, 0f)
+    fun duzenle(n: Nesne, ms: Long): An = An(if (n.belir || n.solSure > 0) maxOf(IzHesap.belirginlik(n, ms), minOf(0.18f, n.saydam)) else n.saydam, 1f, 0f, 0f)
     /** Media3 bindirme ayarı: merkez çapalı yerleşime hareket uygulanır. */
     /** s: ek ölçek (4.65: fotoğrafa yapışık nesnenin yüz turu/yakınlaşma ölçeği GPU'da uygulanır; bitmap yeniden çizilmez). */
     fun ayar(y: Yerlesim, a: An, W: Int, H: Int, alfa: Float = 1f, s: Float = 1f): OverlaySettings =

@@ -282,6 +282,9 @@ class EditorDurum(private val ctx: Context, id: String) {
         if (player.isPlaying) player.pause()
     }
 
+    /** 5.84: oynamıyorsa kaldığı yerden (sondaysa baştan) oynatır; oynuyorsa dokunmaz. */
+    fun oynat() { if (!oynuyor.value && !kompAktif.value && !kompHazirlaniyor && !player.isPlaying) oynatDurdur() }
+
     fun oynatDurdur() {
         if (kompHazirlaniyor) { kompSil(); git(konum.value); return }
         if (kompAktif.value) { kompDuraklat(); return }
@@ -1367,11 +1370,11 @@ class EditorDurum(private val ctx: Context, id: String) {
         val k = AnaHesap.sabitle(p.klipler[i]); val ofs = t - bas
         if (ofs < 300 || ofs > k.sureMs - 300) { mesaj.value = "Bölmek için çizgiyi klibin ortasına doğru getir"; return }
         val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to AnaHesap.kaydir(KlipEk.fotoBol(k, ofs), ofs).copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs)
-            else k.copy(sonMs = k.basMs + ofs) to k.copy(id = yeniId(), basMs = k.basMs + ofs)
+            else k.copy(sonMs = k.basMs + ofs, takip = k.takip?.copy(solSure = 0)) to k.copy(id = yeniId(), basMs = k.basMs + ofs)      // 5.84: solma yalnız son parçada
         // 5.83: takip resmi iki parçada da noktasını izlemeye devam eder (izin zamanı kaynağın zamanıdır)
         guncelle(true) { pp -> pp.copy(klipler = pp.klipler.toMutableList().apply { set(i, a); add(i + 1, b) }, nesneler = pp.nesneler.flatMap { n ->
             if (!n.takipli || n.klipId != k.id || n.sonMs <= t) listOf(n) else if (n.basMs >= t) listOf(n.copy(klipId = b.id))
-            else listOf(n.copy(sonMs = t, cikis = "yok"), n.copy(id = yeniId(), klipId = b.id, basMs = t, giris = "yok")) }) }
+            else listOf(n.copy(sonMs = t, cikis = "yok", solSure = 0), n.copy(id = yeniId(), klipId = b.id, basMs = t, giris = "yok")) }) }
         secili.value = i + 1
         git(t)
         mesaj.value = "Klip bölündü"
@@ -3209,7 +3212,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             guncelle { pp -> val j = pp.klipler.indexOfFirst { it.id == k.id }; val kk = pp.klipler.getOrNull(j); if (kk == null || kk.uri != k.uri) pp else { val kb = klipBasi(pp, j)
                 pp.copy(nesneler = pp.nesneler.map { if (it.id != id || !it.takipli) it else it.copy(iz = l, sonMs = (kb + (l.last().ms - kk.basMs)).coerceIn(it.basMs + 300, maxOf(kb + pp.zKlip(j).sureMs, it.basMs + 300))) }) } }
             kaydetSimdi(false); Kayit.yaz("Takip resmi: ${k.ad} ${l.size} nokta, büyüme ${l.minOf { it.b }}–${l.maxOf { it.b }}")
-            mesaj.value = "Resim noktaya yapıştı (${l.size} kare)"
+            mesaj.value = izMesaj(l, "Resim noktaya yapıştı (${l.size} kare)")
         }
     }
 
@@ -3235,7 +3238,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         secili.value = i
         guncelle { pp -> pp.copy(klipler = pp.klipler.toMutableList().also { l ->
             val eski = l[i].takip ?: Takip(metin = "Buraya bak")
-            l[i] = l[i].copy(takip = eski.copy(basX = x, basY = y, basMs = bas, noktalar = emptyList()))
+            l[i] = l[i].copy(takip = eski.copy(basX = x, basY = y, basMs = bas, noktalar = emptyList(), sonMs = if (eski.sonMs > bas + 300) eski.sonMs else -1))
         }) }
         takipIs?.cancel()
         takipIs = kapsam.launch {
@@ -3246,12 +3249,16 @@ class EditorDurum(private val ctx: Context, id: String) {
                 guncelle { pp -> pp.copy(klipler = pp.klipler.map { if (it.id == k.id) it.copy(takip = it.takip?.copy(noktalar = n)) else it }) }
                 kaydetSimdi(false)
                 Kayit.yaz("Takip: ${k.ad} ${n.size} nokta")
-                mesaj.value = "Takip tamam (${n.size} kare)"
+                mesaj.value = izMesaj(n, "Takip tamam (${n.size} kare)")
             }.onFailure { e ->
                 if (e !is kotlinx.coroutines.CancellationException) { Kayit.hata("takip", e); uyari.value = "Takip yapılamadı: ${e.message}" }
             }
         }
     }
+
+    /** 5.84: nesne ekrandan çıktıysa ne olduğu söylenir. */
+    private fun izMesaj(l: List<TakipNokta>, s: String): String { var ara = 0; for (i in 1 until l.size) if (!l[i].g && l[i - 1].g && i < l.lastIndex) ara++
+        return s + (if (ara > 0) " · nesne ekrandan çıktığında $ara kez gizlenir" else if (l.isNotEmpty() && !l.last().g) " · nesne ekrandan çıkınca kaybolur" else "") }
 
     fun takipIptal() { takipIs?.cancel(); takipIlerleme.value = null }
     fun takipDegis(f: (Takip) -> Takip) = klipGuncelle { it.copy(takip = it.takip?.let(f)) }

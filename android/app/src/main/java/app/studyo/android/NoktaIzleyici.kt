@@ -15,7 +15,9 @@ import kotlin.math.sqrt
  *    yüzeye bağlanır, öbür yüzeyin köşeleri artık hesaba katılmaz. Karar gecikmeli verilir ama başa dönülüp ara kareler düzeltilir ([yol]).
  *  • REFERANS KARE: nokta her karede öncekinden değil bir referans kareden taşınır; küçük hatalar toplanmaz.
  *  • ÇAPA: dokunulan yerin renkli görüntüsü saklanır; kayma olursa nokta ona geri çekilir, önü kapanırsa oradan yeniden bulunur.
- *    Benzer ikinci bir yer varsa (ızgara, tekrarlı desen) çapa karışmaz. */
+ *    Benzer ikinci bir yer varsa (ızgara, tekrarlı desen) çapa karışmaz.
+ *  • HAFIZA (5.84): nesnenin üstündeki köşelerin görüntüsü ve noktaya göre yerleri saklanır. Nokta kareden çıkınca ya da görünüş tutmayınca
+ *    izleme bırakılır ([saglamlar] false); nesne geri gelince bütün karede aranır, çok sayıda köşe aynı düzende oturursa kaldığı yerden sürer. */
 class NoktaIzleyici {
     /** Renkli küçük kare: y parlaklık, u/v renk farkı (0…255), hepsi w×h. */
     class Kare(val w: Int, val h: Int, val y: FloatArray, val u: FloatArray, val v: FloatArray)
@@ -48,7 +50,7 @@ class NoktaIzleyici {
     private var ref = 0; private var refSay = 0; private var refOlcek = 1f
 
     fun basla(k: Kare, px: Float, py: Float) {
-        W = k.w; H = k.h; L = max(W, H).toFloat(); x = px; y = py; t = 0; olcek = 1f; karar = false; ks = ArrayList(); yol.clear(); saglamlar.clear(); saglamlar += true; vx = 0f; vy = 0f; yol += floatArrayOf(px, py); olcekler.clear(); olcekler += 1f; acilar.clear(); acilar += 0f; aci = 0f; kaliplar.clear(); ortulu = false; yakinZ = 1f; saglam = 0; kayip = 0; refIste = false; ilkYama = yama(k, px, py, YAMA, 1f, 0f); kaliplar += kalip(k, px, py, 1f, 0f, true).also { it.g = kAg }
+        W = k.w; H = k.h; L = max(W, H).toFloat(); x = px; y = py; t = 0; olcek = 1f; karar = false; ks = ArrayList(); yol.clear(); saglamlar.clear(); saglamlar += true; vx = 0f; vy = 0f; yol += floatArrayOf(px, py); olcekler.clear(); olcekler += 1f; acilar.clear(); acilar += 0f; aci = 0f; kaliplar.clear(); ortulu = false; yakinZ = 1f; saglam = 0; hafiza.clear(); sonHafiza = -99; kotu = 0; disKotu = 0; kayip = 0; refIste = false; ilkYama = yama(k, px, py, YAMA, 1f, 0f); kaliplar += kalip(k, px, py, 1f, 0f, true).also { it.g = kAg }
         val p = piramit(k); onceki = p; tamamla(p[0]); yamalar[0] = yama(k, x, y, YAMA, 1f, 0f); refKur()
     }
 
@@ -61,11 +63,12 @@ class NoktaIzleyici {
             else { c.dx = f[0] - c.x; c.dy = f[1] - c.y; c.x = f[0]; c.y = f[1]; c.hx[t % GEC] = c.x; c.hy[t % GEC] = c.y } }
         ks = ArrayList(ks.filter { it.sag })
         val q0 = yol.last(); var ok = konumla(k)
-        if (ok) { capala(k)
+        if (ok) { if (icinde(0f)) capala(k)
             // az köşeyle gelen yer dokunulan yere benzemiyorsa (önünden geçen şeye takılmış olabilir) görüntüsü yakında aranır
-            if (karar && uyumlu < 10 && enZ < 0.5f) { val a = x; val b = y; val o1 = olcek; x = q0[0] + vx; y = q0[1] + vy; if (!yakala(k, enZ + 0.25f)) { x = a; y = b; olcek = o1 } }
+            if (karar && uyumlu < 10 && enZ < 0.5f && icinde(0f)) { val a = x; val b = y; val o1 = olcek; x = q0[0] + vx; y = q0[1] + vy; if (!yakala(k, enZ + 0.25f)) { x = a; y = b; olcek = o1 } }
             kayip = 0
-        } else { ok = yakala(k, 0f); if (ok) kayip = 0 }
+        } else { ok = yakala(k, 0f) || (kayip >= 5 && t % 3 == 0 && yenidenBul(k, p)); if (ok) kayip = 0 }
+        if (ok && karar) ok = dogrula(k, p)
         if (ok) { val q = q0; vx = vx * 0.5f + (x - q[0]) * 0.5f; vy = vy * 0.5f + (y - q[1]) * 0.5f }
         else { if (kayip == 1 && t > 12) { vx = (yol[t - 5][0] - yol[t - 11][0]) / 6f; vy = (yol[t - 5][1] - yol[t - 11][1]) / 6f }; vx *= 0.85f; vy *= 0.85f; x = (x + vx).coerceIn(-W * 0.2f, W * 1.2f); y = (y + vy).coerceIn(-H * 0.2f, H * 1.2f); refIste = true }      // kayıpta azalan hızla sürer
         saglamlar += ok
@@ -73,6 +76,7 @@ class NoktaIzleyici {
         yamalar[t % GEC] = yama(k, x, y, YAMA, 1f, 0f)
         if (ok) ayir(k) else { refIste = false; refKur() }
         tamamla(p[0])
+        if (ok && !ortulu && x > 0 && y > 0 && x < W && y < H && t - sonHafiza >= 12 && (enZ > 0.5f || t < 13)) hatirla(k, p)
         return ok
     }
 
@@ -125,6 +129,7 @@ class NoktaIzleyici {
                 for (c in ks) c.puan = 0f
                 for (c in eski) { val a = ben.hata(c, s, t); val b = oteki.hata(c, s, t); if (a < ESIK * 2 && b > a + ESIK) c.puan = 2f else if (b < ESIK * 2 && a > b + ESIK) c.puan = -2f }
                 if (ks.count { it.puan > 0f } < 8) { for (c in ks) c.puan = 0f; continue }
+                hafiza.replaceAll { g -> Gorunum(g.l.filter { it.kose.puan >= 0f }, g.olcek) }; hafiza.removeAll { it.l.size < 8 }      // önceden saklananlardan arka plan ayıklanır
                 karar = true; gerile(s); refKur(); return
             } else {
                 val P = donusum(eski.filter { it.puan > 0f }, s, t, px, py, alan(), ESIK * 1.4f) ?: continue; if (P.n < 5) continue
@@ -204,10 +209,62 @@ class NoktaIzleyici {
     }
     /** Nokta kaybolunca (önüne bir şey geçti, hızlı savruldu) görüntüsünden yeniden bulunur. */
     private fun yakala(k: Kare, enAz: Float): Boolean {
-        if (!karar) return false; kayip++; val R = (L * min(0.16f, 0.05f + 0.01f * kayip)).toInt(); val e = ara(k, x, y, R, 3, kaliplar, 0.08f) ?: return false; if (e.z < max(0.8f, enAz)) return false
+        kayip++; if (!karar) return false; val R = (L * min(0.16f, 0.05f + 0.01f * kayip)).toInt(); val e = ara(k, x, y, R, 3, kaliplar, 0.08f) ?: return false; if (e.z < max(0.8f, enAz)) return false
         x = e.x; y = e.y; olcek *= e.o; for (c in ks) if (hyp(c.x - x, c.y - y) < KA * KR * olcek * 0.7f) c.puan = 0.6f else if (c.puan < 1f) c.puan = min(c.puan, 0f); saglam = t; ortulu = false; refIste = true; uyumlu = 0; return true
     }
     private var yakinZ = 1f; private var genisSay = 0; private var gdx = 0f; private var gdy = 0f; private var saglam = 0; private var kayip = 0
+
+    // ---- hafıza: nesne ekrandan çıkıp geri gelince yeniden bulunur ----
+    /** Nesnenin üstündeki bir köşenin görüntüsü (10×10, ışıktan bağımsız) ve dokunulan noktaya göre yeri (ölçek 1, açı 0). */
+    private class Tanim(val d: FloatArray, val u: Float, val v: Float, val ox: Float, val oy: Float, val kose: Kose)
+    private class Gorunum(var l: List<Tanim>, val olcek: Float)
+    private val hafiza = ArrayList<Gorunum>(); private var sonHafiza = -99
+    private fun tanimla(k: Kare, p: List<Katman>, cx: Float, cy: Float, o: Float, ac: Float, d: FloatArray): Boolean {
+        val c = kotlin.math.cos(ac) * o * 1.8f; val s = kotlin.math.sin(ac) * o * 1.8f; val q = p[if (o * 1.8f > 2.6f && p.size > 1) 1 else 0]; val z = q.w.toFloat() / W; var m = 0f
+        for (i in 0 until 100) { val a = i % 10 - 4.5f; val b = i / 10 - 4.5f; d[i] = ornek(q.v, q.w, q.h, (cx + c * a - s * b) * z, (cy + s * a + c * b) * z); m += d[i] }
+        m /= 100f; var t = 0f; for (i in 0 until 100) { d[i] -= m; t += d[i] * d[i] }; if (t < 1200f) return false; t = 1f / sqrt(t); for (i in 0 until 100) d[i] *= t; return true }
+    private fun hatirla(k: Kare, p: List<Katman>) {
+        val l = ks.filter { (if (karar) it.puan >= 1f else it.puan >= 0f) && hyp(it.x - x, it.y - y) < alan() * (if (karar) 2.2f else 1.2f) }.sortedBy { hyp(it.x - x, it.y - y) }.take(45); if (l.size < 8) return
+        val c = kotlin.math.cos(-aci) / olcek; val s = kotlin.math.sin(-aci) / olcek
+        val t0 = l.mapNotNull { q -> val d = FloatArray(100); if (!tanimla(k, p, q.x, q.y, olcek, aci, d)) null else { val a = q.x - x; val b = q.y - y; Tanim(d, ornek(k.u, W, H, q.x, q.y), ornek(k.v, W, H, q.x, q.y), c * a - s * b, s * a + c * b, q) } }
+        if (t0.size < 8) return; if (hafiza.size >= 6) hafiza.removeAt(1); hafiza += Gorunum(t0, olcek); sonHafiza = t }
+    /** Bütün karede aranır; ancak çok sayıda köşe AYNI kayma/ölçek/açıyla yerine oturursa bulunmuş sayılır (benzer renkli başka yere atlamaz). */
+    private fun yenidenBul(k: Kare, p: List<Katman>, duzelt: Boolean = false): Boolean {
+        if (hafiza.isEmpty()) return false
+        val eskiK = ks; ks = ArrayList(); for (j in 0 until 8) for (i in 0 until 5) koseEkle(p[0], max(4f, W * i / 5f), max(4f, H * j / 8f), min(W - 5f, W * (i + 1) / 5f), min(H - 5f, H * (j + 1) / 8f), 11, 6f, false)
+        val adaylar = ks; ks = eskiK; if (adaylar.size < 8) return false
+        val ol = floatArrayOf(0.62f, 0.79f, 1f, 1.26f, 1.6f); val T = arrayOfNulls<FloatArray>(adaylar.size * ol.size); val U = FloatArray(adaylar.size) { ornek(k.u, W, H, adaylar[it].x, adaylar[it].y) }; val V = FloatArray(adaylar.size) { ornek(k.v, W, H, adaylar[it].x, adaylar[it].y) }
+        IntStream.range(0, T.size).parallel().forEach { i -> val c = adaylar[i / ol.size]; val d = FloatArray(100); if (tanimla(k, p, c.x, c.y, (olcek * ol[i % ol.size]).coerceIn(0.15f, 6f), aci, d)) T[i] = d }
+        var en: FloatArray? = null; var enN = 0; var enL: List<Int> = emptyList()
+        for (g in hafiza) { val m = g.l.size; val es = IntArray(m) { -1 }
+            IntStream.range(0, m).parallel().forEach { q -> val a = g.l[q]; var b = 0.72f; for (i in T.indices) { val d = T[i] ?: continue; val c = i / ol.size; val renk = abs(U[c] - a.u) + abs(V[c] - a.v); if (renk > 34f) continue; var z = 0f; for (e in 0 until 100) z += d[e] * a.d[e]; z -= renk * 0.003f; if (z > b) { b = z; es[q] = c } } }
+            val l = (0 until m).filter { es[it] >= 0 }; if (l.size < 7) continue
+            for (i in l) for (j in l) { if (j <= i || es[i] == es[j]) continue; val a = g.l[i]; val b = g.l[j]; val ax = b.ox - a.ox; val ay = b.oy - a.oy; val ll = ax * ax + ay * ay; if (ll < 144f) continue
+                val p0 = adaylar[es[i]]; val p1 = adaylar[es[j]]; val bx = p1.x - p0.x; val by = p1.y - p0.y; val ca = (ax * bx + ay * by) / ll; val sa = (ax * by - ay * bx) / ll; val o = sqrt(ca * ca + sa * sa); if (o < olcek * 0.45f || o > olcek * 2.2f) continue
+                var da = kotlin.math.atan2(sa, ca) - aci; while (da > Math.PI) da -= 2 * Math.PI.toFloat(); while (da < -Math.PI) da += 2 * Math.PI.toFloat(); if (abs(da) > 0.6f) continue
+                val tx = p0.x - (ca * a.ox - sa * a.oy); val ty = p0.y - (sa * a.ox + ca * a.oy); val e = 3.5f * o.coerceIn(0.8f, 1.8f); val kim = HashSet<Int>(); val ic = ArrayList<Int>()
+                for (q in l) { val c = g.l[q]; val h = adaylar[es[q]]; if (hyp(ca * c.ox - sa * c.oy + tx - h.x, sa * c.ox + ca * c.oy + ty - h.y) < e && kim.add(es[q])) ic += q }
+                if (ic.size > enN) { enN = ic.size; en = floatArrayOf(ca, sa, tx, ty, l.size.toFloat()); enL = ic.map { es[it] } } } }
+        val s = en ?: return false; if (enN < (if (duzelt) 12 else 8) || enN < s[4] * 0.3f) return false
+        val ix = enL.map { adaylar[it].x }; val iy = enL.map { adaylar[it].y }; if ((ix.max() - ix.min()) + (iy.max() - iy.min()) < L * 0.05f) return false
+        val yo = sqrt(s[0] * s[0] + s[1] * s[1]); val ya = kotlin.math.atan2(s[1], s[0])
+        if (s[2] > 6 && s[3] > 6 && s[2] < W - 7 && s[3] < H - 7) { val q = kalip(k, s[2], s[3], yo, ya, false); if (kaliplar.maxOf { puan(it, q) } < (if (duzelt) enZ + 0.1f else if (enN >= 14) 0.25f else 0.4f)) return false } else if (enN < 9 || duzelt) return false
+        if (duzelt && hyp(s[2] - x, s[3] - y) < 3f) return true
+        x = s[2]; y = s[3]; olcek = yo; aci = ya; val iy2 = enL.toSet(); val ic = adaylar.filterIndexed { i, _ -> i in iy2 }; val ya2 = L * 0.035f * olcek.coerceIn(0.6f, 2f)
+        // tutan köşelerin hemen yanındakiler de aynı yüzeydendir
+        adaylar.forEachIndexed { i, c -> c.puan = if (i in iy2) 1f else if (ic.count { hyp(it.x - c.x, it.y - c.y) < ya2 } >= 2) 0.6f else 0f }; ks = adaylar; saglam = t; ortulu = false; yakinZ = 0.6f; refIste = true; uyumlu = enN; return true
+    }
+    private var kotu = 0; private var disKotu = 0
+    private fun icinde(pay: Float) = x >= pay && y >= pay && x < W - pay && y < H - pay
+    /** Nokta hâlâ dokunulan yerde mi? Görünüş art arda tutmuyorsa (sahne değişti) ya da kare dışındaki nokta doğrulanamıyorsa izleme bırakılır; nesne görülünce yeniden bulunur. */
+    private fun dogrula(k: Kare, p: List<Katman>): Boolean {
+        if (icinde(0f)) { val esz = if (disKotu > 0) 0.35f else 0.2f; kotu = if (enZ >= esz) 0 else kotu + 1; if (kotu == 0) disKotu = 0
+            if (kotu < 4) { if (enZ < 0.62f && t % 10 == 0) yenidenBul(k, p, true); return true }      // görünüş zayıfladıysa hafızadan düzeltilir
+            kotu = 0; if (disKotu == 0 && uyumlu >= 10) { yenidenBul(k, p, true); return true }      // köşeler sağlam, yalnız görünüş değişti (nesne döndü)
+            if (yenidenBul(k, p)) return true; for (i in 1..3) if (saglamlar.size > i) saglamlar[saglamlar.size - i] = false }
+        else { kotu = 0; disKotu = max(1, disKotu); if (t % 4 != 0) return true; if (yenidenBul(k, p)) { disKotu = 1; return true }; disKotu++; if (disKotu < 5) return true }
+        for (c in ks) c.puan = min(c.puan, 0f); kayip = 5; disKotu = 1; return false
+    }
 
     // ---- köşeler: noktanın çevresinde sık, karenin kalanında seyrek (arka planın hareketi bilinsin diye) ----
     private fun tamamla(k: Katman) {

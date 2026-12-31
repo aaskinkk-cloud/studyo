@@ -50,4 +50,38 @@ class TakipResimTest {
         // etkinin başında sıçrama yok
         val z = AnaHesap.katman(px, m, w, h, 0.03f, 1f, 1f); for (i in px.indices) assertTrue(abs(son(z, i, 16) - ((px[i] shr 16) and 255)) < 26)
     }
+
+    // ---- 5.84 ----
+    private fun gz(vararg gizli: IntRange) = List(101) { i -> TakipNokta(i * 40L, 0.5f, 0.5f, 1f, gizli.none { i in it }) }
+    @Test fun nesneYokkenGizliGecisYumusak() {
+        val l = gz(40..60); for (t in 1600L..2400L step 10) assertEquals("$t", 0f, IzHesap.gorunurluk(l, t), 1e-6f)
+        assertEquals(1f, IzHesap.gorunurluk(l, 1300), 1e-6f); assertEquals(1f, IzHesap.gorunurluk(l, 2700), 1e-6f); assertEquals(1f, IzHesap.gorunurluk(l, 0), 1e-6f); assertEquals(1f, IzHesap.gorunurluk(l, 9000), 1e-6f)
+        for (t in 0L until 4000L step 5) assertTrue("$t", abs(IzHesap.gorunurluk(l, t + 5) - IzHesap.gorunurluk(l, t)) < 0.06f)
+        val y = gz(100..100); assertEquals(0f, IzHesap.gorunurluk(y, 4000), 1e-6f); assertEquals(0f, IzHesap.gorunurluk(y, 99_000), 1e-6f); assertEquals(4000L, IzHesap.izSon(y)); assertEquals(Long.MAX_VALUE, IzHesap.izSon(l))
+        assertEquals(1f, IzHesap.gorunurluk(iz, 99_000), 1e-6f)      // eski izler değişmez
+    }
+    @Test fun gorunenKareler() {
+        val ms = List(200) { it * 33L }; fun g(kayip: IntRange, dis: IntRange = -1..-1) = IzHesap.gorunenler(ms, ms.indices.map { it !in kayip }, ms.indices.map { it in dis })
+        assertTrue(g(50..60).all { it })                                      // önünden kısa süre bir şey geçti
+        val u = g(50..90); assertTrue((50..90).none { u[it] } && u[49] && u[91])
+        val d = g(-1..-1, 50..58); assertTrue((50..58).none { d[it] })             // kareden çıktı: kısa da olsa gizli
+        val y = IzHesap.gorunenler(ms, ms.indices.map { it < 50 || it > 150 || it in 80..83 }, ms.indices.map { false }); assertTrue((50..150).none { y[it] })      // arada tek tük yanlış bulma
+        assertTrue(g(195..199).all { it }); assertTrue((150..199).none { g(150..199)[it] })
+    }
+    @Test fun seritUclariVeNoktalari() {
+        val n = Nesne(yol = "", basMs = 2000, sonMs = 8000); val s = SeritHesap.nesneden(n); assertEquals(SeritAn(2000, 8000, 2000, 8000), s); assertEquals(n, SeritHesap.nesneye(n, s))
+        val a = SeritHesap.nesneye(n, SeritHesap.tut(s, 2, 3500, 0, 10_000)); assertTrue(a.belir); assertEquals(2000L, a.belBas); assertEquals(1500L, a.belSure); assertEquals(0f, IzHesap.belirginlik(a, 2000), 1e-5f); assertEquals(1f, IzHesap.belirginlik(a, 3500), 1e-5f)
+        val b = SeritHesap.nesneye(a, SeritHesap.tut(SeritHesap.nesneden(a), 3, 7000, 0, 10_000)); assertEquals(1000L, b.solSure); assertEquals(0.5f, IzHesap.belirginlik(b, 7500), 1e-4f); assertEquals(0f, IzHesap.belirginlik(b, 8000), 1e-5f)
+        val c = SeritHesap.nesneye(b, SeritHesap.tut(SeritHesap.nesneden(b), 0, 4000, 0, 10_000)); assertEquals(4000L, c.basMs); assertEquals(4000L, c.belBas); assertEquals(1500L, c.belSure); assertEquals(8000L, c.sonMs)
+        val d = SeritHesap.nesneye(c, SeritHesap.tut(SeritHesap.nesneden(c), 1, 99_000, 0, 10_000)); assertEquals(10_000L, d.sonMs); assertEquals(1000L, d.solSure)
+        assertEquals(4000L, SeritHesap.nesneden(SeritHesap.nesneye(d, SeritHesap.tut(SeritHesap.nesneden(d), 2, 4050, 0, 10_000))).bel)      // başa yapışır: belirme kapanır
+        for (k in 0..3) for (h in longArrayOf(-5000, 0, 4000, 9990, 50_000)) { val y = SeritHesap.tut(SeritHesap.nesneden(d), k, h, 0, 10_000); assertTrue("$k $h $y", y.bas in 0..y.bel && y.bel <= y.sol && y.sol <= y.son && y.son <= 10_000 && y.son - y.bas >= 300) }
+        // 10. saniyede belirmeye başlayan eski resim: ucu oynatmak o anı bozmaz
+        val e = Nesne(yol = "", basMs = 0, sonMs = 20_000, belir = true, belBas = 10_000, belSure = 3000); assertEquals(10_000L, SeritHesap.nesneye(e, SeritHesap.tut(SeritHesap.nesneden(e), 0, 5000, 0, 20_000)).belBas)
+    }
+    @Test fun takipYazisiBelirginligi() {
+        val t = Takip(basMs = 1000, noktalar = iz); for (ms in 1000L..3000L step 100) assertEquals(1f, IzHesap.yazi(t, 3000, ms), 1e-6f)      // eski yazılar aynı
+        val s = SeritHesap.yaziya(t, 3000, SeritAn(1000, 3000, 1400, 2500)).copy(saydam = 0.6f); assertEquals(400L, s.belSure); assertEquals(500L, s.solSure); assertEquals(-1L, s.sonMs)
+        assertEquals(0f, IzHesap.yazi(s, 3000, 1000), 1e-5f); assertEquals(0.6f, IzHesap.yazi(s, 3000, 2000), 1e-5f); assertEquals(0.3f, IzHesap.yazi(s, 3000, 2750), 1e-4f)
+    }
 }

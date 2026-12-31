@@ -36,7 +36,66 @@ object IzHesap {
     fun yum(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
     /** Nesnenin ms anındaki (zaman çizelgesi) belirginliği: elle ayar × zamanla belirme. */
     fun belirginlik(n: Nesne, ms: Long): Float =
-        if (!n.belir) n.saydam else n.saydam * (n.belIlk + (1f - n.belIlk) * yum((ms - n.belBas).toFloat() / n.belSure.coerceAtLeast(1)))
+        (if (!n.belir) n.saydam else n.saydam * (n.belIlk + (1f - n.belIlk) * yum((ms - n.belBas).toFloat() / n.belSure.coerceAtLeast(1)))) *
+            (if (n.solSure > 0) yum((n.sonMs - ms).toFloat() / n.solSure) else 1f)
+    /** 5.84: takip yazısının kaynak ms anındaki belirginliği (son: göründüğü son an) — elle ayar × belirme × solma × nesne ekranda mı. */
+    fun yazi(t: Takip, son: Long, ms: Long): Float {
+        var a = t.saydam; if (t.belSure > 0) a *= yum((ms - t.basMs).toFloat() / t.belSure); if (t.solSure > 0) a *= yum((son - ms).toFloat() / t.solSure)
+        return (a * gorunurluk(t.noktalar, ms)).coerceIn(0f, 1f)
+    }
+
+    // ---- 5.84: nesne ekrandan çıkınca gizlen, geri gelince görün ----
+    const val SOLMA = 200L
+    /** 0 = nesne ekranda değil, 1 = ekranda; geçiş yumuşaktır ve gizli aralığa girmeden biter. Eski izlerde (g hep true) hep 1. */
+    fun gorunurluk(l: List<TakipNokta>, ms: Long): Float {
+        if (l.size < 2 || ms <= l.first().ms) return 1f
+        if (ms >= l.last().ms) return if (l.last().g) 1f else 0f
+        var a = 0; var b = l.lastIndex; while (b - a > 1) { val m = (a + b) / 2; if (l[m].ms <= ms) a = m else b = m }
+        if (!l[a].g || (!l[b].g && ms > l[a].ms)) return 0f
+        var f = 1f
+        var j = b; while (j <= l.lastIndex && l[j].g && l[j].ms - ms <= SOLMA) j++; if (j <= l.lastIndex && !l[j].g) f = min(f, (l[j - 1].ms - ms).toFloat() / SOLMA)
+        var i = a; while (i >= 0 && l[i].g && ms - l[i].ms <= SOLMA) i--; if (i >= 0 && !l[i].g) f = min(f, (ms - l[i + 1].ms).toFloat() / SOLMA)
+        return yum(f)
+    }
+    /** İzin en çok nereye kadar gösterileceği: nesne kaybolup dönmediyse kaybolduğu an, yoksa sınır yok. */
+    fun izSon(l: List<TakipNokta>): Long = if (l.size > 1 && !l.last().g) l.last().ms else Long.MAX_VALUE
+
+    /** İzleyicinin kare kare "görüldü / kare dışında" bilgisinden görünür kareler. Kısa kesinti (önünden bir şey geçti) gizleme sayılmaz;
+     *  uzun kesintinin ortasındaki tek tük görülme (yanlış bulma) da görünme sayılmaz. */
+    fun gorunenler(ms: List<Long>, saglam: List<Boolean>, disarida: List<Boolean>): BooleanArray {
+        val g = BooleanArray(ms.size) { saglam[it] && !disarida[it] }; if (g.isEmpty()) return g; g[0] = true
+        fun parcalar(deger: Boolean, f: (Int, Int) -> Unit) { var i = 0; while (i < g.size) { if (g[i] != deger) { i++; continue }; var j = i; while (j < g.size && g[j] == deger) j++; f(i, j); i = j } }
+        val sil = ArrayList<IntRange>(); parcalar(true) { i, j -> if (i > 0 && ms[j - 1] - ms[i] < 400L) sil += i until j }
+        for (r in sil) for (q in r) g[q] = false
+        val doldur = ArrayList<IntRange>()
+        parcalar(false) { i, j -> if (i > 0 && j < g.size && ms[j] - ms[i - 1] <= (if ((i until j).any { disarida[it] }) 200L else 500L)) doldur += i until j }
+        parcalar(false) { i, j -> if (j == g.size && ms.last() - ms[i - 1] <= 300L && (i until j).none { disarida[it] }) doldur += i until j }      // klibin son birkaç karesi
+        for (r in doldur) for (q in r) g[q] = true
+        return g
+    }
+}
+
+/** 5.84: süre şeridi (Süre ve belirginlik) — bas/son: göründüğü aralık, bel: belirmenin bittiği, sol: solmanın başladığı an. */
+data class SeritAn(val bas: Long, val son: Long, val bel: Long, val sol: Long)
+object SeritHesap {
+    const val EN_AZ = 300L; private const val YAPIS = 120L
+    /** kol: 0 baş · 1 son · 2 belirme noktası · 3 solma noktası. Uçlar oynayınca belirme / solma süresi korunur (sığmazsa kısalır). */
+    fun tut(s: SeritAn, kol: Int, hedef: Long, lo: Long, hi: Long): SeritAn = when (kol) {
+        0 -> { val b = hedef.coerceIn(lo, max(lo, s.son - EN_AZ)); val bel = (b + (s.bel - s.bas)).coerceIn(b, max(b, s.son)); SeritAn(b, s.son, bel, s.sol.coerceIn(bel, max(bel, s.son))) }
+        1 -> { val e = hedef.coerceIn(min(hi, s.bas + EN_AZ), max(hi, s.bas + EN_AZ)); val sol = (e - (s.son - s.sol)).coerceIn(s.bas, e); SeritAn(s.bas, e, s.bel.coerceIn(s.bas, sol), sol) }
+        2 -> { val b = hedef.coerceIn(s.bas, max(s.bas, s.sol)); s.copy(bel = if (b - s.bas < YAPIS) s.bas else b) }
+        else -> { val e = hedef.coerceIn(min(s.bel, s.son), s.son); s.copy(sol = if (s.son - e < YAPIS) s.son else e) }
+    }
+    fun nesneden(n: Nesne): SeritAn { val bel = if (n.belir) (n.belBas + n.belSure).coerceIn(n.basMs, max(n.basMs, n.sonMs)) else n.basMs; return SeritAn(n.basMs, n.sonMs, bel, (n.sonMs - n.solSure).coerceIn(bel, max(bel, n.sonMs))) }
+    fun nesneye(n: Nesne, s: SeritAn): Nesne { val e = nesneden(n); var q = n.copy(basMs = s.bas, sonMs = s.son)
+        if (n.belir && s.bas != n.basMs) q = q.copy(belBas = if (n.belBas <= n.basMs) s.bas else max(n.belBas, s.bas))
+        if (s.bel - s.bas != e.bel - e.bas) q = if (s.bel <= s.bas) q.copy(belir = false, belBas = s.bas) else if (q.belir && s.bel - q.belBas >= YAPIS) q.copy(belSure = s.bel - q.belBas) else q.copy(belir = true, belBas = s.bas, belSure = s.bel - s.bas)
+        if (s.son - s.sol != e.son - e.sol) q = q.copy(solSure = s.son - s.sol)
+        return q }
+    /** Takip yazısı: zamanlar kaynağın zamanı; son = o an geçerli bitiş (elle ya da kendiliğinden). */
+    fun yazidan(t: Takip, son: Long): SeritAn { val e = max(son, t.basMs); val bel = (t.basMs + t.belSure).coerceIn(t.basMs, e); return SeritAn(t.basMs, e, bel, (e - t.solSure).coerceIn(bel, e)) }
+    fun yaziya(t: Takip, son: Long, s: SeritAn): Takip { val e = yazidan(t, son)
+        return t.copy(basMs = s.bas, sonMs = if (s.son == e.son) t.sonMs else s.son, belSure = if (s.bel - s.bas != e.bel - e.bas) s.bel - s.bas else t.belSure, solSure = if (s.son - s.sol != e.son - e.sol) s.son - s.sol else t.solSure) }
 }
 
 /** Ana nesne (videodaki kişi / bardak…) sona doğru bulanıklaşıp saydamlaşır; açılan yer çevresinin yumuşak rengiyle dolar.

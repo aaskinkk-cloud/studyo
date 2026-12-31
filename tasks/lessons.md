@@ -79,3 +79,5 @@
 - 31.12.2026 · Yeni bir ekran üstü öğe (takip resmi gibi) ayrı tür olarak değil, var olan nesnenin yeni bir bağı olarak eklenir: gölge, giriş/çıkış, çizelge, kopyala kendiliğinden çalışır. Bağ eklenince bölme, hız/döndürme, klip silme, açılıştaki kopya temizliği ve sabit arka plan kuralı tek tek kontrol edilir.
 - 31.12.2026 · Geniş bulanıklık tam boy karede az örnekle halka izi bırakır: nesne önce küçültülür, bulanıklık ondan alınır; etki gerçek çözünürlükte (1080+) denenir.
 - 31.12.2026 · Çalışma klasöründe git'e girmemiş beklenmedik değişiklik varsa önce `git diff` ile bütünü okunur, kaynağı anlaşılmadan üstüne yazılmaz ya da gönderilmez.
+- 31.12.2026 · Ekrana ya da çizelgeye konan her öğede (yazı, resim, nesne) baş, son, belirme, solma ve belirginlik TEK yerde ve doğrudan parmakla ayarlanır (`SureSeridi`); ayrı ayrı kaydırıcılar yalnız kapalı "Diğer ayarlar"da durur (Ahmet: "Resim ekleme biraz karışık geldi").
+- 31.12.2026 · Takip edilen öğe izlenen nesneyle var olur: nesne kareden çıkınca gizlenir, dönünce yeniden aranır; son yerinde asılı kalmaz. Takip kullanan her yeni özellikte `TakipNokta.g` / `IzHesap.gorunurluk` hesaba katılır.

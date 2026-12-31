@@ -54,6 +54,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 private data class Bolum(val anahtar: String, val ad: String, val simge: String, val haplar: List<Pair<String, String>>)
@@ -190,7 +191,7 @@ fun EditorEkrani(id: String, bekleyen: List<Uri>, bekleyenAlindi: () -> Unit, ka
         return
     }
     if (tamEkranV) {
-        TamEkranVideo(vm, p) { tamEkranV = false }
+        TamEkranVideo(vm, p) { vm.durdur(); tamEkranV = false }
         return
     }
     BackHandler { if (altMod && panelAcik) altMod = false else if (panelAcik) panelAcik = false else cik() }
@@ -910,6 +911,13 @@ private fun OynaticiKatman(vm: EditorDurum, p: Proje, modifier: Modifier, tamEkr
 private fun TamEkranVideo(vm: EditorDurum, p: Proje, cik: () -> Unit) {
     val ctx = LocalContext.current
     BackHandler { cik() }
+    // 5.84: tam ekrana geçince kaldığı yerden (sondaysa baştan) oynar, çıkınca durur. Yatay videoda ekran dönene kadar beklenir;
+    // bir kez başlatılır (ekran yeniden kurulursa tekrar başlamaz).
+    var basladi by rememberSaveable { mutableStateOf(false) }
+    val yon by rememberUpdatedState(LocalConfiguration.current.orientation)
+    LaunchedEffect(Unit) { if (basladi) return@LaunchedEffect
+        if (p.bicim == "16:9") kotlinx.coroutines.withTimeoutOrNull(900) { snapshotFlow { yon }.first { it == android.content.res.Configuration.ORIENTATION_LANDSCAPE } }
+        kotlinx.coroutines.delay(150); basladi = true; vm.oynat() }
     DisposableEffect(p.bicim) {
         val akt = ctx as? android.app.Activity
         if (p.bicim == "16:9") akt?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

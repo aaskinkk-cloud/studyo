@@ -88,7 +88,7 @@ class BagliNesneBindirme(private val n: Nesne, private val k: Klip, private val 
         hazirla(presentationTimeUs)
         val a = an ?: return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
         val (px, py) = Geometri.ciktiya(k, poz.kx, poz.ky, W, H, a)
-        return NesneAnim.ayar(Yerlesim(isikliBmp(), px / W * 2f - 1f, 1f - py / H * 2f, 0f, 0f), NesneAnim.an(n, cizelgeBas + yerel), W, H, s = (a.s * poz.kw / n.kw / payB).coerceAtLeast(0.005f))   // 4.39 · 4.65: ölçek GPU'da
+        return NesneAnim.ayar(Yerlesim(isikliBmp(), px / W * 2f - 1f, 1f - py / H * 2f, 0f, 0f), NesneAnim.an(n, cizelgeBas + yerel), W, H, alfa = if (n.takipli) IzHesap.gorunurluk(n.iz, k.basMs + yerel + ofsMs) else 1f, s = (a.s * poz.kw / n.kw / payB).coerceAtLeast(0.005f))   // 4.39 · 4.65: ölçek GPU'da
     }
 }
 
@@ -388,7 +388,8 @@ class TakipBindirme(private val k: Klip, private val t: Takip, private val g: Ka
         return g.gelis?.kare((k.basMs + saat.yerelMs(presentationTimeUs) + ofsMs - max(k.basMs, t.basMs)).toFloat()) ?: b }
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
         val y = yer(presentationTimeUs) ?: return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
-        return y.ayar(StaticOverlaySettings.Builder(), W, H).build()
+        // 5.84: belirginlik, belirme/solma ve nesne ekrandan çıkınca gizlenme
+        return y.ayar(StaticOverlaySettings.Builder(), W, H).setAlphaScale(IzHesap.yazi(t, min(Katman.takipSon(t), k.sonMs), k.basMs + saat.yerelMs(presentationTimeUs) + ofsMs)).build()
     }
 }
 

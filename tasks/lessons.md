@@ -81,3 +81,6 @@
 - 31.12.2026 · Çalışma klasöründe git'e girmemiş beklenmedik değişiklik varsa önce `git diff` ile bütünü okunur, kaynağı anlaşılmadan üstüne yazılmaz ya da gönderilmez.
 - 31.12.2026 · Ekrana ya da çizelgeye konan her öğede (yazı, resim, nesne) baş, son, belirme, solma ve belirginlik TEK yerde ve doğrudan parmakla ayarlanır (`SureSeridi`); ayrı ayrı kaydırıcılar yalnız kapalı "Diğer ayarlar"da durur (Ahmet: "Resim ekleme biraz karışık geldi").
 - 31.12.2026 · Takip edilen öğe izlenen nesneyle var olur: nesne kareden çıkınca gizlenir, dönünce yeniden aranır; son yerinde asılı kalmaz. Takip kullanan her yeni özellikte `TakipNokta.g` / `IzHesap.gorunurluk` hesaba katılır.
+- 31.12.2026 · Seçim / bekleme kipi görüntüyü boyamaz (renkli yarı saydam örtü yok): ince çerçeve + videonun altında ipucu kullanılır. Kip açıkken oynatma, tam ekran ve öğe taşıma normal çalışır (Ahmet: "resim ekleyince hepsi soluk oluyor").
+- 31.12.2026 · `Box` içine alt alta gelecek iki satır konmaz (üst üste biner); sayfa bölümleri `Column` olur.
+- 31.12.2026 · Ekrana konan her öğe (yazı, resim) aynı düğmelerle gelir: sil, taşı, büyüt, çoğalt, bağla. Panelde yalnız sık kullanılan birkaç ayar açık durur, kalanı tek kapalı "Diğer ayarlar"da.

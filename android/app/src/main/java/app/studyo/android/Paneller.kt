@@ -191,7 +191,7 @@ private class ArkaKaynakKare(val id: String, val ms: Long, val bmp: Bitmap)
 
 /** Önizleme: dışa aktarmadaki bitmaplerin ve geçiş hesabının AYNISI (1080 ölçeğinde çizilip küçültülür). */
 @Composable
-fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier: Modifier, logoPaneli: Boolean = false, katmanPaneli: Boolean = false, hareketPaneli: Boolean = false, renkPaneli: Boolean = false,
+fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier: Modifier, logoPaneli: Boolean = false, katmanPaneli: Boolean = false, hareketPaneli: Boolean = false, renkPaneli: Boolean = false, izle: Boolean = false,      // 5.85: izle = tam ekran, düzenleme öğesi (seçim, tutamaç) yok
                      sablonSayfa: String? = null, yuzPaneli: Boolean = false, gizlePaneli: Boolean = false, yolPaneli: Boolean = false) {
     val oran = when (p.bicim) { "9:16" -> 9f / 16f; "1:1" -> 1f; else -> 16f / 9f }
     val sira by vm.sira.collectAsState()
@@ -212,11 +212,11 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
         }
     }
     val konum = if (oynuyorAkis) kareMs else konumAkis
-    val takipSecim by vm.takipSecimde.collectAsState()
-    val takipPanel by vm.takipPaneli.collectAsState()
+    val takipSecimS by vm.takipSecimde.collectAsState(); val takipSecim = takipSecimS && !izle
+    val takipPanelS by vm.takipPaneli.collectAsState(); val takipPanel = takipPanelS && !izle
     var takipOfs by remember { mutableStateOf<Offset?>(null) }      // 4.95: parmakla taşınırken geçici kaydırma (kare oranı)
     val takipKutu = remember { FloatArray(6) { Float.NaN } }        // yazının ekrandaki kutusu (sol, üst, sağ, alt) + nokta (x, y), önizleme pikseli
-    val arkaSecim by vm.arkaSecimde.collectAsState()
+    val arkaSecimS by vm.arkaSecimde.collectAsState(); val arkaSecim = arkaSecimS && !izle
     val takipSekme by vm.takipSekme.collectAsState()
     val nesnePaneli = nesneSayfasi || (takipPanel && takipSekme == "resim")      // 5.83: Metin › Takip › Resim'de de resim parmakla taşınır
     val arkaPanel by vm.arkaPaneli.collectAsState()
@@ -579,7 +579,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                     }
                 }
                 // 4.08: seçili nesnenin çerçevesi — kesikli çizgi, köşelerde büyüt/küçült tutamaçları, ortada taşıma simgesi (parmağı akıcı izler)
-                if (secili) {
+                if (secili && oynuyorAkis) {      // 5.85: dururken çerçeve + düğmeler aşağıda (YaziDugmeleri)
                     val c = (g?.carpan ?: 1f) * ek
                     val w = y.bmp.width * olcek * c; val h = y.bmp.height * olcek * c
                     val cx = (x0 + dx) * olcek + y.bmp.width * olcek / 2f; val cy = (y0 + dy) * olcek + y.bmp.height * olcek / 2f
@@ -913,7 +913,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                 }
                 OnizlemeIpucu("arkafirca", if (fSil) "Fazla kalan yerin üstünden geç" else "Eksik yerin üstünden geç; geri dolar")
             } else if (arkaSecim && k != null) {
-                Box(Modifier.fillMaxSize().background(Color(0x339EC3EE)).pointerInput(k.id) {
+                Box(Modifier.fillMaxSize().border(2.dp, Renk.vurguV).pointerInput(k.id) {
                     detectTapGestures { o -> val (gx, gy) = Arka.geri(k.arkada?.let { Arka.donusum(it) }, o.x / gwS, o.y / ghS)
                         Geometri.kaynaga(k, gx * RW, gy * RH, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.arkaNesneSec(k.id, it.first, it.second) } }
                 }) { OnizlemeIpucu("arkada", "Önde kalacak kişiye ya da nesneye dokun") }
@@ -992,12 +992,13 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                     }
                 })
             } else if (takipSecim && k != null) {
-                Box(Modifier.fillMaxSize().background(Color(0x332EC5D3)).pointerInput(k.id) {
-                    detectTapGestures { o -> Geometri.kaynaga(k, o.x / olcek, o.y / olcek, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))?.let { vm.takipNoktaSec(sira, it.first, it.second) } }
-                }) {
-                    val resimIcin by vm.takipResimId.collectAsState()
-                    OnizlemeIpucu("takip", if (resimIcin != null) "Resmin yapışacağı yere dokun" else "Takip edilecek yere dokun")   // 5.11: videonun altında
-                }
+                // 5.85 KÖK NEDEN ("resim ekleyince hepsi soluk oluyor"): nokta beklenirken bütün kare %20 turkuaza boyanıyordu; dokunulmadan oynatılınca / tam ekrana
+                // geçilince boya kalıyor, bu sırada resim de taşınamıyordu. Artık görüntü hiç boyanmaz: ince çerçeve + videonun altında ipucu; resim bu kipte de taşınır.
+                val resimIcin by vm.takipResimId.collectAsState(); val kbG by rememberUpdatedState(kbAn ?: Yuz.an(k, RW, RH, 0f)); val kS by rememberUpdatedState(k)
+                fun nokta(o: Offset) { Geometri.kaynaga(kS, o.x / olcek, o.y / olcek, RW, RH, kbG)?.let { vm.takipNoktaSec(sira, it.first, it.second) } }
+                if (resimIcin != null) NesneDokunma(vm, p, konum, olcek, RW, RH, nesBoyut, { nesGecici }, { nesGecici = it }, Modifier.border(2.dp, Renk.vurguV), ekranN, geriYaz, nokta = ::nokta)
+                else Box(Modifier.fillMaxSize().border(2.dp, Renk.vurguV).pointerInput(k.id) { detectTapGestures { o -> nokta(o) } })
+                OnizlemeIpucu("takip", if (resimIcin != null) "Resmin yapışacağı yere dokun · resmi tutup istediğin yere taşıyabilirsin" else "Takip edilecek yere dokun")   // 5.11: videonun altında
             } else if (takipPanel && takipSekme != "resim" && k != null && k.takip != null && !k.foto) {
                 // 4.95: takip yazısı paneli açıkken yazıyı parmakla tut ve taşı; bırakınca o konumda noktayı izlemeye devam eder.
                 // Yazının dışında sürükle = klibi kadrajda kaydır (öbür ekranlardaki gibi).
@@ -1182,7 +1183,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
             } else if (k != null && sira < p.klipler.size) {
                 // izlerken de: parmakla sürükle = fotoğrafı/videoyu kadraj içinde kaydır (yalnız taşan kısım kadar); çift dokun = ortala
                 val gw = constraints.maxWidth.toFloat(); val gh = constraints.maxHeight.toFloat()
-                val kSon by rememberUpdatedState(k)
+                val kSon by rememberUpdatedState(k); val konG by rememberUpdatedState(konum); val ekranG by rememberUpdatedState(ekranN); val izG by rememberUpdatedState<(Nesne) -> Long>({ q -> izMs(q) })
                 // 3.35: Hareket paneli açıkken dokun = yaklaşmanın odak noktası (dokunulan yer kaynak kareye çevrilir)
                 if (hareketPaneli && (kSon.kenBurns && kSon.hareket in setOf("otomatik", "yakin", "uzak") || !kSon.kenBurns)) {
                     val an0 = Yuz.an(kSon, RW, RH, kbF, sira)
@@ -1204,7 +1205,9 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                                 // 5.81: arkadaki / etrafındaki / takip yazısına dokun = kendi sayfası açılır, yazı seçili gelir (ekrandaki düğmeleriyle)
                                 if (!vm.oynuyor.value) {
                                     etKutular.lastOrNull { it.second.contains(o) }?.let { x -> vm.arkaSekme.value = "etraf"; vm.etrafSecili.value = x.first; vm.gitIstek.value = Triple("metin", "arkada", null); return@detectTapGestures }
-                                    if (!takipKutu[0].isNaN() && o.x / olcek in takipKutu[0]..takipKutu[2] && o.y / olcek in takipKutu[1]..takipKutu[3]) { vm.gitIstek.value = Triple("metin", "takip", null); return@detectTapGestures }
+                                    if (!takipKutu[0].isNaN() && o.x / olcek in takipKutu[0]..takipKutu[2] && o.y / olcek in takipKutu[1]..takipKutu[3]) { vm.takipSekme.value = "yazi"; vm.gitIstek.value = Triple("metin", "takip", null); return@detectTapGestures }
+                                    vm.proje.value.nesneler.lastOrNull { n -> !n.gizli && !n.hareketli && (n.takipli || !n.bagli) && konG in n.basMs..n.sonMs && (!n.takipli || IzHesap.gorunurluk(n.iz, izG(n)) > 0.01f) && nesBoyut[n.id]?.let { (bw, bh) -> val e = ekranG(n); abs(o.x / olcek - e.x * RW) <= bw / 2f && abs(o.y / olcek - e.y * RH) <= bh / 2f } == true }?.let { n ->
+                                        vm.seciliNesne.value = n.id; if (kSon.foto) vm.gitIstek.value = Triple("nesne", "kesilen", null) else { vm.takipSekme.value = "resim"; vm.gitIstek.value = Triple("metin", "takip", null) }; return@detectTapGestures }
                                     arkaYer[0]?.let { y -> if (kSon.arkada?.metin?.isNotBlank() == true && abs(o.x / gw - y.cx) <= y.hw && abs(o.y / gh - y.cy) <= y.hh) { vm.arkaSekme.value = "arka"; vm.gitIstek.value = Triple("metin", "arkada", null); return@detectTapGestures } }
                                 }
                                 // 3.44: ekrandaki katmana (yazı, logo…) dokun = Katman bölümünde o katman seçilir; yazıysa düzenleme açılır
@@ -1344,6 +1347,19 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesneSayfasi: Boolean, modifier:
                         bit = { val o = takipOfs; val b = takipBoy; takipOfs = null; takipBoy = null; if (o != null) vm.takipDegis { it.copy(yer = "elle", ofsX = o.x, ofsY = o.y, boyut = b ?: it.boyut) } }, sabit = null, sabitDegis = {})
                 }
             }
+            // 5.85: seçili resmin çevresinde de yazıdaki düğmeler: ✕ sil · ◎ noktaya yapıştır / bırak · ⧉ çoğalt · ⤡ büyüt · ✥ taşı
+            val nesS = if (nesnePaneli && !oynuyorAkis && !arkaSecim) p.nesneler.firstOrNull { it.id == seciliNesne && !it.gizli && konum in it.basMs..it.sonMs } else null
+            if (nesS != null && (!nesS.takipli || IzHesap.gorunurluk(nesS.iz, izMs(nesS)) > 0.01f)) nesBoyut[nesS.id]?.let { (bw, bh) ->
+                val e = ekranN(nesS); val g = nesGecici?.takeIf { it.id == nesS.id }; val c = g?.carpan ?: 1f; val mx = (e.x + (g?.dx ?: 0f)) * RW * olcek; val my = (e.y + (g?.dy ?: 0f)) * RH * olcek
+                val izleniyor by vm.resimIlerleme.collectAsState(); val videoda = !nesS.hareketli && (nesS.takipli || k?.foto == false)
+                YaziDugmeleri(androidx.compose.ui.geometry.Rect(mx - bw * olcek * c / 2f, my - bh * olcek * c / 2f, mx + bw * olcek * c / 2f, my + bh * olcek * c / 2f), constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), "nesne" + nesS.id,
+                    sil = { vm.secimKapat(); vm.nesneSil(nesS.id); vm.mesaj.value = "Resim silindi · geri al ile döner" }, duzenle = null, cogalt = { vm.secimKapat(); vm.nesneCogalt(nesS.id) },
+                    bas = { vm.player.pause(); nesGecici = NesneGecici(nesS.id, 0f, 0f, 1f) },
+                    hareket = { d, z -> nesGecici = (nesGecici?.takeIf { it.id == nesS.id } ?: NesneGecici(nesS.id, 0f, 0f, 1f)).let { it.copy(dx = it.dx + d.x / (olcek * RW), dy = it.dy + d.y / (olcek * RH), carpan = (it.carpan * z).coerceIn(0.1f, 10f)) } },
+                    bit = { nesGecici?.takeIf { it.id == nesS.id }?.let { q -> vm.nesneDegis(nesS.id) { n -> val y = ekranN(n); geriYaz(n, (y.x + q.dx).coerceIn(-0.5f, 1.5f), (y.y + q.dy).coerceIn(-0.5f, 1.5f), (y.olcek * q.carpan).coerceIn(0.02f, 3f)) } }; nesGecici = null },
+                    sabit = null, sabitDegis = {},
+                    nokta = if (!videoda) null else nesS.takipli, noktaDegis = { when { izleniyor?.first == nesS.id -> vm.resimIptal(); nesS.takipli -> { vm.nesneSabitle(nesS.id); vm.mesaj.value = "Takip bırakıldı · resim burada sabit kalır" }; else -> vm.resimNoktaSec(nesS.id) } })
+            }
             // 3.74: Düzenle › Klip › Yüzler — duraklatılmışken fotoğrafın tamamı, yüz halkaları ve numaralı duraklar (dokun = ekle, sürükle = taşı)
             if (yuzPaneli && !oynuyorAkis && k != null && k.foto) YuzTuruKatmani(vm, p, k, Modifier.fillMaxSize())
             // 3.83: Düzenle › Klip › Yüz gizle — duraklatılmışken karenin tamamı, bulanık (seçili) ve kesik çizgili (seçilmemiş) ovaller
@@ -1415,19 +1431,21 @@ internal data class NesneGecici(val id: String, val dx: Float, val dy: Float, va
 private fun NesneDokunma(vm: EditorDurum, p: Proje, konum: Long, olcek: Float, RW: Int, RH: Int, boyut: Map<String, Pair<Int, Int>>,
                          gecici: () -> NesneGecici?, geciciYaz: (NesneGecici?) -> Unit, ek: Modifier,
                          ekranN: (Nesne) -> Nesne = { it }, geriYaz: (Nesne, Float, Float, Float) -> Nesne = { n, x, y, o -> n.copy(x = x, y = y, olcek = o) },
-                         kayBas: () -> Unit = {}, kay: (Offset) -> Unit = {}, kayBit: () -> Unit = {}) {   // 4.54: boş yer = görüntüyü kaydır
+                         kayBas: () -> Unit = {}, kay: (Offset) -> Unit = {}, kayBit: () -> Unit = {},   // 4.54: boş yer = görüntüyü kaydır
+                         nokta: ((Offset) -> Unit)? = null) {   // 5.85: takip noktası bekleniyor — boş yere dokun = nokta, resim yine taşınır
+    val noktaG by rememberUpdatedState(nokta)
     val pG by rememberUpdatedState(p); val konumG by rememberUpdatedState(konum)
     // 4.12: fotoğrafa yapışık nesnede ekrandaki yer o anki harekete göre hesaplanır; bırakınca fotoğrafın karesine geri yazılır
     val ekranG by rememberUpdatedState(ekranN); val geriG by rememberUpdatedState(geriYaz)
     val yog = LocalDensity.current
     val payPx = with(yog) { 22.dp.toPx() } / olcek
-    fun isabet(t: Offset): String? {
+    fun isabet(t: Offset, pay: Float = payPx): String? {
         val px = t.x / olcek; val py = t.y / olcek
         return pG.nesneler.lastOrNull { n ->
             if (konumG < n.basMs || konumG > n.sonMs) return@lastOrNull false
             val (bw, bh) = boyut[n.id] ?: return@lastOrNull false
             val e = ekranG(n)
-            kotlin.math.abs(px - e.x * RW) <= bw / 2f + payPx && kotlin.math.abs(py - e.y * RH) <= bh / 2f + payPx
+            kotlin.math.abs(px - e.x * RW) <= bw / 2f + pay && kotlin.math.abs(py - e.y * RH) <= bh / 2f + pay
         }?.id
     }
     Box(Modifier.fillMaxSize().pointerInput(olcek, RW, RH) {
@@ -1468,7 +1486,7 @@ private fun NesneDokunma(vm: EditorDurum, p: Proje, konum: Long, olcek: Float, R
                     topPan += pan
                     // seçili nesne ekranın her yerinden sürüklenir (küçük nesne de rahat tutulur); iki parmak = büyüt/küçült
                     if (hedef != null && (parmak2 || topPan.getDistance() > viewConfiguration.touchSlop)) { tasindi = true; vm.seciliNesne.value = hedef }
-                    else if (hedef == null && !parmak2 && topPan.getDistance() > viewConfiguration.touchSlop) { tasindi = true; kaydir = true; kayBas(); kay(topPan) }
+                    else if (hedef == null && noktaG == null && !parmak2 && topPan.getDistance() > viewConfiguration.touchSlop) { tasindi = true; kaydir = true; kayBas(); kay(topPan) }
                 } else if (kaydir && pan.x.isFinite() && pan.y.isFinite()) { kay(pan); ev.changes.forEach { if (it.positionChanged()) it.consume() } }
                 if (tasindi && hedef != null && zoom.isFinite() && zoom > 0f && pan.x.isFinite() && pan.y.isFinite()) {
                     val g = gecici()?.takeIf { it.id == hedef } ?: NesneGecici(hedef, 0f, 0f, 1f)
@@ -1483,8 +1501,11 @@ private fun NesneDokunma(vm: EditorDurum, p: Proje, konum: Long, olcek: Float, R
                     vm.nesneDegis(hedef) { n -> val e = ekranG(n); geriG(n, (e.x + g.dx).coerceIn(-0.5f, 1.5f), (e.y + g.dy).coerceIn(-0.5f, 1.5f), (e.olcek * g.carpan).coerceIn(0.02f, 3f)) }
                 }
                 geciciYaz(null)
-            } else if (topPan.getDistance() <= viewConfiguration.touchSlop) {
-                vm.seciliNesne.value = vurulan
+            } else if (topPan.getDistance() <= viewConfiguration.touchSlop && !parmak2) {
+                val nk = noktaG; val ustunde = isabet(ilk.position, 0f)
+                if (nk == null) vm.seciliNesne.value = vurulan
+                else if (ustunde == null) nk(ilk.position)
+                else { vm.seciliNesne.value = ustunde; vm.mesaj.value = "Resmin arkasındaki yere yapıştırmak için resmi önce kenara taşı" }
             }
         }
     }.then(ek))
@@ -1500,8 +1521,9 @@ private fun KatmanTutamac(m: Offset, r: Float, gw: Float, gh: Float, simge: Stri
 
 /** 5.81: önizlemede seçili yazının çerçevesi ve düğmeleri (KatmanTutamac biçimi). hareket(kayma px, büyütme çarpanı): ✥ taşı ve ⤡ büyüt aynı yolu kullanır. */
 @Composable
-private fun YaziDugmeleri(kutu: androidx.compose.ui.geometry.Rect, gw: Float, gh: Float, anahtar: String, sil: () -> Unit, duzenle: () -> Unit, cogalt: (() -> Unit)?,
-                          bas: () -> Unit, hareket: (Offset, Float) -> Unit, bit: () -> Unit, sabit: Boolean?, sabitDegis: () -> Unit) {
+private fun YaziDugmeleri(kutu: androidx.compose.ui.geometry.Rect, gw: Float, gh: Float, anahtar: String, sil: () -> Unit, duzenle: (() -> Unit)?, cogalt: (() -> Unit)?,
+                          bas: () -> Unit, hareket: (Offset, Float) -> Unit, bit: () -> Unit, sabit: Boolean?, sabitDegis: () -> Unit,
+                          nokta: Boolean? = null, noktaDegis: () -> Unit = {}) {      // 5.85: nokta = resim noktaya yapışık mı (null: düğme yok)
     val yog = LocalDensity.current; val r = with(yog) { 15.dp.toPx() }; val m = kutu.center
     val hw = maxOf(kutu.width / 2f, r * 3.4f); val hh = maxOf(kutu.height / 2f, r * 1.6f)
     val basG by rememberUpdatedState(bas); val harG by rememberUpdatedState(hareket); val bitG by rememberUpdatedState(bit); val koseG by rememberUpdatedState(Offset(hw, hh))
@@ -1511,7 +1533,8 @@ private fun YaziDugmeleri(kutu: androidx.compose.ui.geometry.Rect, gw: Float, gh
         drawRoundRect(Color.White, tl, sz, ks, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f, pathEffect = kesik))
     }
     KatmanTutamac(Offset(m.x - hw, m.y - hh), r, gw, gh, "kapat", Renk.kirmizi, Color.White, Modifier.clickable(onClick = sil))
-    KatmanTutamac(Offset(m.x + hw, m.y - hh), r, gw, gh, "degistir", Color.White, Color.Black, Modifier.clickable(onClick = duzenle))
+    if (duzenle != null) KatmanTutamac(Offset(m.x + hw, m.y - hh), r, gw, gh, "degistir", Color.White, Color.Black, Modifier.clickable(onClick = duzenle))
+    if (nokta != null) KatmanTutamac(Offset(m.x + hw, m.y - hh), r, gw, gh, "takip", if (nokta) Renk.vurguV else Color.White, if (nokta) Color.White else Color.Black, Modifier.clickable(onClick = noktaDegis))
     if (sabit != null) KatmanTutamac(Offset(m.x, m.y - hh), r, gw, gh, if (sabit) "h_sabit" else "takip", if (sabit) Color.White else Renk.vurguV, if (sabit) Color.Black else Color.White, Modifier.clickable(onClick = sabitDegis))
     if (cogalt != null) KatmanTutamac(Offset(m.x - hw, m.y + hh), r, gw, gh, "cogalt", Color.White, Color.Black, Modifier.clickable(onClick = cogalt))
     KatmanTutamac(Offset(m.x, m.y + hh), r, gw, gh, "hareket", Color.White, Color.Black, Modifier.pointerInput(anahtar) {
@@ -2251,7 +2274,7 @@ private fun PanelSablonEski(vm: EditorDurum, p: Proje) {
 fun PanelGecis(vm: EditorDurum, p: Proje) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Renk.kart).padding(vertical = 6.dp)) {
         GecisIcerik(vm, p, ara = null, kapat = null)
-        Box(Modifier.padding(horizontal = 14.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
             AnahtarSatiri("Videoyu siyahtan açarak başlat", p.gecis.siyahtanAc) { v -> vm.gecisDegis { it.copy(siyahtanAc = v) } }
             // 3.82: logo geçişi — 15. saniye · orta · bitime 15 sn kala, klip arasında logo ekrana doğru büyür (2,8 sn).
             // Köşe logosundan bağımsız (köşe logosu kaldırılsa da kalır); Tümüne uygula / standart geçişler bunu değiştirmez.

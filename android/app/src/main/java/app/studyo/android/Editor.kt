@@ -924,7 +924,7 @@ private fun TamEkranVideo(vm: EditorDurum, p: Proje, cik: () -> Unit) {
         onDispose { akt?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        OnizlemeKatmanli(vm, p, false, Modifier.fillMaxSize())
+        OnizlemeKatmanli(vm, p, false, Modifier.fillMaxSize(), izle = true)
         if (p.klipler.isNotEmpty()) OynaticiKatman(vm, p, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
             tamEkran = cik, tamEkranda = true)
         // 4.73: girdiği yerdeki düğmenin karşılığı — sağ üstte küçült = eski hali

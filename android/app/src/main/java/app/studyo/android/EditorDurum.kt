@@ -3181,6 +3181,8 @@ class EditorDurum(private val ctx: Context, id: String) {
     /** İzleme sürüyor: resmin kimliği ve ilerleme. Yazının izlemesinden ayrıdır; ikisi aynı anda sürebilir. */
     val resimIlerleme = MutableStateFlow<Pair<String, Float>?>(null)
     private var resimIs: Job? = null
+    /** Bekleyen takip noktası seçiminden çıkar (5.85). */
+    fun secimKapat() { takipSecimde.value = false; takipResimId.value = null }
     fun resimNoktaSec(id: String) { seciliNesne.value = id; takipSecAc(); takipResimId.value = id }
     fun resimIptal() { val id = resimIlerleme.value?.first; resimIs?.cancel(); resimIlerleme.value = null; if (id != null) nesneSabitle(id) }
 
@@ -3431,7 +3433,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             guncelle { it.copy(nesneler = it.nesneler + n) }
             kaydetSimdi(false)
             seciliNesne.value = n.id
-            if (noktayaGec && proje.value.klipler.firstOrNull { it.id == n.klipId }?.foto == false) { resimNoktaSec(n.id); mesaj.value = "Arka plan temizlendi · şimdi yapışacağı yere dokun" }
+            if (noktayaGec && proje.value.klipler.firstOrNull { it.id == n.klipId }?.foto == false) { resimNoktaSec(n.id); mesaj.value = "Resim eklendi · taşı ya da yapışacağı yere dokun" }
             else mesaj.value = "Nesne eklendi — önizlemede sürükleyerek yerleştir"
         }
     }

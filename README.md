@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.84 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.85 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.85 (31.12.2026): resim ekleyince görüntü solmaz, resim ekranda düğmeleriyle taşınır
+- **Kök neden (soluk görüntü):** takip noktası beklenirken bütün kare %20 turkuaza boyanıyordu; dokunulmadan oynatılınca ya da tam ekrana geçilince boya kalıyordu ve bu kipte resim taşınamıyordu. Boya kaldırıldı (Arkada nesne seçiminde de): ince çerçeve ve videonun altında ipucu var. Tam ekranda düzenleme öğesi çizilmez.
+- **Resmin çevresinde düğmeler** (yazılardaki biçim): sil, noktaya yapıştır / bırak, çoğalt, taşı, büyüt. Nokta beklenirken de resim tutulup taşınır; boş yere dokunmak noktayı seçer. Başka sayfadayken resme dokununca kendi sayfası açılır.
+- **Daha az ayar:** Takip › Resim'de yalnız resimler, süre şeridi ve belirginlik görünür; boyut, kopyala, sil, takip, ince ayar ve "Ana nesne geri çekilsin" tek kapalı kartta (Diğer ayarlar). Nesne › Kesilenler'deki ek kartlar da aynı tek kartta.
+- **Geçiş sayfası:** "Videoyu siyahtan açarak başlat" ile logo geçişi satırı üst üste biniyordu, alt alta alındı.
 
 ## Yerel 5.84 (31.12.2026): nesne kaybolunca takip de kaybolur, süre şeridi, tam ekranda oynatma
 - **Nesne ekrandan çıkınca** takip yazısı ve takip resmi yumuşakça (0,2 sn) gizlenir; nesne geri gelince kendiliğinden bulunur ve yeniden görünürler. Dönmezse o anda biterler. Kaybolan nesne en çok 30 sn aranır; önünden kısa süre (≤ 0,5 sn) bir şey geçmesi gizleme sayılmaz.

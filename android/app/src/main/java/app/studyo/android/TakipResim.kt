@@ -43,7 +43,7 @@ internal fun TakipResimSayfasi(vm: EditorDurum, k: Klip) {
     val resimler = p.nesneler.filter { !it.hareketli }
     LaunchedEffect(k.id) { if (resimler.none { it.id == secili }) vm.seciliNesne.value = resimler.lastOrNull { it.takipli && it.klipId == k.id }?.id }
     val n = resimler.firstOrNull { it.id == secili }
-    Kart("Takip resmi (bu klipte)") {
+    Kart("Takip resmi (bu klipte)", hepsine = n?.let { x -> { belirginlikHepsine(vm, x) } }, buna = n?.let { { vm.mesaj.value = "Bu resme uygulandı" } }) {
         if (k.foto) { Text("Takip yalnız videolarda çalışır. Bir video klibi seç.", color = Renk.soluk, fontSize = 13.sp); return@Kart }
         if (resimler.isEmpty()) {
             Dugme("+ Resim seç · arka planı temizlenir", Modifier.fillMaxWidth().height(48.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { resimSec() }
@@ -55,14 +55,9 @@ internal fun TakipResimSayfasi(vm: EditorDurum, k: Klip) {
         }
         if (n == null) { Text("Bir resme dokun ya da yenisini ekle.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp)); return@Kart }
         NoktaAyari(vm, p, n, k, sade = true)
-        if (n.bagli) TonKaydirici("Boyut", n.kw, 0.05f..2f, 0.01f, Renk.turuncu, ::yuzde) { v -> vm.nesneDegis(n.id) { it.copy(kw = v) } }
-        else TonKaydirici("Boyut", n.olcek, 0.05f..2f, 0.01f, Renk.turuncu, ::yuzde) { v -> vm.nesneDegis(n.id) { it.copy(olcek = v) } }
+        SureNesne(vm, p, n)
     }
-    if (n != null && !k.foto) {
-        Kart("Süre ve belirginlik", hepsine = { belirginlikHepsine(vm, n) }, buna = { vm.mesaj.value = "Bu resme uygulandı" }) { SureNesne(vm, p, n) }
-        DigerKarti(vm, n, takipte = true)
-        AnaKarti(vm, p, k, n)
-    }
+    if (n != null && !k.foto) DigerKarti(vm, p, k, n, takipte = true)
 }
 
 /** Nesne › Kesilenler'de seçili resmin ek ayarları: ince ayar, takip, ana nesne. sureli: süre şeridi de burada (eski liste görünümü). */
@@ -70,11 +65,7 @@ internal fun TakipResimSayfasi(vm: EditorDurum, k: Klip) {
 internal fun ResimAyarlari(vm: EditorDurum, p: Proje, n: Nesne, sureli: Boolean = false) {
     val k = p.klipler.firstOrNull { it.id == n.klipId }
     if (sureli) Kart("Süre ve belirginlik", hepsine = { belirginlikHepsine(vm, n) }, buna = { vm.mesaj.value = "Bu resme uygulandı" }) { SureNesne(vm, p, n) }
-    DigerKarti(vm, n, takipte = false)
-    if (!n.hareketli) { val sira by vm.sira.collectAsState(); val ekr = p.klipler.getOrNull(sira)
-        Kart("Takip", baslangicAcik = n.takipli) {
-            if (n.takipli || ekr?.foto == false) NoktaAyari(vm, p, n, if (n.takipli) k ?: ekr else ekr) else Text("Takip yalnız videolarda çalışır. Önizlemede bir video klibine gel.", color = Renk.soluk, fontSize = 13.sp) } }
-    if (k != null) AnaKarti(vm, p, k, n)
+    DigerKarti(vm, p, k, n, takipte = false)
 }
 
 @Composable
@@ -89,10 +80,6 @@ private fun ResimKutusu(m: Nesne, on: Boolean, tik: () -> Unit) {
 /** Nokta seçimi, izleme durumu ve "yaklaşınca büyüsün". */
 @Composable
 private fun NoktaAyari(vm: EditorDurum, p: Proje, n: Nesne, k: Klip?, sade: Boolean = false) {
-    var silOnay by remember(n.id) { mutableStateOf(false) }
-    LaunchedEffect(silOnay) { if (silOnay) { kotlinx.coroutines.delay(3000); silOnay = false } }
-    fun sil() { if (silOnay) vm.nesneSil(n.id) else silOnay = true }
-    val silAd = if (silOnay) "Emin misin?" else "Resmi sil"
     val secimde by vm.takipSecimde.collectAsState(); val hedef by vm.takipResimId.collectAsState(); val il by vm.resimIlerleme.collectAsState()
     val f = il?.takeIf { it.first == n.id }?.second
     when {
@@ -102,25 +89,34 @@ private fun NoktaAyari(vm: EditorDurum, p: Proje, n: Nesne, k: Klip?, sade: Bool
             Dugme("İptal", Modifier.fillMaxWidth()) { vm.resimIptal() }
         }
         secimde && hedef == n.id -> {
-            Text("Önizlemede resmin yapışacağı yere dokun.", color = Renk.turkuaz, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-            Text("Nesnenin tam kenarına değil, biraz içine dokun.", color = Renk.soluk, fontSize = 12.5.sp)
+            Text("Videoda resmin yapışacağı yere dokun.", color = Renk.turkuaz, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            Text("Yapışmasın istiyorsan Vazgeç; resmi ekranda tutup istediğin yere taşı.", color = Renk.soluk, fontSize = 12.5.sp)
             Dugme("Vazgeç", Modifier.fillMaxWidth().padding(top = 6.dp)) { vm.takipSecimde.value = false; vm.takipResimId.value = null }
         }
         n.takipli -> {
-            Text("Noktaya yapışık · ${n.iz.size} karede izlendi · klip ${p.klipler.indexOfFirst { it.id == n.klipId } + 1}", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
-            if (sade) DugmeSirasi("◎ Noktayı yeniden seç" to { vm.resimNoktaSec(n.id) }, "Kopyala" to { vm.nesneCogalt(n.id) }, silAd to { sil() })
-            else { DugmeSirasi("◎ Noktayı yeniden seç" to { vm.resimNoktaSec(n.id) }, "Takibi bırak" to { vm.nesneSabitle(n.id) })
-                AnahtarSatiri("Nesne yaklaşınca büyüsün", n.izBuyu) { v -> vm.nesneDegis(n.id) { it.copy(izBuyu = v) } } }
+            if (!sade) Text("Noktaya yapışık · ${n.iz.size} karede izlendi · klip ${p.klipler.indexOfFirst { it.id == n.klipId } + 1}", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
+            if (!sade) DugmeSirasi("◎ Noktayı yeniden seç" to { vm.resimNoktaSec(n.id) }, "Takibi bırak" to { vm.nesneSabitle(n.id) })
         }
         else -> { Dugme("◎ Resmi bir noktaya yapıştır", Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { if (k?.foto == false) vm.resimNoktaSec(n.id) else vm.mesaj.value = "Önce bir video klibine gel" }
-            if (sade) DugmeSirasi("Kopyala" to { vm.nesneCogalt(n.id) }, silAd to { sil() }) }
+        }
     }
 }
 
 /** Kapalı durur: belirmenin ve solmanın kesin değerleri, takibin seyrek kullanılan ayarları. ✓✓ bütün kesilenlere uygular. */
 @Composable
-private fun DigerKarti(vm: EditorDurum, n: Nesne, takipte: Boolean) = Kart(if (takipte) "Diğer ayarlar" else "Belirme ve solma · ince ayar", baslangicAcik = false,
+private fun DigerKarti(vm: EditorDurum, p: Proje, k: Klip?, n: Nesne, takipte: Boolean) = Kart("Diğer ayarlar", baslangicAcik = false,
     hepsine = { belirginlikHepsine(vm, n) }, buna = { vm.mesaj.value = "Bu resme uygulandı" }) {
+    // Nesne › Kesilenler'de boyut, kopyala ve sil zaten üstteki kartta
+    if (takipte) {
+        if (n.bagli) TonKaydirici("Boyut", n.kw, 0.05f..2f, 0.01f, Renk.turuncu, ::yuzde) { v -> vm.nesneDegis(n.id) { it.copy(kw = v) } }
+        else TonKaydirici("Boyut", n.olcek, 0.05f..2f, 0.01f, Renk.turuncu, ::yuzde) { v -> vm.nesneDegis(n.id) { it.copy(olcek = v) } }
+        if (n.takipli) DugmeSirasi("◎ Noktayı yeniden seç" to { vm.resimNoktaSec(n.id) }, "Takibi bırak" to { vm.nesneSabitle(n.id) })
+        var silOnay by remember(n.id) { mutableStateOf(false) }
+        LaunchedEffect(silOnay) { if (silOnay) { kotlinx.coroutines.delay(3000); silOnay = false } }
+        fun sil() { if (silOnay) vm.nesneSil(n.id) else silOnay = true }
+        DugmeSirasi("Kopyala" to { vm.nesneCogalt(n.id) }, (if (silOnay) "Emin misin?" else "Resmi sil") to { sil() })
+    } else if (!n.hareketli) { val sira by vm.sira.collectAsState(); val ekr = p.klipler.getOrNull(sira); if (n.takipli || ekr?.foto == false) NoktaAyari(vm, p, n, if (n.takipli) k ?: ekr else ekr) }
+    if (n.takipli) AnahtarSatiri("Nesne yaklaşınca büyüsün", n.izBuyu) { v -> vm.nesneDegis(n.id) { it.copy(izBuyu = v) } }
     AnahtarSatiri("Zamanla belirsin", "Soluktan başlar, yavaşça belirginleşir", n.belir) { v ->
         vm.nesneDegis(n.id) { it.copy(belir = v, belBas = if (v && it.belBas !in it.basMs..it.sonMs) it.basMs else it.belBas) } }
     if (n.belir) {
@@ -132,11 +128,8 @@ private fun DigerKarti(vm: EditorDurum, n: Nesne, takipte: Boolean) = Kart(if (t
         if (n.belBas + n.belSure > n.sonMs + 50) Text("Resim ${sureOndalik(n.sonMs)} anında bitiyor, tam belirginleşmeye vakti yetmiyor. Süreyi kısalt ya da resmin sonunu uzat.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
     }
     TonKaydirici("Sonda solma süresi", n.solSure / 1000f, 0f..maxOf(15f, n.solSure / 1000f), 0.1f, Renk.turuncu, { if (it < 0.05f) "yok" else saniye(it) }) { v -> vm.nesneDegis(n.id) { it.copy(solSure = (v * 1000).toLong()) } }
-    if (takipte && n.takipli) {
-        AnahtarSatiri("Nesne yaklaşınca büyüsün", n.izBuyu) { v -> vm.nesneDegis(n.id) { it.copy(izBuyu = v) } }
-        DugmeSirasi("Takibi bırak" to { vm.nesneSabitle(n.id) })
-    }
-    if (takipte) AcilirNot("Önizlemede resmi tut ve sürükle: noktaya uzaklığı korunur. Köşe tutamacı ya da iki parmak = büyüt/küçült. Nesne ekrandan çıkınca resim gizlenir, nesne dönünce kendiliğinden yeniden bulunup görünür (en çok 30 saniye aranır). " +
+    if (k != null) AnaKarti(vm, p, k, n)
+    AcilirNot("Şeritte alttaki iki kol resmin başı ve sonu, üstteki iki nokta belirmenin bittiği ve solmanın başladığı yerdir. Resmi ekranda tut ve sürükle; noktaya yapışıksa uzaklığı korunur. Çevresindeki düğmeler: sil, noktaya yapıştır / bırak, çoğalt, taşı, büyüt. Nesne ekrandan çıkınca resim gizlenir, nesne dönünce kendiliğinden yeniden bulunup görünür (en çok 30 saniye aranır). " +
         "Aynı klipte takip yazısı da varsa ikisi birlikte çalışır. Gölge, elektrik ışık, giriş ve çıkış hareketi Nesne › Kesilenler'de.")
 }
 

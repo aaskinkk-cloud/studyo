@@ -84,7 +84,6 @@ internal fun SureSeridi(vm: EditorDurum, anahtar: Any, s0: SeritAn, lo: Long, hi
         Text(sureOndalik(s.bas), color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(sn(s.son - s.bas) + (if (s.bel > s.bas) " · belirme ${sn(s.bel - s.bas)}" else "") + (if (s.son > s.sol) " · solma ${sn(s.son - s.sol)}" else ""), color = Renk.soluk, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
         Text(sureOndalik(s.son), color = Renk.yazi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-    Text("Alttaki kollar: baş ve son · üstteki noktalar: belirme ve solma", color = Renk.soluk, fontSize = 11.5.sp, modifier = Modifier.padding(top = 1.dp, bottom = 2.dp))
 }
 private const val PAY = 14; private const val UST = 28
 
@@ -127,6 +126,7 @@ internal fun SureYaziKarti(vm: EditorDurum, p: Proje, k: Klip, t: Takip) {
         fun uc(kol: Int) { yaz(SeritHesap.tut(g, kol, (vm.anlik() - d).coerceIn(lo, hi), lo, hi)); vm.mesaj.value = if (kol == 0) "Yazı burada başlar" else "Yazı burada biter" }
         DugmeSirasi("Başı = şu an" to { uc(0) }, "Sonu = şu an" to { uc(1) }, "Otomatik bitiş" to { vm.klipGuncelleId(k.id) { x -> x.copy(takip = x.takip?.copy(sonMs = -1)) }; vm.mesaj.value = "Nesne kaybolunca biter" })
         TonKaydirici("Belirginlik", t.saydam, 0.05f..1f, 0.01f, Renk.turuncu, ::yuzdeS) { v -> vm.klipGuncelleId(k.id) { x -> x.copy(takip = x.takip?.copy(saydam = v)) } }
+        AcilirNot("Şeritte alttaki iki kol yazının başı ve sonu, üstteki iki nokta belirmenin bittiği ve solmanın başladığı yerdir. Boş yere dokunmak videoyu o ana götürür.")
         if (t.noktalar.isNotEmpty() && t.noktalar.all { it.g } && t.noktalar.last().ms < k.sonMs - 400) Text("Nesne ekrandan çıkınca gizlenip dönünce yeniden görünmesi için bu yazıyı bir kez yeniden takip et.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }

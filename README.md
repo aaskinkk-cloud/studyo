@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.82 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.83 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.83 (31.12.2026): takip resmi, zamanla belirme, ana nesne geri çekilir
+- **Takip resmi (Metin › Takip › Resim):** resim yüklenir, arka planı telefonda temizlenir, dokunulan noktaya yapışır (5.82 izleyicisi). Kesilenlerden de seçilir; aynı nesnedir, kopya oluşmaz. Takip yazısıyla aynı anda çalışır, noktaları ve izlemeleri ayrıdır. Parmakla taşınınca noktaya uzaklığı korunur. **Nesne yaklaşınca büyüsün** anahtarı izin ölçülen büyümesini kullanır.
+- **Saydamlık (Nesne › Kesilenler ve Takip › Resim):** elle belirginlik ya da **Zamanla belirsin** (başlama anı, süre, ilk hali; şerit gerçek eğriyi gösterir). ✓✓ bütün kesilenlere uygular. Fotoğraf kliplerinde de çalışır.
+- **Ana nesne geri çekilsin:** videodaki asıl kişi / nesne sona doğru saydamlaşır ve bulanıklaşır; başlangıcı, süresi, miktarı ayarlanır, "Resimle birlikte" resmin belirmesiyle eşler. Arkada taramasının maskesini kullanır; takip resmi varsa nesne yapıştığı noktadan seçilir. Açılan yer çevresinin rengiyle doldurulur (gerçek arka plan bilinmez).
+- Klip bölününce resim iki parçada da izlemeyi, solma kaldığı yerden sürdürür; hız / döndürme değişince resim yerinde kalır, noktası yeniden seçilir. Klip kayınca belirme anı da kayar.
+- Kod: `AnaHesap.kt` (`IzHesap`, `AnaHesap`; `TakipResimTest`), `AnaEtki.kt` (GL), `TakipResim.kt` (sayfalar), `Arka.anaKatman` (durağan önizleme). Gölgelendirici masaüstünde aynı metinle denendi: önizlemeyle fark ortalama 1/255 düzeyinde.
 
 ## Yerel 5.82 (31.12.2026): takip noktası dokunulan yere yapışır
 - **Sorun (Ahmet'in videosu):** parmağa konan nokta, el hareket edince arkadaki ağaçta kaldı; el önünden geçince parmağın üstünden kaydı.

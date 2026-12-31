@@ -380,6 +380,7 @@ object Disa {
                 if (B != null) {
                     B.renk?.keskinlik?.takeIf { it > 0.005f }?.let { etk += KeskinEtki(it) }
                     if (B.arkaBulanik > 0.01f) etk += BulanikEtki.hepsi(B.arkaBulanik)
+                    etk += AnaEtki.olustur(B, W, H, j + 1, B.sureMs, 0L, 0L, dogrudan = true)   // 5.83
                     etk += ArkaEtki.olustur(B, W, H, j + 1, B.sureMs, 0L, 0L, dogrudan = true)   // 5.56
                     if (Efektler.glMi(B.efekt) && B.efektGuc > 0.001f) etk += EfektEtki(B.efekt, B.efektGuc)
                     // 5.03: gelen klibin Bokeh açılışı geçiş penceresinde başlar — tek tuvalde damga doğrudan B'nin klip içi zamanıdır (TekTuval.kt)
@@ -567,6 +568,7 @@ object Disa {
         if (hareketSonra(k)) hrk?.let { v += it }
         k.renk?.keskinlik?.takeIf { it > 0.005f }?.let { v += KeskinEtki(it) }   // 3.53: çıkış çözünürlüğünde keskinleştirme
         if (k.arkaBulanik > 0.01f) v += BulanikEtki.hepsi(k.arkaBulanik)   // 3.61 / 3.72: arka plan bulanık (dört geçişli, hafif karartmalı)
+        v += AnaEtki.olustur(k, W, H, i, tamMs, cizelgeBas, ofsMs)   // 5.83: ana nesne sona doğru bulanıklaşıp saydamlaşır
         v += ArkaEtki.olustur(k, W, H, i, tamMs, cizelgeBas, ofsMs)   // 5.56: arkada yazı / renkli arka plan (efekt ve geçiş bunun üstüne uygulanır)
         if (Efektler.glMi(k.efekt) && k.efektGuc > 0.001f) v += EfektEtki(k.efekt, k.efektGuc)   // 3.59: efekt (vinyet, gren, sinema, parıltı, VHS)
         // 5.03: Bokeh açılış (klip efekti) — klibin ilk 3 sn'si, klip yerel zamanıyla
@@ -581,7 +583,7 @@ object Disa {
         kendi += EtrafBindirme.hepsi(k, W, H, i, tamMs, cizelgeBas, ofsMs)   // 5.79: başın / nesnenin etrafındaki yazılar
         // 4.12: fotoğrafa yapışık kesilen nesne — klibe ait, klibin hareketiyle (yüz turu, yakınlaşma) birlikte gider
         for (ns in bagliNesneler) if (ns.basMs < cizelgeBas + uzMs && ns.sonMs > cizelgeBas)
-            Katman.nesne(ns.copy(olcek = NesneBag.tabanOlcek(ns, k, W, H), x = 0.5f, y = 0.5f), W, H)?.let { y ->
+            Katman.nesne(ns.copy(olcek = NesneBag.tabanOlcek(ns, k, W, H) * NesneBag.payB(ns), x = 0.5f, y = 0.5f), W, H)?.let { y ->
                 kendi += BagliNesneBindirme(ns, k, y.bmp, W, H, cizelgeBas, ofsMs, tamMs, i)
             }
         // 3.76: yüz turu — odaklanan kişinin etrafında öne çıkarma çizgisi ve isim kutusu (klibe ait; geçişte klip ile birlikte gider)
@@ -635,7 +637,7 @@ object Disa {
      *  Sığdır'da yakınlaşınca görüntünün sınırını aşan kısım orada kesiliyor, kenar bandında siyah kalıyordu. Maske ise o yerde kişi
      *  olduğunu biliyor → siyah parça kişi diye gösteriliyordu. Arkada açık ve Sığdır'da hareket, kareye yerleştirdikten sonra
      *  (bütün kare içinde) uygulanır; düzenleme önizlemesi zaten böyleydi. Diğer kliplerde sıra değişmez. */
-    private fun hareketSonra(k: Klip) = !k.doldur && k.arkada?.let { it.asil && it.maske.isNotEmpty() } == true
+    private fun hareketSonra(k: Klip) = !k.doldur && k.arkada?.let { (it.asil || it.ana) && it.maske.isNotEmpty() } == true
 
     /** Fotoğrafta yavaş yakınlaşma (%8; dikey kişi fotoğrafında yüze doğru, bkz. Yuz). Zaman damgası klibin ilk karesinden ölçülür. */
     /** tamMs: klibin ekrandaki tam süresi (geçiş dahil), basMs: bu parçanın klip içindeki başlangıcı (kuyrukta tam − T).

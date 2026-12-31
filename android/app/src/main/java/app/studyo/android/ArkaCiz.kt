@@ -161,9 +161,9 @@ object Arka {
     /** 5.67: maskenin gerektiği aralık (kaynak ms). Yalnız yazı varsa yazının göründüğü süre; arka plan ya da ışık çizgisi varsa bütün klip. null: hiçbir yerde gerekmez. */
     fun gerekli(a: Arkada, k: Klip): LongRange? {
         val et = a.etraf.filter { it.metin.isNotBlank() }
-        if (k.foto || a.zemin.isNotEmpty() || a.cizgi.isNotEmpty() || (a.metin.isBlank() && et.isEmpty())) return k.basMs..k.sonMs
+        if (k.foto || a.zemin.isNotEmpty() || a.cizgi.isNotEmpty() || (a.metin.isBlank() && et.isEmpty() && !a.ana)) return k.basMs..k.sonMs
         fun ar(b0: Long, s0: Long): LongRange? { val b = max(k.basMs, b0); val s = if (s0 < 0) k.sonMs else min(k.sonMs, s0); return if (s - b < 100) null else b..s }
-        val l = et.mapNotNull { ar(it.basMs, it.sonMs) } + listOfNotNull(if (a.metin.isBlank()) null else ar(a.basMs, a.sonMs))      // 5.79: hepsini kapsayan aralık
+        val l = et.mapNotNull { ar(it.basMs, it.sonMs) } + listOfNotNull(if (a.metin.isBlank()) null else ar(a.basMs, a.sonMs), if (a.ana) ar(AnaHesap.aralik(a, k).first.coerceAtMost(k.sonMs - 100), -1) else null)      // 5.79: hepsini kapsayan aralık
         return if (l.isEmpty()) null else l.minOf { it.first }..l.maxOf { it.last }
     }
     /** Taranacak aralık: gereken süre + uçlarda pay (küçük ayarda yeniden tarama istemesin); ekranda seçilen nesnenin anı da içinde kalır. */
@@ -235,6 +235,20 @@ object Arka {
         val (dw, dh) = Geometri.boyut(k, W, H)
         val au = W / (dw * an.s); val av = H / (dh * an.s)
         return floatArrayOf(au, 0.5f - au * (0.5f + an.tx * dw / 2f / W), av, 0.5f - av * (0.5f - an.ty * dh / 2f / H))
+    }
+
+    /** 5.83: durağan önizlemede "ana nesne geri çekilsin" katmanı (dışa aktarmadaki AnaEtki ile aynı hesap). kare: kaynak görüntü (renk uygulanmış). */
+    fun anaKatman(a: Arkada, k: Klip, m: ArkaMaske, kare: Bitmap, ms: Long, g: Float, an: Yuz.An, W: Int, H: Int, olcek: Float): Bitmap? {
+        if (!m.kapsar(ms) || g <= 0.002f) return null
+        val w = (W * olcek).roundToInt().coerceAtLeast(2); val h = (H * olcek).roundToInt().coerceAtLeast(2); val s = harita(k, an, W, H); val kutu = RectF(-s[1] / s[0] * w, -s[3] / s[2] * h, (1f - s[1]) / s[0] * w, (1f - s[3]) / s[2] * h)
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(android.graphics.Color.BLACK); c.drawBitmap(kare, null, kutu, Paint(Paint.FILTER_BITMAP_FLAG))
+        val i = m.sira(ms); val f = m.oran(ms, i); val a0 = m.coz(i); val a1 = if (f > 0f) m.coz(i + 1) else a0
+        ArkaFircaIz.al(a.fircalar, m.w, m.h)?.let { z -> z.uygula(m.ms[i], a0, m); if (a1 !== a0) z.uygula(m.ms[i + 1], a1, m) }
+        val (e0, e1) = esik(a, m); val mp = IntArray(m.w * m.h) { j -> val v = ((a0[j].toInt() and 255) * (1f - f) + (a1[j].toInt() and 255) * f) / 255f; val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f); (t * t * (3f - 2f * t) * 255f).roundToInt() shl 24 }
+        val mb = Bitmap.createBitmap(m.w, m.h, Bitmap.Config.ARGB_8888).also { it.setPixels(mp, 0, m.w, 0, 0, m.w, m.h) }; val mc = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas(mc).drawBitmap(mb, null, kutu, Paint(Paint.FILTER_BITMAP_FLAG))
+        val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h); val q = IntArray(w * h); mc.getPixels(q, 0, w, 0, 0, w, h)
+        val o = AnaHesap.katman(px, FloatArray(w * h) { (q[it] ushr 24) / 255f }, w, h, g, a.anaSaydam, a.anaBulanik)
+        return b.also { it.setPixels(o, 0, w, 0, 0, w, h) }
     }
 
     /** Durağan önizleme: görüntünün üstüne konacak saydam katman (zemin + yazı, öndeki nesnenin yeri boş).

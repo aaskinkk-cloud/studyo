@@ -76,3 +76,6 @@
 - 31.12.2026 · Sürüklerken canlı çizim `produceState` ile yapılmaz (her harekette iptal olur, görüntü donar); `snapshotFlow { … }.conflate().collect` kullan.
 - 31.12.2026 · Ekranda taşınabilen her yazının çevresinde düğmeleri olur (sil, düzenle, çoğalt, büyüt, taşı); yeni yazı türü eklenince `YaziDugmeleri` de bağlanır.
 - 31.12.2026 · Takip motorunu yalnız dokulu nesneyle deneme: düz nesne (parmak, bardak) + dallı arka plan ayrı denenir. Çevredeki köşelerin çoğunluğuna uymak noktayı arka plana kaçırır; önce dokunulan yüzey ayrılır. Deneme videosu ve yeri kesin bilinen yapay kareler olmadan "yapışık" deme.
+- 31.12.2026 · Yeni bir ekran üstü öğe (takip resmi gibi) ayrı tür olarak değil, var olan nesnenin yeni bir bağı olarak eklenir: gölge, giriş/çıkış, çizelge, kopyala kendiliğinden çalışır. Bağ eklenince bölme, hız/döndürme, klip silme, açılıştaki kopya temizliği ve sabit arka plan kuralı tek tek kontrol edilir.
+- 31.12.2026 · Geniş bulanıklık tam boy karede az örnekle halka izi bırakır: nesne önce küçültülür, bulanıklık ondan alınır; etki gerçek çözünürlükte (1080+) denenir.
+- 31.12.2026 · Çalışma klasöründe git'e girmemiş beklenmedik değişiklik varsa önce `git diff` ile bütünü okunur, kaynağı anlaşılmadan üstüne yazılmaz ya da gönderilmez.

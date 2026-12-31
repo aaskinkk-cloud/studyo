@@ -180,9 +180,9 @@ object Takipci {
                 if (j < say) for (q in i until j) { val o = (anlar[q] - anlar[i - 1]).toFloat() / (anlar[j] - anlar[i - 1]).coerceAtLeast(1); yx[q] = yx[i - 1] + (yx[j] - yx[i - 1]) * o; yy[q] = yy[i - 1] + (yy[j] - yy[i - 1]) * o }
                 i = j }
             // yalnız ~1 pikselden küçük titreşim yarı yarıya süzülür, gerçek hareket gecikmeden geçer (5.45)
-            val esik = 1.2f / GEN; var px = x; var py = y
+            val esik = 1.2f / GEN; var px = x; var py = y; val by = IzHesap.yumusat(iz.buyume.take(say))      // 5.83: takip resmi yaklaşınca büyür
             List(say) { q -> val dx = yx[q] - px; val dy = yy[q] - py; if (dx * dx + dy * dy < esik * esik) { px += dx * 0.5f; py += dy * 0.5f } else { px = yx[q]; py = yy[q] }
-                TakipNokta(anlar[q], px.coerceIn(0f, 1f), py.coerceIn(0f, 1f)) }
+                TakipNokta(anlar[q], px.coerceIn(0f, 1f), py.coerceIn(0f, 1f), by.getOrElse(q) { 1f }) }
         } finally {
             try { r.release() } catch (_: Exception) {}
         }

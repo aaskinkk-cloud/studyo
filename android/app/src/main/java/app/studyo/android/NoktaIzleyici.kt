@@ -31,6 +31,8 @@ class NoktaIzleyici {
     val yol = ArrayList<FloatArray>()
     /** o karede nokta gerçekten görüldü mü (false: tahmin) */
     val saglamlar = ArrayList<Boolean>()
+    /** her karede yüzeyin dokunulan ana göre büyümesi (yaklaşınca > 1) */
+    val buyume: List<Float> get() = olcekler
     private var vx = 0f; private var vy = 0f
     var karar = false; private set
     private val olcekler = ArrayList<Float>(); private val acilar = ArrayList<Float>(); private var aci = 0f; private var refAci = 0f
@@ -142,7 +144,7 @@ class NoktaIzleyici {
         val arti = ks.filter { it.puan > 0f }; var s = s0
         for (e in max(0, t - GEC + 1) until s0) { val q = yol[e]; if (arti.count { it.dogum <= e && hyp(gX(it, e) - q[0], gY(it, e) - q[1]) < alan() * 1.6f } >= 6) { s = e; break } }
         val l = arti.filter { it.dogum <= s }; val q = yol[s]
-        for (u in s + 1..t) { val m = donusum(l, s, u, q[0], q[1], yay(l, s, q[0], q[1]), ESIK * 1.4f) ?: continue; yol[u] = floatArrayOf(m.x(q[0], q[1]), m.y(q[0], q[1])); if (u == t) { olcek = m.olcek() * olcekler[s]; aci = acilar[s] + kotlin.math.atan2(m.b, m.a) } }
+        for (u in s + 1..t) { val m = donusum(l, s, u, q[0], q[1], yay(l, s, q[0], q[1]), ESIK * 1.4f) ?: continue; yol[u] = floatArrayOf(m.x(q[0], q[1]), m.y(q[0], q[1])); olcekler[minOf(u, olcekler.lastIndex)] = m.olcek() * olcekler[s]; if (u == t) { olcek = m.olcek() * olcekler[s]; aci = acilar[s] + kotlin.math.atan2(m.b, m.a) } }
         x = yol[t][0]; y = yol[t][1]
         if (s == 0) maskele(kaliplar[0], 0, yol[0][0], yol[0][1], 1f, 0f)
     }

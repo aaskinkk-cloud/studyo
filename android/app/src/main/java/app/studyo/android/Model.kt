@@ -403,12 +403,15 @@ data class Arkada(
     val etraf: List<EtrafYazi> = emptyList(),
     /** 5.79: Akan stilinde fırça darbesi (alt çizgi) ve yazılarak geliş. */
     val darbe: Boolean = true, val yazil: Boolean = true,
+    /** 5.83: "ana nesne geri çekilsin" — maskedeki nesne anaBas'tan (videoda kaynak ms, fotoğrafta kendi zamanı; −1 = kendiliğinden, sona doğru)
+     *  başlayıp anaSure içinde (0 = kendiliğinden) anaSaydam kadar saydamlaşır, anaBulanik kadar bulanıklaşır. */
+    val ana: Boolean = false, val anaBas: Long = -1, val anaSure: Long = 0, val anaSaydam: Float = 0.65f, val anaBulanik: Float = 0.7f,
 ) {
     /** Arkadaki yazı, arka plan ya da ışık çizgisi var mı (Etrafında yazıları hariç). */
     val asil: Boolean get() = metin.isNotBlank() || ((zemin.isNotEmpty() || cizgi.isNotEmpty()) && maske.isNotEmpty())
     val etkin: Boolean get() = asil || etraf.any { it.metin.isNotBlank() }
     /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */
-    fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1, fircalar = emptyList(), etraf = etraf.map { it.copy(basMs = 0, sonMs = -1) })
+    fun sifirla() = copy(anaBas = -1, maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1, fircalar = emptyList(), etraf = etraf.map { it.copy(basMs = 0, sonMs = -1) })
 }
 
 /** 5.79: başın / nesnenin etrafındaki yazı. Zamanlar kaynağın zamanı (ms); fotoğrafta fotoğrafın kendi zamanı. 0 ve -1 = klip boyunca. */
@@ -438,7 +441,7 @@ data class EtrafYazi(
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */
 @Serializable
-data class TakipNokta(val ms: Long, val x: Float, val y: Float)
+data class TakipNokta(val ms: Long, val x: Float, val y: Float, /** 5.83: nesnenin dokunulan ana göre büyümesi (yaklaşınca > 1) */ val b: Float = 1f)
 
 @Serializable
 data class Takip(
@@ -480,7 +483,13 @@ data class Nesne(
     val isik: Boolean = false, val isikRenk: Long = 0xFF4FC3F7L,
     /** 4.39: giriş · çıkış ("sol" solarak · "buyu" · "kay" · "yok") ve bekleme ("yok" · "nefes" · "salla") hareketi. */
     val giris: String = "sol", val cikis: String = "sol", val bekleme: String = "yok",
+    /** 5.83: belirginlik (0 = görünmez … 1 = tam). belir: belBas anından (zaman çizelgesi ms) başlayıp belSure içinde belIlk'ten tam belirginliğe. */
+    val saydam: Float = 1f, val belir: Boolean = false, val belBas: Long = 0, val belSure: Long = 3000, val belIlk: Float = 0f,
+    /** 5.83: takip resmi — klipId'deki videonun izlenen noktası (kaynak ms, kaynak kare 0…1). izX/izY: resmin merkezinin noktaya uzaklığı (kare oranı);
+     *  kw: büyüme 1 iken genişlik. izBuyu: nesne yaklaşınca resim de büyür. Poz: IzHesap.poz. */
+    val iz: List<TakipNokta> = emptyList(), val izX: Float = 0f, val izY: Float = 0f, val izBuyu: Boolean = true,
 ) {
+    val takipli: Boolean get() = iz.isNotEmpty() && bagli
     val hareketli: Boolean get() = kareDizin.isNotEmpty() && kareSayi > 0
     val bagli: Boolean get() = klipId.isNotEmpty() && kw > 0f && !hareketli
 }

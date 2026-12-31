@@ -52,6 +52,8 @@ object NesneBag {
         val ky = (y * H - H / 2f + an.ty * dh / 2f) / (dh * an.s) + 0.5f
         return n.copy(kx = kx, ky = ky, kw = (olcek * W / (dw * an.s)).coerceIn(0.01f, 4f), x = x, y = y, olcek = olcek)
     }
+    /** 5.83: taban bitmabin çizildiği büyüme payı — takipli resim yaklaşınca büyür; taban en büyük haliyle çizilir ki bulanıklaşmasın. */
+    fun payB(n: Nesne): Float = if (!n.takipli || !n.izBuyu) 1f else n.iz.maxOf { it.b }.coerceIn(1f, 2.5f)
     /** s = 1'deki (hareketsiz) bitmap genişliği oranı — taban bitmap bununla bir kez çizilir, hareketle ölçeklenir. */
     fun tabanOlcek(n: Nesne, k: Klip, W: Int, H: Int): Float = n.kw * Geometri.boyut(k, W, H).first / W
 }
@@ -68,9 +70,11 @@ class BagliNesneBindirme(private val n: Nesne, private val k: Klip, private val 
     private var sonUs = Long.MIN_VALUE; private var an: Yuz.An? = null; private var yerel = 0L
     private val kon: FloatArray? = if (n.isik) Elektrik.kontur(taban, n.id) else null   // 4.37: elektrik ışığı
     private var isikBuf: Bitmap? = null
+    private var poz = n; private val payB = NesneBag.payB(n)      // 5.83: takip resminde poz ve büyüme her karede değişir
     private fun hazirla(us: Long) {
         if (us == sonUs) return; sonUs = us
         yerel = saat.yerelMs(us)
+        if (n.takipli) poz = IzHesap.poz(n, k.basMs + yerel + ofsMs)
         an = Yuz.an(k, W, H, (yerel + ofsMs).toFloat() / tamMs.coerceAtLeast(1), i, tamMs / 1000f)
     }
     override fun getBitmap(presentationTimeUs: Long): Bitmap { hazirla(presentationTimeUs); return isikliBmp() }
@@ -83,8 +87,8 @@ class BagliNesneBindirme(private val n: Nesne, private val k: Klip, private val 
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
         hazirla(presentationTimeUs)
         val a = an ?: return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
-        val (px, py) = Geometri.ciktiya(k, n.kx, n.ky, W, H, a)
-        return NesneAnim.ayar(Yerlesim(isikliBmp(), px / W * 2f - 1f, 1f - py / H * 2f, 0f, 0f), NesneAnim.an(n, cizelgeBas + yerel), W, H, s = a.s.coerceAtLeast(0.005f))   // 4.39 · 4.65: ölçek GPU'da
+        val (px, py) = Geometri.ciktiya(k, poz.kx, poz.ky, W, H, a)
+        return NesneAnim.ayar(Yerlesim(isikliBmp(), px / W * 2f - 1f, 1f - py / H * 2f, 0f, 0f), NesneAnim.an(n, cizelgeBas + yerel), W, H, s = (a.s * poz.kw / n.kw / payB).coerceAtLeast(0.005f))   // 4.39 · 4.65: ölçek GPU'da
     }
 }
 

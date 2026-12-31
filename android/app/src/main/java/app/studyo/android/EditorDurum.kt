@@ -571,7 +571,8 @@ class EditorDurum(private val ctx: Context, id: String) {
         val once = proje.value; val simdi = System.currentTimeMillis()
         if (yapi || simdi - sonAdim > 800) { geriYigin.addLast(once); if (geriYigin.size > 40) geriYigin.removeFirst() }
         sonAdim = simdi; ileriYigin.clear(); yiginBildir()
-        proje.value = sabitArkaPlan(bagliNesneler(once, bagliKatmanlar(once, f(once)))).copy(guncelleme = simdi)
+        val yeni = belTasi(once, izKorun(once, f(once)), true)
+        proje.value = sabitArkaPlan(belTasi(yeni, bagliNesneler(once, bagliKatmanlar(once, yeni)), false)).copy(guncelleme = simdi)
         if (yapi) listeKur(i, ms) else sesUygula()
         kaydetPlanla()
     }
@@ -623,6 +624,20 @@ class EditorDurum(private val ctx: Context, id: String) {
      *  zaman çizelgesi ms'siydi; öndeki klip uzayınca nesne yerinde kalıp başka klibin üstüne düşüyordu. Artık nesne kendi klibine
      *  bağlı: klip kayınca birlikte kayar, klibin tamamını kaplayan nesne klip uzayınca/kısalınca onunla uzar/kısalır.
      *  Klip silinirse bağ çözülür (nesne o anki yerinde kalır). Kullanıcının o adımda değiştirdiği nesne zamanına dokunulmaz. */
+    /** 5.83: nesne zaman çizelgesinde kayınca belirme anı da birlikte kayar. butun: yalnız nesne boyu değişmeden taşındıysa (uçtan kısaltmada belirme anı yerinde kalır). */
+    private fun belTasi(once: Proje, yeni: Proje, butun: Boolean): Proje {
+        if (once === yeni || yeni.nesneler.none { it.belir }) return yeni
+        val e = once.nesneler.associateBy { it.id }
+        return yeni.copy(nesneler = yeni.nesneler.map { n -> val o = e[n.id]; if (o == null || !n.belir || !o.belir || o.belBas != n.belBas) return@map n
+            val d = n.basMs - o.basMs; if (d == 0L || (butun && n.sonMs - o.sonMs != d)) n else n.copy(belBas = (n.belBas + d).coerceAtLeast(0)) })
+    }
+    /** 5.83: klibin dosyası değişince (hız, döndürme) izlenen nokta geçersizdir: takip resmi o anki yerinde ekrana sabit kalır, noktası yeniden seçilir. */
+    private fun izKorun(once: Proje, yeni: Proje): Proje {
+        if (yeni.nesneler.none { it.takipli }) return yeni
+        val u = once.klipler.associate { it.id to it.uri }; val degisen = yeni.klipler.filter { u[it.id] != null && u[it.id] != it.uri }.map { it.id }.toSet()
+        if (degisen.isEmpty()) return yeni
+        return yeni.copy(nesneler = yeni.nesneler.map { if (it.takipli && it.klipId in degisen) nesneSabitHal(once, it) else it })
+    }
     private fun bagliNesneler(once: Proje, yeni: Proje): Proje {
         if (yeni.nesneler.none { it.klipId.isNotEmpty() }) return yeni
         val a = klipBaslari(once); val b = klipBaslari(yeni)
@@ -636,6 +651,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 degisti = true
                 val j = once.klipler.indexOfFirst { it.id == n.klipId }
                 if (n.bagli && j >= 0) {
+                    if (n.takipli) return@map nesneSabitHal(once, n).copy(klipId = "")
                     val (RW, RH) = Disa.boyut(yeni.bicim, 1080); val kk = once.klipler[j]
                     return@map NesneBag.ekranda(n, kk, RW, RH, Yuz.an(kk, RW, RH, 0f, j)).copy(klipId = "", kw = 0f)
                 }
@@ -659,15 +675,19 @@ class EditorDurum(private val ctx: Context, id: String) {
      *  ve dışa aktarmada ayarlandığı yerde durur. Yalnız elle kurulmuş yüz turu (numaralı duraklar) varsa arka plan hareket eder ve nesne
      *  ona yapışık gider. */
     private fun sabitArkaPlan(p: Proje): Proje {
-        val ids = p.nesneler.filter { it.bagli }.map { it.klipId }.toSet()
+        val ids = p.nesneler.filter { it.bagli && !it.takipli }.map { it.klipId }.toSet()
         if (ids.isEmpty() || p.klipler.none { it.id in ids && it.kenBurns && !it.turEtkin && !it.yolEtkin }) return p
         return p.copy(klipler = p.klipler.map { if (it.id in ids && it.kenBurns && !it.turEtkin && !it.yolEtkin) it.copy(kenBurns = false) else it })
     }
     // ---------- 4.29: nesne ↔ katman işlemleri ----------
+    private fun klipBasi(p: Proje, j: Int): Long { var b = 0L; for (i in 0 until j) b += p.zKlip(i).sureMs; return b }
     private fun nesneSabitHal(p: Proje, n: Nesne): Nesne {
         if (!n.bagli) return n
         val j = p.klipler.indexOfFirst { it.id == n.klipId }; if (j < 0) return n
         val (RW, RH) = Disa.boyut(p.bicim, 1080); val kk = p.klipler[j]
+        if (n.takipli) { val yerel = (konum.value - klipBasi(p, j)).coerceIn(0, p.zKlip(j).sureMs)      // 5.83: takip bırakılınca o anda göründüğü yerde kalır
+            val e = NesneBag.ekranda(IzHesap.poz(n, kk.basMs + yerel), kk, RW, RH, Yuz.an(kk, RW, RH, if (kk.kenBurns) yerel.toFloat() / kk.sureMs.coerceAtLeast(1) else 0f, j))
+            return n.copy(x = e.x, y = e.y, olcek = e.olcek, kx = -1f, ky = -1f, kw = 0f, iz = emptyList(), izX = 0f, izY = 0f) }
         val e = NesneBag.ekranda(n, kk, RW, RH, Yuz.an(kk, RW, RH, 0f, j))
         return n.copy(x = e.x, y = e.y, olcek = e.olcek, kw = -n.kw)
     }
@@ -677,7 +697,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun nesneCogalt(id: String) {
         val p = proje.value; val i = p.nesneler.indexOfFirst { it.id == id }; if (i < 0) return
         val n = p.nesneler[i]
-        val k = n.copy(id = yeniId(), x = n.x + 0.03f, y = n.y + 0.03f, kx = if (n.kx >= 0f) n.kx + 0.03f else n.kx, ky = if (n.ky >= 0f) n.ky + 0.03f else n.ky)
+        val k = n.copy(id = yeniId(), x = n.x + 0.03f, y = n.y + 0.03f, kx = if (n.kx >= 0f) n.kx + 0.03f else n.kx, ky = if (n.ky >= 0f) n.ky + 0.03f else n.ky, izX = n.izX + 0.03f, izY = n.izY + 0.03f)
         guncelle { pp -> pp.copy(nesneler = pp.nesneler.toMutableList().also { it.add(i + 1, k) }) }
         seciliNesne.value = k.id
         mesaj.value = "Kopya eklendi (önünde)"
@@ -719,7 +739,7 @@ class EditorDurum(private val ctx: Context, id: String) {
      *  fotoğraf klibi) o fotoğrafa yapışık olur ve klibin tamamını kaplar; diğerleri başladıkları klibe zaman olarak bağlanır. */
     /** 4.65: aynı fotoğraftan aynı yerde kesilmiş (fotoğrafa yapışık) nesne mi — konum ve genişlik fotoğrafın karesinde %2 içinde. */
     private fun nesneAyniYer(n: Nesne, klipId: String, kx: Float, ky: Float, kw: Float): Boolean =
-        !n.hareketli && n.kw > 0f && (n.klipId == klipId || n.asilKlipId == klipId) &&
+        !n.hareketli && !n.takipli && n.kw > 0f && (n.klipId == klipId || n.asilKlipId == klipId) &&
             kotlin.math.abs(n.kx - kx) < 0.02f && kotlin.math.abs(n.ky - ky) < 0.02f && kotlin.math.abs(n.kw - kw) < 0.02f
 
     /** 4.65: önceki sürümde tekrar dokunuşla oluşan kopya nesneler açılışta temizlenir. Her kopya grubundan en üstteki (son kesilen;
@@ -728,7 +748,7 @@ class EditorDurum(private val ctx: Context, id: String) {
         val l = p.nesneler
         val kalan = l.filterIndexed { i, n ->
             val k = n.klipId.ifEmpty { n.asilKlipId }
-            k.isEmpty() || n.hareketli || n.kw <= 0f || l.subList(i + 1, l.size).none { nesneAyniYer(it, k, n.kx, n.ky, n.kw) }
+            k.isEmpty() || n.hareketli || n.takipli || n.kw <= 0f || l.subList(i + 1, l.size).none { nesneAyniYer(it, k, n.kx, n.ky, n.kw) }
         }
         if (kalan.size == l.size) return p
         Kayit.yaz("Kopya nesne katmanı temizlendi: ${l.size - kalan.size} (kalan ${kalan.size})")
@@ -1344,11 +1364,14 @@ class EditorDurum(private val ctx: Context, id: String) {
         var i = 0; var bas = 0L
         while (i < p.klipler.size && bas + p.zKlip(i).sureMs <= t) { bas += p.zKlip(i).sureMs; i++ }
         if (i >= p.klipler.size) { mesaj.value = "Bölmek için çizgiyi bir klibin üstüne getir"; return }
-        val k = p.klipler[i]; val ofs = t - bas
+        val k = AnaHesap.sabitle(p.klipler[i]); val ofs = t - bas
         if (ofs < 300 || ofs > k.sureMs - 300) { mesaj.value = "Bölmek için çizgiyi klibin ortasına doğru getir"; return }
-        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to KlipEk.fotoBol(k, ofs).copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs)
+        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to AnaHesap.kaydir(KlipEk.fotoBol(k, ofs), ofs).copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs)
             else k.copy(sonMs = k.basMs + ofs) to k.copy(id = yeniId(), basMs = k.basMs + ofs)
-        guncelle(true) { pp -> pp.copy(klipler = pp.klipler.toMutableList().apply { set(i, a); add(i + 1, b) }) }
+        // 5.83: takip resmi iki parçada da noktasını izlemeye devam eder (izin zamanı kaynağın zamanıdır)
+        guncelle(true) { pp -> pp.copy(klipler = pp.klipler.toMutableList().apply { set(i, a); add(i + 1, b) }, nesneler = pp.nesneler.flatMap { n ->
+            if (!n.takipli || n.klipId != k.id || n.sonMs <= t) listOf(n) else if (n.basMs >= t) listOf(n.copy(klipId = b.id))
+            else listOf(n.copy(sonMs = t, cikis = "yok"), n.copy(id = yeniId(), klipId = b.id, basMs = t, giris = "yok")) }) }
         secili.value = i + 1
         git(t)
         mesaj.value = "Klip bölündü"
@@ -2372,10 +2395,10 @@ class EditorDurum(private val ctx: Context, id: String) {
         var t = 0L; var i = 0
         while (i < q.klipler.size) { val d = q.zKlip(i).sureMs; if (t + d > son) break; t += d; i++ }
         if (i >= q.klipler.size) return q to q.klipler.size
-        val ofs = son - t; val k = q.klipler[i]
+        val ofs = son - t; val k = AnaHesap.sabitle(q.klipler[i])
         if (ofs <= 300) return q to i                      // giriş bu klibin hemen başında bitiyor → klipten önce
         if (k.sureMs - ofs < 1500) return q to i + 1       // klibin sonuna az kalmış → klipten sonra
-        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to k.copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs, yazi = null, fragmanBolum = k.id)
+        val (a, b) = if (k.foto) k.copy(fotoSureMs = ofs) to AnaHesap.kaydir(k, ofs).copy(id = yeniId(), fotoSureMs = k.fotoSureMs - ofs, yazi = null, fragmanBolum = k.id)
             else k.copy(sonMs = k.basMs + ofs) to k.copy(id = yeniId(), basMs = k.basMs + ofs, yazi = null, fragmanBolum = k.id)
         val ts = t + ofs
         return q.copy(klipler = q.klipler.toMutableList().apply { set(i, a); add(i + 1, b) },
@@ -3147,12 +3170,62 @@ class EditorDurum(private val ctx: Context, id: String) {
     val takipPaneli = MutableStateFlow(false)
     val takipIlerleme = MutableStateFlow<Float?>(null)
     private var takipIs: Job? = null
+    // ---------- 5.83: takip resmi ----------
+    /** Metin › Takip sayfası: yazi | resim. */
+    val takipSekme = MutableStateFlow("yazi")
+    /** Nokta seçimi bu resim için yapılıyor (null = takip yazısı için). */
+    val takipResimId = MutableStateFlow<String?>(null)
+    /** İzleme sürüyor: resmin kimliği ve ilerleme. Yazının izlemesinden ayrıdır; ikisi aynı anda sürebilir. */
+    val resimIlerleme = MutableStateFlow<Pair<String, Float>?>(null)
+    private var resimIs: Job? = null
+    fun resimNoktaSec(id: String) { seciliNesne.value = id; takipSecAc(); takipResimId.value = id }
+    fun resimIptal() { val id = resimIlerleme.value?.first; resimIs?.cancel(); resimIlerleme.value = null; if (id != null) nesneSabitle(id) }
+
+    /** Ekranda dokunulan nokta (i. klibin kaynak karesinde 0…1): resim o noktaya yapışır. Daha önce yerleştirilmiş resim göründüğü yerde kalır, yeni resim noktanın üstüne oturur. */
+    private fun resimYapistir(id: String, i: Int, x: Float, y: Float) {
+        val p = proje.value; val k = p.klipler.getOrNull(i) ?: return; val n = p.nesneler.firstOrNull { it.id == id } ?: return
+        if (k.foto) { uyari.value = "Takip yalnız videolarda çalışır. Bir video klibine gel."; return }
+        player.pause()
+        val b0 = klipBasi(p, i); val yerel = player.currentPosition.coerceIn(0, (k.sonMs - k.basMs - 100).coerceAtLeast(0)); val ms = k.basMs + yerel
+        val (W, H) = Disa.boyut(p.bicim, 1080); val an = Yuz.an(k, W, H, if (k.kenBurns) yerel.toFloat() / k.sureMs.coerceAtLeast(1) else 0f, i)
+        val once = if (n.bagli) n.let { q -> val j = p.klipler.indexOfFirst { it.id == q.klipId }; if (j < 0) q else { val kj = p.klipler[j]; val yj = (konum.value - klipBasi(p, j)).coerceIn(0, kj.sureMs)
+            NesneBag.ekranda(IzHesap.poz(q, kj.basMs + yj), kj, W, H, Yuz.an(kj, W, H, if (kj.kenBurns) yj.toFloat() / kj.sureMs.coerceAtLeast(1) else 0f, j)) } } else n
+        val yeniResim = !n.bagli && n.x == 0.5f && n.y == 0.55f
+        val (px, py) = Geometri.ciktiya(k, x, y, W, H, an); var ex = once.x; var ey = once.y
+        if (yeniResim) { val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; android.graphics.BitmapFactory.decodeFile(n.yol, o)
+            val yh = n.olcek * W * (if (o.outWidth > 0) o.outHeight.toFloat() / o.outWidth else 1f) / H / 2f; val gh = n.olcek / 2f
+            ex = (px / W).coerceIn(minOf(gh, 0.5f), maxOf(1f - gh, 0.5f)); ey = py / H - yh - 0.02f; if (ey - yh < 0f) ey = minOf(py / H + yh + 0.02f, 1f - yh * 0.5f) }      // yukarıda yer yoksa altına
+        val q = NesneBag.kaynaktan(n, k, W, H, an, ex, ey, once.olcek); val ilk = listOf(TakipNokta(ms, x, y))
+        val bas = b0 + yerel; val klipSon = b0 + p.zKlip(i).sureMs
+        guncelle(true) { pp -> pp.copy(nesneler = pp.nesneler.map { if (it.id != id) it else IzHesap.pozdan(q.copy(iz = ilk), ms, q.kx, q.ky, q.kw).copy(klipId = k.id, basMs = bas, sonMs = klipSon.coerceAtLeast(bas + 300), gizli = false) }) }
+        seciliNesne.value = id; resimIs?.cancel()
+        resimIs = kapsam.launch {
+            resimIlerleme.value = id to 0f
+            val r = runCatching { Takipci.izle(ctx, k, ms, x, y) { f -> resimIlerleme.value = id to f } }
+            if ((r.exceptionOrNull() is kotlinx.coroutines.CancellationException)) return@launch
+            resimIlerleme.value = null
+            val l = r.getOrNull()
+            if (l == null || l.size < 2) { r.exceptionOrNull()?.let { Kayit.hata("takip resmi", it) }; nesneSabitle(id); uyari.value = "Nokta izlenemedi" + (r.exceptionOrNull()?.message?.let { ": $it" } ?: ". Nesnenin biraz içine dokunup yeniden dene."); return@launch }
+            guncelle { pp -> val j = pp.klipler.indexOfFirst { it.id == k.id }; val kk = pp.klipler.getOrNull(j); if (kk == null || kk.uri != k.uri) pp else { val kb = klipBasi(pp, j)
+                pp.copy(nesneler = pp.nesneler.map { if (it.id != id || !it.takipli) it else it.copy(iz = l, sonMs = (kb + (l.last().ms - kk.basMs)).coerceIn(it.basMs + 300, maxOf(kb + pp.zKlip(j).sureMs, it.basMs + 300))) }) } }
+            kaydetSimdi(false); Kayit.yaz("Takip resmi: ${k.ad} ${l.size} nokta, büyüme ${l.minOf { it.b }}–${l.maxOf { it.b }}")
+            mesaj.value = "Resim noktaya yapıştı (${l.size} kare)"
+        }
+    }
+
+    // ---------- 5.83: ana nesne geri çekilsin ----------
+    /** Açınca nesne henüz ayrılmadıysa klip taranır. nokta: resmin yapıştığı yer; ana nesne oradaki nesnedir. */
+    fun anaAc(id: String, acik: Boolean, nokta: TakipNokta? = null) {
+        arkaDegis(id) { a -> a.copy(ana = acik).let { if (acik && a.maske.isEmpty() && a.hedefX < 0f && nokta != null) it.copy(hedefX = nokta.x, hedefY = nokta.y, hedefMs = nokta.ms) else it } }
+        if (acik && proje.value.klipler.firstOrNull { it.id == id }?.arkada?.maske?.isEmpty() == true) arkaTara(listOf(id))
+    }
 
     /** Nokta seçimi: oynarken durdurulan video bir önceki karede kalabilir; izleme ise bu andan SONRAKİ ilk kareden başlar. Aynı ana kesin gidilir ki dokunulan kare ile izlenen ilk kare aynı olsun (5.82). */
-    fun takipSecAc() { val a = anlik(); player.pause(); git(a + 1); takipSecimde.value = true }
+    fun takipSecAc() { val a = anlik(); player.pause(); git(a + 1); takipResimId.value = null; takipSecimde.value = true }
 
     /** Önizlemede dokunulan nokta (oynayan klibin kaynak karesinde 0…1). İzleme hemen başlar. */
     fun takipNoktaSec(i: Int, x: Float, y: Float) {
+        takipResimId.value?.let { id -> takipResimId.value = null; takipSecimde.value = false; resimYapistir(id, i, x, y); return }
         val p = proje.value
         val k = p.klipler.getOrNull(i) ?: return
         if (k.foto) { uyari.value = "Takip eden yazı yalnız videolarda çalışır."; return }
@@ -3272,7 +3345,7 @@ class EditorDurum(private val ctx: Context, id: String) {
 
     fun arkaDegis(id: String, f: (Arkada) -> Arkada) = klipGuncelleId(id) { it.copy(arkada = f(it.arkada ?: Arkada())) }
     /** Etrafında yazıları varsa onlar ve tarama kalır. */
-    fun arkaKaldir(id: String) { arkaIptal(); klipGuncelleId(id) { k -> k.copy(arkada = k.arkada?.takeIf { it.etraf.isNotEmpty() }?.copy(metin = "", zemin = "", cizgi = "", basMs = 0, sonMs = -1)) }; mesaj.value = "Arkada yazı kaldırıldı · geri al ile döner" }
+    fun arkaKaldir(id: String) { arkaIptal(); klipGuncelleId(id) { k -> k.copy(arkada = k.arkada?.takeIf { it.etraf.isNotEmpty() || it.ana }?.copy(metin = "", zemin = "", cizgi = "", basMs = 0, sonMs = -1)) }; mesaj.value = "Arkada yazı kaldırıldı · geri al ile döner" }
     fun arkaIptal() { arkaNo++; arkaIs?.cancel(); arkaIlerleme.value = null }
 
     /** Önizlemede dokunulan nesne (kaynak karede 0…1): yalnız o nesne öne alınır, bütün klipte izlenir. */
@@ -3308,7 +3381,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 }
             }
             if (no == arkaNo) arkaIlerleme.value = null
-            if (tamam > 0) { kaydetSimdi(false); mesaj.value = if (idler.size > 1) "$tamam klipte hazır" else if (proje.value.klipler.firstOrNull { it.id == idler.firstOrNull() }?.arkada?.asil == false) "Hazır: yazı başın / nesnenin etrafında" else "Hazır: yazı ve arka plan öndekinin arkasında" }
+            if (tamam > 0) { kaydetSimdi(false); mesaj.value = if (idler.size > 1) "$tamam klipte hazır" else if (proje.value.klipler.firstOrNull { it.id == idler.firstOrNull() }?.arkada?.let { !it.etkin && it.ana } == true) "Hazır: ana nesne ayrıldı" else if (proje.value.klipler.firstOrNull { it.id == idler.firstOrNull() }?.arkada?.asil == false) "Hazır: yazı başın / nesnenin etrafında" else "Hazır: yazı ve arka plan öndekinin arkasında" }
             val u = sorun + listOfNotNull(not)
             if (u.isNotEmpty()) uyari.value = u.joinToString("\n")
         }
@@ -3336,7 +3409,8 @@ class EditorDurum(private val ctx: Context, id: String) {
         return p.toplamMs
     }
 
-    fun nesneEkle(u: Uri) {
+    /** noktayaGec: kesilince doğrudan takip noktası seçimine geçilir (Metin › Takip › Resim). */
+    fun nesneEkle(u: Uri, noktayaGec: Boolean = false) {
         kapsam.launch {
             mesgul.value = "Nesne kesiliyor…"
             val (f, hata) = try { Nesneci.kes(ctx, u) } catch (e: Exception) { Kayit.hata("nesne", e); null to (e.message ?: "bilinmeyen hata") }
@@ -3350,7 +3424,8 @@ class EditorDurum(private val ctx: Context, id: String) {
             guncelle { it.copy(nesneler = it.nesneler + n) }
             kaydetSimdi(false)
             seciliNesne.value = n.id
-            mesaj.value = "Nesne eklendi — önizlemede sürükleyerek yerleştir"
+            if (noktayaGec && proje.value.klipler.firstOrNull { it.id == n.klipId }?.foto == false) { resimNoktaSec(n.id); mesaj.value = "Arka plan temizlendi · şimdi yapışacağı yere dokun" }
+            else mesaj.value = "Nesne eklendi — önizlemede sürükleyerek yerleştir"
         }
     }
 

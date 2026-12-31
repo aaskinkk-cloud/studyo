@@ -72,3 +72,6 @@
 - 31.12.2026 · Yeni yazı stilini önermeden önce harf karakterini (kalın-ince farkı, uçlar, eğim) örnekle büyüterek karşılaştır ve uygulamadaki öbür stillerle YAN YANA göster; "en yakın ücretsiz" demek yetmez, yanlarında sönük kalan stil gönderilmez (5.78 Akan amatör bulundu).
 - 31.12.2026 · Yerel söz dizimi denetimi bellek yetmeyince (OutOfMemory) sessizce boş çıkar ve "hata yok" sanılır: `JAVA_OPTS=-Xmx6g` ver, çıktıda "exception" ara, iletileri değişiklik öncesiyle karşılaştır.
 - 31.12.2026 · İkinci bir proje türüne (Reels) ayrı varsayılan verilirken ortak tercihe yazan HER yol taranır (Varsayılan ayarlar anahtarları, açılış efektleri, Kadrajı doldur, Yayın › Ayarları sakla); yoksa bir türde kapatılan ayar öbürünün varsayılanını bozar.
+- 31.12.2026 · Nesneye bağlı yazı parmakla taşınınca yalnız kaydırmak yetmez: hangi yanda olduğu parmağın yerinden bulunur ve yerleşim her karede yeniden kurulur; bırakınca konduğu yerde sabit kalır. Maske nesneyi altındaki tabakla / omuzla birleştirir, kenar olarak gövde alınır.
+- 31.12.2026 · Sürüklerken canlı çizim `produceState` ile yapılmaz (her harekette iptal olur, görüntü donar); `snapshotFlow { … }.conflate().collect` kullan.
+- 31.12.2026 · Ekranda taşınabilen her yazının çevresinde düğmeleri olur (sil, düzenle, çoğalt, büyüt, taşı); yeni yazı türü eklenince `YaziDugmeleri` de bağlanır.

@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -62,9 +63,10 @@ internal fun ColumnScope.EtrafIcerik(vm: EditorDurum, k: Klip, a: Arkada) {
         a.etraf.forEachIndexed { i, y -> key(y.id) { val m = y.metin.replace('\n', ' ').trim(); Cip("${i + 1} · " + (if (m.isEmpty()) "boş" else if (m.length > 14) m.take(13) + "…" else m), y.id == e.id) { vm.etrafSecili.value = y.id } } }
         Cip("+ Yazı ekle", false, yeni = true) { ekle() }
     }
-    var m by remember(id, e.id) { mutableStateOf(e.metin) }
+    val surum by vm.yaziSurum.collectAsState()
+    var m by remember(id, e.id, surum) { mutableStateOf(e.metin) }
     OutlinedTextField(m, { m = it; degis { x -> x.copy(metin = it) } }, Modifier.fillMaxWidth(), label = { Text("Yazı (satırlara kendisi böler · Enter = alt satır)") }, minLines = 1, maxLines = 6)
-    if (e.stil == "alinti") { var s by remember(id, e.id) { mutableStateOf(e.kim) }
+    if (e.stil == "alinti") { var s by remember(id, e.id, surum) { mutableStateOf(e.kim) }
         OutlinedTextField(s, { s = it; degis { x -> x.copy(kim = it) } }, Modifier.fillMaxWidth().padding(top = 4.dp), label = { Text("Söyleyen (isteğe bağlı)") }, singleLine = true) }
     KisiNesne(vm, k, a, true)
 
@@ -83,7 +85,9 @@ internal fun ColumnScope.EtrafIcerik(vm: EditorDurum, k: Klip, a: Arkada) {
     }
     // ---- yer · geliş ----
     Text("Yeri", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-    Secenekler(listOf("sol" to "Sol", "sag" to "Sağ", "tac" to "Taç"), e.yer, sutun = 3) { v -> degis { it.copy(yer = v, ofsX = 0f, ofsY = 0f) } }
+    Secenekler(listOf("sol" to "Sol", "sag" to "Sağ", "tac" to "Taç"), if (e.elle) "" else e.yer, sutun = 3) { v -> degis { it.copy(yer = v, ofsX = 0f, ofsY = 0f, elle = false, sabit = false, kenar = emptyList()) } }
+    if (e.elle) Text("✋ Elle yerleşti · nesnenin yanında kenarına uyar, üstünde ortalanır", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
+    if (e.elle || e.sabit) AnahtarSatiri("Yeri sabit (kapalıysa nesneyle birlikte gider)", e.sabit) { v -> degis { it.copy(sabit = v) } }
     if (e.metin.isNotBlank() && e.id in dar) Text(if (e.yer == "tac") "Başın üstünde yer dar: yazıyı kısalt ya da Sol / Sağ'ı dene." else "Bu yanda yer dar: yazı küçüldü ya da başın üstüne biniyor. Öbür yanı ya da daha kısa yazıyı dene.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
     Text("Geliş", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     Secenekler(listOf("kelime" to "Kelime kelime", "birden" to "Birden"), if (e.kelime) "kelime" else "birden", sutun = 2) { v -> degis { it.copy(kelime = v == "kelime") } }
@@ -101,11 +105,35 @@ internal fun ColumnScope.EtrafIcerik(vm: EditorDurum, k: Klip, a: Arkada) {
             Kaydirici("Yazı başlangıcı", b0, 0f..sure, { sureOndalik((it * 1000).toLong()) }) { v -> degis { it.copy(basMs = if (v < 0.05f) 0L else lo + (minOf(v, s0 - 0.5f).coerceAtLeast(0f) * 1000).toLong()) } }
             Kaydirici("Yazı bitişi", s0, 0f..sure, { sureOndalik((it * 1000).toLong()) }) { v -> degis { it.copy(sonMs = if (v > sure - 0.05f) -1L else lo + (maxOf(v, b0 + 0.5f).coerceAtMost(sure) * 1000).toLong()) } }
         }
-        Text("✋ Ekranda yazıyı tutup taşı · iki parmakla büyüt", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("✋ Ekranda yazıya dokun: sil, düzenle, çoğalt, büyüt, taşı. Bardağın ya da başın yanına götürünce kenarına uyar.", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
     }
     if (a.etraf.isNotEmpty()) DugmeSirasi(*listOfNotNull(
-        if (e.ofsX != 0f || e.ofsY != 0f) "Yeri otomatik" to { degis { it.copy(ofsX = 0f, ofsY = 0f) } } else null,
+        if (e.ofsX != 0f || e.ofsY != 0f || e.elle || e.sabit) "Yeri otomatik" to { degis { it.copy(ofsX = 0f, ofsY = 0f, elle = false, sabit = false, kenar = emptyList()) } } else null,
         "Bu yazıyı sil" to { vm.etrafSil(id, e.id); taslak = EtrafYazi() },
     ).toTypedArray())
     AcilirNot("Yazı başın ya da nesnenin dış çizgisine kendisi oturur ve onunla birlikte gider. En iyi sonuç, başın yanında boşluk olan çekimlerde çıkar. + Yazı ekle ile aynı klibe başka yazılar koy; her birinin tarzı, yeri, rengi ve süresi ayrıdır, çizelgede kendi satırı vardır.")
+}
+
+/** 5.81: ekrandaki ✎ — yazıyı bulunduğu yerde düzenleyen küçük pencere (arkadaki, etrafındaki ve takip yazısı). Değişiklik anında ekranda. */
+@Composable
+internal fun EkranYaziDiyalog(vm: EditorDurum) {
+    val ac by vm.ekranDuzenYazi.collectAsState(); val p by vm.proje.collectAsState()
+    val (tur, id) = ac ?: return; val k = p.klipler.firstOrNull { it.id == id }; val eid = tur?.takeIf { KlipEk.etrafMi(it) }?.removePrefix(KlipEk.ETRAF)
+    val e = eid?.let { x -> k?.arkada?.etraf?.firstOrNull { it.id == x } }
+    val ilk = when { eid != null -> e?.metin; tur == "takip" -> k?.takip?.metin; else -> k?.arkada?.metin }
+    fun kapat() { vm.ekranDuzenYazi.value = null; vm.yaziSurum.value++ }
+    if (ilk == null) { LaunchedEffect(ac) { kapat() }; return }
+    var m by remember(ac) { mutableStateOf(ilk) }; var s by remember(ac) { mutableStateOf(if (tur == "takip") k?.takip?.alt ?: "" else e?.kim ?: "") }
+    val odak = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(ac) { kotlinx.coroutines.delay(150); runCatching { odak.requestFocus() } }
+    Dialog(onDismissRequest = { kapat() }) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Renk.kart).padding(14.dp)) {
+            Text("Yazıyı düzenle", color = Renk.yazi, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(m, { y -> m = y; when { eid != null -> vm.etrafDegis(id, eid) { it.copy(metin = y) }; tur == "takip" -> vm.takipDegis { it.copy(metin = y) }; else -> vm.arkaDegis(id) { it.copy(metin = y) } } },
+                Modifier.fillMaxWidth().padding(top = 8.dp).then(Modifier.focusRequester(odak)), label = { Text("Yazı (Enter = alt satır)") }, minLines = 1, maxLines = 6)
+            if (tur == "takip" || e?.stil == "alinti") OutlinedTextField(s, { y -> s = y; if (tur == "takip") vm.takipDegis { it.copy(alt = y) } else if (eid != null) vm.etrafDegis(id, eid) { it.copy(kim = y) } },
+                Modifier.fillMaxWidth().padding(top = 4.dp), label = { Text(if (tur == "takip") "Alt satır (isteğe bağlı)" else "Söyleyen (isteğe bağlı)") }, singleLine = true)
+            Dugme("Tamam", Modifier.fillMaxWidth().padding(top = 10.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { kapat() }
+        }
+    }
 }

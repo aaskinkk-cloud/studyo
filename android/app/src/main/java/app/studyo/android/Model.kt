@@ -427,8 +427,13 @@ data class EtrafYazi(
     val boyut: Float = 1f, val uzak: Float = 0.25f,
     val renk: Long = 0xFFFFFDF8, val renk2: Long = 0xFFF2C978,
     val basMs: Long = 0, val sonMs: Long = -1,
-    /** Parmakla kaydırma (kare oranı) */
+    /** Parmakla kaydırma (kare oranı) — Taç ve 5.79 projeleri */
     val ofsX: Float = 0f, val ofsY: Float = 0f,
+    /** 5.81: elle yerleştirildi: (mx, my) yazının ortası (kare 0…1), anMs yerleştirildiği an (kaynak ms), punto o anki yazı boyu (kısa kenar oranı, boyut = 1 iken).
+     *  kenar: o andaki nesne kenarı (kare oranı; önce sol x'ler sonra sağ x'ler, boş sıra -1) — kaydetme ve metin değişikliği aynı yerleşimi verir. */
+    val elle: Boolean = false, val mx: Float = 0.5f, val my: Float = 0.5f, val anMs: Long = 0, val punto: Float = 0f, val kenar: List<Float> = emptyList(),
+    /** 5.81: konduğu yerde durur (nesneyle birlikte gitmez) */
+    val sabit: Boolean = false,
 )
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */

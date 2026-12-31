@@ -2,9 +2,16 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.80 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.81 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.81 (31.12.2026): ekrandaki yazılar yerinde kalır, düğmeleri var, nesnenin kenarına uyar
+- **Taşınan yazı konduğu yerde sabit kalır** (Metin › Arkada › Etrafında). Üstteki düğmeyle ya da panelden "Yeri sabit" kapatılırsa yeniden nesneyle birlikte gider.
+- **Canlı uyum:** sürüklerken yerleşim yeniden kurulur; yazı parmağın bulunduğu yana göre bardağın / başın sağ ya da sol kenarının kavisine yaslanır, dar yerde küçülür, nesnenin üstünde ortalanır. Tabak gibi geniş taban nesnenin kenarı sayılmaz.
+- **Ekrandaki düğmeler** (yazı katmanlarıyla aynı biçim): sil, düzenle, çoğalt, büyüt, taşı, sabit / nesneyle git. Etrafındaki, arkadaki ve takip yazısında (çoğalt yalnız etrafındakinde; sabit düğmesi takip yazısında yok). Başka bölümdeyken yazıya dokununca kendi sayfası açılır.
+- Bırakınca yer ve nesnenin kenarı projeye yazılır; kaydedilen video önizlemedeki yerleşimi kullanır. "Tüm kliplere" uygulanınca başka kliplerde yer kendiliğinden bulunur.
+- Kod: `EtrafHesap.kt` (`govde`, `Profil`, `elle`), `EtrafCiz.kt` (`Etraf.kenar`), `EditorDurum.etrafKenar`, `YaziDugmeleri` (Paneller), `EkranYaziDiyalog` (EtrafPanel); `EtrafTest` genişledi.
 
 ## Yerel 5.80 (31.12.2026): yeni projede "Video biçimi" sorusu ve Reels varsayılanı
 - Yeni proje açılırken (ana sayfa, galeriden/ZIP'ten paylaşım, albüm bağlantısı) **YouTube** mu **Reels** mi sorulur. Var olan projeye eklerken ve eski proje açarken sorulmaz.

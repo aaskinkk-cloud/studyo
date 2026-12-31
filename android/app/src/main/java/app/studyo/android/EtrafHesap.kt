@@ -50,13 +50,57 @@ object EtrafHesap {
             // boyun görünmüyorsa (uzun saç, atkı, kapüşon): baş boyu ≈ 1,3 × baş eni
             alt = if (boyun > 0) boyun else min(son, ust + ceil(1.3f * (if (ilk > 0f) ilk else mx) * SATIR / h).toInt())
         } else {
-            val mx = (ust..son).maxOf { en(it) }; alt = min(son, ust + ceil(2.2f * mx * SATIR / h).toInt())
+            // 5.81: tabak, masa gibi ani genişleyen yer nesnenin gövdesi sayılmaz (yazı bardağın yanına ortalanır, tabağa değil)
+            val g = govde(k, w, h); val mx = (ust..son).maxOf { max(0f, g.sag[it] - g.sol[it]) * w }; alt = min(son, ust + ceil(2.2f * mx * SATIR / h).toInt())
         }
         if (alt <= ust) alt = min(son, ust + 1)
         val n = alt - ust; var t = 0f; var a = 0
         for (j in ust + n / 10..ust + n * 7 / 10) if (k.dolu(j)) { t += (k.sol[j] + k.sag[j]) / 2f; a++ }
         val cx = if (a > 0) t / a else (k.sol[ust] + k.sag[ust]) / 2f
         return Bas(cx, ust.toFloat() / SATIR, (n + 1f) / SATIR, (ust..alt).maxOf { en(it) } / w)
+    }
+
+    /** 5.81: nesnenin GÖVDE kenarı. Maske bardağı tabağıyla, başı omzuyla birlikte verir; aniden yana açılan yerde (tabak, omuz) dış çizgi yerine
+     *  gövdenin kenarı sürdürülür. Görüntü verilirse (gri, gw×gh) o bölümde gerçek kenar izlenir: en belirgin dikey sınır, satırdan satıra kesintisiz.
+     *  genisler: açılmanın başladığı ilk sıra (yoksa -1). Boş sırada sag < sol. */
+    class Govde(val sol: FloatArray, val sag: FloatArray, val genisler: Int)
+    fun govde(k: Kare, w: Int, h: Int, gri: ByteArray? = null, gw: Int = 0, gh: Int = 0): Govde {
+        val sol = k.sol.copyOf(); val sag = k.sag.copyOf(); var genisler = -1
+        val ust = (0 until SATIR - 1).firstOrNull { k.dolu(it) && k.dolu(it + 1) } ?: return Govde(sol, sag, -1)
+        val son = (SATIR - 1 downTo ust).first { k.dolu(it) }; val sy = h.toFloat() / SATIR
+        for (yan in intArrayOf(-1, 1)) {
+            val d = if (yan < 0) k.sol else k.sag; val o = if (yan < 0) sol else sag; var basladi = false; var j = ust + 2
+            while (j <= son) {
+                if (!k.dolu(j) || !k.dolu(j - 2)) { j++; continue }
+                val egim = (d[j] - d[j - 2]) * yan * w / (2f * sy)
+                if (!basladi) { if (egim < 0.5f) basladi = true; j++; continue }      // tepe kubbesi / bardağın ağzı
+                if (egim <= 1.1f) { j++; continue }
+                // ani açılma: buradan aşağısı gövdenin devamı
+                val b = j - 2; if (genisler < 0 || b < genisler) genisler = b
+                val iz = if (gri != null) kenarIzi(gri, gw, gh, o[b], b, son, yan) else null
+                var i = b + 1; while (i <= son) { val x = iz?.get(i - b) ?: o[b]; if (k.dolu(i) && (d[i] - x) * yan <= 0.004f) break; o[i] = x; i++ }
+                j = i + 2
+            }
+        }
+        return Govde(sol, sag, genisler)
+    }
+    /** x0'dan (sıra b) aşağı doğru en belirgin dikey sınır (dinamik programlama). Dönen: b..son için x (0…1); sınır silikse düz iner. */
+    private fun kenarIzi(gri: ByteArray, gw: Int, gh: Int, x0: Float, b: Int, son: Int, yan: Int): FloatArray {
+        val n = son - b + 1; val yari = (gw * 0.10f).toInt().coerceAtLeast(6); val c0 = (x0 * gw).toInt(); val m = yari * 2 + 1; val AD = max(2, (gw * 0.0085f).toInt())
+        fun p(x: Int, y: Int) = gri[y.coerceIn(0, gh - 1) * gw + x.coerceIn(0, gw - 1)].toInt() and 255
+        fun g(x: Int, j: Int): Float { val y0 = j * gh / SATIR; val y1 = max(y0 + 1, (j + 1) * gh / SATIR); var t = 0f; var a = 0; var y = y0
+            while (y < y1) { t += p(x + 2, y) + p(x + 1, y) - p(x - 1, y) - p(x - 2, y); a++; y += 2 }; return abs(t / a) / 2f }
+        val puan = Array(n) { FloatArray(m) { -1e9f } }; val yol = Array(n) { IntArray(m) }; puan[0][yari] = 0f
+        for (i in 1 until n) for (q in 0 until m) {
+            var en = -1e9f; var kim = q
+            for (a in -AD..AD) { val o = q + a; if (o !in 0 until m) continue; val v = puan[i - 1][o] - abs(a) * 2.2f; if (v > en) { en = v; kim = o } }
+            if (en < -1e8f) continue
+            puan[i][q] = en + min(60f, g(c0 + q - yari, b + i)); yol[i][q] = kim
+        }
+        val r = FloatArray(n) { x0 }; var q = (0 until m).maxByOrNull { puan[n - 1][it] } ?: return r
+        if (puan[n - 1][q] / n < 7f) return r
+        for (i in n - 1 downTo 1) { r[i] = (c0 + q - yari + 0.5f + yan * 1f) / gw; q = yol[i][q] }
+        return FloatArray(n) { i -> var t = 0f; var a = 0; for (z in -2..2) if (i + z in 0 until n) { t += r[i + z]; a++ }; t / a }
     }
 
     /** Başın klip boyunca izi. Süzgeç zamanda ortalanmıştır: yazı başın gerisinde kalmaz, titremez. */
@@ -165,6 +209,53 @@ object EtrafHesap {
         var fs = fsEnCok
         while (fs > fsEnAz) { val r = dene(fs); if (r.sigdi) return if (carpan == 1f) r else dene(fs * carpan); fs *= 0.97f }
         return dene(fsEnAz * max(1f, carpan))
+    }
+
+    // ---- 5.81: elle taşınan yazı — kare pikselinde ----
+    /** Nesnenin kare sıralarına göre kenarı (piksel): N sıra, kare yüksekliğine eşit bölünmüş. Boş sırada sag < sol. */
+    class Profil(val sol: FloatArray, val sag: FloatArray, val H: Float) {
+        val n get() = sol.size; val ust: Int = sol.indices.firstOrNull { sag[it] > sol[it] } ?: -1; val alt: Int = sol.indices.lastOrNull { sag[it] > sol[it] } ?: -1
+        val bos get() = ust < 0
+        fun sira(y: Float) = (y / H * n).toInt()
+        /** y0…y1 şeridinde kenar; nesnenin hemen üstünde / altında en yakın sıranın kenarı. */
+        fun x(yan: Int, y0: Float, y1: Float): Float { val a = sira(y0).coerceIn(ust, alt); val b = sira(y1).coerceIn(a, alt); var r = if (yan < 0) Float.MAX_VALUE else -Float.MAX_VALUE
+            for (j in a..b) if (sag[j] > sol[j]) r = if (yan < 0) min(r, sol[j]) else max(r, sag[j]); return if (abs(r) > 1e30f) (if (yan < 0) sol[ust] else sag[ust]) else r }
+        fun orta(yan: Int, y0: Float, y1: Float): Float { var t = 0f; var a = 0; for (j in sira(y0).coerceIn(ust, alt)..sira(y1).coerceIn(ust, alt)) if (sag[j] > sol[j]) { t += if (yan < 0) sol[j] else sag[j]; a++ }; return if (a == 0) x(yan, y0, y1) else t / a }
+    }
+    /** yan: -1 / 1 = nesnenin yanında, kenarına uyarak · 0 = serbest (üstünde, altında ya da nesnenin tam üstünde; satırlar ortalı). cx, cy: yazının gerçek ortası. */
+    class Elle(val fs: Float, val x: FloatArray, val y: FloatArray, val yan: Int, val sigdi: Boolean, val cx: Float, val cy: Float)
+    fun blokBoy(l: List<Murekkep>, ustEk: Float) = 0.72f + ustEk + l.drop(1).sumOf { it.ara.toDouble() }.toFloat() + 0.22f
+    /** Parmağın gösterdiği yer (X, Y) → yazı oraya konur; nesnenin yanına gelince satırların ucu kenarın kavisini alır.
+     *  Kenara `yakala` kadar yakınsa bitişir, uzaklaştıkça parmakla birlikte açılır. Yer daralınca punto küçülür, genişleyince geri büyür. */
+    fun elle(l: List<Murekkep>, X: Float, Y: Float, p: Profil?, W: Float, H: Float, kenar: Float, bosluk: Float, yakala: Float, fsIstek: Float, fsEnAz: Float, ustEk: Float = 0f): Elle {
+        val bb = blokBoy(l, ustEk); val tekEn = l.maxOf { (it.sag - it.sol) * it.k }
+        fun taban(fs: Float): FloatArray { val t = (Y - bb * fs / 2f).coerceIn(kenar, max(kenar, H - kenar - bb * fs)); var y = t + (0.72f + ustEk) * fs; return FloatArray(l.size) { i -> if (i > 0) y += l[i].ara * fs; y } }
+        fun orta(y: FloatArray, fs: Float) = y[0] - (0.72f + ustEk) * fs + bb * fs / 2f
+        val fs0 = min(fsIstek, (H - 2 * kenar) / bb); val y0 = taban(fs0); val u = orta(y0, fs0) - bb * fs0 / 2f; val a = u + bb * fs0
+        var yan = 0
+        if (p != null && !p.bos) {
+            val nu = p.ust * H / p.n; val na = (p.alt + 1) * H / p.n
+            if (min(a, na) - max(u, nu) > 0.25f * (a - u)) { val L = p.orta(-1, u, a); val R = p.orta(1, u, a); val o = (L + R) / 2f; if (abs(X - o) >= 0.45f * (R - L) / 2f) yan = if (X < o) -1 else 1 }
+        }
+        if (yan != 0) {
+            var fs = fs0
+            while (true) {
+                val y = taban(fs); val x = FloatArray(l.size); var en0 = Float.MAX_VALUE; var en1 = -Float.MAX_VALUE
+                for ((i, m) in l.withIndex()) { val f = fs * m.k; val ic = p!!.x(yan, y[i] - 0.6f * f, y[i] + 0.14f * f) + yan * bosluk
+                    x[i] = if (yan > 0) ic - m.sol * f else ic - m.sag * f; en0 = min(en0, x[i] + m.sol * f); en1 = max(en1, x[i] + m.sag * f) }
+                val dis = if (yan > 0) W - kenar - en1 else en0 - kenar        // dışarıda kalan boşluk
+                if (dis >= 0f) {
+                    val kay = (X - (en0 + en1) / 2f) * yan; val ek = min(kay, dis).let { if (it <= yakala) 0f else it }
+                    for (i in x.indices) x[i] += yan * ek
+                    return Elle(fs, x, y, yan, true, (en0 + en1) / 2f + yan * ek, orta(y, fs))
+                }
+                if (fs <= fsEnAz) break
+                fs = max(fsEnAz, fs * 0.97f)
+            }
+        }
+        // serbest: satırlar ortalı, kare içinde
+        val fs = min(fs0, (W - 2 * kenar) / tekEn).coerceAtLeast(1f); val y = taban(fs); val yr = tekEn * fs / 2f; val c = X.coerceIn(min(W / 2f, kenar + yr), max(W / 2f, W - kenar - yr))
+        return Elle(fs, FloatArray(l.size) { i -> c - (l[i].sol + l[i].sag) / 2f * fs * l[i].k }, y, 0, yan == 0, c, orta(y, fs))
     }
 
     /** Taç: satırlar başın çevresinde yay çizer (ilk satır en dışta). r: taban yarıçapları, cy: yayın ortası (yerel). */

@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -183,6 +184,8 @@ private fun Not(m: String) = AcilirNot(m)   // 3.72: bütün açıklamalar kapal
 /** 5.58: Arkada önizleme çiziminin girdileri — eşitlikle karşılaştırılır, aynı girdi yeniden çizilmez. */
 private data class ArkaGirdi(val a: Arkada, val k: Klip, val yazi: ArkaYaziResim?, val maske: Pair<String, ArkaMaske?>?, val ms: Long, val s: Float, val tx: Float, val ty: Float, val oynuyor: Boolean, val kare: Bitmap?) { var an: Yuz.An? = null }
 private data class ArkaYaziGirdi(val metin: String, val stil: String, val renk: Long, val renk2: Long, val boyut: Float, val golge: Float, val takip: Boolean, val W: Int, val H: Int, val darbe: Boolean = true, val yazil: Boolean = true) { var a: Arkada? = null }
+/** 5.81: etrafındaki yazının çizim girdisi; değişmediyse yeniden çizilmez. suruk: parmakla taşınıyor. */
+private data class EtrafGirdi(val e: EtrafYazi, val a: Arkada, val k: Klip, val suruk: Boolean, val W: Int, val H: Int, val sira: Int)
 private class ArkaKaynakKare(val id: String, val ms: Long, val bmp: Bitmap)
 
 /** Önizleme: dışa aktarmadaki bitmaplerin ve geçiş hesabının AYNISI (1080 ölçeğinde çizilip küçültülür). */
@@ -216,6 +219,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val arkaPanel by vm.arkaPaneli.collectAsState()
     val arkaFirca by vm.arkaFirca.collectAsState()
     var etSur by remember { mutableStateOf<EtrafYazi?>(null) }        // 5.79: etrafındaki yazı parmakla taşınırken geçici hali
+    val etGorsel = remember { HashMap<String, EtrafGorsel?>() }; val etYer = remember { HashMap<String, EtrafGorsel.Yer>() }      // 5.81: son çizim ve yer (sürükleme buradan başlar)
+    var takipBoy by remember { mutableStateOf<Float?>(null) }        // 5.81: takip yazısı düğmeyle büyütülürken geçici boy
     val etKutular = remember { ArrayList<Triple<String, androidx.compose.ui.geometry.Rect, EtrafYazi>>() }      // ekrandaki yerleri
     var arkaSur by remember { mutableStateOf<Arkada?>(null) }        // 5.56: parmakla taşınırken / büyütülürken geçici ayar
     val arkaYer = remember { arrayOfNulls<Arka.Yer>(1) }             // yazının o an ekrandaki yeri
@@ -599,7 +604,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             val t0 = k?.takip
             takipKutu.fill(Float.NaN)
             if (k != null && t0 != null && !k.foto && sira < p.klipler.size) {
-                val t = takipOfs?.let { o -> t0.copy(yer = "elle", ofsX = o.x, ofsY = o.y) } ?: t0
+                val t = (takipOfs?.let { o -> t0.copy(yer = "elle", ofsX = o.x, ofsY = o.y) } ?: t0).let { x -> takipBoy?.let { b -> x.copy(boyut = b) } ?: x }
                 val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, t.yer, t.satirOto, t.ofsX, t.ofsY, t.yaziTipi, t.darbe, t.yazil, ref) { Katman.takipGorsel(t, RW, RH) }
                 val src = k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
                 val nk = Katman.takipKonum(t, src)
@@ -613,23 +618,54 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             }
             // 5.79: başın / nesnenin etrafındaki yazılar — dışa aktarmadaki EtrafBindirme ile aynı hesap (Etraf.hazirla + yer)
             etKutular.clear()
+            // 5.81: parmakla taşırken yerleşim her karede yeniden kurulur (nesnenin kenarına anında uyar); sırada hep en son durum çizilir, yarım kalan çizim bekletmez
             if (k != null && k.arkada != null && sira < p.klipler.size) for (e0 in k.arkada.etraf) if (e0.metin.isNotBlank()) key(k.id, e0.id) {
-                val e = etSur?.takeIf { it.id == e0.id } ?: e0; val a = k.arkada; val dn = Arka.donusum(a)
-                val g by produceState<EtrafGorsel?>(null, e.copy(ofsX = 0f, ofsY = 0f), a.maske, a.fircalar, a.kesim, dn?.toList(), k.basMs, k.sonMs, k.fotoSureMs, k.doldur, k.gen, k.yuk, k.kayX, k.kayY, ref) {
-                    val y = withContext(Dispatchers.Default) { runCatching { Etraf.hazirla(a, e, k, RW, RH, Yuz.an(k, RW, RH, 0f, sira))?.also { it.gelis.tam } }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; Kayit.hata("etrafında yazı çizimi", it) }.getOrNull() }
-                    value = y; vm.etrafDar.value = if (y?.sigdi == false) vm.etrafDar.value + e.id else vm.etrafDar.value - e.id
-                }
+                val e = etSur?.takeIf { it.id == e0.id } ?: e0; val a = k.arkada
+                val gd by rememberUpdatedState(EtrafGirdi(if (e.elle) e else e.copy(ofsX = 0f, ofsY = 0f, sabit = false, anMs = 0),
+                    a.copy(metin = "", etraf = emptyList(), stil = "", renk = 0, renk2 = 0, boyut = 1f, golge = 0f, x = 0f, y = 0f, takip = false, basMs = 0, sonMs = -1), k.copy(arkada = null, takip = null, yazi = null), etSur?.id == e0.id, RW, RH, sira))
+                var g by remember { mutableStateOf<EtrafGorsel?>(null) }
+                LaunchedEffect(Unit) { snapshotFlow { gd }.conflate().collect { q ->
+                    val kn = if (q.suruk && q.e.elle) vm.etrafKenar(q.k, q.a, q.e.anMs) else null
+                    val y = withContext(Dispatchers.Default) { runCatching { Etraf.hazirla(q.a, q.e, q.k, q.W, q.H, Etraf.anlar(q.k, q.W, q.H, q.sira), kn, q.suruk)?.also { it.gelis.tam } }.onFailure { Kayit.hata("etrafında yazı çizimi", it) }.getOrNull() }
+                    g = y; etGorsel[q.e.id] = y; vm.etrafDar.value = if (y?.sigdi == false) vm.etrafDar.value + q.e.id else vm.etrafDar.value - q.e.id
+                } }
                 g?.let { r ->
                     val yerel = (konum - vm.baslangic(sira)).coerceAtLeast(0); val ms = if (k.foto) yerel else k.basMs + yerel; val al = r.alfa(ms, !oynuyorAkis)
                     if (al > 0.004f) {
-                        val y = r.yer(a, k, ms, kbAn ?: Yuz.an(k, RW, RH, 0f, sira), RW, RH, e.ofsX, e.ofsY)
+                        val y = r.yer(a, k, ms, kbAn ?: Yuz.an(k, RW, RH, 0f, sira), RW, RH, e.ofsX, e.ofsY, e.sabit, e.anMs)
                         val b = GelenKare(r.gelis, (ms - r.t0).toFloat(), oynuyorAkis) ?: r.gelis.tam
                         Image(b.asImageBitmap(), null, Modifier.offset { IntOffset(((y.cx - y.hw) * RW * olcek).roundToInt(), ((y.cy - y.hh) * RH * olcek).roundToInt()) }
                             .requiredSize(with(yog) { (y.hw * 2 * RW * olcek).toDp() }, with(yog) { (y.hh * 2 * RH * olcek).toDp() }).alpha(al), contentScale = ContentScale.FillBounds)
-                        etKutular += Triple(e.id, androidx.compose.ui.geometry.Rect((y.cx - y.hw) * RW * olcek, (y.cy - y.hh) * RH * olcek, (y.cx + y.hw) * RW * olcek, (y.cy + y.hh) * RH * olcek), e)
+                        val ix = (y.hw - y.px * 0.75f) * RW * olcek; val iy = (y.hh - y.py * 0.75f) * RH * olcek; val mx = y.cx * RW * olcek; val my = y.cy * RH * olcek
+                        etKutular += Triple(e.id, androidx.compose.ui.geometry.Rect(mx - ix, my - iy, mx + ix, my + iy), e); etYer[e.id] = y
                     }
                 }
             }
+            // bardağın / başın kenarı parmak değmeden hazırlanır (ilk sürüklemede beklemesin)
+            if (arkaPanel && !oynuyorAkis && k != null) k.arkada?.takeIf { it.maske.isNotEmpty() && it.etraf.any { e -> e.metin.isNotBlank() } }?.let { a ->
+                val msK = if (k.foto) 0L else k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
+                LaunchedEffect(k.id, a.maske, a.fircalar, msK) { delay(350); vm.etrafKenar(k, a, msK) }
+            }
+            // ekrandaki yazıyı taşıma — parmakla ve ✥ düğmesiyle ortak
+            val etKapsam = rememberCoroutineScope()
+            val kEt by rememberUpdatedState(k); val konEt by rememberUpdatedState(konum)
+            fun etBas(id: String): EtrafYazi? {
+                val kk = kEt ?: return null; val e = etSur?.takeIf { it.id == id } ?: kk.arkada?.etraf?.firstOrNull { it.id == id } ?: return null; vm.player.pause()      // bırakma hesabı sürerken yeniden tutulursa kaldığı yerden
+                val yerel = (konEt - vm.baslangic(sira)).coerceAtLeast(0); val ms = if (kk.foto) yerel else kk.basMs + yerel
+                if (e.yer == "tac") return e.copy(sabit = true, anMs = if (e.sabit) e.anMs else ms)
+                val y = etYer[id]; val r = etGorsel[id]
+                return if (e.elle && e.sabit) e.copy(anMs = ms) else if (y == null || r == null) e else e.copy(elle = true, sabit = true, anMs = ms, mx = y.cx, my = y.cy, punto = r.punto, ofsX = 0f, ofsY = 0f)
+            }
+            fun etKay(g: EtrafYazi, dx: Float, dy: Float, zoom: Float): EtrafYazi { val b = if (zoom.isFinite() && zoom > 0f) (g.boyut * zoom).coerceIn(0.4f, 2f) else g.boyut; val w = RW * olcek; val h = RH * olcek
+                return if (g.elle) g.copy(mx = (g.mx + dx / w).coerceIn(0f, 1f), my = (g.my + dy / h).coerceIn(0f, 1f), boyut = b) else g.copy(ofsX = (g.ofsX + dx / w).coerceIn(-1f, 1f), ofsY = (g.ofsY + dy / h).coerceIn(-1f, 1f), boyut = b) }
+            /** Bırakınca: tam çözünürlükte son yerleşim hesaplanır, yeri ve nesnenin kenarı yazıya kaydedilir (kaydedilen video aynı yerleşimi kullanır). */
+            fun etBit(g: EtrafYazi) { val kk = kEt ?: return; val a = kk.arkada ?: return; etSur = g
+                etKapsam.launch {
+                    var y = g
+                    if (g.elle) { val kn = vm.etrafKenar(kk, a, g.anMs); val r = withContext(Dispatchers.Default) { runCatching { Etraf.hazirla(a, g, kk, RW, RH, Etraf.anlar(kk, RW, RH, sira), kn) }.getOrNull() }
+                        if (r != null) y = g.copy(mx = r.mx, my = r.my, kenar = r.kenar) }
+                    vm.etrafDegis(kk.id, g.id) { y.copy(metin = it.metin, kim = it.kim) }; if (etSur == g) etSur = null
+                } }
             // giriş başlığı (klasik ya da reels şeritleri), ışıklı boncuklar
             // 3.72: ekranda görünen giriş yazısının kutuları (dokununca ekranda düzenleme açılsın)
             val girisKutular = remember { ArrayList<androidx.compose.ui.geometry.Rect>() }
@@ -869,22 +905,19 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 Box(Modifier.fillMaxSize().pointerInput(k.id, gwS, ghS) {
                     awaitEachGesture {
                         val ilk = awaitFirstDown(requireUnconsumed = false)
-                        // 5.79: etrafındaki yazı — tut = taşı · iki parmak = büyüt/küçült · dokun = seç
+                        // 5.79 · 5.81: etrafındaki yazı — tut = taşı (nesnenin kenarına uyar) · iki parmak = büyüt/küçült · dokun = seç
                         val et = etKutular.lastOrNull { it.second.contains(ilk.position) }?.third
                         if (et != null) {
-                            var g: EtrafYazi = et; var top = Offset.Zero; var oynadi = false; vm.etrafSecili.value = et.id
+                            var g: EtrafYazi? = null; var top = Offset.Zero; vm.etrafSecili.value = et.id; vm.arkaSekme.value = "etraf"; vm.ekranYazi.value = KlipEk.ETRAF + et.id
                             do {
                                 val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()
                                 if (!pan.x.isFinite() || !pan.y.isFinite()) continue
                                 top += pan
-                                if (!oynadi && (top.getDistance() > viewConfiguration.touchSlop || ev.changes.count { it.pressed } > 1)) { oynadi = true; vm.player.pause() }
-                                if (oynadi) {
-                                    g = g.copy(ofsX = (g.ofsX + pan.x / gwS).coerceIn(-1f, 1f), ofsY = (g.ofsY + pan.y / ghS).coerceIn(-1f, 1f), boyut = if (zoom.isFinite() && zoom > 0f) (g.boyut * zoom).coerceIn(0.4f, 2f) else g.boyut)
-                                    etSur = g; ev.changes.forEach { if (it.positionChanged()) it.consume() }
-                                }
+                                if (g == null && (top.getDistance() > viewConfiguration.touchSlop || ev.changes.count { it.pressed } > 1)) g = etBas(et.id)
+                                g?.let { x -> val y = etKay(x, pan.x, pan.y, zoom); g = y; etSur = y; ev.changes.forEach { c -> if (c.positionChanged()) c.consume() } }
                             } while (ev.changes.any { it.pressed })
-                            if (oynadi) vm.etrafDegis(kA.id, et.id) { it.copy(ofsX = g.ofsX, ofsY = g.ofsY, boyut = g.boyut) }
-                            etSur = null; return@awaitEachGesture
+                            g?.let { etBit(it) }
+                            return@awaitEachGesture
                         }
                         val yr = arkaYer[0]; val a0 = kA.arkada
                         val tut = yr != null && a0 != null && abs(ilk.position.x - yr.cx * gwS) <= yr.hw * gwS + payA && abs(ilk.position.y - yr.cy * ghS) <= yr.hh * ghS + payA
@@ -912,6 +945,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                             if (oynadi) vm.arkaDegis(kA.id) { it.copy(nX = g.nX, nY = g.nY, nOlcek = g.nOlcek, x = g.x, y = g.y) }
                             arkaSur = null
                         } else if (tut && yr != null && a0 != null) {
+                            vm.ekranYazi.value = "ana"; vm.arkaSekme.value = "arka"
                             var g = a0.copy(x = yr.tabanX, y = yr.tabanY); var top = Offset.Zero; var oynadi = false
                             do {
                                 val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()
@@ -933,7 +967,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                                 if (!ch.pressed) break
                                 val d = ch.positionChange(); if (d != Offset.Zero) { oynadi = true; ch.consume(); kay(d) }
                             }
-                            if (oynadi) kayBit() else surKay = null
+                            if (oynadi) kayBit() else { surKay = null; vm.ekranYazi.value = null }      // 5.81: boş yere dokun = düğmeleri gizle
                         }
                     }
                 })
@@ -955,7 +989,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         val kt = takipKutu.copyOf(); val pay = payT / olcek
                         val tut = !kt[0].isNaN() && bx >= kt[0] - pay && bx <= kt[2] + pay && by >= kt[1] - pay && by <= kt[3] + pay
                         if (tut) {
-                            ilk.consume(); vm.player.pause()
+                            ilk.consume(); vm.player.pause(); vm.ekranYazi.value = "takip"
                             val tk = kG.takip ?: return@awaitEachGesture
                             // başlangıç: elle ise kayıtlı kaydırma; değilse yazının o anki merkezi (nokta dahil kutunun ortası)
                             var o = if (tk.yer == "elle") Offset(tk.ofsX, tk.ofsY)
@@ -1146,6 +1180,12 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                                 if (!vm.oynuyor.value && girisKutular.any { r -> o.x >= r.left - pay && o.x <= r.right + pay && o.y >= r.top - pay && o.y <= r.bottom + pay }) {
                                     vm.ekranDuzen.value = "giris"; return@detectTapGestures
                                 }
+                                // 5.81: arkadaki / etrafındaki / takip yazısına dokun = kendi sayfası açılır, yazı seçili gelir (ekrandaki düğmeleriyle)
+                                if (!vm.oynuyor.value) {
+                                    etKutular.lastOrNull { it.second.contains(o) }?.let { x -> vm.arkaSekme.value = "etraf"; vm.etrafSecili.value = x.first; vm.gitIstek.value = Triple("metin", "arkada", null); return@detectTapGestures }
+                                    if (!takipKutu[0].isNaN() && o.x / olcek in takipKutu[0]..takipKutu[2] && o.y / olcek in takipKutu[1]..takipKutu[3]) { vm.gitIstek.value = Triple("metin", "takip", null); return@detectTapGestures }
+                                    arkaYer[0]?.let { y -> if (kSon.arkada?.metin?.isNotBlank() == true && abs(o.x / gw - y.cx) <= y.hw && abs(o.y / gh - y.cy) <= y.hh) { vm.arkaSekme.value = "arka"; vm.gitIstek.value = Triple("metin", "arkada", null); return@detectTapGestures } }
+                                }
                                 // 3.44: ekrandaki katmana (yazı, logo…) dokun = Katman bölümünde o katman seçilir; yazıysa düzenleme açılır
                                 val px = o.x / olcek; val py = o.y / olcek; val km = vm.konum.value
                                 val bul = KatmanCizim.gorunenler(vm.proje.value, km).firstOrNull { ko ->
@@ -1250,6 +1290,37 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         if (dikey) Column(kap.verticalScroll(rememberScrollState()).padding(vertical = 4.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) { Dugmeler() }
                         else Row(kap.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) { Dugmeler() }
                     }
+                }
+            }
+            EkranYaziDiyalog(vm)
+            // 5.81: seçili arkadaki / etrafındaki / takip yazısının çevresinde düğmeler (yazı katmanlarıyla aynı biçim):
+            // ✕ sil · ✎ düzenle · ⧉ çoğalt · ⤡ büyüt · ✥ taşı · üstte sabit / nesneyle git
+            val ekY by vm.ekranYazi.collectAsState()
+            if (k != null && ekY != null && !oynuyorAkis && !takipSecim && !arkaSecim && arkaFirca != k.id) {
+                val gwD = constraints.maxWidth.toFloat(); val ghD = constraints.maxHeight.toFloat()
+                val eid = ekY?.takeIf { KlipEk.etrafMi(it) }?.removePrefix(KlipEk.ETRAF)
+                if (arkaPanel && eid != null) etKutular.firstOrNull { it.first == eid }?.let { (_, kutu, e) ->
+                    var g by remember(eid) { mutableStateOf<EtrafYazi?>(null) }
+                    YaziDugmeleri(kutu, gwD, ghD, eid,
+                        sil = { vm.ekranYazi.value = null; vm.etrafSil(k.id, eid) }, duzenle = { vm.ekranDuzenYazi.value = ekY to k.id }, cogalt = { vm.etrafCogalt(k.id, eid) },
+                        bas = { g = etBas(eid) }, hareket = { d, z -> g?.let { x -> val y = etKay(x, d.x, d.y, z); g = y; etSur = y } }, bit = { g?.let { etBit(it) }; g = null },
+                        sabit = e.sabit, sabitDegis = {
+                            if (e.sabit) { val yerel = (konum - vm.baslangic(sira)).coerceAtLeast(0); vm.etrafDegis(k.id, eid) { it.copy(sabit = false, anMs = if (k.foto) yerel else k.basMs + yerel) }; vm.mesaj.value = "Yazı artık nesneyle birlikte gider" }
+                            else { etBas(eid)?.let { etBit(it.copy(sabit = true)) }; vm.mesaj.value = "Yazı burada sabit kalır" } })
+                } else if (arkaPanel && ekY == "ana" && k.arkada?.metin?.isNotBlank() == true) arkaYer[0]?.let { y -> val a = k.arkada
+                    var g by remember(k.id) { mutableStateOf<Arkada?>(null) }
+                    YaziDugmeleri(androidx.compose.ui.geometry.Rect((y.cx - y.hw) * gwD, (y.cy - y.hh) * ghD, (y.cx + y.hw) * gwD, (y.cy + y.hh) * ghD), gwD, ghD, "ana" + k.id,
+                        sil = { vm.ekranYazi.value = null; vm.arkaDegis(k.id) { it.copy(metin = "") }; vm.yaziSurum.value++; vm.mesaj.value = "Yazı silindi · geri al ile döner" }, duzenle = { vm.ekranDuzenYazi.value = "ana" to k.id }, cogalt = null,
+                        bas = { vm.player.pause(); arkaYer[0]?.let { yr -> g = a.copy(x = yr.tabanX, y = yr.tabanY) } },
+                        hareket = { d, z -> val yr = arkaYer[0]; val x = g; if (yr != null && x != null) { val n = x.copy(x = (x.x + d.x / gwD / yr.olcek).coerceIn(0f, 1f), y = (x.y + d.y / ghD / yr.olcek).coerceIn(0.02f, 1f), boyut = (x.boyut * z).coerceIn(0.3f, 1.6f)); g = n; arkaSur = n } },
+                        bit = { g?.let { x -> vm.arkaDegis(k.id) { it.copy(x = x.x, y = x.y, boyut = x.boyut) } }; g = null; arkaSur = null },
+                        sabit = !a.takip, sabitDegis = { vm.arkaDegis(k.id) { it.copy(takip = !a.takip) }; vm.mesaj.value = if (a.takip) "Yazı burada sabit kalır" else "Yazı artık nesneyle birlikte gider" })
+                } else if (takipPanel && ekY == "takip" && k.takip != null && !takipKutu[0].isNaN()) { val t = k.takip
+                    YaziDugmeleri(androidx.compose.ui.geometry.Rect(takipKutu[0] * olcek, takipKutu[1] * olcek, takipKutu[2] * olcek, takipKutu[3] * olcek), gwD, ghD, "takip" + k.id,
+                        sil = { vm.ekranYazi.value = null; vm.klipGuncelleId(k.id) { it.copy(takip = null) }; vm.mesaj.value = "Takip yazısı kaldırıldı · geri al ile döner" }, duzenle = { vm.ekranDuzenYazi.value = "takip" to k.id }, cogalt = null,
+                        bas = { vm.player.pause(); takipBoy = t.boyut; val kt = takipKutu; takipOfs = if (t.yer == "elle") Offset(t.ofsX, t.ofsY) else Offset(((kt[0] + kt[2]) / 2f - kt[4]) / RW, ((kt[1] + kt[3]) / 2f - kt[5]) / RH) },
+                        hareket = { d, z -> takipOfs = takipOfs?.let { o -> Offset((o.x + d.x / olcek / RW).coerceIn(-1f, 1f), (o.y + d.y / olcek / RH).coerceIn(-1f, 1f)) }; takipBoy = ((takipBoy ?: t.boyut) * z).coerceIn(0.03f, 0.1f) },
+                        bit = { val o = takipOfs; val b = takipBoy; takipOfs = null; takipBoy = null; if (o != null) vm.takipDegis { it.copy(yer = "elle", ofsX = o.x, ofsY = o.y, boyut = b ?: it.boyut) } }, sabit = null, sabitDegis = {})
                 }
             }
             // 3.74: Düzenle › Klip › Yüzler — duraklatılmışken fotoğrafın tamamı, yüz halkaları ve numaralı duraklar (dokun = ekle, sürükle = taşı)
@@ -1404,6 +1475,30 @@ private fun KatmanTutamac(m: Offset, r: Float, gw: Float, gh: Float, simge: Stri
     val x = m.x.coerceIn(r, (gw - r).coerceAtLeast(r)); val y = m.y.coerceIn(r, (gh - r).coerceAtLeast(r))
     Box(Modifier.offset { IntOffset((x - r).roundToInt(), (y - r).roundToInt()) }.size(30.dp).clip(CircleShape).background(zemin)
         .border(1.dp, Color(0x55000000), CircleShape).then(ek), contentAlignment = Alignment.Center) { Simge(simge, renk, 16.dp) }
+}
+
+/** 5.81: önizlemede seçili yazının çerçevesi ve düğmeleri (KatmanTutamac biçimi). hareket(kayma px, büyütme çarpanı): ✥ taşı ve ⤡ büyüt aynı yolu kullanır. */
+@Composable
+private fun YaziDugmeleri(kutu: androidx.compose.ui.geometry.Rect, gw: Float, gh: Float, anahtar: String, sil: () -> Unit, duzenle: () -> Unit, cogalt: (() -> Unit)?,
+                          bas: () -> Unit, hareket: (Offset, Float) -> Unit, bit: () -> Unit, sabit: Boolean?, sabitDegis: () -> Unit) {
+    val yog = LocalDensity.current; val r = with(yog) { 15.dp.toPx() }; val m = kutu.center
+    val hw = maxOf(kutu.width / 2f, r * 3.4f); val hh = maxOf(kutu.height / 2f, r * 1.6f)
+    val basG by rememberUpdatedState(bas); val harG by rememberUpdatedState(hareket); val bitG by rememberUpdatedState(bit); val koseG by rememberUpdatedState(Offset(hw, hh))
+    Canvas(Modifier.fillMaxSize()) {
+        val kesik = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 9f), 0f); val tl = Offset(m.x - hw, m.y - hh); val sz = androidx.compose.ui.geometry.Size(hw * 2, hh * 2); val ks = androidx.compose.ui.geometry.CornerRadius(14f)
+        drawRoundRect(Color(0x80000000), tl, sz, ks, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f, pathEffect = kesik))
+        drawRoundRect(Color.White, tl, sz, ks, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f, pathEffect = kesik))
+    }
+    KatmanTutamac(Offset(m.x - hw, m.y - hh), r, gw, gh, "kapat", Renk.kirmizi, Color.White, Modifier.clickable(onClick = sil))
+    KatmanTutamac(Offset(m.x + hw, m.y - hh), r, gw, gh, "degistir", Color.White, Color.Black, Modifier.clickable(onClick = duzenle))
+    if (sabit != null) KatmanTutamac(Offset(m.x, m.y - hh), r, gw, gh, if (sabit) "h_sabit" else "takip", if (sabit) Color.White else Renk.vurguV, if (sabit) Color.Black else Color.White, Modifier.clickable(onClick = sabitDegis))
+    if (cogalt != null) KatmanTutamac(Offset(m.x - hw, m.y + hh), r, gw, gh, "cogalt", Color.White, Color.Black, Modifier.clickable(onClick = cogalt))
+    KatmanTutamac(Offset(m.x, m.y + hh), r, gw, gh, "hareket", Color.White, Color.Black, Modifier.pointerInput(anahtar) {
+        detectDragGestures(onDragStart = { basG() }, onDragEnd = { bitG() }, onDragCancel = { bitG() }) { ch, d -> ch.consume(); harG(d, 1f) } })
+    KatmanTutamac(Offset(m.x + hw, m.y + hh), r, gw, gh, "kadraj", Color.White, Color.Black, Modifier.pointerInput(anahtar) {
+        var v = Offset(1f, 1f); var son = 1f
+        detectDragGestures(onDragStart = { v = koseG; son = v.getDistance(); basG() }, onDragEnd = { bitG() }, onDragCancel = { bitG() }) { ch, d ->
+            ch.consume(); v += d; val y = v.getDistance().coerceAtLeast(20f); harG(Offset.Zero, y / son); son = y } })
 }
 
 /** 3.66: önizlemenin kenarındaki hızlı düğme (simge + küçük yazı). */
@@ -2395,7 +2490,8 @@ private val YAZI_RENK = listOf(0xFFFFFFFF, 0xFFFFD54F, 0xFFF5A524, 0xFF2EC5D3, 0
 fun PanelTakip(vm: EditorDurum, k: Klip) {
     val ilerleme by vm.takipIlerleme.collectAsState()
     val secimde by vm.takipSecimde.collectAsState()
-    DisposableEffect(Unit) { vm.takipPaneli.value = true; onDispose { vm.takipPaneli.value = false } }
+    DisposableEffect(Unit) { vm.takipPaneli.value = true; vm.ekranYazi.value = "takip"; onDispose { vm.takipPaneli.value = false; if (vm.ekranYazi.value == "takip") vm.ekranYazi.value = null } }
+    val surum by vm.yaziSurum.collectAsState()
     Kart("Takip eden yazı (bu klipte)") {
         if (k.foto) { Not("Takip eden yazı yalnız videolarda çalışır. Bir video klibi seç."); return@Kart }
         val t = k.takip
@@ -2419,9 +2515,9 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 // 5.23 (Ahmet): yeniden takip üstte, geniş düğme (eskiden en altta "Noktayı yeniden seç" idi)
                 Dugme("◎ Yeniden takip et · noktayı yeniden seç", Modifier.fillMaxWidth().height(48.dp).padding(bottom = 6.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.player.pause(); vm.takipSecimde.value = true }
                 Text(if (t.noktalar.isEmpty()) "Nokta seçildi, izleme yok" else "${t.noktalar.size} karede izlendi · ${sureOndalik(t.basMs - k.basMs)} anından", color = Renk.soluk, fontSize = 12.5.sp)
-                var m by remember(k.id) { mutableStateOf(t.metin) }
+                var m by remember(k.id, surum) { mutableStateOf(t.metin) }
                 OutlinedTextField(m, { m = it; vm.takipDegis { tt -> tt.copy(metin = it) } }, Modifier.fillMaxWidth().padding(top = 6.dp), label = { Text("Yazı (Enter = alt satır)") }, minLines = 1, maxLines = 5)
-                var a by remember(k.id) { mutableStateOf(t.alt) }
+                var a by remember(k.id, surum) { mutableStateOf(t.alt) }
                 OutlinedTextField(a, { a = it; vm.takipDegis { tt -> tt.copy(alt = it) } }, Modifier.fillMaxWidth().padding(top = 4.dp), label = { Text("Alt satır (isteğe bağlı)") }, singleLine = true)
                 // görünüm: yan yana, çizgi simgeli
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

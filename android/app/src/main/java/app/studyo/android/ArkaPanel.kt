@@ -46,7 +46,7 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
     val secimde by vm.arkaSecimde.collectAsState()
     val a = k.arkada ?: Arkada()
     val id = k.id
-    DisposableEffect(Unit) { vm.arkaPaneli.value = true; onDispose { vm.arkaPaneli.value = false } }
+    DisposableEffect(Unit) { vm.arkaPaneli.value = true; onDispose { vm.arkaPaneli.value = false; vm.ekranYazi.value = null } }
     val firca by vm.arkaFirca.collectAsState()
     val resimler by vm.zeminResimleri.collectAsState()
     LaunchedEffect(Unit) { vm.zeminYenile() }
@@ -66,6 +66,9 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
         if (firca == id && a.maske.isNotEmpty()) { FircaAyarlari(vm, k, a); return@Kart }
         // 5.79: Arkasında · Etrafında (yazı başın ya da nesnenin çevresine oturur)
         val sekme by vm.arkaSekme.collectAsState()
+        // 5.81: sayfa açılınca o sayfanın yazısı ekranda seçili gelir (çevresinde düğmeler)
+        val seciliE by vm.etrafSecili.collectAsState(); val surumY by vm.yaziSurum.collectAsState()
+        LaunchedEffect(id, sekme, seciliE) { vm.ekranYazi.value = if (sekme == "etraf") (a.etraf.firstOrNull { it.id == seciliE } ?: a.etraf.firstOrNull())?.let { KlipEk.ETRAF + it.id } else "ana" }
         LaunchedEffect(id) { if (!a.asil && a.etraf.any { it.metin.isNotBlank() }) vm.arkaSekme.value = "etraf" else if (a.asil && a.etraf.isEmpty()) vm.arkaSekme.value = "arka" }
         Secenekler(listOf("arka" to "Arkasında", "etraf" to "Etrafında"), sekme, sutun = 2) { v -> vm.arkaSekme.value = v }
         if (sekme == "etraf") { EtrafIcerik(vm, k, a); return@Kart }
@@ -73,7 +76,7 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
 
         // ---- yazı ----
         var surum by remember { mutableIntStateOf(0) }       // düğmeyle gelen yazı alanı yeniler; yazarken imleç yerinde kalır
-        var m by remember(id, surum) { mutableStateOf(a.metin) }
+        var m by remember(id, surum, surumY) { mutableStateOf(a.metin) }
         OutlinedTextField(m, { m = it; vm.arkaDegis(id) { x -> x.copy(metin = it) } }, Modifier.fillMaxWidth(), label = { Text("Yazı (Enter = alt satır, en çok 5)") }, minLines = 1, maxLines = 5)
         var hazir by remember { mutableStateOf(false) }
         DugmeSirasi(

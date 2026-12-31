@@ -3188,6 +3188,29 @@ class EditorDurum(private val ctx: Context, id: String) {
     val arkaSekme = MutableStateFlow("arka")
     val etrafSecili = MutableStateFlow<String?>(null)
     val etrafDar = MutableStateFlow<Set<String>>(emptySet())
+    /** 5.81: ekranda seçili yazı (çevresinde düğmeler): "ana" (arkadaki) · "takip" · "etraf:<kimlik>". */
+    val ekranYazi = MutableStateFlow<String?>(null)
+    /** Ekrandaki ✎: hızlı düzenleme penceresi (tür, klip) ve kapanınca panel kutularını yenileyen sayaç. */
+    val ekranDuzenYazi = MutableStateFlow<Pair<String?, String>?>(null)
+    val yaziSurum = MutableStateFlow(0)
+    private var kenarSon: Pair<String, Etraf.Kenar?>? = null; private val kenarKilit = kotlinx.coroutines.sync.Mutex()
+    /** Nesnenin o andaki kenarı (maske + görüntü). Son sonuç bellekte; sürükleme boyunca bir kez hesaplanır. */
+    suspend fun etrafKenar(k: Klip, a: Arkada, ms: Long): Etraf.Kenar? {
+        if (a.maske.isEmpty()) return null
+        val t = if (k.foto) 0L else ms; val an = "${a.maske}|${a.fircalar.hashCode()}|${t / 40}"
+        kenarKilit.lock()
+        try {
+            kenarSon?.let { if (it.first == an) return it.second }
+            val b = withContext(Dispatchers.IO) { runCatching { if (k.foto) Medya.ornekleCoz(java.io.File(Uri.parse(k.uri).path ?: ""), 720) else Medya.kareTam(ctx, Uri.parse(k.uri), t, 720) }.getOrNull() }
+            val r = withContext(Dispatchers.Default) { runCatching { Etraf.kenar(a, t, b) }.onFailure { Kayit.hata("yazı kenarı", it) }.getOrNull() }
+            kenarSon = an to r; return r
+        } finally { kenarKilit.unlock() }
+    }
+    fun etrafCogalt(id: String, yid: String) {
+        val e = proje.value.klipler.firstOrNull { it.id == id }?.arkada?.etraf?.firstOrNull { it.id == yid } ?: return
+        val y = e.copy(id = yeniId(), my = (e.my + 0.12f).coerceAtMost(0.95f), ofsY = if (e.elle) e.ofsY else e.ofsY + 0.12f)
+        arkaDegis(id) { it.copy(etraf = it.etraf + y) }; etrafSecili.value = y.id; ekranYazi.value = KlipEk.ETRAF + y.id; mesaj.value = "Çoğaltıldı"
+    }
     fun etrafDegis(id: String, yid: String, f: (EtrafYazi) -> EtrafYazi) = arkaDegis(id) { a -> a.copy(etraf = a.etraf.map { if (it.id == yid) f(it) else it }) }
     fun etrafSil(id: String, yid: String) {
         klipGuncelleId(id) { k -> val a = k.arkada ?: return@klipGuncelleId k; val y = a.copy(etraf = a.etraf.filter { it.id != yid }); k.copy(arkada = if (y.etraf.isEmpty() && !y.asil && y.maske.isEmpty()) null else y) }
@@ -3292,7 +3315,8 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun arkaHepsine(k: Klip) {
         val a = k.arkada ?: return
         hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.takeIf { it.basMs <= 0 && it.sonMs < 0 }?.maske ?: "",      // yalnız bir aralığı taranmış klip bütünüyle yeniden taranır
-            basMs = 0, sonMs = -1, etraf = a.etraf.map { it.copy(id = yeniId(), basMs = 0, sonMs = -1) },
+            basMs = 0, sonMs = -1, etraf = a.etraf.map { it.copy(id = yeniId(), basMs = 0, sonMs = -1, elle = false, sabit = false, kenar = emptyList(), ofsX = 0f, ofsY = 0f) },      // başka klipte nesne başka yerde: yer kendiliğinden
+           
             hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L, fircalar = x.arkada?.fircalar ?: emptyList(),
             nX = x.arkada?.nX ?: 0f, nY = x.arkada?.nY ?: 0f, nOlcek = x.arkada?.nOlcek ?: 1f)) })
         val l = proje.value.klipler.filter { it.arkada?.maske?.isEmpty() == true }.map { it.id }

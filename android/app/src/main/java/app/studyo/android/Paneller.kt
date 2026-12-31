@@ -872,7 +872,7 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                         // 5.79: etrafındaki yazı — tut = taşı · iki parmak = büyüt/küçült · dokun = seç
                         val et = etKutular.lastOrNull { it.second.contains(ilk.position) }?.third
                         if (et != null) {
-                            var g = et; var top = Offset.Zero; var oynadi = false; vm.etrafSecili.value = et.id
+                            var g: EtrafYazi = et; var top = Offset.Zero; var oynadi = false; vm.etrafSecili.value = et.id
                             do {
                                 val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()
                                 if (!pan.x.isFinite() || !pan.y.isFinite()) continue

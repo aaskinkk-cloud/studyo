@@ -1812,7 +1812,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             kotlin.math.abs((if (yan < 0) nb - b else ns - s) - d) > 100 -> "Yazı kendi klibinin içinde kalır"
             else -> mesaj.value
         }
-        if (tur == "arkada") arkaKapsamBak(id)
+        if (tur == "arkada" || KlipEk.etrafMi(tur)) arkaKapsamBak(id)
     }
     fun klipEkUca(id: String, tur: String, t: String) {
         val p = proje.value; val i = p.klipler.indexOfFirst { it.id == id }; val k = p.klipler.getOrNull(i) ?: return
@@ -3172,6 +3172,15 @@ class EditorDurum(private val ctx: Context, id: String) {
     // ---------- 5.56: arkada yazı / renkli arka plan ----------
     /** Önizlemede nesne seçimi bekleniyor (dokunulan nesnenin arkasına yazılır). */
     val arkaSecimde = MutableStateFlow(false)
+    /** 5.79: panel sekmesi (arka · etraf), Etrafında seçili yazı ve yanına sığmayan yazılar. */
+    val arkaSekme = MutableStateFlow("arka")
+    val etrafSecili = MutableStateFlow<String?>(null)
+    val etrafDar = MutableStateFlow<Set<String>>(emptySet())
+    fun etrafDegis(id: String, yid: String, f: (EtrafYazi) -> EtrafYazi) = arkaDegis(id) { a -> a.copy(etraf = a.etraf.map { if (it.id == yid) f(it) else it }) }
+    fun etrafSil(id: String, yid: String) {
+        klipGuncelleId(id) { k -> val a = k.arkada ?: return@klipGuncelleId k; val y = a.copy(etraf = a.etraf.filter { it.id != yid }); k.copy(arkada = if (y.etraf.isEmpty() && !y.asil && y.maske.isEmpty()) null else y) }
+        etrafSecili.value = null; mesaj.value = "Etrafındaki yazı silindi · geri al ile döner"
+    }
     /** Panel açık: önizlemede yazı parmakla taşınır, iki parmakla büyür. */
     val arkaPaneli = MutableStateFlow(false)
     /** 5.60: kendi arka plan resimlerim — bütün projelerde ortak liste (files/zemin); en yeni başta. */
@@ -3224,7 +3233,8 @@ class EditorDurum(private val ctx: Context, id: String) {
     private var arkaNo = 0
 
     fun arkaDegis(id: String, f: (Arkada) -> Arkada) = klipGuncelleId(id) { it.copy(arkada = f(it.arkada ?: Arkada())) }
-    fun arkaKaldir(id: String) { arkaIptal(); klipGuncelleId(id) { it.copy(arkada = null) }; mesaj.value = "Arkada yazı kaldırıldı · geri al ile döner" }
+    /** Etrafında yazıları varsa onlar ve tarama kalır. */
+    fun arkaKaldir(id: String) { arkaIptal(); klipGuncelleId(id) { k -> k.copy(arkada = k.arkada?.takeIf { it.etraf.isNotEmpty() }?.copy(metin = "", zemin = "", cizgi = "", basMs = 0, sonMs = -1)) }; mesaj.value = "Arkada yazı kaldırıldı · geri al ile döner" }
     fun arkaIptal() { arkaNo++; arkaIs?.cancel(); arkaIlerleme.value = null }
 
     /** Önizlemede dokunulan nesne (kaynak karede 0…1): yalnız o nesne öne alınır, bütün klipte izlenir. */
@@ -3260,7 +3270,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 }
             }
             if (no == arkaNo) arkaIlerleme.value = null
-            if (tamam > 0) { kaydetSimdi(false); mesaj.value = if (idler.size > 1) "$tamam klipte hazır" else "Hazır: yazı ve arka plan öndekinin arkasında" }
+            if (tamam > 0) { kaydetSimdi(false); mesaj.value = if (idler.size > 1) "$tamam klipte hazır" else if (proje.value.klipler.firstOrNull { it.id == idler.firstOrNull() }?.arkada?.asil == false) "Hazır: yazı başın / nesnenin etrafında" else "Hazır: yazı ve arka plan öndekinin arkasında" }
             val u = sorun + listOfNotNull(not)
             if (u.isNotEmpty()) uyari.value = u.joinToString("\n")
         }
@@ -3270,7 +3280,7 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun arkaHepsine(k: Klip) {
         val a = k.arkada ?: return
         hepsine({ x -> if (x.id == k.id) x else x.copy(arkada = a.copy(maske = x.arkada?.takeIf { it.basMs <= 0 && it.sonMs < 0 }?.maske ?: "",      // yalnız bir aralığı taranmış klip bütünüyle yeniden taranır
-            basMs = 0, sonMs = -1,
+            basMs = 0, sonMs = -1, etraf = a.etraf.map { it.copy(id = yeniId(), basMs = 0, sonMs = -1) },
             hedefX = x.arkada?.hedefX ?: -1f, hedefY = x.arkada?.hedefY ?: -1f, hedefMs = x.arkada?.hedefMs ?: 0L, fircalar = x.arkada?.fircalar ?: emptyList(),
             nX = x.arkada?.nX ?: 0f, nY = x.arkada?.nY ?: 0f, nOlcek = x.arkada?.nOlcek ?: 1f)) })
         val l = proje.value.klipler.filter { it.arkada?.maske?.isEmpty() == true }.map { it.id }

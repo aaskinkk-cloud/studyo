@@ -35,7 +35,8 @@ object Arka {
         ArkaStil("el", "El yazısı", 0xFFFFFFFF, 0xFFFFE08A, true, "Yayla\nhavası"),
         ArkaStil("bant", "Bant", 0xFFE3101B, 0xFFFFD60A, true, "BUGÜN\nNE VAR?"),
         ArkaStil("bant_uzun", "Uzun bant", 0xFFE3101B, 0xFFFFD60A, true, "BUGÜN\nNE VAR?"),   // 5.57: yana taşınınca uçları görünmez
-        ArkaStil("akan", "Akan yazı", 0xFFFFFFFF, 0xFFFFFFFF, true, "Selam\nOlsun"),   // 5.78: Ahmet'in videosundaki fırça yazı; satırlar aynı boyda
+        ArkaStil("akan2", "Akan", 0xFFFFFFFF, 0xFFFFC83D, true, "Selam\nOlsun"),   // 5.79: gerçek fırça yazı + fırça darbesi, yazılarak gelir (AkanCiz)
+        ArkaStil("akan", "Akan sade", 0xFFFFFFFF, 0xFFFFFFFF, true, "Selam\nOlsun"),   // 5.78: Ahmet'in videosundaki fırça yazı; satırlar aynı boyda
     )
     fun bantMi(k: String) = k == "bant" || k == "bant_uzun"
     fun stil(k: String) = STILLER.firstOrNull { it.kod == k } ?: STILLER[0]
@@ -159,9 +160,11 @@ object Arka {
 
     /** 5.67: maskenin gerektiği aralık (kaynak ms). Yalnız yazı varsa yazının göründüğü süre; arka plan ya da ışık çizgisi varsa bütün klip. null: hiçbir yerde gerekmez. */
     fun gerekli(a: Arkada, k: Klip): LongRange? {
-        if (k.foto || a.zemin.isNotEmpty() || a.cizgi.isNotEmpty() || a.metin.isBlank()) return k.basMs..k.sonMs
-        val b = max(k.basMs, a.basMs); val s = if (a.sonMs < 0) k.sonMs else min(k.sonMs, a.sonMs)
-        return if (s - b < 100) null else b..s
+        val et = a.etraf.filter { it.metin.isNotBlank() }
+        if (k.foto || a.zemin.isNotEmpty() || a.cizgi.isNotEmpty() || (a.metin.isBlank() && et.isEmpty())) return k.basMs..k.sonMs
+        fun ar(b0: Long, s0: Long): LongRange? { val b = max(k.basMs, b0); val s = if (s0 < 0) k.sonMs else min(k.sonMs, s0); return if (s - b < 100) null else b..s }
+        val l = et.mapNotNull { ar(it.basMs, it.sonMs) } + listOfNotNull(if (a.metin.isBlank()) null else ar(a.basMs, a.sonMs))      // 5.79: hepsini kapsayan aralık
+        return if (l.isEmpty()) null else l.minOf { it.first }..l.maxOf { it.last }
     }
     /** Taranacak aralık: gereken süre + uçlarda pay (küçük ayarda yeniden tarama istemesin); ekranda seçilen nesnenin anı da içinde kalır. */
     fun taranacak(a: Arkada, k: Klip): LongRange {
@@ -190,9 +193,13 @@ object Arka {
         if (ms < b || ms > s) return 0f
         if (tam) return 1f
         // yazı bütün klip boyunca ise sonda solmaz (klibin kendi geçişi vardır); başta kısa bir belirme
-        val g = ((ms - b) / GIR).coerceIn(0f, 1f); val c = if (a.sonMs < 0 || a.sonMs >= ks) 1f else ((s - ms) / CIK).coerceIn(0f, 1f)
+        val g = if (a.stil == "akan2" && a.yazil) 1f else ((ms - b) / GIR).coerceIn(0f, 1f); val c = if (a.sonMs < 0 || a.sonMs >= ks) 1f else ((s - ms) / CIK).coerceIn(0f, 1f)
         val f = min(g, c); return f * f * (3f - 2f * f)
     }
+
+    /** 5.79: yazının o andaki görseli (yazılarak geliyorsa gelen kadarı). ms: yaziAlfa ile aynı zaman; tam: durağan önizleme. */
+    fun yaziKare(y: ArkaYaziResim, a: Arkada, k: Klip, ms: Long, tam: Boolean): Bitmap { val g = y.gelis; if (g == null || tam) return y.bmp
+        return g.kare((ms - max(if (k.foto) 0L else k.basMs, a.basMs)).toFloat()) }
 
     /** Yazının karedeki yeri: merkez ve yarı boyutlar (0…1, y aşağı) + ölçek (takipte nesneyle büyür). */
     class Yer(val cx: Float, val cy: Float, val hw: Float, val hh: Float, val olcek: Float, val tabanX: Float, val tabanY: Float)
@@ -248,7 +255,7 @@ object Arka {
         var y: Yer? = null
         if (yazi != null) {
             y = yer(a, k, m, ms, an, bas, yazi, W, H)
-            if (alfa > 0.004f) c.drawBitmap(yazi.bmp, null, RectF((y.cx - y.hw) * w, (y.cy - y.hh) * h, (y.cx + y.hw) * w, (y.cy + y.hh) * h),
+            if (alfa > 0.004f) c.drawBitmap(yaziKare(yazi, a, k, ms, tam), null, RectF((y.cx - y.hw) * w, (y.cy - y.hh) * h, (y.cx + y.hw) * w, (y.cy + y.hh) * h),
                 Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = (alfa * 255).roundToInt() })
         }
         if (m != null) {
@@ -288,7 +295,7 @@ object Arka {
 
 /** Hazır yazı görseli ve karedeki yarı boyutları (0…1). */
 class ArkaYaziResim(val bmp: Bitmap, val hw: Float, val hh: Float, /** yazının kendi yarı eni (bant hariç) */ val yw: Float = hw,
-                    /** 5.59: yerleşimde sayılan yarı boy — uzun bantta eğimin uçlarda eklediği yükseklik sayılmaz */ val yh: Float = hh)
+                    /** 5.59: yerleşimde sayılan yarı boy — uzun bantta eğimin uçlarda eklediği yükseklik sayılmaz */ val yh: Float = hh, /** 5.79: yazılarak gelen yazı */ val gelis: YaziGelis? = null)
 
 /** Yazıyı seçilen stilde çizer. Her satır karenin enine yayılır (örnekteki gibi büyük, satırlar sıkı). */
 object ArkaYazi {
@@ -320,6 +327,11 @@ object ArkaYazi {
     fun ciz(a: Arkada, W0: Int, H0: Int): ArkaYaziResim? {
         var l = satirlar(a.metin, a.stil); if (l.isEmpty()) return null
         if (a.stil == "kontur" && l.size == 1) l = listOf(l[0], l[0], l[0])
+        if (a.stil == "akan2") {
+            val W = min(W0, 1440).toFloat(); val H = W * H0 / W0; val kisa = min(W, H); val b = a.boyut.coerceIn(0.3f, 1.6f); val gr = ((0.75f * a.golge.coerceIn(0f, 1f) * 255).roundToInt() shl 24)
+            val y = AkanCiz.kur(l, kisa * 0.42f * b, min(W * (if (a.takip) 0.62f else 0.88f), H * 1.5f) * b, a.renk.toInt(), a.renk2.toInt(), a.darbe, a.yazil, a.golge, gr, H * 0.8f) ?: return null
+            return ArkaYaziResim(y.tam, y.gen / W / 2f, y.yuk / H / 2f, gelis = if (a.yazil) y else null)
+        }
         val bant = Arka.bantMi(a.stil); val uzun = a.stil == "bant_uzun"
         val W = min(W0, if (uzun) 1080 else 1440).toFloat(); val H = W * H0 / W0       // 4K'da bellek: yazı 1440 ölçeğinde çizilir, karede büyütülür
         val kisa = min(W, H); val tf = tip(a.stil)

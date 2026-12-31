@@ -227,7 +227,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 val (tur, id) = ekSec!!; val k = p.klipler[ekI]; val b0 = vm.baslangic(ekI) - KlipEk.lo(k)
                 val basi = b0 + ekAr.first; val sonu = b0 + ekAr.second
                 AD("degistir", "Düzenle", renk = Renk.turuncu) { vm.sec(ekI); vm.git(basi); acPanel(tur, ekI) }
-                if (tur == "arkada") k.arkada?.let { a ->
+                if (tur == "arkada" || KlipEk.etrafMi(tur)) k.arkada?.let { a ->
                     val ilerleme by vm.arkaIlerleme.collectAsState()
                     val eksik by produceState(false, a, k.basMs, k.sonMs) { value = withContext(Dispatchers.IO) { Arka.eksik(a, k, ArkaMaske.al(a.maske)) } }
                     ilerleme?.let { (f, _) -> AD("kapat", "İptal · %${(f * 100).roundToInt()}", renk = Renk.turuncu) { vm.arkaIptal() } }
@@ -240,7 +240,7 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                 AD("kapat", "Bırak", renk = tonRenk(5, "")) { ekSec = null }
                 AD("sil", if (silOnay) "Emin misin?" else "Kaldır", renk = Renk.kirmizi) {
                     if (silOnay) { silOnay = false; ekSec = null
-                        if (tur == "arkada") vm.arkaKaldir(id) else { vm.klipGuncelleId(id) { it.copy(takip = null) }; vm.mesaj.value = "Takip yazısı kaldırıldı · geri al ile döner" }
+                        if (tur == "arkada") vm.arkaKaldir(id) else if (KlipEk.etrafMi(tur)) vm.etrafSil(id, tur.removePrefix(KlipEk.ETRAF)) else { vm.klipGuncelleId(id) { it.copy(takip = null) }; vm.mesaj.value = "Takip yazısı kaldırıldı · geri al ile döner" }
                     } else silOnay = true
                 }
             } else if (altO != null) {
@@ -522,14 +522,29 @@ fun CokluCizelge(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
                         }
                     }
                     // ---- 5.56: arkada yazı / renkli arka plan ----
-                    val arkaK = p.klipler.indices.filter { p.klipler[it].arkada?.etkin == true }
+                    val arkaK = p.klipler.indices.filter { p.klipler[it].arkada?.asil == true }
                     if (arkaK.isNotEmpty()) IzSatiri("arkada", "Arkada yazı", SATIR, Color(0xFF9EC3EE), onClick = { val i = arkaK.firstOrNull { it > secKlip } ?: arkaK.first(); vm.sec(i); acPanel("arkada", i) }) {
                         var bas = 0L
                         for (i in p.klipler.indices) {
                             val zk = p.zKlip(i); val b0 = bas; bas += zk.sureMs
-                            val k = p.klipler[i]; val a = k.arkada?.takeIf { it.etkin } ?: continue
+                            val k = p.klipler[i]; val a = k.arkada?.takeIf { it.asil } ?: continue
                             val ar = KlipEk.aralik(k, zk, "arkada") ?: continue
                             EkYazi("arkada", i, b0 - KlipEk.lo(k), ar, a.metin.lines().filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Renkli arka plan" }, Color(0xFF9EC3EE))
+                        }
+                    }
+                    // ---- 5.79: etrafındaki yazılar — aynı klipteki her yazının kendi satırı ----
+                    val etSira = p.klipler.maxOfOrNull { k -> k.arkada?.etraf?.count { it.metin.isNotBlank() } ?: 0 } ?: 0
+                    for (n in 0 until etSira) key("etraf$n") {
+                        fun yazi(i: Int) = p.klipler[i].arkada?.etraf?.filter { it.metin.isNotBlank() }?.getOrNull(n)
+                        val l = p.klipler.indices.filter { yazi(it) != null }
+                        IzSatiri("etraf", if (etSira > 1) "Etrafında ${n + 1}" else "Etrafında", SATIR, Color(0xFFE8B48A), onClick = { val i = l.firstOrNull { it > secKlip } ?: l.first(); vm.sec(i); acPanel(KlipEk.ETRAF + yazi(i)!!.id, i) }) {
+                            var bas = 0L
+                            for (i in p.klipler.indices) {
+                                val zk = p.zKlip(i); val b0 = bas; bas += zk.sureMs
+                                val e = yazi(i) ?: continue; val k = p.klipler[i]; val tur = KlipEk.ETRAF + e.id
+                                val ar = KlipEk.aralik(k, zk, tur) ?: continue
+                                EkYazi(tur, i, b0 - KlipEk.lo(k), ar, e.metin.lines().filter { it.isNotBlank() }.joinToString(" "), Color(0xFFE8B48A))
+                            }
                         }
                     }
                     // ---- 4.73: hazır öğeler — her biri kendi satırında (giriş başlığı, açılış efekti, özet, abone, kapanış, logo, altyazı) ----
@@ -1310,14 +1325,14 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
     val arkaSecimde by vm.arkaSecimde.collectAsState()
     LaunchedEffect(arkaSecimde) { if (arkaSecimde) ekPanel = null }
     val arkaFirca by vm.arkaFirca.collectAsState()
-    LaunchedEffect(arkaFirca) { if (arkaFirca != null && ekPanel?.first == "arkada") { ekPanel = null; misafirAc("metin", "arkada", null) } }   // 5.57: fırça önizlemede çalışır; ayarları altta sayfa olarak kalır
+    LaunchedEffect(arkaFirca) { if (arkaFirca != null && (ekPanel?.first == "arkada" || ekPanel?.first?.startsWith(KlipEk.ETRAF) == true)) { ekPanel = null; misafirAc("metin", "arkada", null) } }   // 5.57: fırça önizlemede çalışır; ayarları altta sayfa olarak kalır
     LaunchedEffect(takipSecimde) { if (takipSecimde) ekPanel = null }      // nokta seçimi önizlemede yapılır
     ekPanel?.let { (tur, i) ->
         val k = p.klipler.getOrNull(i)
         if (k == null) ekPanel = null
         else Dialog(onDismissRequest = { ekPanel = null }) {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(14.dp)).background(Renk.zemin).verticalScroll(rememberScrollState()).padding(8.dp)) {
-                if (tur == "takip") PanelTakip(vm, k) else if (tur == "arkada") PanelArkada(vm, k) else EskiKlipYazisi(vm, k, i)   // 3.53: yazılar tek veri (katman); eski klip yazısı taşınır
+                if (tur == "takip") PanelTakip(vm, k) else if (tur == "arkada" || KlipEk.etrafMi(tur)) PanelArkada(vm, k) else EskiKlipYazisi(vm, k, i)   // 3.53: yazılar tek veri (katman); eski klip yazısı taşınır
                 Dugme("Tamam", Modifier.fillMaxWidth().padding(top = 6.dp)) { ekPanel = null }
             }
         }
@@ -1337,7 +1352,7 @@ fun KatmanBolumu(vm: EditorDurum, p: Proje, acMuzik: () -> Unit, acSes: () -> Un
             if (acik && cizelgeli) {
                 if (p.klipler.isEmpty()) Text("Önce Düzenle › Ekle ile en az bir klip ekle.", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                 else {
-                    CokluCizelge(vm, p, acMuzik, acSes, Modifier.fillMaxWidth().height(Duzen.katmanYuk.dp), acKapak, { tur, i -> ekPanel = tur to i }, ekle, ayarAc = misafirAc)
+                    CokluCizelge(vm, p, acMuzik, acSes, Modifier.fillMaxWidth().height(Duzen.katmanYuk.dp), acKapak, { tur, i -> if (KlipEk.etrafMi(tur)) { vm.arkaSekme.value = "etraf"; vm.etrafSecili.value = tur.removePrefix(KlipEk.ETRAF) } else if (tur == "arkada") vm.arkaSekme.value = "arka"; ekPanel = tur to i }, ekle, ayarAc = misafirAc)
                     Box(Modifier.fillMaxWidth().height(22.dp)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(onDragEnd = { Duzen.katmanYukKaydet(ctx) }) { ch, d ->

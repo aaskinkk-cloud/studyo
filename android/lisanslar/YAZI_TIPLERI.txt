@@ -13,3 +13,5 @@ Kaynak: Google Fonts (@expo-google-fonts paketleri). Ücretsiz; uygulama içinde
 Kaynak: github.com/google/fonts; değişken yazılar sabit ağırlığa çevrildi, Latin + Latin Genişletilmiş (Türkçe) alt kümesi alındı.
 
 5.78 — Akan (takip yazısı ve Arkada › Akan yazı): Damion (damion.ttf), The Damion Project Authors, SIL Open Font License 1.1; lisans OFL-damion.txt. Kaynak: github.com/google/fonts.
+
+5.79 — Hepsi SIL Open Font License 1.1, kaynak github.com/google/fonts: Mea Culpa (mea_culpa.ttf; OFL-mea_culpa.txt), Yesteryear (yesteryear.ttf; OFL-yesteryear.txt), Cormorant Garamond Italic (cormorant_italik.ttf; 700 ağırlıkta sabitlenmiş, Latin harflerine indirilmiş kopya; OFL-cormorant.txt).

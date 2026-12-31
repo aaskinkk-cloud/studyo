@@ -51,10 +51,14 @@ object Yazilar {
     val kaushan by lazy { yukle(R.font.kaushan_script, Typeface.create("cursive", Typeface.BOLD)) }
     // 5.78: Akan — Damion (SIL OFL, Türkçe harfler dahil): Ahmet'in videosundaki "Selam Olsun" fırça yazısına en yakın (takip + arkada)
     val damion by lazy { yukle(R.font.damion, Typeface.create("cursive", Typeface.BOLD)) }
+    // 5.79: hepsi SIL OFL, Türkçe harfler tam — Akan (yeni): Yesteryear, kalın-ince gerçek fırça · Fısıltı: Mea Culpa, ince mürekkep el yazısı · Alıntı: Cormorant Garamond 700 italik (değişken yazıdan sabitlenmiş kopya)
+    val yesteryear by lazy { yukle(R.font.yesteryear, Typeface.create("cursive", Typeface.BOLD)) }
+    val fisilti by lazy { yukle(R.font.mea_culpa, Typeface.create("cursive", Typeface.NORMAL)) }
+    val alinti by lazy { yukle(R.font.cormorant_italik, Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)) }
     /** Takip yazısının yazı tipi; null = eski görünüm (sistem yazısı). */
     fun takip(ad: String): Typeface? = when (ad) {
         "kalem" -> caveat; "el" -> patrick; "defter" -> kalam; "daktilo" -> courier
-        "sade" -> nunito; "zarif" -> playfair; "manset" -> bebas; "akan" -> damion; else -> null
+        "sade" -> nunito; "zarif" -> playfair; "manset" -> bebas; "akan" -> damion; "akan2" -> yesteryear; "fisilti" -> fisilti; "alinti" -> alinti; else -> null
     }
 
     /** Web'deki aile + ağırlık eşlemesi: COND = Barlow Condensed, GEO = Montserrat, ANTON. */

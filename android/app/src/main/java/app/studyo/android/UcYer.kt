@@ -32,6 +32,10 @@ object UcYer {
 /** 5.68: klibin içinde duran yazılar (tur: arkada | takip) — çizelgede tutulup taşınır. Zamanlar kaynağın zamanı (ms); fotoğrafta fotoğrafın kendi zamanı.
  *  zk: klibin ekrandaki hali (Proje.zKlip; geçiş örtüşmesi düşülmüş). */
 object KlipEk {
+    /** 5.79: Etrafında yazılarının türü "etraf:<yazı kimliği>" (bir klipte birden çok olabilir). */
+    const val ETRAF = "etraf:"
+    fun etrafMi(tur: String) = tur.startsWith(ETRAF)
+    fun etraf(k: Klip, tur: String): EtrafYazi? = k.arkada?.etraf?.firstOrNull { ETRAF + it.id == tur && it.metin.isNotBlank() }
     fun lo(k: Klip): Long = if (k.foto) 0L else k.basMs
     fun hi(k: Klip, zk: Klip): Long = lo(k) + zk.sureMs
 
@@ -39,8 +43,8 @@ object KlipEk {
     fun aralik(k: Klip, zk: Klip, tur: String): Pair<Long, Long>? {
         val lo = lo(k); val hi = hi(k, zk)
         val (b, s) = when (tur) {
-            "arkada" -> { val a = k.arkada?.takeIf { it.etkin } ?: return null; if (a.metin.isBlank()) lo to hi else a.basMs to (if (a.sonMs < 0) hi else a.sonMs) }
-            else -> { val t = k.takip ?: return null; t.basMs to Katman.takipSon(t) }
+            "arkada" -> { val a = k.arkada?.takeIf { it.asil } ?: return null; if (a.metin.isBlank()) lo to hi else a.basMs to (if (a.sonMs < 0) hi else a.sonMs) }
+            else -> if (etrafMi(tur)) { val e = etraf(k, tur) ?: return null; e.basMs to (if (e.sonMs < 0) hi else e.sonMs) } else { val t = k.takip ?: return null; t.basMs to Katman.takipSon(t) }
         }
         val x = b.coerceAtLeast(lo); val y = s.coerceAtMost(hi)
         return if (y - x < 100) null else x to y
@@ -51,14 +55,17 @@ object KlipEk {
         val lo = lo(k); val hi = hi(k, zk)
         return when (tur) {
             "arkada" -> k.copy(arkada = k.arkada?.let { a -> a.copy(basMs = if (bas == null) a.basMs else if (bas <= lo + 20) 0L else bas, sonMs = if (son == null) a.sonMs else if (son >= hi - 20) -1L else son) })
-            else -> k.copy(takip = k.takip?.let { t -> t.copy(basMs = bas ?: t.basMs, sonMs = if (son == null) t.sonMs else if (son >= hi - 20) (if (k.foto) hi else k.sonMs) else son) })
+            else -> if (etrafMi(tur)) k.copy(arkada = k.arkada?.let { a -> a.copy(etraf = a.etraf.map { e -> if (ETRAF + e.id != tur) e else e.copy(basMs = if (bas == null) e.basMs else if (bas <= lo + 20) 0L else bas, sonMs = if (son == null) e.sonMs else if (son >= hi - 20) -1L else son) }) })
+                else k.copy(takip = k.takip?.let { t -> t.copy(basMs = bas ?: t.basMs, sonMs = if (son == null) t.sonMs else if (son >= hi - 20) (if (k.foto) hi else k.sonMs) else son) })
         }
     }
 
     /** Fotoğraf ofs ms'den bölününce ikinci parçadaki yazı aynı anda görünmeye devam eder (videoda zaman kaynağa bağlı, gerek yok). */
     fun fotoBol(k: Klip, ofs: Long): Klip { val a = k.arkada ?: return k
-        if (!k.foto || (a.basMs <= 0 && a.sonMs < 0)) return k
-        return k.copy(arkada = a.copy(basMs = (a.basMs - ofs).coerceAtLeast(0), sonMs = if (a.sonMs < 0) -1 else (a.sonMs - ofs).coerceAtLeast(0))) }
+        if (!k.foto || (a.basMs <= 0 && a.sonMs < 0 && a.etraf.all { it.basMs <= 0 && it.sonMs < 0 })) return k
+        fun b(x: Long) = (x - ofs).coerceAtLeast(0)
+        fun s(x: Long) = if (x < 0) -1L else (x - ofs).coerceAtLeast(0)
+        return k.copy(arkada = a.copy(basMs = b(a.basMs), sonMs = s(a.sonMs), etraf = a.etraf.map { it.copy(basMs = b(it.basMs), sonMs = s(it.sonMs)) })) }
 }
 
 /** 5.71: "Kadrajı doldur"un görünür sonucu olur mu — klibin en/boy oranı video biçiminden farklı mı (Android'siz; UcYerTest ile sınanır). */

@@ -118,7 +118,7 @@ object Katman {
     }
 
     /** 4.95: el yazısı tipleri aynı punto ile küçük görünür — gözle eşit boyuta getirir. */
-    fun takipBoyCarpani(t: Takip): Float = when (t.yaziTipi) { "kalem" -> 1.3f; "el" -> 1.12f; "defter" -> 1.08f; "manset" -> 1.18f; "akan" -> 1.3f; else -> 1f }
+    fun takipBoyCarpani(t: Takip): Float = when (t.yaziTipi) { "kalem" -> 1.3f; "el" -> 1.12f; "defter" -> 1.08f; "manset" -> 1.18f; "akan" -> 1.3f; "akan2" -> 1.25f; "fisilti" -> 1.5f; "alinti" -> 1.15f; else -> 1f }
 
     /** 4.94: Enter her zaman böler; satirOto açıksa uzun satır kelime sınırından dengeli bölünür. */
     fun takipSatirlar(s: String, p: Paint, enGen: Float, oto: Boolean): List<String> {
@@ -144,13 +144,20 @@ object Katman {
         return out
     }
 
+    private val INCE = setOf("akan", "akan2", "fisilti", "alinti")
+    /** 5.79: çizgisiz ve kutusuz yeni Akan — fırça darbeli, yazılarak gelir. */
+    private fun akanTakip(t: Takip, W: Int, H: Int): YaziGelis? {
+        val boy = t.boyut * min(W, H) * takipBoyCarpani(t); val enGen = takipEnGen(t, W); val p = Paint().apply { typeface = Yazilar.yesteryear; textSize = boy }
+        val sat = takipSatirlar(t.metin, p, enGen, t.satirOto) + takipSatirlar(t.alt, p, enGen, t.satirOto)
+        return AkanCiz.kur(sat, boy, if (t.satirOto) null else W * 0.92f, t.renk.toInt(), t.cizgiRenk.toInt(), t.darbe, t.yazil, 1f, 0x99000000.toInt(), H * 0.9f)
+    }
     fun takipYazisi(t: Takip, W: Int, H: Int): Bitmap? {
         if (t.metin.isBlank()) return null
         val k = min(W, H).toFloat()
         val boy = t.boyut * k * takipBoyCarpani(t)
         val enGen = takipEnGen(t, W)
         val tip = Yazilar.takip(t.yaziTipi)
-        val akan = t.yaziTipi == "akan"; val sat = if (akan) 0.68f else 1.04f; val sade = t.kutu || akan   // 5.78: akan yazıda kalın siyah kenar yok, yalnız yumuşak gölge
+        val akan = t.yaziTipi in INCE; val sat = when (t.yaziTipi) { "akan", "akan2" -> 0.68f; "fisilti" -> 0.72f; "alinti" -> 0.86f; else -> 1.04f }; val sade = t.kutu || akan   // 5.78: fırça ve ince el yazısında kalın siyah kenar yok, yalnız yumuşak gölge
         // Enter'lar korunur; satirOto kapalıysa StaticLayout yalnız çok uzun satırı (kare kenarında) böler
         return Cizim.bloklar(listOf(
             Blok(t.metin.trim(), boy, t.renk.toInt(), zemin = if (t.kutu) 0xB3000000.toInt() else null, kontur = if (sade) 0f else boy * 0.14f, golge = if (t.kutu) null else 0xAA000000.toInt(), tip = tip, satir = sat),
@@ -161,10 +168,11 @@ object Katman {
     /** Çizgili takip yazısı: iki yön (sağa / sola açılan) bitmap ve her birinde noktanın piksel yeri.
      *  sabit = kullanıcı yeri seçti (sol/üst/sağ): yalnız [sag] kullanılır. yer: kutulu stilde yerleşim. */
     class TakipGorsel(val sag: Bitmap, val sagX: Float, val sagY: Float, val sol: Bitmap, val solX: Float, val solY: Float, val kutu: Boolean = false,
-                      val sabit: Boolean = false, val yer: String = "oto", val ofsX: Float = 0f, val ofsY: Float = 0f)
+                      val sabit: Boolean = false, val yer: String = "oto", val ofsX: Float = 0f, val ofsY: Float = 0f, /** 5.79: yazılarak gelen yazı */ val gelis: YaziGelis? = null)
 
     fun takipGorsel(t: Takip, W: Int, H: Int): TakipGorsel? {
         if (t.metin.isBlank()) return null
+        if (t.stil == "kutu" && !t.kutu && t.yaziTipi == "akan2") { val g = akanTakip(t, W, H) ?: return null; return TakipGorsel(g.tam, 0f, 0f, g.tam, 0f, 0f, kutu = true, yer = t.yer, ofsX = t.ofsX, ofsY = t.ofsY, gelis = if (t.yazil) g else null) }
         if (t.stil == "kutu") { val b = takipYazisi(t, W, H) ?: return null; return TakipGorsel(b, 0f, 0f, b, 0f, 0f, kutu = true, yer = t.yer, ofsX = t.ofsX, ofsY = t.ofsY) }
         val yon = when (t.yer) { "sag" -> 1; "sol" -> -1; "ust" -> 0; "elle" -> 2; else -> null }
         if (yon != null) { val (a, ax, ay) = cizgili(t, W, H, yon); return TakipGorsel(a, ax, ay, a, ax, ay, sabit = true, yer = t.yer) }
@@ -214,7 +222,7 @@ object Katman {
         val enGen = takipEnGen(t.copy(yer = when (yon) { 0, 2 -> "ust"; else -> if (t.yer == "oto") "sag" else t.yer }), W)
         val bS = takipSatirlar(t.metin, baslik, enGen, t.satirOto)
         val aS = takipSatirlar(t.alt, altP, enGen, t.satirOto)
-        val BA = boy * (if (t.yaziTipi == "akan") 0.92f else 1.1f); val AA = boy * 0.78f        // satır aralıkları (başlık / alt)
+        val BA = boy * (when (t.yaziTipi) { "akan", "akan2" -> 0.92f; "fisilti" -> 0.9f; "alinti" -> 1f; else -> 1.1f }); val AA = boy * 0.78f        // satır aralıkları (başlık / alt)
         val metinW = max(bS.maxOfOrNull { baslik.measureText(it) } ?: 0f, aS.maxOfOrNull { altP.measureText(it) } ?: 0f)
         val metinH = (if (bS.isEmpty()) 0f else (bS.size - 1) * BA + boy * 1.05f) + aS.size * AA
         val bosluk = boy * 0.28f            // yazı ile çizgi arası
@@ -372,7 +380,8 @@ class TakipBindirme(private val k: Klip, private val t: Takip, private val g: Ka
         val (px, py) = Geometri.ciktiya(k, p.first, p.second, W, H, an(yerel))
         return Katman.takipYerlesimG(g, px, py, W, H)
     }
-    override fun getBitmap(presentationTimeUs: Long): Bitmap = yer(presentationTimeUs)?.bmp ?: g.sag
+    override fun getBitmap(presentationTimeUs: Long): Bitmap { val b = yer(presentationTimeUs)?.bmp ?: return g.sag
+        return g.gelis?.kare((k.basMs + saat.yerelMs(presentationTimeUs) + ofsMs - max(k.basMs, t.basMs)).toFloat()) ?: b }
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
         val y = yer(presentationTimeUs) ?: return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
         return y.ayar(StaticOverlaySettings.Builder(), W, H).build()

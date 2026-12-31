@@ -399,11 +399,37 @@ data class Arkada(
     val cizgi: String = "", val cizgiRenk: Long = 0xFFFFC400, val cizgiKalin: Float = 0.05f, val cizgiIsik: Float = 0.5f,
     /** 5.62: videoda kesim: boş = otomatik (kişi varsa kişi motoru) · kisi · nesne (ML Kit; araba, hayvan, ürün). */
     val kesim: String = "",
+    /** 5.79: "Etrafında" — başın / nesnenin çevresine oturan yazılar (her birinin tarzı, yeri, süresi ayrı). */
+    val etraf: List<EtrafYazi> = emptyList(),
+    /** 5.79: Akan stilinde fırça darbesi (alt çizgi) ve yazılarak geliş. */
+    val darbe: Boolean = true, val yazil: Boolean = true,
 ) {
-    val etkin: Boolean get() = metin.isNotBlank() || ((zemin.isNotEmpty() || cizgi.isNotEmpty()) && maske.isNotEmpty())
+    /** Arkadaki yazı, arka plan ya da ışık çizgisi var mı (Etrafında yazıları hariç). */
+    val asil: Boolean get() = metin.isNotBlank() || ((zemin.isNotEmpty() || cizgi.isNotEmpty()) && maske.isNotEmpty())
+    val etkin: Boolean get() = asil || etraf.any { it.metin.isNotBlank() }
     /** Klibin dosyası değişti (hız, döndürme): eski maske ve kaynak zamanları geçersiz; yazı ve görünüm ayarları kalır, yeniden taranır. */
-    fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1, fircalar = emptyList())
+    fun sifirla() = copy(maske = "", hedefX = -1f, hedefY = -1f, hedefMs = 0, basMs = 0, sonMs = -1, fircalar = emptyList(), etraf = etraf.map { it.copy(basMs = 0, sonMs = -1) })
 }
+
+/** 5.79: başın / nesnenin etrafındaki yazı. Zamanlar kaynağın zamanı (ms); fotoğrafta fotoğrafın kendi zamanı. 0 ve -1 = klip boyunca. */
+@Serializable
+data class EtrafYazi(
+    val id: String = yeniId(), val metin: String = "",
+    /** Alıntıda söyleyenin adı */
+    val kim: String = "",
+    /** fisilti | alinti | kalin | firca */
+    val stil: String = "fisilti",
+    /** sol | sag | tac (başın üstünde yay) */
+    val yer: String = "sol",
+    /** true: kelimeler sırayla gelir */
+    val kelime: Boolean = true,
+    /** Kendiliğinden bulunan boyun çarpanı ve başa uzaklık (0…1) */
+    val boyut: Float = 1f, val uzak: Float = 0.25f,
+    val renk: Long = 0xFFFFFDF8, val renk2: Long = 0xFFF2C978,
+    val basMs: Long = 0, val sonMs: Long = -1,
+    /** Parmakla kaydırma (kare oranı) */
+    val ofsX: Float = 0f, val ofsY: Float = 0f,
+)
 
 /** Takip eden yazı: zamanlar KAYNAK dosyanın zamanı (ms; kırpma değişse de kaymaz), konumlar kaynak karede 0…1. */
 @Serializable
@@ -423,8 +449,10 @@ data class Takip(
     val satirOto: Boolean = true,
     /** 4.95: yer = "elle" iken yazı bloğunun merkezi, noktaya göre kaydırma (kare genişliği / yüksekliği oranı). Parmakla taşınır. */
     val ofsX: Float = 0f, val ofsY: Float = 0f,
-    /** 4.95: yazı tipi: standart | kalem | el | defter | daktilo | sade | zarif | manset | akan */
+    /** 4.95: yazı tipi: standart | kalem | el | defter | daktilo | sade | zarif | manset | akan2 | akan | fisilti | alinti */
     val yaziTipi: String = "standart",
+    /** 5.79: Akan'da (akan2, çizgisiz) fırça darbesi ve yazılarak geliş */
+    val darbe: Boolean = true, val yazil: Boolean = true,
 )
 
 /** Nesne katmanı: fotoğraftan kesilmiş saydam PNG; konum kare içinde 0…1 (merkez), genişlik karenin oranı, zaman çizelgesinde aralık. */

@@ -64,6 +64,11 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             return@Kart
         }
         if (firca == id && a.maske.isNotEmpty()) { FircaAyarlari(vm, k, a); return@Kart }
+        // 5.79: Arkasında · Etrafında (yazı başın ya da nesnenin çevresine oturur)
+        val sekme by vm.arkaSekme.collectAsState()
+        LaunchedEffect(id) { if (!a.asil && a.etraf.any { it.metin.isNotBlank() }) vm.arkaSekme.value = "etraf" else if (a.asil && a.etraf.isEmpty()) vm.arkaSekme.value = "arka" }
+        Secenekler(listOf("arka" to "Arkasında", "etraf" to "Etrafında"), sekme, sutun = 2) { v -> vm.arkaSekme.value = v }
+        if (sekme == "etraf") { EtrafIcerik(vm, k, a); return@Kart }
         fun tara() { vm.arkaDegis(id) { it }; vm.arkaTara(listOf(id)) }
 
         // ---- yazı ----
@@ -85,36 +90,7 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             }
         }
 
-        // ---- kişi / nesne ----
-        val maske by produceState<ArkaMaske?>(null, a.maske) { value = withContext(Dispatchers.IO) { ArkaMaske.al(a.maske) } }
-        val gerek = Arka.gerekli(a, k)
-        val eksik = maske?.let { m -> !k.foto && gerek != null && (!m.kapsar(gerek.first) || !m.kapsar(gerek.last - 100)) } == true
-        if (a.maske.isEmpty() || eksik) {
-            Dugme("Kişiyi / nesneyi bul ve arkaya koy", Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
-            if (eksik) Text("Taranmamış bölüm var (yazı süresi ya da klip uzamış, arka plan eklenmiş); yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
-            else if (a.metin.isNotBlank()) Text("Yazı şu an önde. Düğmeye basınca klip bir kez taranır ve yazı arkaya geçer.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
-            // 5.67: ne kadarının taranacağı önceden yazılır
-            if (!k.foto && a.metin.isNotBlank() && k.sonMs - k.basMs > 10_000) { val ar = Arka.taranacak(a, k); val tam = ar.last - ar.first >= k.sonMs - k.basMs - 200
-                Text(if (!tam) "Yalnız yazının göründüğü bölüm taranır: ${sureOndalik(ar.last - ar.first)} / ${sureOndalik(k.sonMs - k.basMs)}"
-                    else if (a.zemin.isNotEmpty() || a.cizgi.isNotEmpty()) "Arka plan ya da ışık çizgisi açık: klibin tamamı taranır (${sureOndalik(k.sonMs - k.basMs)})"
-                    else "Klibin tamamı taranır (${sureOndalik(k.sonMs - k.basMs)}). Daha hızlı olsun diye önce aşağıdan Yazı başlangıcı ve Yazı bitişi'ni seç; yalnız o aralık taranır.",
-                    color = if (tam) Renk.turkuaz else Renk.yesil, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp)) }
-        }
-        if (!eksik && !k.foto && (maske?.surum ?: 5) < 4) {
-            Dugme("Yeniden tara · yeni kişi motoru", Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
-            Text("Bu klip eski yöntemle kesilmiş. Yeni motorda kenar titremez, delik ve fazlalık çok azalır.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
-        }
-        DugmeSirasi(*listOfNotNull(
-            "Nesneyi ekranda seç" to { vm.arkaDegis(id) { it }; vm.player.pause(); vm.arkaSecimde.value = true },
-            if (a.hedefX >= 0f) "Öndeki her şey" to { vm.arkaDegis(id) { it.copy(hedefX = -1f, hedefY = -1f, fircalar = emptyList()) }; tara() } else if (a.maske.isNotEmpty()) "Yeniden tara" to { tara() } else null,
-        ).toTypedArray())
-
-        if (!k.foto) {
-            Text("Kesim", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-            Secenekler(listOf("" to "Otomatik", "kisi" to "Kişi", "nesne" to "Nesne"), a.kesim, sutun = 3) { v -> if (v != a.kesim) { vm.arkaDegis(id) { it.copy(kesim = v) }; if (a.maske.isNotEmpty()) tara() } }
-        }
-        if (a.maske.isNotEmpty()) GenisDugme(if (a.fircalar.isEmpty()) "Düzeltme fırçası · eksiği doldur, fazlayı sil" else "Düzeltme fırçası · ${a.fircalar.size} darbe", "firca", Modifier.padding(vertical = 4.dp)) {
-            vm.player.pause(); vm.arkaFirca.value = id }
+        KisiNesne(vm, k, a, false)
 
         // ---- hareket ----
         Text("Hareket", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
@@ -127,11 +103,15 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
         }
         Kaydirici("Boyut", a.boyut, 0.3f..1.6f, { "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(boyut = v) } }
         val s = Arka.stil(a.stil)
-        Text(if (s.iki) "Renk · 1. satır" else "Renk", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(if (s.iki && s.kod != "akan2") "Renk · 1. satır" else "Renk", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         RenkSirasi(a.renk) { r -> vm.arkaDegis(id) { it.copy(renk = r) } }
         if (s.iki) {
-            Text("Renk · 2. satır", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(if (s.kod == "akan2") "Renk · fırça darbesi" else "Renk · 2. satır", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             RenkSirasi(a.renk2) { r -> vm.arkaDegis(id) { it.copy(renk2 = r) } }
+        }
+        if (s.kod == "akan2") {
+            AnahtarSatiri("Fırça darbesi", a.darbe) { v -> vm.arkaDegis(id) { it.copy(darbe = v) } }
+            AnahtarSatiri("Yazılarak gelsin", a.yazil) { v -> vm.arkaDegis(id) { it.copy(yazil = v) } }
         }
         Kaydirici("Gölge", a.golge, 0f..1f, { if (it < 0.03f) "yok" else "%${(it * 100).roundToInt()}" }) { v -> vm.arkaDegis(id) { it.copy(golge = v) } }
 
@@ -175,12 +155,49 @@ fun PanelArkada(vm: EditorDurum, k: Klip) {
             }
         }
         if (a.metin.isNotBlank()) Text("✋ Ekranda yazıyı tutup taşı · iki parmakla büyüt", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-        if (k.arkada != null) DugmeSirasi(*listOfNotNull(
+        if (k.arkada?.asil == true) DugmeSirasi(*listOfNotNull(
             if (a.y >= 0f) "Yeri otomatik" to { vm.arkaDegis(id) { it.copy(x = 0.5f, y = -1f) } } else null,
             "Arkada yazıyı kaldır" to { vm.arkaKaldir(id) },
         ).toTypedArray())
         AcilirNot("Klip bir kez taranır; öndeki kişi ya da nesne telefonda ayrılır, video dışarı gitmez. Yazı, stil ve arka plan sonra yeniden taramadan değişir. Kişilerde kişi motoru, araba, hayvan ya da üründe nesne kesimi çalışır; yanlış seçerse Kesim satırından değiştir. Kalabalık karede önde kalacak olanı \"Nesneyi ekranda seç\" ile dokunarak belirle. En temiz kenar, arka plandan belirgin ayrılan kişilerde çıkar.")
     }
+}
+
+/** Kişiyi / nesneyi bulma, seçme, kesim türü ve düzeltme fırçası — Arkasında ve Etrafında ortak (aynı tarama). */
+@Composable
+internal fun KisiNesne(vm: EditorDurum, k: Klip, a: Arkada, etraf: Boolean) {
+    val id = k.id
+    fun tara() { vm.arkaDegis(id) { it }; vm.arkaTara(listOf(id)) }
+    val maske by produceState<ArkaMaske?>(null, a.maske) { value = withContext(Dispatchers.IO) { ArkaMaske.al(a.maske) } }
+    val gerek = Arka.gerekli(a, k)
+    val eksik = maske?.let { m -> !k.foto && gerek != null && (!m.kapsar(gerek.first) || !m.kapsar(gerek.last - 100)) } == true
+    if (a.maske.isEmpty() || eksik) {
+        Dugme(if (etraf) "Başı / nesneyi bul, yazıyı etrafına oturt" else "Kişiyi / nesneyi bul ve arkaya koy", Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
+        if (eksik) Text("Taranmamış bölüm var (yazı süresi ya da klip uzamış, arka plan eklenmiş); yeniden tara.", color = Renk.turkuaz, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        else if (etraf) Text("Yazının yeri şu an örnek. Düğmeye basınca klip bir kez taranır; yazı başın kavisine oturur ve onunla gider.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        else if (a.metin.isNotBlank()) Text("Yazı şu an önde. Düğmeye basınca klip bir kez taranır ve yazı arkaya geçer.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        // 5.67: ne kadarının taranacağı önceden yazılır
+        if (!k.foto && (a.metin.isNotBlank() || a.etraf.any { it.metin.isNotBlank() }) && k.sonMs - k.basMs > 10_000) { val ar = Arka.taranacak(a, k); val tam = ar.last - ar.first >= k.sonMs - k.basMs - 200
+            Text(if (!tam) "Yalnız yazının göründüğü bölüm taranır: ${sureOndalik(ar.last - ar.first)} / ${sureOndalik(k.sonMs - k.basMs)}"
+                else if (a.zemin.isNotEmpty() || a.cizgi.isNotEmpty()) "Arka plan ya da ışık çizgisi açık: klibin tamamı taranır (${sureOndalik(k.sonMs - k.basMs)})"
+                else "Klibin tamamı taranır (${sureOndalik(k.sonMs - k.basMs)}). Daha hızlı olsun diye önce aşağıdan Yazı başlangıcı ve Yazı bitişi'ni seç; yalnız o aralık taranır.",
+                color = if (tam) Renk.turkuaz else Renk.yesil, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp)) }
+    }
+    if (!eksik && !k.foto && (maske?.surum ?: 5) < 4) {
+        Dugme("Yeniden tara · yeni kişi motoru", Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { tara() }
+        Text("Bu klip eski yöntemle kesilmiş. Yeni motorda kenar titremez, delik ve fazlalık çok azalır.", color = Renk.soluk, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+    DugmeSirasi(*listOfNotNull(
+        "Nesneyi ekranda seç" to { vm.arkaDegis(id) { it }; vm.player.pause(); vm.arkaSecimde.value = true },
+        if (a.hedefX >= 0f) "Öndeki her şey" to { vm.arkaDegis(id) { it.copy(hedefX = -1f, hedefY = -1f, fircalar = emptyList()) }; tara() } else if (a.maske.isNotEmpty()) "Yeniden tara" to { tara() } else null,
+    ).toTypedArray())
+
+    if (!k.foto) {
+        Text("Kesim", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Secenekler(listOf("" to "Otomatik", "kisi" to "Kişi", "nesne" to "Nesne"), a.kesim, sutun = 3) { v -> if (v != a.kesim) { vm.arkaDegis(id) { it.copy(kesim = v) }; if (a.maske.isNotEmpty()) tara() } }
+    }
+    if (a.maske.isNotEmpty()) GenisDugme(if (a.fircalar.isEmpty()) "Düzeltme fırçası · eksiği doldur, fazlayı sil" else "Düzeltme fırçası · ${a.fircalar.size} darbe", "firca", Modifier.padding(vertical = 4.dp)) {
+        vm.player.pause(); vm.arkaFirca.value = id }
 }
 
 /** 5.57: temizleme fırçası ayarları — önizlemede sürükle; her darbe geri alınabilir. */
@@ -257,7 +274,7 @@ private fun ResimKarti(yol: String, secili: Boolean, sec: () -> Unit) {
 }
 
 @Composable
-private fun RenkSirasi(secili: Long, sec: (Long) -> Unit) {
+internal fun RenkSirasi(secili: Long, sec: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // stilin kendi rengi listede yoksa başa gelir (seçili renk hep görünür)
         (if (secili in ARKA_RENK) ARKA_RENK else listOf(secili) + ARKA_RENK).forEach { r ->

@@ -182,7 +182,7 @@ private fun Not(m: String) = AcilirNot(m)   // 3.72: bütün açıklamalar kapal
 
 /** 5.58: Arkada önizleme çiziminin girdileri — eşitlikle karşılaştırılır, aynı girdi yeniden çizilmez. */
 private data class ArkaGirdi(val a: Arkada, val k: Klip, val yazi: ArkaYaziResim?, val maske: Pair<String, ArkaMaske?>?, val ms: Long, val s: Float, val tx: Float, val ty: Float, val oynuyor: Boolean, val kare: Bitmap?) { var an: Yuz.An? = null }
-private data class ArkaYaziGirdi(val metin: String, val stil: String, val renk: Long, val renk2: Long, val boyut: Float, val golge: Float, val takip: Boolean, val W: Int, val H: Int) { var a: Arkada? = null }
+private data class ArkaYaziGirdi(val metin: String, val stil: String, val renk: Long, val renk2: Long, val boyut: Float, val golge: Float, val takip: Boolean, val W: Int, val H: Int, val darbe: Boolean = true, val yazil: Boolean = true) { var a: Arkada? = null }
 private class ArkaKaynakKare(val id: String, val ms: Long, val bmp: Bitmap)
 
 /** Önizleme: dışa aktarmadaki bitmaplerin ve geçiş hesabının AYNISI (1080 ölçeğinde çizilip küçültülür). */
@@ -215,6 +215,8 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
     val arkaSecim by vm.arkaSecimde.collectAsState()
     val arkaPanel by vm.arkaPaneli.collectAsState()
     val arkaFirca by vm.arkaFirca.collectAsState()
+    var etSur by remember { mutableStateOf<EtrafYazi?>(null) }        // 5.79: etrafındaki yazı parmakla taşınırken geçici hali
+    val etKutular = remember { ArrayList<Triple<String, androidx.compose.ui.geometry.Rect, EtrafYazi>>() }      // ekrandaki yerleri
     var arkaSur by remember { mutableStateOf<Arkada?>(null) }        // 5.56: parmakla taşınırken / büyütülürken geçici ayar
     val arkaYer = remember { arrayOfNulls<Arka.Yer>(1) }             // yazının o an ekrandaki yeri
     val arkaMk = remember { arrayOfNulls<ArkaMaske>(1) }             // 5.58: önizlemedeki klibin maskesi (dokunulan yer kişi mi)
@@ -452,13 +454,13 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             // 5.56: arkada yazı / renkli arka plan — dışa aktarmadaki ArkaEtki ile aynı hesap (Arka.katman); öteki yazıların altında
             arkaYer[0] = null; arkaMk[0] = null
             val arkA = k?.arkada
-            if (k != null && arkA != null && arkA.etkin && sira < p.klipler.size) key(k.id) {
+            if (k != null && arkA != null && arkA.asil && sira < p.klipler.size) key(k.id) {
                 val ark = arkaSur ?: arkA
                 val ky = kG ?: k
                 val mk by produceState<Pair<String, ArkaMaske?>?>(null, ark.maske) { value = ark.maske to withContext(Dispatchers.IO) { ArkaMaske.al(ark.maske) } }
                 arkaMk[0] = mk?.takeIf { it.first == ark.maske }?.second
                 // 5.58: çizim sırayla ve hep en son duruma göre yapılır; parmakla sürüklerken yarım kalan çizimler görüntüyü bekletmez
-                val yGir by rememberUpdatedState(ArkaYaziGirdi(ark.metin, ark.stil, ark.renk, ark.renk2, ark.boyut, ark.golge, ark.takip, RW, RH).also { it.a = ark })
+                val yGir by rememberUpdatedState(ArkaYaziGirdi(ark.metin, ark.stil, ark.renk, ark.renk2, ark.boyut, ark.golge, ark.takip, RW, RH, ark.darbe, ark.yazil).also { it.a = ark })
                 var yz by remember { mutableStateOf<ArkaYaziResim?>(null) }
                 LaunchedEffect(Unit) { snapshotFlow { yGir }.conflate().collect { g ->
                     yz = withContext(Dispatchers.Default) { runCatching { ArkaYazi.ciz(g.a!!, g.W, g.H) }.onFailure { Kayit.hata("arkada yazı çizimi", it) }.getOrNull() } } }
@@ -598,15 +600,34 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
             takipKutu.fill(Float.NaN)
             if (k != null && t0 != null && !k.foto && sira < p.klipler.size) {
                 val t = takipOfs?.let { o -> t0.copy(yer = "elle", ofsX = o.x, ofsY = o.y) } ?: t0
-                val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, t.yer, t.satirOto, t.ofsX, t.ofsY, t.yaziTipi, ref) { Katman.takipGorsel(t, RW, RH) }
+                val tb = remember(t.metin, t.alt, t.boyut, t.renk, t.kutu, t.stil, t.cizgiRenk, t.yer, t.satirOto, t.ofsX, t.ofsY, t.yaziTipi, t.darbe, t.yazil, ref) { Katman.takipGorsel(t, RW, RH) }
                 val src = k.basMs + (konum - vm.baslangic(sira)).coerceAtLeast(0)
                 val nk = Katman.takipKonum(t, src)
                 if (tb != null && nk != null) {
                     val (px, py) = Geometri.ciktiya(k, nk.first, nk.second, RW, RH, kbAn ?: Yuz.an(k, RW, RH, 0f))
                     val y = Katman.takipYerlesimG(tb, px, py, RW, RH)
-                    Ciz(y, 1f)
+                    GelenKare(tb.gelis, (src - maxOf(k.basMs, t.basMs)).toFloat(), oynuyorAkis)?.let { b -> Ciz(Yerlesim(b, y.zx, y.zy, y.kx, y.ky), 1f) } ?: Ciz(y, 1f)
                     val (x0, y0) = y.solUst(RW, RH)
                     takipKutu[0] = x0; takipKutu[1] = y0; takipKutu[2] = x0 + y.bmp.width; takipKutu[3] = y0 + y.bmp.height; takipKutu[4] = px; takipKutu[5] = py
+                }
+            }
+            // 5.79: başın / nesnenin etrafındaki yazılar — dışa aktarmadaki EtrafBindirme ile aynı hesap (Etraf.hazirla + yer)
+            etKutular.clear()
+            if (k != null && k.arkada != null && sira < p.klipler.size) for (e0 in k.arkada.etraf) if (e0.metin.isNotBlank()) key(k.id, e0.id) {
+                val e = etSur?.takeIf { it.id == e0.id } ?: e0; val a = k.arkada; val dn = Arka.donusum(a)
+                val g by produceState<EtrafGorsel?>(null, e.copy(ofsX = 0f, ofsY = 0f), a.maske, a.fircalar, a.kesim, dn?.toList(), k.basMs, k.sonMs, k.fotoSureMs, k.doldur, k.gen, k.yuk, k.kayX, k.kayY, ref) {
+                    val y = withContext(Dispatchers.Default) { runCatching { Etraf.hazirla(a, e, k, RW, RH, Yuz.an(k, RW, RH, 0f, sira))?.also { it.gelis.tam } }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; Kayit.hata("etrafında yazı çizimi", it) }.getOrNull() }
+                    value = y; vm.etrafDar.value = if (y?.sigdi == false) vm.etrafDar.value + e.id else vm.etrafDar.value - e.id
+                }
+                g?.let { r ->
+                    val yerel = (konum - vm.baslangic(sira)).coerceAtLeast(0); val ms = if (k.foto) yerel else k.basMs + yerel; val al = r.alfa(ms, !oynuyorAkis)
+                    if (al > 0.004f) {
+                        val y = r.yer(a, k, ms, kbAn ?: Yuz.an(k, RW, RH, 0f, sira), RW, RH, e.ofsX, e.ofsY)
+                        val b = GelenKare(r.gelis, (ms - r.t0).toFloat(), oynuyorAkis) ?: r.gelis.tam
+                        Image(b.asImageBitmap(), null, Modifier.offset { IntOffset(((y.cx - y.hw) * RW * olcek).roundToInt(), ((y.cy - y.hh) * RH * olcek).roundToInt()) }
+                            .requiredSize(with(yog) { (y.hw * 2 * RW * olcek).toDp() }, with(yog) { (y.hh * 2 * RH * olcek).toDp() }).alpha(al), contentScale = ContentScale.FillBounds)
+                        etKutular += Triple(e.id, androidx.compose.ui.geometry.Rect((y.cx - y.hw) * RW * olcek, (y.cy - y.hh) * RH * olcek, (y.cx + y.hw) * RW * olcek, (y.cy + y.hh) * RH * olcek), e)
+                    }
                 }
             }
             // giriş başlığı (klasik ya da reels şeritleri), ışıklı boncuklar
@@ -848,6 +869,23 @@ fun OnizlemeKatmanli(vm: EditorDurum, p: Proje, nesnePaneli: Boolean, modifier: 
                 Box(Modifier.fillMaxSize().pointerInput(k.id, gwS, ghS) {
                     awaitEachGesture {
                         val ilk = awaitFirstDown(requireUnconsumed = false)
+                        // 5.79: etrafındaki yazı — tut = taşı · iki parmak = büyüt/küçült · dokun = seç
+                        val et = etKutular.lastOrNull { it.second.contains(ilk.position) }?.third
+                        if (et != null) {
+                            var g = et; var top = Offset.Zero; var oynadi = false; vm.etrafSecili.value = et.id
+                            do {
+                                val ev = awaitPointerEvent(); val zoom = ev.calculateZoom(); val pan = ev.calculatePan()
+                                if (!pan.x.isFinite() || !pan.y.isFinite()) continue
+                                top += pan
+                                if (!oynadi && (top.getDistance() > viewConfiguration.touchSlop || ev.changes.count { it.pressed } > 1)) { oynadi = true; vm.player.pause() }
+                                if (oynadi) {
+                                    g = g.copy(ofsX = (g.ofsX + pan.x / gwS).coerceIn(-1f, 1f), ofsY = (g.ofsY + pan.y / ghS).coerceIn(-1f, 1f), boyut = if (zoom.isFinite() && zoom > 0f) (g.boyut * zoom).coerceIn(0.4f, 2f) else g.boyut)
+                                    etSur = g; ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            } while (ev.changes.any { it.pressed })
+                            if (oynadi) vm.etrafDegis(kA.id, et.id) { it.copy(ofsX = g.ofsX, ofsY = g.ofsY, boyut = g.boyut) }
+                            etSur = null; return@awaitEachGesture
+                        }
                         val yr = arkaYer[0]; val a0 = kA.arkada
                         val tut = yr != null && a0 != null && abs(ilk.position.x - yr.cx * gwS) <= yr.hw * gwS + payA && abs(ilk.position.y - yr.cy * ghS) <= yr.hh * ghS + payA
                         val mA = arkaMk[0]
@@ -2388,8 +2426,12 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 Text("Yazı stili", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 TakipYaziTipleri(t.yaziTipi) { ad ->
                     // 5.78: Akan onaylanan örnekteki gibi gelir (çizgisiz, kutusuz); çizgi yine üstten açılır
-                    if (ad == "akan" && t.yaziTipi != "akan") { vm.takipDegis { it.copy(yaziTipi = ad, stil = "kutu", kutu = false) }; vm.mesaj.value = "Çizgisiz sade yazı · çizgi istersen yukarıdan Zarif, Köşe ya da İğne" }
+                    if (ad in setOf("akan", "akan2") && t.yaziTipi != ad) { vm.takipDegis { it.copy(yaziTipi = ad, stil = "kutu", kutu = false) }; vm.mesaj.value = "Çizgisiz sade yazı · çizgi istersen yukarıdan Zarif, Köşe ya da İğne" }
                     else vm.takipDegis { it.copy(yaziTipi = ad) }
+                }
+                if (t.yaziTipi == "akan2" && t.stil == "kutu" && !t.kutu) {   // 5.79
+                    AnahtarSatiri("Fırça darbesi", t.darbe) { v -> vm.takipDegis { it.copy(darbe = v) } }
+                    AnahtarSatiri("Yazılarak gelsin", t.yazil) { v -> vm.takipDegis { it.copy(yazil = v) } }
                 }
                 Text("Satır bölme", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Secenekler(listOf("oto" to "Otomatik", "enter" to "Yalnız Enter"), if (t.satirOto) "oto" else "enter", sutun = 2) { v -> vm.takipDegis { it.copy(satirOto = v == "oto") } }
@@ -2401,9 +2443,10 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                             .clickable { vm.takipDegis { it.copy(renk = r) } })
                     }
                 }
+                val darbeli = t.yaziTipi == "akan2" && t.stil == "kutu" && !t.kutu && t.darbe
                 if (t.stil == "kutu") AnahtarSatiri("Arka kutu", t.kutu) { v -> vm.takipDegis { it.copy(kutu = v) } }
-                else {
-                    Text("Çizgi rengi", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                if (t.stil != "kutu" || darbeli) {
+                    Text(if (darbeli) "Fırça darbesinin rengi" else "Çizgi rengi", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0xFFF2C94C, 0xFFFFFFFF, 0xFF2EC5D3, 0xFFFF6B6B, 0xFF86C06E).forEach { r ->
                             Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(r))
@@ -2435,16 +2478,16 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
     }
 }
 
-/** 4.95: takip yazısı stilleri — her hap kendi yazı tipiyle görünür; 3'erli üç hizalı sıra (boş hücre yok). */
+/** 4.95: takip yazısı stilleri — her hap kendi yazı tipiyle görünür; 4'erli üç hizalı sıra (boş hücre yok). */
 private val TAKIP_TIPLER = listOf(
     Triple("standart", "Standart", null), Triple("kalem", "Kalem", R.font.caveat_700), Triple("el", "El yazısı", R.font.patrick_hand), Triple("defter", "Defter", R.font.kalam_700),
     Triple("daktilo", "Daktilo", R.font.courier_prime_700), Triple("sade", "Sade", R.font.nunito_800), Triple("zarif", "Zarif", R.font.playfair_700), Triple("manset", "Manşet", R.font.bebas_neue),
-    Triple("akan", "Akan", R.font.damion),   // 5.78
+    Triple("akan2", "Akan", R.font.yesteryear), Triple("akan", "Akan sade", R.font.damion), Triple("fisilti", "Fısıltı", R.font.mea_culpa), Triple("alinti", "Alıntı", R.font.cormorant_italik),   // 5.79
 )
 
 @Composable
 private fun TakipYaziTipleri(secili: String, sec: (String) -> Unit) {
-    TAKIP_TIPLER.chunked(3).forEach { sira ->
+    TAKIP_TIPLER.chunked(4).forEach { sira ->
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             sira.forEach { (ad, etiket, font) ->
                 val on = ad == secili
@@ -2453,7 +2496,7 @@ private fun TakipYaziTipleri(secili: String, sec: (String) -> Unit) {
                 Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(sekil).background(if (on) Renk.turuncu.copy(alpha = 0.18f) else Renk.kart2)
                     .border(1.5.dp, if (on) Renk.turuncu else Color.Transparent, sekil).clickable { sec(ad) }.padding(horizontal = 4.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center) {
-                    Text(etiket, color = if (on) Renk.turuncu else Renk.yazi, fontFamily = aile, fontSize = if (ad == "kalem" || ad == "akan") 17.sp else 14.sp,
+                    Text(etiket, color = if (on) Renk.turuncu else Renk.yazi, fontFamily = aile, fontSize = when (ad) { "fisilti" -> 21.sp; "kalem", "akan2", "alinti" -> 17.sp; "akan" -> 15.sp; else -> 14.sp },
                         fontWeight = if (font == null) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }

@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.78 (yerel, deneme; 30.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.79 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.79 (31.12.2026): "Etrafında" yazı ve yeni "Akan"
+- **Metin › Arkada › Etrafında:** yazı başın ya da nesnenin gerçek dış çizgisine oturur ve onunla birlikte gider (Arkada taramasının maskesi; önceden taranmış klip yeniden taranmaz). Tarzlar: Fısıltı (Mea Culpa), Alıntı (Cormorant Garamond italik; tırnak ve söyleyen), Kalın (Bebas Neue), Fırça (Yesteryear + fırça darbesi). Yeri: Sol, Sağ, Taç (başın üstünde yay). Geliş: kelime kelime ya da birden.
+- **+ Yazı ekle:** aynı klipte birden çok yazı; tarzı, yeri, rengi, süresi ayrı. Her birinin çizelgede kendi satırı var (taşı, uçtan kısalt). Ekranda tut = taşı, iki parmak = büyüt.
+- Punto kendiliğinden seçilir: başa ve kare kenarına değmeyen en büyük boy; baş hareket edince de karede kalır. Yer darsa panel haber verir.
+- **Yeni "Akan"** (Arkada ve Takip): Yesteryear, hafif eğik, altta fırça darbesi, yazılarak gelir; darbe ve yazılma kapatılabilir. 5.78'deki görünüm **"Akan sade"** adıyla durur, eski projeler değişmez.
+- Takip yazı stillerine Fısıltı ve Alıntı da eklendi (4'erli üç sıra, boş hücre yok).
+- Kod: `EtrafHesap.kt` (Android'siz yer hesabı; `EtrafTest`), `EtrafCiz.kt`, `YaziGelis.kt` (sırayla geliş, `AkanCiz`, `Darbe`), `EtrafPanel.kt`. "Arkada yazıyı kaldır" etrafındaki yazılara dokunmaz.
 
 ## Yerel 5.78 (30.12.2026): "Akan" fırça yazı
 - Ahmet'in videosundaki "Selam Olsun" yazısına en yakın ücretsiz yazı tipi **Damion** (SIL OFL, Türkçe harfler tam; `res/font/damion.ttf`) eklendi; örnek sohbette onaylandı.

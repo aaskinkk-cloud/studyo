@@ -384,6 +384,7 @@ object Disa {
                     if (Efektler.glMi(B.efekt) && B.efektGuc > 0.001f) etk += EfektEtki(B.efekt, B.efektGuc)
                     // 5.03: gelen klibin Bokeh açılışı geçiş penceresinde başlar — tek tuvalde damga doğrudan B'nin klip içi zamanıdır (TekTuval.kt)
                     if (B.efekt == "bokeh" && B.efektGuc > 0.001f) etk += LensBokeh.etkiler(LensCekirdek.us(0.6f)) { t, kisa -> GirisEfekt.klipBokehR(B, t / 1000, kisa) }
+                    EtrafBindirme.hepsi(B, W, H, j + 1, B.sureMs, 0L, 0L, dogrudan = true).let { if (it.isNotEmpty()) etk += OverlayEffect(ArrayList<TextureOverlay>(it)) }   // 5.79: kelimeler geçişte de gelmeye başlar
                 }
                 val tur = p.gecisAt(j).tur
                 Kayit.yaz("  Geçiş ${j + 1}→${j + 2}: $tur $tOut ms, tek tuval, pencere ${ogeBas + uz - tOut}–${ogeBas + uz} ms · gelen=" +
@@ -577,6 +578,7 @@ object Disa {
         val kendi = ArrayList<TextureOverlay>()
         k.yazi?.let { Kaplama.yazi(it, W, H) }?.let { kendi += bindir(it, W, H) }
         if (!k.foto) k.takip?.let { t -> Katman.takipGorsel(t, W, H)?.let { kendi += TakipBindirme(k, t, it, W, H, cizelgeBas, ofsMs) { ms -> Yuz.an(k, W, H, ms.toFloat() / tamMs.coerceAtLeast(1), i, tamMs / 1000f) } } }
+        kendi += EtrafBindirme.hepsi(k, W, H, i, tamMs, cizelgeBas, ofsMs)   // 5.79: başın / nesnenin etrafındaki yazılar
         // 4.12: fotoğrafa yapışık kesilen nesne — klibe ait, klibin hareketiyle (yüz turu, yakınlaşma) birlikte gider
         for (ns in bagliNesneler) if (ns.basMs < cizelgeBas + uzMs && ns.sonMs > cizelgeBas)
             Katman.nesne(ns.copy(olcek = NesneBag.tabanOlcek(ns, k, W, H), x = 0.5f, y = 0.5f), W, H)?.let { y ->
@@ -633,7 +635,7 @@ object Disa {
      *  Sığdır'da yakınlaşınca görüntünün sınırını aşan kısım orada kesiliyor, kenar bandında siyah kalıyordu. Maske ise o yerde kişi
      *  olduğunu biliyor → siyah parça kişi diye gösteriliyordu. Arkada açık ve Sığdır'da hareket, kareye yerleştirdikten sonra
      *  (bütün kare içinde) uygulanır; düzenleme önizlemesi zaten böyleydi. Diğer kliplerde sıra değişmez. */
-    private fun hareketSonra(k: Klip) = !k.doldur && k.arkada?.let { it.etkin && it.maske.isNotEmpty() } == true
+    private fun hareketSonra(k: Klip) = !k.doldur && k.arkada?.let { it.asil && it.maske.isNotEmpty() } == true
 
     /** Fotoğrafta yavaş yakınlaşma (%8; dikey kişi fotoğrafında yüze doğru, bkz. Yuz). Zaman damgası klibin ilk karesinden ölçülür. */
     /** tamMs: klibin ekrandaki tam süresi (geçiş dahil), basMs: bu parçanın klip içindeki başlangıcı (kuyrukta tam − T).

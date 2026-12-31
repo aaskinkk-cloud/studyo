@@ -26,8 +26,9 @@ class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, priv
     private val bas = an(0)
 
     /** Bir karenin çizim durumu; null = klip olduğu gibi. */
-    class Durum(val ms: Long, val alfa: Float, val yer: Arka.Yer?, val harita: FloatArray, val cizgi: FloatArray?)
+    class Durum(val ms: Long, /** yazının zamanı (fotoğrafta fotoğrafın kendi zamanı) */ val yaziMs: Long, val alfa: Float, val yer: Arka.Yer?, val harita: FloatArray, val cizgi: FloatArray?)
     val zeminResim: android.graphics.Bitmap? = Arka.zeminResim(Arka.zemin(a.zemin), W, H)
+    fun yaziKare(ms: Long): android.graphics.Bitmap? = yazi?.let { Arka.yaziKare(it, a, k, ms, false) }
     fun durum(us: Long): Durum? {
         val yerel = if (dogrudan) us / 1000 else ofsMs + saat.yerelMs(us)
         val ms = if (k.foto) 0L else k.basMs + yerel
@@ -36,14 +37,14 @@ class ArkaEtki(private val k: Klip, private val W: Int, private val H: Int, priv
         val alfa = if (yazi == null) 0f else Arka.yaziAlfa(a, k, if (k.foto) yerel else ms, false)
         val s = an(yerel); val cz = Arka.cizgi(a, k, m, ms, s, W, H)
         if (alfa <= 0.004f && cz == null && (m == null || Arka.zemin(a.zemin) == null)) return null
-        return Durum(ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it, W, H) }, Arka.harita(k, s, W, H), cz)
+        return Durum(ms, if (k.foto) yerel else ms, alfa, yazi?.let { Arka.yer(a, k, m, ms, s, bas, it, W, H) }, Arka.harita(k, s, W, H), cz)
     }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ArkaProgram(useHdr, this)
 
     companion object {
         fun olustur(k: Klip, W: Int, H: Int, i: Int, tamMs: Long, cizelgeBas: Long, ofsMs: Long, dogrudan: Boolean = false): List<GlEffect> =
-            if (k.arkada?.etkin != true) emptyList() else listOf(ArkaEtki(k, W, H, i, tamMs, cizelgeBas, ofsMs, dogrudan))
+            if (k.arkada?.asil != true) emptyList() else listOf(ArkaEtki(k, W, H, i, tamMs, cizelgeBas, ofsMs, dogrudan))
     }
 }
 
@@ -65,6 +66,13 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         zeminTex = e.zeminResim?.let { b -> doku().also { GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0) } } ?: -1
         if (e.maske != null) for (j in 0..1) maskeTex[j] = doku()
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+    }
+    /** 5.79: yazılarak gelirken dokudaki yazı yenilenir; yazı tamamlanınca bir kez daha yüklenir ve durur. */
+    private var yuklu: android.graphics.Bitmap? = e.yazi?.bmp
+    private fun yaziGuncelle(ms: Long) {
+        if (e.yazi?.gelis == null || yaziTex < 0) return
+        val b = e.yaziKare(ms) ?: return; if (b === e.yazi.bmp && yuklu === b) return
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, yaziTex); GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0); yuklu = b
     }
     private fun doku(): Int {
         val t = IntArray(1); GLES20.glGenTextures(1, t, 0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[0])
@@ -92,6 +100,7 @@ private class ArkaProgram(useHdr: Boolean, private val e: ArkaEtki) : BaseGlShad
         }
         val z = if (d != null && m != null) Arka.zemin(e.a.zemin) else null
         val (e0, e1) = Arka.esik(e.a, m); val y = d?.yer
+        if (d != null && y != null && d.alfa > 0f) yaziGuncelle(d.yaziMs)
         GLES20.glDisable(GLES20.GL_BLEND)
         program.use()
         program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)

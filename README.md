@@ -2,9 +2,15 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.79 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.80 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.80 (31.12.2026): yeni projede "Video biçimi" sorusu ve Reels varsayılanı
+- Yeni proje açılırken (ana sayfa, galeriden/ZIP'ten paylaşım, albüm bağlantısı) **YouTube** mu **Reels** mi sorulur. Var olan projeye eklerken ve eski proje açarken sorulmaz.
+- **YouTube:** eskisi gibi 16:9 ve Varsayılan ayarlarla. **Reels:** 9:16 boş sayfa; yalnız **kadrajı doldur** (sonradan eklenen kliplerde de) ve **bokeh açılış** açık; giriş, abone, kapanış, logo, geçiş, müzik yok.
+- Reels projesinde Hazır › Varsayılan ayarlar › **"Bu ayarları Reels varsayılanım yap"**: sonraki Reels projeleri o ayarlarla açılır (başlık, abone, kapanış, geçiş, altyazı stili, kapak, renk/filtre/efekt, logo yeri, hazır müzik türü); "Sil" ile boş sayfaya döner. Yedeğe girer.
+- Reels projesinde Varsayılan ayarlar anahtarları projenin gerçek durumunu gösterir ve yalnız o projeyi değiştirir; YouTube varsayılanları ayrı kalır. Kod: `ReelsVarsayilan.kt`, `Proje.doldurHep`, `Proje.reels`; sınama `UcYerTest`.
 
 ## Yerel 5.79 (31.12.2026): "Etrafında" yazı ve yeni "Akan"
 - **Metin › Arkada › Etrafında:** yazı başın ya da nesnenin gerçek dış çizgisine oturur ve onunla birlikte gider (Arkada taramasının maskesi; önceden taranmış klip yeniden taranmaz). Tarzlar: Fısıltı (Mea Culpa), Alıntı (Cormorant Garamond italik; tırnak ve söyleyen), Kalın (Bebas Neue), Fırça (Yesteryear + fırça darbesi). Yeri: Sol, Sağ, Taç (başın üstünde yay). Geliş: kelime kelime ya da birden.

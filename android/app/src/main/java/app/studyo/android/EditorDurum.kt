@@ -1450,7 +1450,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 if ("kadraj" in vs) kk = kk.copy(doldur = true)
                 if (kk.foto) kk = kk.copy(kenBurns = true, fotoSureMs = Varsayilan.fotoMs(ctx), yuzOdak = "yuz" in vs)
                 yeni[i] = kk
-            }
+            } else if (proje.value.doldurHep) for (i in yeni.indices) yeni[i] = yeni[i].copy(doldur = true)   // 5.80: Reels
             val ilkEkleme = proje.value.klipler.isEmpty()
             if (yeni.isNotEmpty()) {
                 // biçim kendiliğinden değişmez: proje YouTube 16:9 açılır, dikey klipler Doldur ile kareyi doldurur
@@ -1459,6 +1459,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 kaydetSimdi(false)
                 sec(s)
                 mesaj.value = if (durduruldu) "Durduruldu · ${yeni.size} klip eklendi" else "${yeni.size} klip eklendi"
+                if (ilkEkleme && proje.value.reels) reelsIlk()
                 if (ilkEkleme && !proje.value.bos) varsayilanUygula()   // ilk seçimde giriş, abone ol, kapanış ve YouTube 16:9 da gelir
                 else if (!proje.value.bos && proje.value.muzik?.ad?.startsWith("Hazır müzik") == true) hazirMuzikYenile()   // video uzadı: müzik de uzasın
             }
@@ -2537,11 +2538,22 @@ class EditorDurum(private val ctx: Context, id: String) {
     fun varsayilanUygula() = varsayilanUygula(null)
     /** 4.80 (A3): Varsayılan ayarlarda dokun = aktif, tekrar dokun = pasif — o madde hemen projeye uygulanır/kaldırılır ("Seçili ayarları uygula" düğmesi kalktı).
      *  Aynı kod yolu: sadece = null → bütün maddeler (yeni projede ilk eklemede); sadece = {madde} → yalnız o madde, diğer ayarlara dokunulmaz. */
-    fun varsayilanMadde(a: String) = varsayilanUygula(setOf(a))
+    fun varsayilanMadde(a: String) { val p = proje.value
+        if (!p.reels) { varsayilanUygula(setOf(a)); return }
+        val s = ReelsVarsayilan.projedeki(p); varsayilanUygula(setOf(a), if (a in s) s - a else s + a)      // 5.80: Reels'te anahtar yalnız bu projeyi değiştirir
+    }
+    /** 5.80: kayıtlı Reels varsayılanı — ilk klipler gelince klibe bağlı ayarlar (renk, filtre, efekt), logo ve hazır müzik de uygulanır. */
+    private fun reelsIlk() {
+        val r = ReelsVarsayilan.oku(ctx) ?: return; val a = r.ayar
+        guncelle(true) { p -> p.copy(klipler = p.klipler.map { it.copy(renk = a.renk, filtre = a.filtre, filtreGuc = a.filtreGuc, efekt = a.efekt, efektGuc = a.efektGuc, yuzOdak = "yuz" in r.maddeler) }) }
+        val ek = r.maddeler.filter { it == "logo" || (it == "muzik" && a.muzikTur != null) }.toSet()
+        if (ek.isNotEmpty()) varsayilanUygula(ek, ReelsVarsayilan.projedeki(proje.value) + ek, a)
+    }
+    fun reelsSakla() { ReelsVarsayilan.sakla(ctx, proje.value, proje.value.klipler.getOrNull(secili.value)); mesaj.value = "Yeni Reels projeleri artık bu ayarlarla açılır" }
     /** 5.71: "Kadrajı doldur" bütün kliplere. Kaç klipte görüntünün değiştiğini yazar. Videoların kayıtlı ölçüsü dosyadan denetlenir:
      *  oranı tutmayan ölçü düzeltilir (yanlış ölçüde sığdır/doldur aynı görünürdü). */
     fun kadrajTumu(v: Boolean) {
-        Varsayilan.ayarla(ctx, "kadraj", v)
+        if (!proje.value.reels) Varsayilan.ayarla(ctx, "kadraj", v)
         kapsam.launch {
             val olculer = HashMap<String, Pair<Int, Int>>()
             withContext(Dispatchers.IO) { val gorulen = HashMap<String, MedyaBilgi>()
@@ -2549,7 +2561,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                     if (!KadrajOran.ayni(k.gen, k.yuk, b.gen, b.yuk)) olculer[k.id] = b.gen to b.yuk } }
             fun olculu(k: Klip) = olculer[k.id]?.let { (g, y) -> k.copy(gen = g, yuk = y) } ?: k
             val p0 = proje.value; val once = p0.klipler.map { olculu(it) }
-            guncelle { p -> p.copy(klipler = p.klipler.map { olculu(it).copy(doldur = v) }) }
+            guncelle { p -> p.copy(klipler = p.klipler.map { olculu(it).copy(doldur = v) }, doldurHep = p.reels && v) }
             mesaj.value = KadrajOran.sonuc(once, p0.bicim, v)
             Kayit.yaz("Kadrajı doldur=$v: ${once.size} klip, biçim ${p0.bicim}, oranı farklı ${once.count { KadrajOran.bosluk(it.gen, it.yuk, p0.bicim) }}, ölçüsü düzeltilen ${olculer.size}" +
                 " · " + once.take(12).joinToString { "${it.gen}x${it.yuk}${if (it.don != 0) " d${it.don}" else ""}${if (it.yolEtkin) " yol" else ""}" })
@@ -2557,15 +2569,15 @@ class EditorDurum(private val ctx: Context, id: String) {
     }
     /** 4.80 (A3): açılış efektleri tek kaynak — Hazır › Açılış efektleri kartları ve Varsayılan ayarlar aynı işlevi çağırır; ikisi de aynı durumu gösterir. */
     fun acilisDegis(a: String, v: Boolean) {
-        Varsayilan.ayarla(ctx, a, v)
+        if (!proje.value.reels) Varsayilan.ayarla(ctx, a, v)
         when (a) {
             "nokta" -> { girisDegis { it.copy(nokta = v) }; if (v) sablonGoster("nokta") }
             "logobuyu" -> { girisDegis { it.copy(logoBuyu = v) }; if (v) sablonGoster("glogo") }
             "bokeh" -> { girisDegis { it.copy(bokeh = v) }; if (v) git(0L) }
         }
     }
-    private fun varsayilanUygula(sadece: Set<String>?) {
-        val sec = Varsayilan.secili(ctx)
+    private fun varsayilanUygula(sadece: Set<String>?, hedef: Set<String>? = null, reelsAyar: SakliAyar? = null) {
+        val sec = hedef ?: Varsayilan.secili(ctx)
         fun ilgili(a: String) = sadece == null || a in sadece
         if (sadece != null && sadece.any { it in Varsayilan.ACILIS }) { sadece.filter { it in Varsayilan.ACILIS }.forEach { acilisDegis(it, it in sec) }; if (sadece.all { it in Varsayilan.ACILIS }) return }
         kapsam.launch {
@@ -2584,7 +2596,7 @@ class EditorDurum(private val ctx: Context, id: String) {
             val bicimDegisti = sadece == null && "kadraj" in sec && p0.bicim != "16:9"
             guncelle(true) { p ->
                 p.copy(
-                    bicim = if (bicimDegisti) "16:9" else p.bicim,
+                    bicim = if (bicimDegisti) "16:9" else p.bicim, doldurHep = if (p.reels && ilgili("kadraj")) "kadraj" in sec else p.doldurHep,
                     gecis = if (sadece == null) p.gecis.copy(tur = "erime", sureMs = 800, logo = "logogecis" in sec)   // 4.60: seçili değilse kapanır   // 4.34: Büyük logo geçişi varsayılanlarda   // fotoğraflar arası yumuşak geçiş, 0,8 sn (kısa klipte kendiliğinden kısalır)
                         else if (ilgili("logogecis")) p.gecis.copy(logo = "logogecis" in sec) else p.gecis,
                     klipler = if (sadece != null && !ilgili("kadraj") && !ilgili("yuz") && !ilgili("parlak")) p.klipler else p.klipler.map { k0 ->
@@ -2609,7 +2621,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                 )
             }
             // 3.61: Yayın › Ayarlar'da saklanan son ayarlar varsa onlar uygulanır (stil, geçiş, logo yeri, kapak, altyazı, renk/filtre/efekt)
-            val sk = Ayarlar.sakli(ctx)
+            val sk = reelsAyar ?: Ayarlar.sakli(ctx)
             if (sk != null) guncelle(true) { p ->
                 p.copy(
                     gecis = if (sadece != null) p.gecis else sk.gecis.copy(logo = p.gecis.logo, logoYol = p.gecis.logoYol, logoSekil = p.gecis.logoSekil, logoPlan = p.gecis.logoPlan, logoAralikSn = p.gecis.logoAralikSn, logoAdet = p.gecis.logoAdet, logoYakala = p.gecis.logoYakala),   // 3.82: logo geçişi korunur
@@ -2637,7 +2649,7 @@ class EditorDurum(private val ctx: Context, id: String) {
                             k?.let { kk -> LogoKutup.projeKopyasi(kk)?.let { kk to it } }
                         }.onFailure { Kayit.hata("varsayılan logo", it) }.getOrNull()
                     }
-                    if (f != null) guncelle { p -> p.copy(logo = Varsayilan.logoAyar(ctx, sk?.logo ?: Logo(yol = "")).copy(yol = f.second.path, kutupId = f.first.id)) }   // 4.34: son ayarlar (yoksa %12 · %60)   // 3.72: varsayılan %14 · %70
+                    if (f != null) guncelle { p -> p.copy(logo = (reelsAyar?.logo ?: Varsayilan.logoAyar(ctx, sk?.logo ?: Logo(yol = ""))).copy(yol = f.second.path, kutupId = f.first.id)) }   // 4.34: son ayarlar (yoksa %12 · %60)   // 3.72: varsayılan %14 · %70
                     else logoNotu = " · logo kütüphanesi boş (Yayın › Logo'dan ekle)"
                 } else guncelle { p -> p.copy(logo = p.logo?.let { Varsayilan.logoAyar(ctx, it) }) }   // 4.34   // 3.72: varsayılan %14 · %70
             }

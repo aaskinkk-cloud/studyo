@@ -71,3 +71,4 @@
 - 29.12.2026 · Çok dosyalı indirme baştan koşut (4–6) ve sırayı koruyarak yazılır; yeniden deneme beklemesi bütün sırayı durdurmamalı. Süreyi hata kaydına yaz ki "yavaş" denince ölçülebilsin.
 - 31.12.2026 · Yeni yazı stilini önermeden önce harf karakterini (kalın-ince farkı, uçlar, eğim) örnekle büyüterek karşılaştır ve uygulamadaki öbür stillerle YAN YANA göster; "en yakın ücretsiz" demek yetmez, yanlarında sönük kalan stil gönderilmez (5.78 Akan amatör bulundu).
 - 31.12.2026 · Yerel söz dizimi denetimi bellek yetmeyince (OutOfMemory) sessizce boş çıkar ve "hata yok" sanılır: `JAVA_OPTS=-Xmx6g` ver, çıktıda "exception" ara, iletileri değişiklik öncesiyle karşılaştır.
+- 31.12.2026 · İkinci bir proje türüne (Reels) ayrı varsayılan verilirken ortak tercihe yazan HER yol taranır (Varsayılan ayarlar anahtarları, açılış efektleri, Kadrajı doldur, Yayın › Ayarları sakla); yoksa bir türde kapatılan ayar öbürünün varsayılanını bozar.

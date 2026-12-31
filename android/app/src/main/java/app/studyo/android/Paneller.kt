@@ -1445,8 +1445,10 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
     // Açılış efektleri Hazır › Açılış efektleri kartlarıyla aynı işlevi çağırır (vm.acilisDegis).
     // 5.71 KÖK NEDEN ("Kadrajı doldur çalışmıyor"): ✓ genel tercihi gösteriyordu, projedeki klipleri değil → ✓ dururken klipler sığdırılmış olabiliyor,
     // dokununca "kapat" sayılıp görüntü değişmiyordu. Artık ✓ = bu projede bütün klipler doldurulmuş.
-    fun acikMi(a: String) = if (a == "kadraj" && pp.klipler.isNotEmpty()) pp.klipler.all { it.doldur } else a in sec
+    val reelsSec = if (pp.reels) ReelsVarsayilan.projedeki(pp) else null      // 5.80: Reels'te anahtarlar bu projeyi gösterir ve değiştirir; YouTube varsayılanları ayrı kalır
+    fun acikMi(a: String) = if (reelsSec != null) a in reelsSec else if (a == "kadraj" && pp.klipler.isNotEmpty()) pp.klipler.all { it.doldur } else a in sec
     fun degistir(a: String) {
+        if (reelsSec != null) { if (a in Varsayilan.ACILIS) vm.acilisDegis(a, a !in reelsSec) else if (a == "kadraj" && pp.klipler.isNotEmpty()) vm.kadrajTumu(a !in reelsSec) else vm.varsayilanMadde(a); return }
         if (a in Varsayilan.ACILIS) { vm.acilisDegis(a, a !in sec); sec = Varsayilan.secili(ctx); return }
         if (a == "kadraj" && pp.klipler.isNotEmpty()) { vm.kadrajTumu(!acikMi(a)); sec = Varsayilan.secili(ctx); return }
         Varsayilan.degistir(ctx, a); sec = Varsayilan.secili(ctx)
@@ -1476,6 +1478,14 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { git(t) }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
         }
+    }
+    if (pp.reels) {
+        var kayitli by remember { mutableStateOf(ReelsVarsayilan.oku(ctx) != null) }
+        Dugme("Bu ayarları Reels varsayılanım yap", Modifier.fillMaxWidth().padding(vertical = 6.dp).height(46.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.reelsSakla(); kayitli = true }
+        if (kayitli) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            OnayIsareti(); Spacer(Modifier.width(6.dp)); Text("Yeni Reels kayıtlı ayarlarınla açılıyor", color = Renk.yazi, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+            Text("Sil", color = Renk.kirmizi, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { ReelsVarsayilan.sil(ctx); kayitli = false; vm.mesaj.value = "Reels yine boş sayfa, kadraj dolu ve bokeh açılışla açılır" }.padding(8.dp))
+        } else Text("Şimdi yeni Reels: boş sayfa · kadraj dolu · bokeh açılış", color = Renk.soluk, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
     }
     when (gorunum) {
         "grup" -> {
@@ -1527,7 +1537,7 @@ internal fun VarsayilanSayfa(vm: EditorDurum) {
             }
         }
     }
-    Text("Dokun = aktif · tekrar dokun = pasif · dokunuş hemen projeye uygulanır ve yeni projelerde hatırlanır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    Text(if (pp.reels) "Dokun = aç / kapat · yalnız bu Reels projesi değişir, YouTube varsayılanların etkilenmez" else "Dokun = aktif · tekrar dokun = pasif · dokunuş hemen projeye uygulanır ve yeni projelerde hatırlanır", color = Renk.soluk, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
     // 4.78 · 4.80 (A5): üstteki "Kadrajı doldur" maddesi BÜTÜN kliplere ve yeni projelere; buradaki iki düğme YALNIZ seçili klibe (işlev farklı → adları ayrıldı)
     pp.klipler.getOrNull(secK)?.let { k ->
         Text("Yalnız seçili klip (${secK + 1})", color = Renk.soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))

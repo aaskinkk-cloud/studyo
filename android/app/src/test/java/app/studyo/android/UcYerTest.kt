@@ -64,4 +64,12 @@ class UcYerTest {
         assertEquals("Kadrajı doldur kapalı · 1 klip tam görünüyor, kenarı boş kalır", KadrajOran.sonuc(listOf(yatay, dik.copy(doldur = true)), "16:9", false))
         assertTrue(!KadrajOran.ayni(7680, 4320, 4320, 7680) && KadrajOran.ayni(7680, 4320, 3840, 2160) && KadrajOran.ayni(7680, 4320, 0, 0) && !KadrajOran.ayni(0, 0, 4320, 7680))
     }
+    // ---- 5.80: Reels başlangıcı ----
+    @Test fun bosReelsYalnizKadrajVeBokehAcik() {
+        val p = ReelsVarsayilan.bosProje("r")
+        assertTrue(p.reels); assertEquals("9:16", p.bicim); assertEquals(setOf("kadraj", "yuz", "bokeh"), ReelsVarsayilan.projedeki(p)); assertEquals("yok", p.gecis.tur)
+        val k = v(0, 5_000).copy(doldur = false)
+        assertTrue("kadraj" !in ReelsVarsayilan.projedeki(p.copy(klipler = listOf(k)))); assertTrue("kadraj" in ReelsVarsayilan.projedeki(p.copy(klipler = listOf(k.copy(doldur = true)))))
+    }
+    @Test fun youtubeProjesiReelsSayilmaz() { assertTrue(!Proje(ad = "y").reels); assertTrue(!Proje(ad = "y", bos = true).reels); assertTrue(!Proje(ad = "y", bicim = "9:16").reels) }
 }

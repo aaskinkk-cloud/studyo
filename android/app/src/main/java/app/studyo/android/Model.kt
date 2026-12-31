@@ -555,7 +555,11 @@ data class Proje(
     val arsiv: Boolean = false,
     /** Serbest katmanlar (çok katmanlı düzenleme) — sıra alttan üste. */
     val katmanlar: List<KatmanOge> = emptyList(),
+    /** 5.80: boş (Reels) projede sonradan eklenen klipler de kadrajı doldurur. */
+    val doldurHep: Boolean = false,
 ) {
+    /** 5.80: kendi varsayılanları olan boş dikey proje (ReelsVarsayilan). */
+    val reels: Boolean get() = bos && bicim == "9:16"
     /** Yalnız kliplerin süresi */
     val klipMs: Long get() = klipler.indices.sumOf { zKlip(it).sureMs }
 

@@ -164,10 +164,11 @@ fun PanelAyarlar(vm: EditorDurum, p: Proje, sec: Int) {
         AcilirNot("Bu projedeki giriş stili, abone kartı, kapanış, geçiş, logonun yeri, kapak stili, altyazı görünümü, seçili klibin renk/filtre/efekti ve hazır müzik türü saklanır. Yeni videolarda Varsayılan ayarlar bunlarla uygulanır.")
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Color(TON[1]).copy(alpha = 0.16f))
             .border(1.dp, Color(TON[1]).copy(alpha = 0.7f), RoundedCornerShape(12.dp)).clickable {
+                if (p.reels) { vm.reelsSakla(); return@clickable }      // 5.80: Reels projesinden YouTube varsayılanı ezilmesin
                 Ayarlar.sakla(ctx, p, p.klipler.getOrNull(sec)); sakli = Ayarlar.sakli(ctx); vm.mesaj.value = "Ayarların saklandı"
             }.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Simge("kaydet", Color(TON[1]), 18.dp); Spacer(Modifier.width(6.dp))
-            Text("Bu projedeki ayarları sakla", color = Color(TON[1]), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (p.reels) "Bu ayarları Reels varsayılanım yap" else "Bu projedeki ayarları sakla", color = Color(TON[1]), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         sakli?.let { s ->
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

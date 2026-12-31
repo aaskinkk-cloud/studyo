@@ -75,3 +75,4 @@
 - 31.12.2026 · Nesneye bağlı yazı parmakla taşınınca yalnız kaydırmak yetmez: hangi yanda olduğu parmağın yerinden bulunur ve yerleşim her karede yeniden kurulur; bırakınca konduğu yerde sabit kalır. Maske nesneyi altındaki tabakla / omuzla birleştirir, kenar olarak gövde alınır.
 - 31.12.2026 · Sürüklerken canlı çizim `produceState` ile yapılmaz (her harekette iptal olur, görüntü donar); `snapshotFlow { … }.conflate().collect` kullan.
 - 31.12.2026 · Ekranda taşınabilen her yazının çevresinde düğmeleri olur (sil, düzenle, çoğalt, büyüt, taşı); yeni yazı türü eklenince `YaziDugmeleri` de bağlanır.
+- 31.12.2026 · Takip motorunu yalnız dokulu nesneyle deneme: düz nesne (parmak, bardak) + dallı arka plan ayrı denenir. Çevredeki köşelerin çoğunluğuna uymak noktayı arka plana kaçırır; önce dokunulan yüzey ayrılır. Deneme videosu ve yeri kesin bilinen yapay kareler olmadan "yapışık" deme.

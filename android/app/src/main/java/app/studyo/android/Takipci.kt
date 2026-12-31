@@ -17,62 +17,58 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Videoda bir noktayı kare kare izler. Video belleğe alınmaz: kareler küçük gruplar halinde çözülür, küçültülüp gri tona çevrilir.
- *  5.02 — Eşleme [NoktaIzleyici] ile: noktanın çevresindeki çok sayıda köşe optik akışla izlenir, ortak hareketleri
- *  (kayma + ölçek + dönme) noktayı taşır. Eski tek yama (ZNCC) yöntemi radyo ızgarası gibi tekrarlı dokuda ve kamera
- *  yaklaşıp uzaklaşınca komşu desene atlıyordu → nokta nesneden kayıyordu. */
+ *  5.82 — Eşleme [NoktaIzleyici] ile: dokunulan yüzey arka plandan ayrılır, nokta yalnız o yüzeyle gider. Kareler renkli (Y + U + V)
+ *  okunur; parlaklığı arka plana benzeyen yer de renginden ayırt edilir. */
 object Takipci {
-    private const val GEN = 480
+    private const val GEN = 640
 
-    private class Gri(val w: Int, val h: Int, val v: FloatArray)
+    /** Küçültülmüş kareyi gösterim yönüne çevirir. */
+    private fun cevir(kw: Int, kh: Int, y: FloatArray, u: FloatArray, v: FloatArray, donus: Int): NoktaIzleyici.Kare {
+        fun d(g: FloatArray) = when ((donus % 360 + 360) % 360) {
+            0 -> g
+            90 -> FloatArray(kw * kh) { i -> val x = i % kh; val yy = i / kh; g[(kh - 1 - x) * kw + yy] }
+            180 -> FloatArray(kw * kh) { i -> g[kw * kh - 1 - i] }
+            else -> FloatArray(kw * kh) { i -> val x = i % kh; val yy = i / kh; g[x * kw + (kw - 1 - yy)] }
+        }
+        val yan = donus % 180 != 0; return NoktaIzleyici.Kare(if (yan) kh else kw, if (yan) kw else kh, d(y), d(u), d(v))
+    }
 
-    private fun griYap(b: Bitmap, donus: Int, dondur: Boolean): Gri {
+    private fun bmpKare(b: Bitmap, donus: Int, dondur: Boolean): NoktaIzleyici.Kare {
         val s = GEN.toFloat() / max(b.width, b.height)
         val kw = (b.width * s).roundToInt().coerceAtLeast(8); val kh = (b.height * s).roundToInt().coerceAtLeast(8)
         val k = Bitmap.createScaledBitmap(b, kw, kh, true)
         val px = IntArray(kw * kh); k.getPixels(px, 0, kw, 0, 0, kw, kh)
         if (k !== b) k.recycle()
-        val g = FloatArray(kw * kh) { i -> val c = px[i]; ((c shr 16 and 255) * 0.299f + (c shr 8 and 255) * 0.587f + (c and 255) * 0.114f) }
-        if (!dondur || donus % 360 == 0) return Gri(kw, kh, g)
-        return when ((donus % 360 + 360) % 360) {
-            90 -> Gri(kh, kw, FloatArray(kw * kh) { i -> val x = i % kh; val y = i / kh; g[(kh - 1 - x) * kw + y] })
-            180 -> Gri(kw, kh, FloatArray(kw * kh) { i -> g[kw * kh - 1 - i] })
-            else -> Gri(kh, kw, FloatArray(kw * kh) { i -> val x = i % kh; val y = i / kh; g[x * kw + (kw - 1 - y)] })
-        }
+        val y = FloatArray(kw * kh); val u = FloatArray(kw * kh); val v = FloatArray(kw * kh)
+        for (i in px.indices) { val c = px[i]; val r = (c shr 16 and 255).toFloat(); val g = (c shr 8 and 255).toFloat(); val m = (c and 255).toFloat()
+            val p = r * 0.299f + g * 0.587f + m * 0.114f; y[i] = p; u[i] = 128f + (m - p) * 0.492f; v[i] = 128f + (r - p) * 0.877f }
+        return cevir(kw, kh, y, u, v, if (dondur) donus else 0)
     }
 
-    /** 5.45: çözücünün Y (parlaklık) düzleminden doğrudan gri kare — Bitmap/renk dönüşümü yok, kutu ortalamasıyla GEN'e küçültülür. */
-    private fun yGri(img: android.media.Image, donus: Int, dikeyGoster: Boolean, kare: Boolean): Gri {
-        val cr = img.cropRect; val W = cr.width(); val H = cr.height()
-        val pl = img.planes[0]; val buf = pl.buffer; val rs = pl.rowStride; val ps = pl.pixelStride; val ust = if (ps >= 2) 1 else 0   // 10 bit (P010): üst bayt
+    /** 5.45: çözücünün düzlemlerinden doğrudan küçük kare — Bitmap/renk dönüşümü yok, kutu ortalamasıyla GEN'e küçültülür. 5.82: renk düzlemleri de okunur. */
+    private fun yuvKare(img: android.media.Image, donus: Int, dikeyGoster: Boolean, kare: Boolean): NoktaIzleyici.Kare {
+        val cr = img.cropRect; val W = cr.width(); val H = cr.height(); val ust = if (img.planes[0].pixelStride >= 2) 1 else 0   // 10 bit (P010): üst bayt
         val s = GEN.toFloat() / max(W, H)
         val kw = (W * s).roundToInt().coerceAtLeast(8); val kh = (H * s).roundToInt().coerceAtLeast(8)
-        val g = FloatArray(kw * kh)
-        val bx = max(1, W / kw); val by = max(1, H / kh)
-        val adX = max(1, bx / 2); val adY = max(1, by / 2)   // blokta seyrek örnek (hız) — 2×2'ye kadar
-        for (ty in 0 until kh) {
-            val y0 = cr.top + ty * H / kh
-            for (tx in 0 until kw) {
-                val x0 = cr.left + tx * W / kw
-                var t = 0; var n = 0
-                var yy = 0
-                while (yy < by) { val sat = (y0 + yy) * rs; var xx = 0
-                    while (xx < bx) { t += buf.get(sat + (x0 + xx) * ps + ust).toInt() and 255; n++; xx += adX }
-                    yy += adY }
-                g[ty * kw + tx] = t.toFloat() / n
-            }
+        fun al(d: Int): FloatArray {
+            val pl = img.planes[d]; val buf = pl.buffer; val rs = pl.rowStride; val ps = pl.pixelStride; val yari = if (d == 0) 1 else 2
+            val w = W / yari; val h = H / yari; val sol = cr.left / yari; val ustY = cr.top / yari; val g = FloatArray(kw * kh)
+            val bx = max(1, w / kw); val by = max(1, h / kh); val adX = max(1, bx / 2); val adY = max(1, by / 2)   // blokta seyrek örnek (hız) — 2×2'ye kadar
+            for (ty in 0 until kh) { val y0 = ustY + ty * h / kh
+                for (tx in 0 until kw) { val x0 = sol + tx * w / kw; var t = 0; var n = 0; var yy = 0
+                    while (yy < by) { val sat = (y0 + yy) * rs; var xx = 0
+                        while (xx < bx) { t += buf.get(sat + (x0 + xx) * ps + ust).toInt() and 255; n++; xx += adX }
+                        yy += adY }
+                    g[ty * kw + tx] = t.toFloat() / n } }
+            return g
         }
         val dondur = (kh > kw) != dikeyGoster && !kare
-        if (!dondur || donus % 360 == 0) return Gri(kw, kh, g)
-        return when ((donus % 360 + 360) % 360) {
-            90 -> Gri(kh, kw, FloatArray(kw * kh) { i -> val x = i % kh; val y = i / kh; g[(kh - 1 - x) * kw + y] })
-            180 -> Gri(kw, kh, FloatArray(kw * kh) { i -> g[kw * kh - 1 - i] })
-            else -> Gri(kh, kw, FloatArray(kw * kh) { i -> val x = i % kh; val y = i / kh; g[x * kw + (kw - 1 - y)] })
-        }
+        return cevir(kw, kh, al(0), al(1), al(2), if (dondur) donus else 0)
     }
 
     /** 5.45: kareleri MediaCodec ile sırayla çözer (MediaMetadataRetriever'dan kat kat hızlı). Başaramazsa false. */
     private fun hizliCoz(ctx: Context, k: Klip, basMs: Long, sonMs: Long, donus: Int, dikeyGoster: Boolean, bitti: () -> Boolean,
-                         ilerleme: (Float) -> Unit, isle: (Gri, Long) -> Unit): Boolean {
+                         ilerleme: (Float) -> Unit, isle: (NoktaIzleyici.Kare, Long) -> Unit): Boolean {
         val ex = MediaExtractor(); var kod: MediaCodec? = null; var islenen = 0
         try {
             val u = Uri.parse(k.uri)
@@ -100,7 +96,7 @@ object Takipci {
                     val ms = bilgi.presentationTimeUs / 1000
                     if (bilgi.size > 0 && ms >= basMs && ms <= sonMs) {
                         val img = kod.getOutputImage(ci)
-                        if (img != null) { val g = yGri(img, donus, dikeyGoster, kare); img.close(); isle(g, ms); islenen++
+                        if (img != null) { val g = yuvKare(img, donus, dikeyGoster, kare); img.close(); isle(g, ms); islenen++
                             ilerleme(((ms - basMs).toFloat() / (sonMs - basMs).coerceAtLeast(1)).coerceIn(0f, 1f)) }
                     }
                     kod.releaseOutputBuffer(ci, false)
@@ -118,52 +114,32 @@ object Takipci {
      */
     suspend fun izle(ctx: Context, k: Klip, basMs: Long, x: Float, y: Float, ilerleme: (Float) -> Unit): List<TakipNokta> = withContext(Dispatchers.Default) {
         val r = MediaMetadataRetriever()
-        val sonuc = ArrayList<TakipNokta>()
+        val anlar = ArrayList<Long>()       // işlenen karelerin zamanı; yerleri izleyicinin yol listesinde (sonradan düzeltilebilir)
         try {
             r.setDataSource(ctx, Uri.parse(k.uri))
             val donus = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             val sayi = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: 0
             val sure = k.kaynakSureMs.coerceAtLeast(1)
             val dikeyGoster = k.yuk > k.gen
-            var iz: NoktaIzleyici? = null       // 5.02: çok noktalı izleyici (tek yama ZNCC tekrarlı dokuda kayıyordu)
-            var fx = 0f; var fy = 0f            // konum (izleme çözünürlüğünde piksel)
-            var vx = 0f; var vy = 0f            // kare başına hız (kayıpta tahmin)
-            var kayip = 0
-            var sonIyi = 0
-            var kayipMs = 0L
-            var oncekiMs = -1L
-            fun bitti() = kayipMs >= 700   // ≈0,7 sn kayıp = nesne/sahne bitti → izleme orada biter (3.42)
+            val iz = NoktaIzleyici(); var gw = 1; var gh = 1
+            var sonIyi = 0; var kayipMs = 0L; 
+            fun bitti() = kayipMs >= 1500   // 1,5 sn görünmedi = nesne/sahne bitti → izleme son görüldüğü yerde biter (kısa örtülmede yeniden bulunur)
+            fun sifirla() { anlar.clear(); sonIyi = 0; kayipMs = 0 }
 
-            fun isleGri(g: Gri, ms: Long) {
-                val ng = NoktaIzleyici.Gri(g.w, g.h, g.v)
-                val t = iz
-                if (t == null) {
-                    fx = (x * g.w).coerceIn(0f, g.w - 1f); fy = (y * g.h).coerceIn(0f, g.h - 1f)
-                    iz = NoktaIzleyici().also { it.basla(ng, fx, fy) }
-                    sonuc += TakipNokta(ms, x, y); sonIyi = sonuc.size; oncekiMs = ms
-                    return
-                }
-                if (t.ilerle(ng)) {
-                    vx = vx * 0.5f + (t.x - fx) * 0.5f; vy = vy * 0.5f + (t.y - fy) * 0.5f
-                    fx = t.x; fy = t.y; kayip = 0; kayipMs = 0
-                } else {
-                    // kayıp: nokta azalan hızla sürer (kısa örtülmelerde yazı takılıp kalmaz)
-                    kayip++; if (oncekiMs >= 0) kayipMs += ms - oncekiMs
-                    vx *= 0.6f; vy *= 0.6f
-                    fx = (fx + vx).coerceIn(0f, g.w - 1f); fy = (fy + vy).coerceIn(0f, g.h - 1f)
-                    t.tasi(fx, fy)
-                }
-                oncekiMs = ms
-                sonuc += TakipNokta(ms, fx / g.w, fy / g.h)
-                if (kayip == 0) sonIyi = sonuc.size
+            fun isleKare(g: NoktaIzleyici.Kare, ms: Long) {
+                val gorundu = if (anlar.isEmpty()) { gw = g.w; gh = g.h; iz.basla(g, (x * g.w).coerceIn(0f, g.w - 1f), (y * g.h).coerceIn(0f, g.h - 1f)); true }
+                    else if (g.w != gw || g.h != gh) return
+                    else iz.ilerle(g) && iz.x > -0.01f * gw && iz.x < 1.01f * gw && iz.y > -0.01f * gh && iz.y < 1.01f * gh      // kareden çıkan nokta da "görünmüyor"
+                if (gorundu) kayipMs = 0 else kayipMs += ms - anlar.last()
+                anlar += ms; if (gorundu) sonIyi = anlar.size
             }
             fun isle(b: Bitmap, ms: Long) {
                 val dondur = (b.height > b.width) != dikeyGoster && k.gen != k.yuk
-                isleGri(griYap(b, donus, dondur), ms)
+                isleKare(bmpKare(b, donus, dondur), ms)
             }
             // 5.45 (Ahmet: "yavaş, hızlandırabilir misin"): önce MediaCodec ile sıralı çözüm; olmazsa eski yollar
-            val hizli = hizliCoz(ctx, k, basMs, k.sonMs, donus, dikeyGoster, { bitti() || !isActive }, ilerleme) { g, ms -> isleGri(g, ms) }
-            if (!hizli) { sonuc.clear(); iz = null; vx = 0f; vy = 0f; kayip = 0; kayipMs = 0; oncekiMs = -1; sonIyi = 0 }
+            val hizli = hizliCoz(ctx, k, basMs, k.sonMs, donus, dikeyGoster, { bitti() || !isActive }, ilerleme) { g, ms -> isleKare(g, ms) }
+            if (!hizli) sifirla()
 
             if (!hizli && Build.VERSION.SDK_INT >= 28 && sayi > 1) {
                 val fps = sayi * 1000.0 / sure
@@ -184,9 +160,9 @@ object Takipci {
                     ilerleme((i - i0).toFloat() / (i1 - i0 + 1))
                 }
             }
-            if (sonuc.size < 2) {
+            if (anlar.size < 2) {
                 // Yedek yol: zamanla kare al (yavaş ama her cihazda çalışır)
-                sonuc.clear(); iz = null; vx = 0f; vy = 0f; kayip = 0; kayipMs = 0; oncekiMs = -1; sonIyi = 0
+                sifirla()
                 var t = basMs
                 while (t <= k.sonMs && !bitti()) {
                     ensureActive()
@@ -197,17 +173,18 @@ object Takipci {
                 }
             }
             // nesne kaybolduysa kayıp kareler atılır: yazı son görüldüğü yerde biter
-            if (bitti() && sonIyi in 1 until sonuc.size) while (sonuc.size > sonIyi) sonuc.removeAt(sonuc.lastIndex)
+            val say = if (sonIyi in 1 until anlar.size) sonIyi else anlar.size; if (say == 0) return@withContext emptyList()
+            // önü kısa süre kapandıysa tahmin yerine iki görüldüğü yer arası düz geçilir
+            val yx = FloatArray(say) { iz.yol[it][0] / gw }; val yy = FloatArray(say) { iz.yol[it][1] / gh }; var i = 1
+            while (i < say) { if (iz.saglamlar[i]) { i++; continue }; var j = i; while (j < say && !iz.saglamlar[j]) j++
+                if (j < say) for (q in i until j) { val o = (anlar[q] - anlar[i - 1]).toFloat() / (anlar[j] - anlar[i - 1]).coerceAtLeast(1); yx[q] = yx[i - 1] + (yx[j] - yx[i - 1]) * o; yy[q] = yy[i - 1] + (yy[j] - yy[i - 1]) * o }
+                i = j }
+            // yalnız ~1 pikselden küçük titreşim yarı yarıya süzülür, gerçek hareket gecikmeden geçer (5.45)
+            val esik = 1.2f / GEN; var px = x; var py = y
+            List(say) { q -> val dx = yx[q] - px; val dy = yy[q] - py; if (dx * dx + dy * dy < esik * esik) { px += dx * 0.5f; py += dy * 0.5f } else { px = yx[q]; py = yy[q] }
+                TakipNokta(anlar[q], px.coerceIn(0f, 1f), py.coerceIn(0f, 1f)) }
         } finally {
             try { r.release() } catch (_: Exception) {}
-        }
-        // 5.45 (Ahmet: "görüntüye tam kilitlensin"): kayan ortalama yazıyı nesnenin gerisinde bırakıyordu. Artık gecikmesiz:
-        // yalnız ~1 pikselden küçük titreşim yarı yarıya süzülür, gerçek hareket olduğu gibi geçer.
-        if (sonuc.size < 2) sonuc else {
-            val esik = 1.2f / GEN; var px = sonuc[0].x; var py = sonuc[0].y
-            sonuc.map { n -> val dx = n.x - px; val dy = n.y - py
-                if (dx * dx + dy * dy < esik * esik) { px += dx * 0.5f; py += dy * 0.5f } else { px = n.x; py = n.y }
-                TakipNokta(n.ms, px, py) }
         }
     }
 }

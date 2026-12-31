@@ -3148,6 +3148,9 @@ class EditorDurum(private val ctx: Context, id: String) {
     val takipIlerleme = MutableStateFlow<Float?>(null)
     private var takipIs: Job? = null
 
+    /** Nokta seçimi: oynarken durdurulan video bir önceki karede kalabilir; izleme ise bu andan SONRAKİ ilk kareden başlar. Aynı ana kesin gidilir ki dokunulan kare ile izlenen ilk kare aynı olsun (5.82). */
+    fun takipSecAc() { val a = anlik(); player.pause(); git(a + 1); takipSecimde.value = true }
+
     /** Önizlemede dokunulan nokta (oynayan klibin kaynak karesinde 0…1). İzleme hemen başlar. */
     fun takipNoktaSec(i: Int, x: Float, y: Float) {
         val p = proje.value

@@ -2508,12 +2508,12 @@ fun PanelTakip(vm: EditorDurum, k: Klip) {
                 Dugme("Vazgeç", Modifier.fillMaxWidth().padding(top = 6.dp)) { vm.takipSecimde.value = false }
             }
             t == null -> {
-                Dugme("◎ Takip edilecek noktayı seç", Modifier.fillMaxWidth(), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.player.pause(); vm.takipSecimde.value = true }
+                Dugme("◎ Takip edilecek noktayı seç", Modifier.fillMaxWidth(), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.takipSecAc() }
                 Not("Örnek: yürüyen birinin üstünde ad, bir çiçeğin yanında açıklama. İzleme telefonda yapılır.")
             }
             else -> {
                 // 5.23 (Ahmet): yeniden takip üstte, geniş düğme (eskiden en altta "Noktayı yeniden seç" idi)
-                Dugme("◎ Yeniden takip et · noktayı yeniden seç", Modifier.fillMaxWidth().height(48.dp).padding(bottom = 6.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.player.pause(); vm.takipSecimde.value = true }
+                Dugme("◎ Yeniden takip et · noktayı yeniden seç", Modifier.fillMaxWidth().height(48.dp).padding(bottom = 6.dp), renk = Renk.turuncu, yaziRenk = Renk.turuncuM) { vm.takipSecAc() }
                 Text(if (t.noktalar.isEmpty()) "Nokta seçildi, izleme yok" else "${t.noktalar.size} karede izlendi · ${sureOndalik(t.basMs - k.basMs)} anından", color = Renk.soluk, fontSize = 12.5.sp)
                 var m by remember(k.id, surum) { mutableStateOf(t.metin) }
                 OutlinedTextField(m, { m = it; vm.takipDegis { tt -> tt.copy(metin = it) } }, Modifier.fillMaxWidth().padding(top = 6.dp), label = { Text("Yazı (Enter = alt satır)") }, minLines = 1, maxLines = 5)

@@ -2,9 +2,17 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Android uygulaması 5.81 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
+**Güncel sürüm:** Android uygulaması 5.82 (yerel, deneme; 31.12.2026) · önceki not: 3.1 (yerel video editörü) · 13.11.2026. Web: 2.16 · 08.11.2026 (Karanlık Oda 6.67, Kareden Videoya 9.15).
 
 **Android APK:** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## Yerel 5.82 (31.12.2026): takip noktası dokunulan yere yapışır
+- **Sorun (Ahmet'in videosu):** parmağa konan nokta, el hareket edince arkadaki ağaçta kaldı; el önünden geçince parmağın üstünden kaydı.
+- **Kök neden:** izleyici noktanın çevresindeki bütün köşeleri tek hareket sayıyordu. Parmak düz, dallar çok köşeli olduğundan çoğunluğu arka plan belirliyordu. Yalnız siyah-beyaz bakıyordu.
+- **Yeni `NoktaIzleyici`:** (1) *yüzey ayırma*: iki ayrı hareket görülünce dokunulan yerin renkli görüntüsü hangisiyle gidiyorsa nokta o yüzeye bağlanır, başa dönülüp ara kareler düzeltilir; (2) *referans kare*: küçük hatalar toplanmaz; (3) *çapa*: dokunulan yerin görüntüsü saklanır, kayma geri çekilir, önü kapanıp açılınca nokta yeniden bulunur.
+- `Takipci`: kareler 640 piksel ve renkli (Y+U+V) okunur; 1,5 sn görünmeyen ya da kareden çıkan nokta izlemeyi son görüldüğü yerde bitirir (0,7 sn idi). Nokta seçimine girince ekrandaki kare izlenecek ilk kareyle eşitlenir (`takipSecAc`).
+- Doğrulama: aynı videoda eski motorla kopma yeniden üretildi, yenisiyle nokta parmak kareden çıkana dek parmakta kaldı. Yeri kesin bilinen denemelerde (el + bardak, 360×640) altı dokunuşun ortalama sapması 0,1–1,1 piksel (eski motor beşinde 58–174 piksel kaçtı). `NoktaIzleyiciTest` derlemede çalışır.
+- Yüz gizleme'deki elle takip de aynı motoru kullanır. Önceden izlenmiş yazılar değişmez: "Yeniden takip et" gerekir. Sınır: nesne kendi çevresinde çok dönerse (yüzün yandan görünmesi) nokta biraz kayabilir.
 
 ## Yerel 5.81 (31.12.2026): ekrandaki yazılar yerinde kalır, düğmeleri var, nesnenin kenarına uyar
 - **Taşınan yazı konduğu yerde sabit kalır** (Metin › Arkada › Etrafında). Üstteki düğmeyle ya da panelden "Yeri sabit" kapatılırsa yeniden nesneyle birlikte gider.

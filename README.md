@@ -2,9 +2,18 @@
 
 Fotoğraf ve video düzenleyici. **Karanlık Oda** ile **Kareden Videoya**'yı tek uygulamada birleştirir. Tasarımda InShot'un sade düzeni örnek alındı. Tarayıcıda çalışır (PWA). Dosyalar telefondan dışarı gönderilmez.
 
-**Güncel sürüm:** Web 3.03 · 24.12.2026 (Karanlık Oda 7.53, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
+**Güncel sürüm:** Web 3.04 · 31.12.2026 (Karanlık Oda 7.54, Kareden Videoya 9.16) · yerel Android uygulaması 4.90 (`yerel-android` dalı). Sürümler Karanlık Oda ana ekranının ⋯ menüsünde ve en altında yazar.
 
 **Android APK (tek, yerel video uygulaması):** https://github.com/aaskinkk-cloud/studyo/releases/download/yerel/studyo-yerel.apk
+
+## 3.04 (31.12.2026): Cam görünüm (Karanlık Oda 7.54)
+
+- Ahmet'in Selfi ekranı örneğinden: koyu, fotoğrafın rengine boyanan sahne, ince cam çerçeve, fotoğrafın altında zoom kapsülü; altta yumuşak gri panel, altın renkli seçili sekme, simgeli bölmeli seçici, halkalı renk düğmeleri, ortası işaretli renkli kaydırıcı, değer rozeti ve her ayarda sıfırla.
+- Aynı arayüzü kullanan **bütün araçlara** uygulandı (Otomatik, Filtreler, Kırp, Kenarlık, Işık, Renk, Efektler, Drone, Detay, Bulanıklaştır, Rötuş, Metin, Katman, HSL, Eğriler, HDR, Selfi, Fırça, Geçmiş, Kaydet). Adlar, işlevler ve sıra değişmedi. "Kes" ayrı tam ekran araçtır, ona dokunulmadı.
+- Düzenleyicinin ⋯ menüsü: **Panel görünümü: Cam · Düzenli · Klasik** (`localStorage['ko.panelGor']`, varsayılan Cam) ve Cam'de **Panel rengi: Koyu / Açık** (`studyo.koEdTema`, varsayılan açık). Giriş sayfasının teması bundan etkilenmez.
+- Düzeltme: Selfi › Kadraj düğmeleri bütün sekmelerde görünüyordu (gizlenen satırı `display:grid !important` geri açıyordu).
+- Teknik: dosyanın sonundaki `stCam` betiği; `html.st-cam` yalnız düzenleyici açıkken vardır. `slider()`, `chips()` ve `paintTrack()` sarılır (yalnız sınıf, simge ve renk eklenir). `koTema.cevir()` `st-cam` kurallarını çevirmez.
+- Doğrulama: masaüstü Chrome'da 360, 412 ve 1200 px; aynı ayarlarla kaydedilen fotoğraf eski sürümle piksel piksel aynı.
 
 ## 3.03 (24.12.2026): Açık temanın pastelleri daha gri (Karanlık Oda 7.53)
 
